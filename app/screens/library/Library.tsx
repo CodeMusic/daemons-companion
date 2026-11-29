@@ -130,7 +130,7 @@ export function PracticePaper() {
   );
 }
 export function LibraryScreen() {
-  type Opened = "manual" | "quick" | "companion" | "watch" | "glass" | "cardputer" | "kodedot" | "embodied" | "social" | "tiiny" | "word" | "school" | "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | "origin" | "shadow" | "notebook" | "songbook" | "stream" | "mentions" | "daemondreams" | `dreams-${string}`;   // C-456: a DREAM-BOOK
+  type Opened = "manual" | "quick" | "companion" | "watch" | "glass" | "cardputer" | "kodedot" | "embodied" | "site" | "social" | "tiiny" | "word" | "school" | "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | "origin" | "shadow" | "notebook" | "songbook" | "stream" | "mentions" | "daemondreams" | `dreams-${string}`;   // C-456: a DREAM-BOOK
   const [book, setBook] = usePlace<Opened | null>("library.book", null);   // C-309: kept through a refresh, and the app opened again
   const [sub] = useApi<SubtleT>(`/api/subtle${previewQuery() ? "?preview=1" : ""}`);   // T-423: THE SUBTLE LAYER, once the save holds it
   const [dreamVols] = useApi<{ authors?: DreamAuthor[] }>("/api/dreambooks");   // C-456: the DREAM-BOOKS; C-483: a book a daemon
@@ -186,6 +186,7 @@ export function LibraryScreen() {
   if (book === "cardputer") return open(<ManualBook which="cardputer" />);   // C-393
   if (book === "kodedot") return open(<ManualBook which="kodedot" />);       // C-442
   if (book === "embodied") return open(<ManualBook which="embodied" />);     // C-549
+  if (book === "site") return open(<ManualBook which="site" />);             // DAEMONS: PRAXIS AND ARETE
   if (book === "social") return open(<ManualBook which="social" />);
   if (book === "tiiny") return open(<ManualBook which="tiiny" />);
   if (book === "word") return open(<ManualBook which="word" />);   // C-274
@@ -237,6 +238,9 @@ export function LibraryScreen() {
       { id: "kodedot", title: "THE KODE DOT", about: manualAbout("kodedot"), cloth: "#5b6470", onPress: () => setBook("kodedot") },   // C-442
       { id: "social", title: "PLAYING TOGETHER", about: manualAbout("social"), cloth: "#5a7fa6", onPress: () => setBook("social") },
       { id: "tiiny", title: "A BIGGER MIND", about: manualAbout("tiiny"), cloth: "#4f8a6e", onPress: () => setBook("tiiny") },
+      // DAEMONS: EUDAIMONIA, the web site's manual, on MANUALS and never FOUND IN THE GAME, in the site's own gold --
+      // never the dawn half's blue -- so it is not taken for THE EUDAIMON LAYER (the user, 2026-11-22)
+      { id: "site", title: "PRAXIS AND ARETE", about: manualAbout("site"), cloth: "#5a4410", onPress: () => setBook("site") },
     ] },
     { name: "HISTORY AND STUDY", books: [
       { id: "word", title: "THE OLD WORD", about: manualAbout("word"), cloth: "#8a6a4a", onPress: () => setBook("word") },

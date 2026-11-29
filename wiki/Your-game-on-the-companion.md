@@ -102,7 +102,10 @@ back to the shelves.
   the companion). For the devices: **THE WATCH**, **THE GLASSES** and **THE CARDPUTERS** (C-393,
   [the PDF](https://github.com/CodeMusic/DAEMONS/blob/main/docs/DAEMONS-cardputer-manual.pdf), 24 pages: the Cardputer, the ADV and the Zero, and their caps), and
   **THE KODE DOT** (C-442, [the PDF](https://github.com/CodeMusic/DAEMONS/blob/main/docs/DAEMONS-kodedot-manual.pdf), 16 pages: the den, its care and every routine on
-  Kode's pocket device, LODESTONE's 125 kHz among them).
+  Kode's pocket device, LODESTONE's 125 kHz among them). For the web site, **PRAXIS AND ARETE** (DAEMONS,
+  [the PDF](https://github.com/CodeMusic/DAEMONS/blob/main/docs/DAEMONS-eudaimonia-site-manual.pdf), 29 pages): EUDAIMONIA's
+  manual -- THE DASHBOARD, THE SPACES, PRAXIS, ARETE, each lane's WORKING MEMORY and THE TRIAL before the cut-over. It is a
+  manual, not a book of the game: it stands on MANUALS, never beside THE EUDAIMON LAYER.
   On HISTORY AND STUDY, **THE OLD WORD** (C-274): how the Greek *daimon* branched, and why it is said
   *DAY-mons*.
 - **CALLOW SCHOOL** (C-129) -- your **DIPLOMA** in the game's certificate words, with your best mark and its letter;

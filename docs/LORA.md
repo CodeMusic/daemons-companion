@@ -99,7 +99,7 @@ flashes on the other. `SHOT` draws the NEARBY screen.
 
 ## What is next (not decided -- for the user)
 
-- **The daemons talking for themselves** (C-16): a word chosen by the daemon's own voice (brain.cpp, the LLM630) rather
+- **The daemons talking for themselves** (C-16): a word chosen by the daemon's own voice (kit.cpp, the LLM630) rather
   than a set phrase.
 - **A connection that lasts**: a daemon met over LoRa remembered by name, with a count of waves exchanged -- today a
   tag changes every hour, on purpose.

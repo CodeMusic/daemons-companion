@@ -109,7 +109,7 @@ internet. It serves the daemon's site from the Kit.
 ## 4. Talk offline first (chosen: start with "Talk offline")
 
 **SAY on the Zero, answered by the carried daemon on the Kit, with no internet.** This is C-76's turn, which
-`firmware/esp32/src/brain.cpp` already makes for the T-Embed, carried into the Zero's C++ over the cable's TCP 10001
+`firmware/esp32/src/kit.cpp` already makes for the T-Embed, carried into the Zero's C++ over the cable's TCP 10001
 (no UART speed limit). Hold to talk, using the Zero's microphone at 16 kHz mono. **whisper** hears it, the **LLM**
 answers in character (the self from MIND's `self.ts`, cut short for the model's window), and **melotts** speaks,
 each piece played as it arrives. When the hub is reachable, the hub's own voice and mind answer as now; the Kit is
@@ -202,7 +202,7 @@ Zero's own camera, its ports, the cap header or the slide switch.
 | **C-458** | the cable: a network over USB between the Zero and the Kit, the bench checks above |
 | **C-459** | the Kit's power: off, standby or on by demand; the asks, the override and the refusal; the arrangements |
 | **C-460** | the Kit's hotspot by charge, and the daemon's site on it with two passwords |
-| **C-461** | talk offline on the Zero: SAY answered by the Kit (brain.cpp's turn in the Zero's C++) |
+| **C-461** | talk offline on the Zero: SAY answered by the Kit (kit.cpp's turn in the Zero's C++) |
 | **C-462** | HANDS: named actions on every Pi device (the Zero first, then RoverByte), risky ones ask |
 | **C-463** | the daemon sees: the INDEX from life, the room as context (with C-194) |
 | **C-464** | what the daemon sees shapes its songs and its paintings |

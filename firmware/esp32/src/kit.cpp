@@ -1,4 +1,4 @@
-// BRAIN: bridge -- StackFlow to the LLM630 (the fallback is chosen in talk.cpp)
+// BRAIN: host kit (cortex.language, cortex.auditory, cortex.motor) -- driven from the T-Embed
 // C-76: StackFlow's protocol, as M5Stack's own code speaks it (docs/LLM630.md, read in code and NOT yet run on an
 // LLM630): one JSON object per message, {request_id, work_id, action, object, data}; `setup` answers with the unit's
 // instance id; `inference` sends data, whole or in pieces ({delta, index, finish}); answers come back the same way.
@@ -7,7 +7,7 @@
 #include <Preferences.h>
 #include <mbedtls/base64.h>
 #include "app.h"
-#include "brain.h"
+#include "kit.h"
 #include "sound.h"
 
 static String how;                                  // "", "uart", or "tcp host:port"
@@ -16,11 +16,12 @@ static Stream *wire = nullptr;
 static String workWhisper, workLlm, workTts;        // the units' instance ids, once set up
 static int nextId = 1;
 
-void brainLoad() { Preferences p; p.begin("brain", false); how = p.isKey("how") ? p.getString("how", "") : ""; p.end(); }
-bool brainConfigured() { return how.length() > 0; }
-String brainDescribe() { return how.length() ? how : String("off"); }
+// The flash namespace keeps its old name, "brain", so no handheld forgets its link on an update (C-518 night 4).
+void kitLoad() { Preferences p; p.begin("brain", false); how = p.isKey("how") ? p.getString("how", "") : ""; p.end(); }
+bool kitConfigured() { return how.length() > 0; }
+String kitDescribe() { return how.length() ? how : String("off"); }
 
-bool brainSet(const String &h) {
+bool kitSet(const String &h) {
   String v = h; v.trim();
   if (v == "off") v = "";
   else if (v != "uart" && !v.startsWith("tcp ")) return false;
@@ -116,9 +117,9 @@ static bool collectText(const String &work, String &out, uint32_t waitMs) {
   return out.length() > 0;
 }
 
-bool brainTurn(const uint8_t *wav, size_t bytes, String &heard, String &answer, String &error) {
+bool kitTurn(const uint8_t *wav, size_t bytes, String &heard, String &answer, String &error) {
   heard = answer = error = "";
-  if (!brainConfigured()) { error = "No offline brain set."; return false; }                                  // DRAFT
+  if (!kitConfigured()) { error = "No offline brain set."; return false; }                                  // DRAFT
   if (!connect()) { error = "The offline brain did not answer (" + how + ")."; return false; }                 // DRAFT
   progress("Waking the offline brain...");                                                                     // DRAFT
   if (!setupUnits()) { error = "The offline brain would not set up its units."; return false; }                   // DRAFT

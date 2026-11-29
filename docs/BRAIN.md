@@ -390,6 +390,13 @@ workflow's region. The review also found the playtester's voice unrespelled (DAE
 `navigate` joins the hippocampus. **`monitor` waits**: `trajectory.js` counts and never judges, so no file earns it yet.
 **No interoception verb**: the brain's load is `vitals.load`. The review found two playtester bugs (DAEMONS T-619, T-620).
 
+**Night 4, approved and run 2026-11-29**: the first night planned from the user's picks (THE BRAIN's Nights, the
+plan review: every item ticked and ranked, *first*, *soon*, *later* or *never*). It held the two marked *first*
+(BRAIN-MAPPING.md 9). **The header lines are checked now**: `layout.test.ts` fails on a line out of the grammar, a
+MACHINE file without one or a MIND file with one, and it found nine that other lanes had added since night 1. The
+ESP32's `brain.*` is `kit.*`, `host kit` as the Pi Zero's is, its cable command `KIT` (`BRAIN` still answered).
+`songs.ts` and `sleeptracks.ts` are `none` until `imagine` is added.
+
 **How the user answers**: each night's plan is put as a question on its ticket (`tickets.py ask`, *Approve* or
 *Defer*), which EUDAIMONIA's dashboard draws as buttons. A pass runs only on an *Approve* given for that night.
 

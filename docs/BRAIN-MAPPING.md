@@ -131,7 +131,7 @@ the reviewer to decide. `split` marks a file that holds two regions and should b
 | `firmware/pizero/src/kit/policy.h`, `policy.cpp` | hypothalamus (the sleep-wake decision) | may the Kit wake, by the charges: an energy budget, a homeostatic switch (Saper 2001) | brainstem, as BRAIN.md 5.1 first said | A |
 | `firmware/pizero/src/kit/stackflow.h`, `stackflow.cpp` | the neurocortical bridge (C++) | StackFlow's JSON over the cable | -- | A |
 | `firmware/llm630/kitd.py` | brainstem (vitals) on the Kit | its cell, heat and hotspot | -- | A |
-| `firmware/esp32/src/brain.h`, `brain.cpp` | the neurocortical bridge (ESP32), with the thalamus's fallback | the handheld's offline turn on the LLM630 when no server answers. *Its name, BRAIN, is now too wide*: a rename candidate, never in a headers pass | -- | A |
+| `firmware/esp32/src/kit.h`, `kit.cpp` (`brain.*` until night 4) | the neurocortical bridge (ESP32), with the thalamus's fallback | the handheld's offline turn on the LLM630 when no server answers. *Its name, BRAIN, was too wide*: renamed on night 4 (section 9) | -- | A |
 | `firmware/esp32/src/talk.cpp` | a pathway: ears to mouth (a talk turn) | records, sends, plays the answer | thalamus | B |
 
 ### 3.5 The local cloud, `seer/`
@@ -259,7 +259,7 @@ reason technical, nothing personal (the companion is public).
 | `firmware/pizero/src/kit/stackflow.h`, `stackflow.cpp` | `bridge` | |
 | `firmware/pizero/src/pages/talk.cpp` | `pathway` -- the Zero's route choice (`Via`, `mayWake`) | added |
 | `firmware/llm630/kitd.py` | `brainstem (vitals)` | |
-| `firmware/esp32/src/brain.h`, `brain.cpp` | `bridge` -- no fallback here | reason |
+| `firmware/esp32/src/kit.h`, `kit.cpp` | `bridge` -- no fallback here; **`host kit` since night 4** (section 9) | reason |
 | `firmware/esp32/src/talk.cpp` | `pathway` -- its route choice (home, phone, cable, LLM630) is the board's thalamus | reason |
 | `seer/stt/whisper_server.py` | `cortex.auditory (hear)` | |
 | `seer/tiiny-voice/tiiny_voice_stream.py` | `none` -- a keyed proxy | was motor |
@@ -321,4 +321,40 @@ though a comment says `--ai` does (DAEMONS T-619); `mind.js` counts a 502 as a m
 
 **Every AI harness in the three repositories now carries its line.** What is left is the architecture and plan review
 (BRAIN.md 10): the `split` files, the renames, the region folders -- for the user to check off.
+
+## 9. Night 4 (2026-11-29): the user's two FIRST picks, reviewed cold, GO WITH CHANGES
+
+The first night planned from THE BRAIN's Nights, the page where the user ticks and ranks what is left. Two items were
+marked *first*; the night held those two.
+
+**b1, the check** (`server/test/layout.test.ts`, *THE BRAIN's header lines*). Every `BRAIN:` line in a code file
+(column 0, so a quotation of the grammar never counts) is read by BRAIN.md 8's grammar: the head before any
+parentheses, split at the first ` -- ` (several reasons hold parentheses of their own), its words a region's verbs, or
+regions for `host` and `pathway`, none for `bridge`, `connectome`, `interface` and `none`; one line a file, where a
+header begins, 120 characters at most. LAYOUT.md's MACHINE row must each carry one; its MIND row, and everything in
+`psyche/`, `damagotchi/` and `lifemanagement/`, never. Lines other lanes added after night 1 are why the check exists:
+it found nine.
+
+| file | was | now | why |
+|---|---|---|---|
+| `server/src/machine/pibuilds.ts` | `basal ganglia (act)` | `none -- storage: THE SHELF ...` | a build store; nothing selects or acts. Not a region's name either |
+| `server/src/machine/seeing.ts` | `visual (see)` | `cortex.visual (see)` | the head's spelling |
+| `server/src/psyche/photovoice.ts` | `cortex (speak)` | no line | MIND, by its own words: the mind keeps its psychology |
+| `server/src/machine/tiiny.ts` | no reason | `... -- its OpenAI door` | the grammar wants one |
+| `reverierenders.ts`, `library/bookrecordings.ts`, `app/state/me.ts` | none | `none` | ffmpeg, ffmpeg, who this phone is |
+| `songs.ts`, `sleeptracks.ts` | waiting on `imagine` | `none` -- a shelf | *the review*: they keep pieces made at the music door, as `musicdoor.ts` (`none -- a door`) asks for them. When v1 adds `cortex.auditory`'s `imagine`, that night decides the three together, against `comfy.ts`'s `cortex.visual (imagine)` |
+
+**r1, the rename.** `firmware/esp32/src/brain.{h,cpp}` are `kit.{h,cpp}`: `kitLoad`, `kitSet`, `kitConfigured`,
+`kitDescribe`, `kitTurn`. The LLM630 Compute Kit is the host the connectome calls `kit`, and the Pi Zero's files for
+the same host are `kit/`. Its line is `host kit (cortex.language, cortex.auditory, cortex.motor) -- driven from the
+T-Embed`, the Zero's regions in the Zero's order. **This reverses night 1's `bridge`**: the ESP32 file holds the
+StackFlow protocol *and* the whole turn (hear, answer, say), which the Zero keeps in two files, and the larger role
+names it. Weighed and passed over: `llm630link.cpp` (a second name for one host) and `stackflow.cpp` (the protocol
+only).
+- **The cable command** is `KIT tcp <host>[:port] | uart | off`. `BRAIN` still works and is answered in the word it
+  was sent in, so anything that reads "BRAIN ..." keeps reading it. `KIT` matches only alone or followed by a space.
+- **The flash namespace stays `"brain"`**, with a comment: renaming it would make every flashed handheld forget its link.
+- **The screen's words are unchanged** ("The offline brain did not answer", DRAFT): words a player reads are the user's
+  (as r2 says of THE MIND), so they wait for r2 or the user.
+- TODO.md's C-76 and C-461 rows still name `brain.cpp`: they are Redmine's mirror and stay as history.
 

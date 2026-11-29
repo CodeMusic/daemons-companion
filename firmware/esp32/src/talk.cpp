@@ -9,7 +9,7 @@
 #include "app.h"
 #include "talk.h"
 #include "link.h"
-#include "brain.h"
+#include "kit.h"
 #include "leds.h"
 #include "sound.h"
 
@@ -437,11 +437,11 @@ static void overPhone(uint8_t *rec, size_t n) {
   commandAfter();                                                                // C-244
 }
 
-// C-76: the turn offline, through the LLM630 (brain.cpp). Frees the recording.
+// C-76: the turn offline, through the LLM630 (kit.cpp). Frees the recording.
 static void offline(uint8_t *rec, size_t n) {
   String heard, said, error;
   talkStatus = "Thinking, offline..."; draw();                                 // DRAFT
-  bool ok = brainTurn(rec, 44 + n * 2, heard, said, error);
+  bool ok = kitTurn(rec, 44 + n * 2, heard, said, error);
   free(rec);
   talkHeard = plain(heard); talkAnswer = plain(said); talkStatus = ok ? "" : error;
   screen = TALK; draw();
@@ -458,7 +458,7 @@ void talkHold(uint32_t forMs) {
   if (talkToGuide && !atHome()) { say("ASK THE GUIDE AT HOME"); return; }   // DRAFT -- the hub's module answers it
   if (talkToSubtle && !atHome()) { say("ASK THE BOOK AT HOME"); return; }   // DRAFT -- C-229: the hub hears it
   // C-82: talk sends a recording and streams a voice back, which the relay (JSON only) does not carry: home, or a bridge
-  if (!atHome() && !usbLive() && !linkPhoneHere() && !brainConfigured()) { say(online() ? "TALK NEEDS HOME OR PHONE" : "TALK NEEDS WI-FI"); return; }   // DRAFT
+  if (!atHome() && !usbLive() && !linkPhoneHere() && !kitConfigured()) { say(online() ? "TALK NEEDS HOME OR PHONE" : "TALK NEEDS WI-FI"); return; }   // DRAFT
   // C-75: eight seconds where there is PSRAM; on the M5GO as much as the heap will give, down to two
   size_t most = RATE * MOST_S;
   uint8_t *rec = (uint8_t *)bigAlloc(44 + most * 2);
@@ -501,7 +501,7 @@ void talkHold(uint32_t forMs) {
   wavHeader(rec, n);
   talkStatus = "Thinking..."; draw();                                         // DRAFT
   if ((!atHome() || talkByCable) && usbLive()) { overCable(rec, n); return; } // C-66: the cable's bridge carries it
-  if (!atHome() && linkPhoneHere() && !brainConfigured()) { overPhone(rec, n); return; }   // C-82: the phone carries it
+  if (!atHome() && linkPhoneHere() && !kitConfigured()) { overPhone(rec, n); return; }   // C-82: the phone carries it
   if (!atHome()) { offline(rec, n); return; }                                 // C-76: no network -- the LLM630, if there is one
   // C-181: asked, and answered at once with an id (202); the answer is fetched by talkLoop when it is ready, so the watch
   // stays in use while the hub's module thinks -- however long that is. An older server answers the one request (200).
@@ -515,7 +515,7 @@ void talkHold(uint32_t forMs) {
   int code = h.POST(rec, 44 + n * 2);
   String body = code == 200 || code == 202 ? h.getString() : "";
   h.end();
-  if (code != 200 && code != 202 && brainConfigured()) { offline(rec, n); return; }   // the server did not answer: the LLM630
+  if (code != 200 && code != 202 && kitConfigured()) { offline(rec, n); return; }   // the server did not answer: the LLM630
   free(rec);
   lastInput = millis();
   if (code == 202) {

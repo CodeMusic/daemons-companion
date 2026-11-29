@@ -16,7 +16,7 @@
 #include "watch.h"
 #include "broadcast.h"
 #include "talk.h"
-#include "brain.h"
+#include "kit.h"
 #include "radios.h"
 #include "link.h"
 #include "meet.h"
@@ -708,9 +708,12 @@ void handleLine(String line, bool fromPhone) {
     draw();
   }
   else if (line.startsWith("BATTEST ") && !fromPhone) { batteryFake(line.substring(8).toInt()); reply("BATTEST ok"); }
-  else if (line.startsWith("BRAIN") && !fromPhone) {  // C-76: the offline brain's link -- BRAIN tcp host[:port] | uart | off
-    if (line.length() > 6 && !brainSet(line.substring(6))) reply("BRAIN? tcp <host>[:port] | uart | off");
-    else reply("BRAIN " + brainDescribe());
+  else if ((line == "KIT" || line.startsWith("KIT ") || line == "BRAIN" || line.startsWith("BRAIN ")) && !fromPhone) {
+    // C-76: the Kit's link (the offline mind) -- KIT tcp host[:port] | uart | off. BRAIN, its old word (C-518 night 4),
+    // still works, and is answered in the word it was sent in, so whatever reads "BRAIN ..." keeps reading it.
+    String word = line.startsWith("KIT") ? "KIT" : "BRAIN", rest = line.substring(word.length()); rest.trim();
+    if (rest.length() && !kitSet(rest)) reply(word + "? tcp <host>[:port] | uart | off");
+    else reply(word + " " + kitDescribe());
   }
   else if (line.startsWith("PANEL ") && !fromPhone && board.kind == BoardKind::M5CoreS3) {   // C-75: PANEL C | E, then it restarts
     Preferences p; p.begin("board", false); p.putString("panel", line.substring(6) == "E" ? "E" : "C"); p.end();

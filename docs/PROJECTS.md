@@ -497,6 +497,47 @@ meetings with it, which is the editions' own pair, CONTENT and CONTEXT.
    tickets in EUDAIMONIA **E-10**, the cut-over **E-11** (the user's call).
 8. **WORKING MEMORY** (section 8): the form and your daemon's own **C-469**; the agents' **E-12**, after E-9.
 
+## 14. The core at every scale (DESIGN, 2026-11-29)
+
+*The user, 2026-11-29: an abstract management framework that works at any scale -- one person with agents helping,
+a team, many teams, an automated company -- with the automations and the browser work inside it, built on the
+Perspective Thinking framework (FRM's language, the PARALLAX meeting). Asked whether to fork Redmine and n8n and merge
+them, or build our own, **the user chose, by multiple choice: grow PRAXIS.***
+
+**Decided.** PRAXIS and EUDAIMONIA are the core. Redmine stays the tool the lanes work in until the cut-over (E-11,
+the user's call), then a read-only archive; projects.codemusic.ca stays untouched as the time capsule. n8n is **called,
+never forked**: it is TypeScript and Vue beside Redmine's Rails, merging two upstreams loses both communities' updates,
+and n8n's Sustainable Use License lets us use and change it for ourselves but not sell it inside a product. The Redmine
+plugins already planned (THE COPILOT, T-662..T-665) are built so they can move across: their personas from the shared
+library (T-666), their talk behind one interface EUDAIMONIA can load too.
+
+**The seven ideas.** Everything else -- a personal trainer, a cookbook, sales, a company -- is a template of these:
+
+1. **A SPACE at any level**, inside another: a company, an area, a project; a person, an area of their life, a five-year
+   plan, this week. Today's SPACE (section 10's bridge: a Redmine project) becomes one level among any number.
+2. **ITEMS**: the work.
+3. **A VOCABULARY per space** -- its states, labels, kinds and workflow -- inherited by the spaces inside it and changed
+   at any level. FRM's rule made concrete: the language is the framework we think within, so a life's plan does not
+   speak in a company's statuses.
+4. **Two kinds of LINK.** The tree: one to one, what reports to what, which makes the modules. And PARALLAX: across the
+   tree, between parts that do not report to each other, for perspective -- where the PARALLAX meeting lives.
+5. **ACTORS**: a person or a daemon. Every space has a dial for how much of it is automated, and who is where is the
+   owner's choice.
+6. **AUTOMATIONS**: a trigger (a time, an event, a number arriving), then steps. A step is a model's call, a workflow
+   run on n8n (an adapter, so another engine can replace it), a Playwright script an agent wrote and the owner approved,
+   or asking a person (the trainer's reminder). The AI writes automations as proposals; they run once taken (section 1:
+   the AI proposes, you decide).
+7. **THE EVENT LOG**: every change is an event (section 4), with ARETE's ledger on top.
+
+**Order.** (1) SPACES above projects, inherited VOCABULARY and PARALLAX links, in the engine (daemons-praxis) and
+section 4. (2) E-10, tickets in EUDAIMONIA, on that. (3) AUTOMATIONS: the n8n adapter, a Playwright runner on
+roverbyteseer, the approval step. (4) E-11, the cut-over, when the user says. Redmine keeps working until PRAXIS does
+each job it does.
+
+**OPEN.** How deep a tree may go, and whether a space may sit in two trees (a person in a company and in their own
+life); whether a PARALLAX link is a standing relation or only a meeting's record; where a Playwright script runs when
+the household has no always-on machine; and the name of the whole (PRAXIS is the engine, EUDAIMONIA the site).
+
 ## 13. Decided, and OPEN
 
 **Decided by the user, 2026-11-19, by multiple choice:** the names, **PRAXIS** and **ARETE**; the engine a package

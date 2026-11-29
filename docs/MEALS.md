@@ -54,8 +54,9 @@ that later self being paid back. That is the shape of a bargain the game keeps c
 owed. Fred Alan Wolf's *The Yoga of Time Travel* (2004) frames time as something the mind can move through rather than
 only endure; here the player feels the plainest version of it, in a day's energy.
 
-## 5. Still to decide
+## 5. Decided, and still to decide
 
-- The full menus (how many foods in each, their emoji and sprites) and the numbers, tuned by play.
-- Whether HEALTH, ENERGY and MANA become the daemon's bars or sit beside today's FED and WATERED counts.
-- What THE HOARD has to do with the meals (the user's message ended "because with the hoard").
+- HEALTH, ENERGY and MANA sit **beside** FED and WATERED (the user, 2026-11-29).
+
+- The full menus: **nine foods each** (the user, 2026-11-29) -- seven menus, 63 foods, each with its emoji and sprite,
+  kept in THE HOARD (the user's pick); and the numbers, tuned by play.

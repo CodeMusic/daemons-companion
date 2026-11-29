@@ -534,9 +534,24 @@ section 4. (2) E-10, tickets in EUDAIMONIA, on that. (3) AUTOMATIONS: the n8n ad
 roverbyteseer, the approval step. (4) E-11, the cut-over, when the user says. Redmine keeps working until PRAXIS does
 each job it does.
 
-**OPEN.** How deep a tree may go, and whether a space may sit in two trees (a person in a company and in their own
-life); whether a PARALLAX link is a standing relation or only a meeting's record; where a Playwright script runs when
-the household has no always-on machine; and the name of the whole (PRAXIS is the engine, EUDAIMONIA the site).
+**Decided by the user, 2026-11-29, by multiple choice:**
+- **The whole is EUDAIMONIA** -- engine, site and automations; PRAXIS stays the engine's name inside it.
+- **TENANCIES.** Every base entry is a tenancy, made from a type that sets which components it has, how its spaces nest
+  (any depth, or none) and its vocabulary: a tenancy may be only software tickets, or a life, or a whole company. The
+  types offered at first: **SOFTWARE TICKETS** (what Redmine does for DAEMONS today), **LIFE MANAGEMENT** (person > life
+  areas > five-year plan > this week), **COMPANY** (company > areas > teams > projects, the reporting tree and PARALLAX
+  meetings), **COLLECTIONS** (recipes, shows, a library, a garden: lists with their own fields, no deadlines) and
+  **INTEGRATION WORK: ENLIGHTENING SHADOWS** (the user's own: shadow work -- a virtue over its shadow, as the companion's
+  week already tracks it). All names DRAFT.
+- **One space may sit in two trees**: a person inside a company's tree and at the top of their own life's, each tree
+  reading it in its own vocabulary.
+- **A PARALLAX link is both** a standing relation and the record of every PARALLAX meeting held on it -- *perspective
+  with return* (the user): each side experiences the other's world and comes back with new appreciation and a new way
+  to see.
+- **Browser steps wait for a household machine**: with no always-on machine, a Playwright step queues until a hub or a
+  computer node is awake; nothing runs in anyone else's cloud.
+
+**OPEN.** What each tenancy type's starting vocabulary and components are, exactly (drafts for the user to pick).
 
 ## 13. Decided, and OPEN
 

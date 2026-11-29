@@ -41,9 +41,9 @@ const BOOK: Record<Which, { title: string; about: string; says: string }> = {
   // C-549 (DAEMONS T-617): the first DESIGN on the shelf -- a daemon in a robot body, for the user's review; nothing in it is built
   embodied: { title: "EMBODIED", about: "A daemon in a robot body: the design, for review. Nothing in it is built yet.",   // DRAFT (C-549)
               says: "DAEMONS EMBODIED, the design: a daemon carried into a robot body" },                                 // DRAFT (C-549)
-  // DAEMONS: EUDAIMONIA, the web site's manual -- named for what it teaches, never "THE EUDAIMON...", so it is not
+  // DAEMONS: EUDAIMONIA, the web site's manual -- named THE SITE (the user's pick), never "THE EUDAIMON...", so it is not
   // taken for the game's dawn half (the user, 2026-11-22: "people do not conflate this EUDAIMONIA book with The Daemon Layer")
-  site: { title: "PRAXIS AND ARETE", about: "EUDAIMONIA, the web site: the tickets, the spaces and the points. Not a book of the game.",   // DRAFT
+  site: { title: "THE SITE", about: "EUDAIMONIA, the web site: PRAXIS and ARETE, its tickets, spaces and points. Not a book of the game.",   // DRAFT
           says: "The manual of EUDAIMONIA, the web site: its tickets, its spaces and ARETE" },                                    // DRAFT
 };
 // the recording each book is heard in (DAEMONS docs/books/audio); the TEXTBOOK's is CALLOW SCHOOL's own (Library.tsx)

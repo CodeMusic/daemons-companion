@@ -186,7 +186,7 @@ export function LibraryScreen() {
   if (book === "cardputer") return open(<ManualBook which="cardputer" />);   // C-393
   if (book === "kodedot") return open(<ManualBook which="kodedot" />);       // C-442
   if (book === "embodied") return open(<ManualBook which="embodied" />);     // C-549
-  if (book === "site") return open(<ManualBook which="site" />);             // DAEMONS: PRAXIS AND ARETE
+  if (book === "site") return open(<ManualBook which="site" />);             // DAEMONS: THE SITE
   if (book === "social") return open(<ManualBook which="social" />);
   if (book === "tiiny") return open(<ManualBook which="tiiny" />);
   if (book === "word") return open(<ManualBook which="word" />);   // C-274
@@ -240,7 +240,7 @@ export function LibraryScreen() {
       { id: "tiiny", title: "A BIGGER MIND", about: manualAbout("tiiny"), cloth: "#4f8a6e", onPress: () => setBook("tiiny") },
       // DAEMONS: EUDAIMONIA, the web site's manual, on MANUALS and never FOUND IN THE GAME, in the site's own gold --
       // never the dawn half's blue -- so it is not taken for THE EUDAIMON LAYER (the user, 2026-11-22)
-      { id: "site", title: "PRAXIS AND ARETE", about: manualAbout("site"), cloth: "#5a4410", onPress: () => setBook("site") },
+      { id: "site", title: "THE SITE", about: manualAbout("site"), cloth: "#5a4410", onPress: () => setBook("site") },
     ] },
     { name: "HISTORY AND STUDY", books: [
       { id: "word", title: "THE OLD WORD", about: manualAbout("word"), cloth: "#8a6a4a", onPress: () => setBook("word") },

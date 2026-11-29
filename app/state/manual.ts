@@ -19,7 +19,7 @@ const PDF: Record<Which, string> = { player: "DAEMONS-manual.pdf", quick: "DAEMO
                                      watch: "DAEMONS-watch-manual.pdf", glass: "DAEMONS-glass-manual.pdf",
                                      cardputer: "DAEMONS-cardputer-manual.pdf", kodedot: "DAEMONS-kodedot-manual.pdf",
                                      embodied: "DAEMONS-embodied.pdf",
-                                     site: "DAEMONS-eudaimonia-site-manual.pdf" };   // DAEMONS: PRAXIS AND ARETE
+                                     site: "DAEMONS-eudaimonia-site-manual.pdf" };   // DAEMONS: THE SITE
 const INFO: Record<Which, string> = { player: "manual.json", quick: "quick.json", social: "social.json", tiiny: "tiiny.json", micro: "micro.json", word: "word.json",
                                       textbook: "textbook.json", companion: "companion.json", watch: "watch.json", glass: "glass.json", cardputer: "cardputer.json", kodedot: "kodedot.json", embodied: "embodied.json", site: "site.json" };
 export const manualUrl = (w: Which = "player") => DOCS + PDF[w];

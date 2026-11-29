@@ -196,17 +196,37 @@ enum CareSound {
   // Playback, mixed with whatever is playing: the press runs with the app in the background, where an ambient session is
   // silenced. It is a short phrase, played over (never instead of) the user's own audio.
   // C-160: as this phone's own SOUND says (PLACES, ITS SETTINGS) -- off is silent; the boards' volume, full from 70
+  // C-585 (the user, 2026-11-29: "animations appear but no sound", in no focus or silent mode): every press now leaves a
+  // line in the App Group saying what happened -- which process played it, the phone's own volume, and each step's error
+  // -- shown under This phone's widget in YOUR DEVICES, so a silent press says why. Each step is tried, never skipped.
+  static func report(_ parts: [String]) {
+    let f = DateFormatter(); f.dateFormat = "MMM d HH:mm:ss"
+    Shared.defaults?.set(([f.string(from: Date())] + parts).joined(separator: " · "), forKey: "careSound")
+  }
   static func play(_ kind: CareKind) {
-    guard let tune = tunes[kind], Shared.snapshot?.sound != false else { return }
-    try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
-    try? AVAudioSession.sharedInstance().setActive(true)
+    let inWidget = Bundle.main.bundlePath.hasSuffix(".appex")
+    var said = [inWidget ? "played by the widget (iOS lets it make no sound)" : "played by the app", kind.rawValue]   // DRAFT
+    guard let tune = tunes[kind] else { return }
+    if Shared.snapshot?.sound == false { report(said + ["SOUND is off for this phone"]); return }   // DRAFT
+    let session = AVAudioSession.sharedInstance()
+    do { try session.setCategory(.playback, mode: .default, options: [.mixWithOthers]) } catch { said.append("category: \(error.localizedDescription)") }
+    do { try session.setActive(true) } catch {
+      said.append("session: \(error.localizedDescription)")
+      Thread.sleep(forTimeInterval: 0.15)                      // once more: a session just handed over can refuse the first time
+      do { try session.setActive(true) } catch { said.append("again: \(error.localizedDescription)") }
+    }
+    said.append("phone volume \(Int((session.outputVolume * 100).rounded()))%")
     // C-418: TRAIN sings its own song -- the part it is learning, as it knows it -- where the companion has given one
     let song = kind == .train ? Shared.snapshot?.song.flatMap { ownSong($0, edition: Shared.snapshot?.edition) } : nil
     let data = song ?? sampled(tune, root: dayRoot, edition: Shared.snapshot?.edition) ?? wav(tune, root: dayRoot)   // T-425
-    player = try? AVAudioPlayer(data: data)
+    do { player = try AVAudioPlayer(data: data) } catch { player = nil; said.append("player: \(error.localizedDescription)") }
     player?.volume = Float(min(1, Double(Shared.snapshot?.volume ?? 60) / 70))
-    player?.play()
+    player?.prepareToPlay()
+    let started = player?.play() ?? false
     length = player?.duration ?? Double(tune.reduce(0) { $0 + $1.1 }) / 1000
+    said.append(started ? String(format: "playing %.1f s at %d%%", length, Int((player?.volume ?? 0) * 100)) : "did not start")
+    if session.secondaryAudioShouldBeSilencedHint { said.append("another app asks for quiet") }
+    report(said)
   }
 
   // The intent's process may end the moment perform() returns, so it waits for the phrase to finish first.

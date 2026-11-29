@@ -89,3 +89,10 @@ export async function drawAlone(local: (path: string) => Promise<Reply>) {
   shared.set("aloneSnapshot", JSON.stringify({ ...snap, at: Date.now() / 1000 - SINCE_2001 }));
   ExtensionStorage.reloadWidget();
 }
+
+// C-585: what the widget's last care press did about its sound (Care.swift CareSound.report) -- which process played it,
+// the phone's volume, and any step that failed -- shown under This phone's widget, so a silent press says why
+export function widgetSoundReport(): string | null {
+  if (!ON_IOS) return null;
+  return (shared.get("careSound") as string | undefined) ?? null;
+}

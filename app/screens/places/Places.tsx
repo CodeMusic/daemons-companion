@@ -510,7 +510,11 @@ export function DeviceScreen({ ink }: { ink: string }) {
               <Text fontSize={14} color="$color12">
                 {d.daemon ? `Hosts ${d.daemon.nickname || d.daemon.name}, Lv. ${d.daemon.level}` : "Hosts no daemon"}</Text>
               {d.kind === "iphone-widget" ? (
-                <Small>{d.mine === false ? "It shows the daemon its phone's app shows." : "It shows the daemon this app shows. Choose it on the DAEMON screen."} DRAFT</Small>
+                <>
+                  <Small>{d.mine === false ? "It shows the daemon its phone's app shows." : "It shows the daemon this app shows. Choose it on the DAEMON screen."} DRAFT</Small>
+                  {d.mine !== false && WIDGET?.widgetSoundReport() ? (   /* C-585: why a press was silent */
+                    <Small>{`Its last sound: ${WIDGET.widgetSoundReport()}`} DRAFT</Small>) : null}
+                </>
               ) : (link.away ?? []).length ? (   /* C-416: a widget follows its phone's app; no pick of its own */
                 <Choice<number | null> value={d.daemon?.personality ?? null}
                   options={[...(link.away ?? []).map((a): [number | null, string] => [a.personality, a.nickname || a.name]), [null, "None"]]}

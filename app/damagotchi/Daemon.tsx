@@ -3,7 +3,7 @@ import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, 
 import { creatorNow } from "../../server/src/psyche/witching";   // C-314: only the real hour keeps a dawn
 import { File } from "expo-file-system";
 import { keepStreamed, keepVoice, readingVoice, voiceFile } from "../platform/voiceFile";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Pressable } from "react-native";
 import { Button, Input, Text, XStack, YStack } from "tamagui";
 import { ACTS, castLine, playerId } from "../state/data";
@@ -56,7 +56,7 @@ export function presumed(l: Life, what: "feed" | "water" | "train" | "sleep" | "
   }
 }
 
-export function LifeCard({ ink, name, daemon }: { ink: string; name: string; daemon: Daemon }) {
+export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: string; daemon: Daemon; talk?: ReactNode }) {
   const [l, setL] = useState<Life | null>(null);
   const [said, setSaid] = useState("");
   const [under, setUnder] = useState("");                   // C-204: words under words, once the book is held
@@ -116,7 +116,7 @@ export function LifeCard({ ink, name, daemon }: { ink: string; name: string; dae
     const t = setInterval(look, 5000);
     return () => { on = false; clearInterval(t); };
   }, []);
-  if (!l) return null;
+  if (!l) return talk ? <>{talk}</> : null;            // TALK still there while its day loads, or if it never does
   const shown = pretendLife(l);                             // C-269: as </> sets it, or as it is
   const care = async (what: "feed" | "water" | "train" | "sleep" | "wake", word: string) => {
     setSaid(word); setUnder(""); if (what !== "sleep") setHop((n) => n + 1);   // C-118: seen at once; the life it brings back follows
@@ -206,6 +206,7 @@ export function LifeCard({ ink, name, daemon }: { ink: string; name: string; dae
       {witching ? <WitchingHour nickname={name} species={daemon.species} note={note} /> : null}
       <HalloweenNote h={halloween} masked={masked} name={name} />
     </Card>
+    {talk}{/* the user, 2026-11-29: HOLD TO TALK right under the daemon, not a scroll away below ITS SONG */}
     <SongCard song={l.song} ink={ink} />{/* C-419: ITS SONG, every part so far */}
   </>);
 }
@@ -439,7 +440,8 @@ export function DaemonScreen({ ink, goSettings }: { ink: string; goSettings: () 
       {seg === "creations" ? <CreationsScreen ink={ink} onClose={() => setSeg("yours")} /> : null}{/* C-358 */}
       {seg === "routines" ? <RoutinesCard ink={ink} daemon={away && !ALONE ? { nickname: away.nickname, slot: away.slot ?? null } : null} /> : null}{/* IT SINGS, THE EASEL, SLEEP SOUNDS: its routines */}
       {seg === "yours" ? (<>
-      {away ? <LifeCard ink={ink} name={away.nickname} daemon={away} /> : null}
+      {away ? <LifeCard ink={ink} name={away.nickname} daemon={away}
+                        talk={ON_PHONE && !ALONE ? <TalkCard ink={ink} name={away.nickname} /> : null} /> : null}
       {choices && choices.away.length > 1 ? (
         <YStack gap={4}>
           <Small>On this phone and its widget. DRAFT</Small>
@@ -451,7 +453,6 @@ export function DaemonScreen({ ink, goSettings }: { ink: string; goSettings: () 
                     onPress={() => setSeg("mind")}>{"THE MIND ›"}</Text> : null}{/* C-254: a look around its mind, DRAFT */}
       <Text fontFamily="$mono" fontSize={13} letterSpacing={2} fontWeight="700" color={ink} cursor="pointer" role="link"
             onPress={() => setSeg("creations")}>{"ITS GALLERIES ›"}</Text>{/* C-358: what the daemons made -- songs, paintings, sleep sounds; making them is in ROUTINES. DRAFT */}
-      {away && ON_PHONE && !ALONE ? <TalkCard ink={ink} name={away.nickname} /> : null}
       {needPath ? (
         <Card borderColor="$color9" borderLeftWidth={6} borderLeftColor="$color9">
           <Eyebrow>FIRST, YOUR SAVE</Eyebrow>

@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { REGIONS } from "../src/machine/brain/signal.js";
 
 // C-292: LAYOUT.md is the repository's map, and stays true -- every folder that exists is named in it, and every folder
 // it names exists. A commit that adds, moves or removes a folder (or a file at the root) updates LAYOUT.md with it.
@@ -91,5 +92,65 @@ describe("mind and machine", () => {
     const crossings = ["psyche", "damagotchi", "lifemanagement"].flatMap((dir) => filesIn(`server/src/${dir}`))
       .flatMap((f) => importsOf(f).filter((d) => d.startsWith("server/src/machine/")).map((d) => `${f} -> ${d}`));
     expect(crossings, "a MIND folder imports the machine: hand it a thinker, or move the words to MIND").toEqual([]);
+  });
+});
+
+// C-518 (night 4, the user's first pick): every AI file says where it sits in THE BRAIN in one header line, and the
+// line stays true -- docs/BRAIN.md 8: `<marker> BRAIN: <head> [(<verbs or regions>)] -- <reason>`, at most 120
+// characters, after a shebang, `#pragma once` or a C-290 line, otherwise first. The head is a REGIONS key of signal.ts
+// (its words that region's verbs), `host <name>` (its words regions), `pathway` (regions), or `bridge`, `connectome`,
+// `interface` or `none` (no words). MACHINE files carry one; MIND files never do: the mind keeps its psychology.
+describe("THE BRAIN's header lines", () => {
+  const CODE = /\.(tsx?|jsx?|mjs|py|sh|c|cpp|h|hpp|ino|lua)$/;
+  const LINE = /^(\/\/|#|--) BRAIN: /;
+  let files: string[] = [];
+  try { files = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter((f) => CODE.test(f)); } catch { /* no git */ }
+  const lines = (f: string) => { try { return readFileSync(join(ROOT, f), "utf8").split("\n"); } catch { return []; } };
+  const isRegion = (w: string) => w in REGIONS;
+  const BARE = new Set(["bridge", "connectome", "interface", "none"]);
+
+  // what is wrong with one line, or "" when nothing is
+  const fault = (line: string): string => {
+    if (line.length > 120) return `${line.length} characters (120 at most)`;
+    const body = line.replace(LINE, "");
+    const cut = body.indexOf(" -- ");
+    if (cut < 0 || !body.slice(cut + 4).trim()) return "no ` -- <reason>`";
+    const m = body.slice(0, cut).match(/^(host [\w-]+|[\w.]+)(?: \(([^)]*)\))?$/);
+    if (!m) return `cannot read the head \`${body.slice(0, cut)}\``;
+    const [, head, list] = m;
+    const words = list ? list.split(",").map((w) => w.trim()) : [];
+    if (BARE.has(head)) return list ? `${head} takes no words` : "";
+    if (head.startsWith("host ") || head === "pathway") {
+      const bad = words.filter((w) => !isRegion(w));
+      return bad.length ? `${head}'s words must be regions: ${bad.join(", ")}` : "";
+    }
+    if (!isRegion(head)) return `no region ${head}`;
+    const verbs = REGIONS[head as keyof typeof REGIONS] as readonly string[];
+    const bad = words.filter((w) => !verbs.includes(w));
+    return bad.length ? `${head} has no verb ${bad.join(", ")}` : "";
+  };
+
+  it("keeps every line in the grammar, one to a file, where a header begins", () => {
+    const faults = files.flatMap((f) => {
+      const ls = lines(f), at = ls.flatMap((l, i) => (LINE.test(l) ? [i] : []));
+      if (!at.length) return [];
+      if (at.length > 1) return [`${f}: ${at.length} BRAIN lines`];
+      const i = at[0], before = ls.slice(0, i);
+      const placed = before.every((l) => /^#!|^#pragma once|^\/\/ C-290:/.test(l));
+      const why = fault(ls[i]);
+      return [...(placed ? [] : [`${f}:${i + 1}: not where a header begins`]), ...(why ? [`${f}:${i + 1}: ${why}`] : [])];
+    });
+    expect(faults, "fix these BRAIN lines (docs/BRAIN.md 8)").toEqual([]);
+  });
+
+  it("gives every MACHINE file a line, and no MIND file one", () => {
+    const row = (side: string) => [...(MAP.split("\n").find((l) => l.startsWith(`| **${side}** |`)) ?? "")
+      .matchAll(/`([\w./-]+\.tsx?)`/g)].map((m) => m[1].startsWith("app/") ? m[1] : `server/src/${m[1]}`);
+    const has = (f: string) => lines(f).some((l) => LINE.test(l));
+    const unlined = row("MACHINE").filter((f) => !has(f));
+    expect(unlined, "a MACHINE file with no BRAIN line: give it one (`none` when it does no region's work)").toEqual([]);
+    const mindDirs = ["server/src/psyche/", "server/src/damagotchi/", "server/src/lifemanagement/"];
+    const lined = [...new Set([...row("MIND"), ...files.filter((f) => mindDirs.some((d) => f.startsWith(d)))])].filter(has);
+    expect(lined, "a MIND file with a BRAIN line: the mind keeps its psychology (docs/BRAIN.md 9.1)").toEqual([]);
   });
 });

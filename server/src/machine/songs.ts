@@ -1,3 +1,4 @@
+// BRAIN: none -- a shelf of the daemon's songs made at the music door
 // The hub's only (it keeps files): never imported by core.ts or routes.ts.
 // C-362 (the user, 2026-11-14: "a new daemon routine where your daemon sings a song either from a prompt, your own lyrics
 // with style guide, or simply from the daemons own creations (which would draw from its 1st person index entry, care,

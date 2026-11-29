@@ -1,4 +1,4 @@
-// BRAIN: basal ganglia (act) -- the Pi program built by the household's volunteers, kept and served by the hub
+// BRAIN: none -- storage: THE SHELF, the Pi program's builds checked and served
 // C-541 (the user, 2026-11-24, for C-515: GitHub builds the Pi devices' program while the repository is public and that
 // costs nothing; "if GitHub ever costs money, building moves to an opt-in, and otherwise falls to a volunteer on the mind
 // network to build it"): THE SHELF. Its source is a setting, builds.pizero.source -- "github" (the default: the devices

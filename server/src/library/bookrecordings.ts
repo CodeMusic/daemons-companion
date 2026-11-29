@@ -1,3 +1,4 @@
+// BRAIN: none -- a book's recording cut at a chapter (ffmpeg)
 // The hub's only (it runs ffmpeg and keeps files): never imported by core.ts or routes.ts.
 // C-331 (1) (the user, 2026-11-11, by multiple choice: "Books' real recordings"): a book's own recording -- the one LISTEN
 // plays in the app (DAEMONS tools/bookaudio.py, published at docs/books/audio/, each book in its own voice) -- cut at one

@@ -1,3 +1,4 @@
+// BRAIN: none -- ffmpeg renders a drift's beats under a piece, as one MP3
 // The hub's only (it runs ffmpeg and keeps files): never imported by core.ts or routes.ts.
 // C-508 (the user, 2026-11-24, by multiple choice: the hub keeps "both" -- the drift and its music apart, and a finished
 // render for a device that cannot play a binaural beat -- "but keep an eye on space"): a REVERIE's RENDER, made only on

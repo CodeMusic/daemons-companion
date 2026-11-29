@@ -1,4 +1,4 @@
-// BRAIN: visual (see) -- a picture shown to a model on the household's own machines; text comes back
+// BRAIN: cortex.visual (see) -- a picture shown to a model on the household's own machines; text comes back
 // C-577 (C-596; the user, 2026-11-26: "local models only"; 2026-11-27: "THE MIND, usually through the Tiiny, looks at
 // the image"): THE SEEING DOOR -- the first place the companion shows a model a picture. MACHINE: it asks; what it asks
 // and what the answer means are the mind's (psyche/photovoice.ts).

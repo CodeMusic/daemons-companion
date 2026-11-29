@@ -1,3 +1,4 @@
+// BRAIN: none -- a shelf of sleep pieces made at the music door, three files each
 // The hub's only (it runs ffmpeg and keeps files): never imported by core.ts or routes.ts.
 // C-334: sleep sounds, made and kept. A recipe (sleepsound.ts, from the daemon's context) is sent to roverbyteseer's
 // keyed door to ACE-Step (seer/sleep-sounds, :4002), which answers with a piece already made to loop without

@@ -1,3 +1,4 @@
+// BRAIN: none -- who this phone is to THE MIND AT WORK
 // C-319: who this phone is to THE MIND AT WORK, and which device -- for the tasks it asks for, the talks it reports, and
 // the MINE filter. The player's name is the trainer's (/api/self) until it is set; kept on this device (place.ts).
 import { Platform } from "react-native";

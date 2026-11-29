@@ -1,5 +1,4 @@
 // C-290: this file runs on the phone too (C-111) -- the app imports it, directly or through another file -- so keep it free of Node-only APIs (node:*, fs).
-// BRAIN: cortex (speak) -- the words a seen thing is asked for; it calls no model
 // C-577, C-603, C-606 (C-596; the user, 2026-11-26 and 2026-11-27): THE PHOTO'S VOICE -- the synesthesia layer that lets
 // a thing that cannot speak be given something to say and a voice to say it in. MIND: only the asking and the reading
 // of the answers are here; the models that see, write and speak are the machine's (machine/seeing.ts, the house's

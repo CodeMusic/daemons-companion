@@ -1,10 +1,10 @@
 {
- "latest": 998,
+ "latest": 999,
  "builds": [
   {
-   "build": 998,
-   "commit": "8e3ab66d",
-   "date": "2026-11-27",
+   "build": 999,
+   "commit": "cbcc8a93",
+   "date": "2026-11-29",
    "sections": [
     {
      "ticket": "C-552",
@@ -118,7 +118,8 @@
      "ticket": "C-591",
      "title": "DRIFT DOWN through the PULSETTO and the LUMENATE NOVA, with headphones or without",
      "lines": [
-      "DRIFT DOWN through the PULSETTO and the LUMENATE NOVA, with headphones or without — PulseEntrain's two Bluetooth devices carried over (the user, 2026-11-26)"
+      "DRIFT DOWN through the PULSETTO and the LUMENATE NOVA, with headphones or without — PulseEntrain's two Bluetooth devices carried over (the user, 2026-11-26)",
+      "The phone's Bluetooth permission names the PULSETTO and the NOVA"
      ],
      "setup": {
       "title": "THE PULSETTO AND THE NOVA",
@@ -171,14 +172,14 @@
     },
     {
      "ticket": "C-597",
-     "title": "THE NODES: one node code for THE MIND and THE HOARD",
+     "title": "C-597",
      "lines": [
       "THE HOARD's foundation on the hub (C-596) — THE NODES, one node code for THE MIND and THE HOARD (shared/nodes.ts: a node, FRESH, RELIABLE, the score potential x reliability x free; THE MESH moved onto it, its 32 tests unchanged); the rules (hoard/rules.ts: a file's owner, its share — yourself, the household, a friend — for always, a limited time or until it has been downloaded; only the owner removes it, a keeper any; OLDEST FIRST never takes a PROTECTED file; EXTEND adds capacity, REPLICA holds a copy of everything); the route (hoard/route.ts: the node that would deliver a file soonest, by how near it is, Ethernet or Wi-Fi, its upload, its traffic, its ping, and what its deliveries measured); a node whole in one file that needs only Node (hoard/node.ts: the folder, the door and its tickets, the beat, the WHEN); the hub's ledger and its requests (hoard/hoard.ts, hoard/http.ts: /api/hoard, /api/engine/hoard, /hoard/d and a friend's /hoard/s link). 38 tests against a real server with two more nodes. Every word DRAFT"
      ]
     },
     {
      "ticket": "C-600",
-     "title": "THE ENGINE ROOM's HOARD: every stored file, the nodes and their offers, what happens when it is full, PROTECTED",
+     "title": "C-600",
      "lines": [
       "THE HOARD in THE ENGINE ROOM, and its MAKINGS (C-596) — THE ENGINE ROOM's HOARD page (admin/hoard.js, its own file): the measure, each node (EXTEND or REPLICA, here or away, its link, its ping, what it holds), the hub's own offer (a drive or folder and the most it shares), WHEN IT IS FULL (by hand, or the oldest first, never a PROTECTED file; a dry run before any removal), every file with PROTECT and delete, and its keepers (until some are named, anyone with a paired key: the hub has no separate admin sign-in). MAKINGS (hoard/makings.ts): queued, built one at a time, each a job with its step and progress, each finished one a creation that is its asker's alone — a text read aloud (a voice cast from the file, a picked daemon, or the device's daemon), a picture that speaks (psyche/photovoice.ts asks, machine/seeing.ts shows it to the house's own model only, hoard/render.ts moves its mouth by arithmetic and ffmpeg: five stills, the voice's loudness, streamselect), a magic video (each picture by magic, in your words or as a daemon; music under them or a song that carries the words, machine/musicdoor.ts), and a file asked a question, typed or spoken. A node gets a real leaving state (it holds on until its files are held elsewhere), a rest hook and a cached list; a file is kept whole on one node, so room is checked per node as well as in all. 61 tests of THE HOARD in all, one rendering a real video where ffmpeg is found. Every word DRAFT"
      ]
@@ -192,23 +193,38 @@
     },
     {
      "ticket": "C-599",
-     "title": "THE HOARD's offers: the hub's own drive or folder with a maximum size, each offer EXTEND or REPLICA",
+     "title": "C-599",
      "lines": [
       "A node of THE HOARD is known by its paired key (C-596) — whatever a node says its id or name is, the hub keeps it under its key (as THE MESH knows a phone), so no key speaks for another's node and a renamed computer is still the node it was (seen on the rig: a rename had left a phantom node holding a copy). The hub's own folder now fetches what it is asked to keep from a node that holds it, so a node that takes its offer back is really emptied (seen: the standalone server's nine files re-homed to the hub, its folder empty, every file still held). What a making asks for goes in the system message, so a writer that reads only the start of a long message still reads the whole of the asking"
      ]
     },
     {
      "ticket": "C-605",
-     "title": "THE HOARD's JOBS and CREATIONS: every making queued and built one at a time, its progress shown, the finished ones kept",
+     "title": "C-605",
      "lines": [
       "The app's JOBS page looks again now and then with nothing in hand, so a making asked for on another device (a handheld, the hub's own site) shows too (C-596; seen on the rig: three asked from outside the page had not appeared)"
      ]
     },
     {
      "ticket": "C-596",
-     "title": "THE HOARD: the household's own local cloud storage, the storage twin of THE MIND",
+     "title": "C-596",
      "lines": [
       "Docs/HOARD.md — what THE HOARD is, how it works and what is not yet (the nodes shared with THE MIND, offers, shares, where a file comes from, THE ENGINE ROOM's page, the app, makings, the requests); and a making's short writes go to the quick thinker (seen on the hub with the household's own models, 2026-11-27: a test picture looked at, given a line and a voice, its mouth placed and moved; asked a question, it answered aloud — the answer took three and a half minutes at the writer's full depth, which is what this changes)"
+     ]
+    },
+    {
+     "ticket": "C-518",
+     "title": "THE BRAIN's nightly refactor: research, review, approve, then move",
+     "lines": [
+      "Night 4 (b1): THE BRAIN's header lines checked — layout.test.ts reads every BRAIN line in a code file by BRAIN.md 8's grammar (head, verbs or regions, reason, place, 120 characters), gives every MACHINE file one and no MIND file one; the nine it found since night 1 fixed (pibuilds none, seeing cortex.visual, photovoice's line gone as MIND, tiiny's reason, reverierenders, bookrecordings, me, songs and sleeptracks none)",
+      "Night 4 (r1): the ESP32's brain.h/cpp are kit.h/cpp — host kit, as the Pi Zero's kit/ is (kitLoad, kitSet, kitConfigured, kitDescribe, kitTurn); the cable command is KIT, BRAIN still answered in the word it was sent in; the flash namespace kept, so no handheld forgets its link; LLM630, LORA, ZEROKIT and app/AGENTS.md follow, and BRAIN.md and BRAIN-MAPPING.md 9 record the night (T-Embed builds, exit 0; nothing flashed)"
+     ]
+    },
+    {
+     "ticket": "C-585",
+     "title": "Widget: EAT and DRINK make no sound and show no animation; TRAIN is slow",
+     "lines": [
+      "The widget's care press says what became of its sound — which process played it (the app, as an AudioPlaybackIntent should, or the widget, which iOS keeps silent), the phone's own volume, each audio step's error (the session tried twice), whether the player started and at what level — kept in the App Group and shown under This phone's widget in YOUR DEVICES (DRAFT). The user, 2026-11-29: the buttons animate but make no sound, in no focus or silent mode. Also prepareToPlay before play. Not yet on a phone: needs a TestFlight build"
      ]
     },
     {
@@ -225,14 +241,18 @@
      "lines": [
       "T-604: stage 11, the last — sixteen later forms colour in, their art and shiny songs (engine 641be6567), DRAFT",
       "T-604: stage 12, a touch-up — the six forms' art and SINGULAR's shiny notes again (a later push from a stale tree had undone 3c9c7091), DRAFT",
-      "T-604: stage 13, the backs — sixteen forms, their art and shiny notes (engine 64e873566), DRAFT"
+      "T-604: stage 13, the backs — sixteen forms, their art and shiny notes (engine 64e873566), DRAFT",
+      "The daemon page: HOLD TO TALK right under the daemon, above ITS SONG (the user, 2026-11-29)",
+      "PRAXIS AND ARETE on the LIBRARY's MANUALS shelf — EUDAIMONIA's manual (DAEMONS a487088d, 29 pages, DRAFT)",
+      "THE SITE: EUDAIMONIA's manual retitled on the MANUALS shelf, the user's pick (DRAFT)",
+      "THE SITE heard in the LIBRARY: LISTEN on EUDAIMONIA's manual, in clerk (the user's pick; DAEMONS 1574a1f6, 21.3 min) (DRAFT)"
      ]
     }
    ]
   },
   {
    "build": 997,
-   "commit": "010100c0",
+   "commit": "010100c",
    "date": "2026-11-24",
    "sections": [
     {

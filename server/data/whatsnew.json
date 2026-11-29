@@ -1,6 +1,235 @@
 {
- "latest": 997,
+ "latest": 998,
  "builds": [
+  {
+   "build": 998,
+   "commit": "8e3ab66d",
+   "date": "2026-11-27",
+   "sections": [
+    {
+     "ticket": "C-552",
+     "title": "Four new drifts for each kind, yours and a daemon's",
+     "lines": [
+      "NATURE's first four drifts — FIRST RAIN, WIND ON THE RIDGE, TIDE POOL, FOREST AT DUSK (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-560",
+     "title": "Several pairing codes at once, so two browsers can pair together",
+     "lines": [
+      "Several pairing codes at once, so two browsers can pair together — each code keeps its own ten minutes and is used once (the newest eight live); wrong tries are counted per address, five in ten minutes pausing that address only, never this machine; a new code no longer replaces the last, and a guesser no longer retires everyone's code"
+     ]
+    },
+    {
+     "ticket": "C-555",
+     "title": "A reverie plays with its daemon on screen, spirals turning in its eyes",
+     "lines": [
+      "A reverie plays, and spirals turn in its daemon's eyes (DRAFT)",
+      "The spiral reads on a small eye — at least 4.5 sprite pixels out, 1.75 turns of thinner dots (from a mock-up on EMERGENCE's 4 x 4 eye)"
+     ]
+    },
+    {
+     "ticket": "C-499",
+     "title": "THE ENGINE ROOM reachable from the outside world, behind a password, without Tailscale",
+     "lines": [
+      "Engine.daemons is THE ENGINE ROOM's alone — the bare address and anything not its page, API or pictures go to /admin/ (the user: it opened the main app); and its worker shows the kept page when the proxy answers 502/503/504 (a hub restarting), so a reload then shows THE ENGINE ROOM's band, not the proxy's error"
+     ],
+     "setup": {
+      "title": "THE ENGINE ROOM FROM AWAY",
+      "where": "THE ENGINE ROOM, at its public address",
+      "needs": [
+       "the hub",
+       "the public address and its password, set up by whoever runs the house"
+      ],
+      "steps": [
+       "At home, open THE ENGINE ROOM as before and open KEYS; it makes a pairing code for use away from home.",
+       "Away from home, open THE ENGINE ROOM's public address and give its password.",
+       "Pair once with the code from KEYS. Only a paired key opens it from outside; Tailscale is not needed."
+      ],
+      "wiki": "The-hub-and-its-AI",
+      "draft": true
+     }
+    },
+    {
+     "ticket": "C-541",
+     "title": "DAEMONS Server: builds -- the Pi program (C-515) built by a volunteer host",
+     "lines": [
+      "The Pi program built by the household's volunteers — one recipe (firmware/pizero/tools/package.sh, build.Dockerfile) that GitHub's workflow runs too, its tarball made the same on every machine (sorted, dated to the commit, SOURCE_DATE_EPOCH); THE MESH's build jobs, taken only by a node whose caps name the recipe, handed on when one fails, given up when none takes them; THE SHELF (machine/pibuilds.ts): builds.pizero.source github or volunteers, a newer commit asked of GitHub every quarter hour, each board's SHA-1 checked, published together at /api/builds/pizero/ in GitHub's manifest shape (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-551",
+     "title": "The library sorted, renamed and researched: every drift reviewed on a picking page",
+     "lines": [
+      "The research tweaks the user chose, and three drifts of the user's design (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-550",
+     "title": "REVERIE's door: you or a daemon, then the four kinds of each",
+     "lines": [
+      "REVERIE's door — you or a daemon, with no words; then the four kinds of that side, each with its phrase (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-553",
+     "title": "A daemon's drift sounds like a machine: square waves, glitch pulses, a beat that wavers",
+     "lines": [
+      "A daemon's drifts sound like a machine, and an isochronic layer for any drift (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-554",
+     "title": "Make a REVERIE: yours or a daemon's, by a daemon, with an optional prompt for the sound and the style",
+     "lines": [
+      "REVERIE's MAKE — yours or a daemon's, the daemon that makes it, and what you describe of its sound and style (DRAFT)",
+      "A mind's drift read through its thinking and its own spellings; MAKE says why it fell back"
+     ]
+    },
+    {
+     "ticket": "C-507",
+     "title": "downdrift.daemons.codemusic.ca: make a drift, give it music, save it to the hub",
+     "lines": [
+      "THE DOWNDRIFT STUDIO at /downdrift/ — make a drift, hear it, save it to the hub (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-492",
+     "title": "Faces again on the next redrawn art: ARCHIVER, EMERGENCE, RELAY, RESPAWN rechecked from a sheet, and faces/mouths.suggested.json regenerated",
+     "lines": [
+      "The faces on the ROVER line and MUSAI branch redrawn again (T-552, T-553) — seven daemons' eyes found again and checked by the user from the sheets"
+     ]
+    },
+    {
+     "ticket": "C-508",
+     "title": "REVERIE's bytes on the hub: drift, music and render kept apart, counted, the oldest renders let go",
+     "lines": [
+      "REVERIE's renders — a drift over a piece the hub made, as one MP3, made on asking"
+     ]
+    },
+    {
+     "ticket": "C-512",
+     "title": "The Raspberry Pi 5 as a DAEMONS device of its own: a pi5 board (its 3.5-inch touch screen, touch as a new input kind in the board layer), local AI a placeholder naming its models",
+     "lines": [
+      "The DAEMICOM, a fifth Linux board (daemicom) — a Pi 5 booting from its SSD with the 3.5-inch RPi Display (ILI9486 by the kernel's piscreen overlay, its framebuffer found by name so the desktop's HDMI is never drawn on) and the first touch screen in the board layer: src/touch.cpp reads the XPT2046 (ads7846) as the keys every page already knows — a tap ENTER, a hold ESC (in the game, back to HOME), a swipe an arrow — found on any board by what it reports, calibrated by one line in touch.conf; a SIGIL read as a pad; tools/boards/daemicom.sh; in CI's matrix and the hub's BOARDS; PIBOARDS.md. Touch checked on the Mac (8 checks); the device side not built here (disk full) — CI builds it. Not yet seen on the device (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-591",
+     "title": "DRIFT DOWN through the PULSETTO and the LUMENATE NOVA, with headphones or without",
+     "lines": [
+      "DRIFT DOWN through the PULSETTO and the LUMENATE NOVA, with headphones or without — PulseEntrain's two Bluetooth devices carried over (the user, 2026-11-26)"
+     ],
+     "setup": {
+      "title": "THE PULSETTO AND THE NOVA",
+      "where": "DAEMON › Routines › THE STUDIO › REVERIE › WHERE THE DRIFT GOES",
+      "needs": [
+       "the phone app (not the site)",
+       "Bluetooth on",
+       "a PULSETTO, a LUMENATE NOVA, or both"
+      ],
+      "steps": [
+       "Turn the device on and keep it near the phone.",
+       "In WHERE THE DRIFT GOES, tap LINK THE PULSETTO or LINK THE NOVA. The phone finds it by its name and remembers it.",
+       "The NOVA flashes light: read its warning first. Do not use it if you or your family have had seizures or epilepsy, or if flashing light gives you migraines. It never flashes faster than the ceiling you choose (12 Hz unless you raise it).",
+       "The PULSETTO: choose AUTO (the drift's own level, or one from its beat) or FIXED, and its MIN and MAX. It is a wellness device, not medicine; STOP IT NOW ends it at any time.",
+       "Turn DRIFT DOWN on and PLAY: each linked device follows the drift until the night fades. SYNESTHESIA in THE STUDIO uses them too."
+      ],
+      "wiki": "Nights-and-dreams",
+      "book": "companion",
+      "draft": true
+     }
+    },
+    {
+     "ticket": "C-592",
+     "title": "SYNESTHESIA, felt: a daemon's three notes as colour, sound, light and pulse",
+     "lines": [
+      "SYNESTHESIA, FELT — a daemon's three notes (or the week's seven, the year's twelve, now's two) as colour, tone, light and pulse (the user, 2026-11-26)"
+     ]
+    },
+    {
+     "ticket": "C-590",
+     "title": "THE STUDIO: where the daemon sings, paints and drifts, redrawn",
+     "lines": [
+      "THE STUDIO — where the daemon sings, paints and drifts, redrawn (the user, 2026-11-26: \"the UX and UI in that area we could improve a lot\")"
+     ]
+    },
+    {
+     "ticket": "C-583",
+     "title": "Care sounds: the menu sound quieter, the eating and drinking jingles louder",
+     "lines": [
+      "The menu's tap quieter, the care jingles louder — on the Tab5 (tap 0.55, back 0.4, care 1.3, the speaker's volume capped at 255), the handhelds (tap 0.6, back 0.45, care 1.2) and the phone (care made at 1.4, its peak near full scale, never clipped). The user, 2026-11-26: at Loud the jingles were still too quiet. DRAFT levels, not yet heard on a device"
+     ]
+    },
+    {
+     "ticket": "C-593",
+     "title": "The HackberryPi: a Pi Zero 2 W in a BlackBerry body, a sixth Linux board (hackberry) -- its 720x720 square screen, the BlackBerry keys and trackpad, THE THRESHOLD at boot",
+     "lines": [
+      "The HackberryPi, a sixth Linux board (hackberry) — ZitaoTech's Pi Zero 2 W in a BlackBerry's body: its board file (720x720 on DPI, the canvas twice its size; the BlackBerry keyboard as a USB keyboard on the hub's third port; the game's pad on W A S D, since the maker's keymap keeps the arrows on a held layer), its setup (config.txt left alone where the screen's line is already there; a daemons command that takes the keys from the console and hides its cursor; boot starts it on a console of its own), tools/install.sh's ready mark for a board that adds no config line, the board in CMake, GitHub's build and the hub's volunteers' list, and docs/PIBOARDS.md with what the probe found on the first one. DRAFT: not yet run on the device",
+      "The HackberryPi's program built in Debian 12 — its card is a release behind the other boards', and a program built in 13 does not start there (GLIBC_2.38 not found; GitHub's uconsole build tried in a Debian 12 container, 2026-11-27), while one built in 12 starts on both. So GitHub's workflow builds this one board in bookworm (matrix.system), the volunteers' container takes SYSTEM as an argument and their list leaves the board out until their recipe passes it, and docs/PIBOARDS.md says so. tools/install.sh asks the device every 30 seconds whether it is still there: the first build on the handheld stopped at step 40 of 167 when it left the network, and ssh waited two hours to say so. Built off the device meanwhile (Debian 12 on arm64, tools/package.sh): checks passed, pages drawn unseen. Still DRAFT: not yet run on the device"
+     ]
+    },
+    {
+     "ticket": "C-597",
+     "title": "THE NODES: one node code for THE MIND and THE HOARD",
+     "lines": [
+      "THE HOARD's foundation on the hub (C-596) — THE NODES, one node code for THE MIND and THE HOARD (shared/nodes.ts: a node, FRESH, RELIABLE, the score potential x reliability x free; THE MESH moved onto it, its 32 tests unchanged); the rules (hoard/rules.ts: a file's owner, its share — yourself, the household, a friend — for always, a limited time or until it has been downloaded; only the owner removes it, a keeper any; OLDEST FIRST never takes a PROTECTED file; EXTEND adds capacity, REPLICA holds a copy of everything); the route (hoard/route.ts: the node that would deliver a file soonest, by how near it is, Ethernet or Wi-Fi, its upload, its traffic, its ping, and what its deliveries measured); a node whole in one file that needs only Node (hoard/node.ts: the folder, the door and its tickets, the beat, the WHEN); the hub's ledger and its requests (hoard/hoard.ts, hoard/http.ts: /api/hoard, /api/engine/hoard, /hoard/d and a friend's /hoard/s link). 38 tests against a real server with two more nodes. Every word DRAFT"
+     ]
+    },
+    {
+     "ticket": "C-600",
+     "title": "THE ENGINE ROOM's HOARD: every stored file, the nodes and their offers, what happens when it is full, PROTECTED",
+     "lines": [
+      "THE HOARD in THE ENGINE ROOM, and its MAKINGS (C-596) — THE ENGINE ROOM's HOARD page (admin/hoard.js, its own file): the measure, each node (EXTEND or REPLICA, here or away, its link, its ping, what it holds), the hub's own offer (a drive or folder and the most it shares), WHEN IT IS FULL (by hand, or the oldest first, never a PROTECTED file; a dry run before any removal), every file with PROTECT and delete, and its keepers (until some are named, anyone with a paired key: the hub has no separate admin sign-in). MAKINGS (hoard/makings.ts): queued, built one at a time, each a job with its step and progress, each finished one a creation that is its asker's alone — a text read aloud (a voice cast from the file, a picked daemon, or the device's daemon), a picture that speaks (psyche/photovoice.ts asks, machine/seeing.ts shows it to the house's own model only, hoard/render.ts moves its mouth by arithmetic and ffmpeg: five stills, the voice's loudness, streamselect), a magic video (each picture by magic, in your words or as a daemon; music under them or a song that carries the words, machine/musicdoor.ts), and a file asked a question, typed or spoken. A node gets a real leaving state (it holds on until its files are held elsewhere), a rest hook and a cached list; a file is kept whole on one node, so room is checked per node as well as in all. 61 tests of THE HOARD in all, one rendering a real video where ffmpeg is found. Every word DRAFT"
+     ]
+    },
+    {
+     "ticket": "C-501",
+     "title": "THE HOARD in the app: the household's drive as a tab, a daemon on every computer",
+     "lines": [
+      "THE HOARD in the app (C-596) — a card on PLACES opens its page: FILES (mine, shared with me; how much is used and which machines hold it), JOBS and CREATIONS. A file is put in as a COPY or a MOVE (the local copy let go only after the hub's hash matches, and only where it is the app's own to remove), shared with only you, the household or a friend, for always, a time, or until it has been downloaded. A file is looked at in the app: audio plays, video plays (a web view on the phone: no new module), a text is read, a picture is shown; the original saved or shared; fetched from whichever machine would deliver it soonest, the app timing each door itself. A text is READ ALOUD (its own voice, your daemon, or one you pick), a picture is MADE TO SPEAK, any of them ASKED, typed or held-to-speak; a MAGIC VIDEO is made from chosen pictures, each by magic, in your words or as a daemon, with music under them or a song. SETTINGS gets THE HOARD's WHEN (any time, only on Wi-Fi, only while plugged in) and the default share. On the hub: a job says its stage; a spoken question is kept as its words so it can be made again; a once-only text read whole ends its share; a friend's link comes back as a whole address; how a file came is its owner's to put right. Not yet seen on a phone. Every word DRAFT"
+     ]
+    },
+    {
+     "ticket": "C-599",
+     "title": "THE HOARD's offers: the hub's own drive or folder with a maximum size, each offer EXTEND or REPLICA",
+     "lines": [
+      "A node of THE HOARD is known by its paired key (C-596) — whatever a node says its id or name is, the hub keeps it under its key (as THE MESH knows a phone), so no key speaks for another's node and a renamed computer is still the node it was (seen on the rig: a rename had left a phantom node holding a copy). The hub's own folder now fetches what it is asked to keep from a node that holds it, so a node that takes its offer back is really emptied (seen: the standalone server's nine files re-homed to the hub, its folder empty, every file still held). What a making asks for goes in the system message, so a writer that reads only the start of a long message still reads the whole of the asking"
+     ]
+    },
+    {
+     "ticket": "C-605",
+     "title": "THE HOARD's JOBS and CREATIONS: every making queued and built one at a time, its progress shown, the finished ones kept",
+     "lines": [
+      "The app's JOBS page looks again now and then with nothing in hand, so a making asked for on another device (a handheld, the hub's own site) shows too (C-596; seen on the rig: three asked from outside the page had not appeared)"
+     ]
+    },
+    {
+     "ticket": "C-596",
+     "title": "THE HOARD: the household's own local cloud storage, the storage twin of THE MIND",
+     "lines": [
+      "Docs/HOARD.md — what THE HOARD is, how it works and what is not yet (the nodes shared with THE MIND, offers, shares, where a file comes from, THE ENGINE ROOM's page, the app, makings, the requests); and a making's short writes go to the quick thinker (seen on the hub with the household's own models, 2026-11-27: a test picture looked at, given a line and a voice, its mouth placed and moved; asked a question, it answered aloud — the answer took three and a half minutes at the writer's full depth, which is what this changes)"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "THE GAME",
+     "lines": [
+      "Knows the game's ROM release v11.418.2 (DAEMONS T-604 stage 13)",
+      "and 3 earlier game releases known"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "ALSO",
+     "lines": [
+      "T-604: stage 11, the last — sixteen later forms colour in, their art and shiny songs (engine 641be6567), DRAFT",
+      "T-604: stage 12, a touch-up — the six forms' art and SINGULAR's shiny notes again (a later push from a stale tree had undone 3c9c7091), DRAFT",
+      "T-604: stage 13, the backs — sixteen forms, their art and shiny notes (engine 64e873566), DRAFT"
+     ]
+    }
+   ]
+  },
   {
    "build": 997,
    "commit": "010100c0",

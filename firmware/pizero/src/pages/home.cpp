@@ -5,6 +5,7 @@
 
 #include "board.h"
 #include "app.h"
+#include "apps.h"
 #include "canvas.h"
 #include "caps/cap.h"
 #include "game/rom.h"
@@ -97,10 +98,11 @@ struct Home : Page {
       return;
     }
     if (choices.key(e.key)) return;
+    if (e.key == Key::Esc && atFront()) { leaveApp(); return; }   // C-628: back to THE THRESHOLD
     if (e.key == Key::Enter) {
       const Item &it = items[choices.sel];
       std::string w = it.word;
-      if (w == "LEAVE") quitting = true;
+      if (w == "LEAVE") leaveApp();   // out of the program, or (C-628) back to the front it was opened from
       else if (w == "SYNC") { savedSinceSync = false; startSync(); }
       else go(it.to);
     }

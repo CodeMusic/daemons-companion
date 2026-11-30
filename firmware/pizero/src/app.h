@@ -6,7 +6,8 @@
 #include "hal/hal.h"
 #include "keys.h"
 
-enum class PageId { Home, Play, Make, Pair, Care, Step, Party, Say, Caps, Talk, Kit, Engine, Dashboard, Account, RollCall };
+enum class PageId { Home, Play, Make, Pair, Care, Step, Party, Say, Caps, Talk, Kit, Engine, Dashboard, Account, RollCall,
+                    Threshold, Sanctum, Network, Program, Power };   // C-628: the front, and the board's own pages
 
 struct Page {
   virtual ~Page() = default;

@@ -11,7 +11,9 @@
 #include "game/hash.h"
 #include "kit/policy.h"
 #include "kit/stackflow.h"
+#include "sys.h"
 #include "touch.h"
+#include "wifi.h"
 #include "common/rollcall.h"
 
 // patch: 576 bytes; target sha1 571603f8103cd9791fc11f5957a81c1d6944eaac, size 8692
@@ -172,6 +174,27 @@ int main() {
     int whole = (rollcall::CALL_PACKETS - 1) * rollcall::CALL_SPACING_MS + rollcall::listenMs(rollcall::ALL_SLOTS);
     CHECK("rollcall: a whole call is under a second", whole < rollcall::BURST_MAX_MS);
     CHECK("rollcall: no short id is 0", rollcall::shortId("") != 0);
+  }
+
+  {  // C-628: the board's own network as nmcli says it, and a program run without a shell
+    std::vector<std::string> f = wifi::terse("no:Guest\\: upstairs:55:WPA2");
+    CHECK("wifi: a colon inside a field stays in it", f.size() == 4 && f[1] == "Guest: upstairs" && f[2] == "55");
+    f = wifi::terse("yes:back\\\\slash::");
+    CHECK("wifi: a backslash too, and empty fields are kept", f.size() == 4 && f[1] == "back\\slash" && f[2].empty() && f[3].empty());
+    std::vector<wifi::Net> n = wifi::parseList("no:Far:20:WPA2\nno:Near:60:WPA2\nyes:Near:82:WPA2 WPA3\nno::90:WPA2\nno:Cafe:38:\nno:Far:35:WPA1\n");
+    CHECK("wifi: one of each name, the hidden one left out", n.size() == 3);
+    CHECK("wifi: the joined one first, at its strongest", n.size() == 3 && n[0].ssid == "Near" && n[0].joined && n[0].signal == 82 && n[0].security == "WPA2 WPA3");
+    CHECK("wifi: the rest by how loud they are", n.size() == 3 && n[1].ssid == "Cafe" && n[1].open() && n[2].ssid == "Far" && n[2].signal == 35 && !n[2].open());
+    CHECK("wifi: nothing heard is an empty list", wifi::parseList("").empty());
+    sys::Ran r = sys::run({ "/bin/echo", "a b", "$HOME;c" }, 5);
+    CHECK("sys: each argument as it is, no shell", r.code == 0 && r.out == "a b $HOME;c\n" && !r.timedOut);
+    r = sys::run({ "/bin/sh", "-c", "echo out; echo err >&2; exit 3" }, 5);
+    CHECK("sys: its exit status, and its errors with what it printed", r.code == 3 && r.out.find("out") != std::string::npos && r.out.find("err") != std::string::npos);
+    r = sys::run({ "no-such-program-here" }, 5);
+    CHECK("sys: no such program is 127, and nothing ran", r.code == 127 && r.out.empty() && !sys::has("no-such-program-here") && sys::has("sh"));
+    r = sys::run({ "/bin/sleep", "20" }, 1);
+    CHECK("sys: stopped at its time limit", r.timedOut && r.code == -1);
+    CHECK("sys: the first line with anything on it", sys::firstLine("\n  \n  Error: no  \nmore\n") == "Error: no" && sys::firstLine("").empty());
   }
 
   printf(failed ? "%d FAILED\n" : "all passed\n", failed);

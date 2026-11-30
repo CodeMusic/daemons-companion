@@ -33,6 +33,8 @@ const int SCREEN_W = 720, SCREEN_H = 720;
 // the game's picture three times its size across the top (720x480), the companion's strip under it
 const int CANVAS_W = 360, CANVAS_H = 360;
 const bool KEYBOARD = true;
+// C-628: it starts in DAEMONS and has no launcher: THE THRESHOLD is its front, and nothing on it needs the console
+const bool THRESHOLD = true;
 // The keyboard's chip is on the third port of the board's own USB hub, whichever keyboard it carries (Q10, Q20 or
 // 9900); failing it, the search finds the first device with letter keys. Its mouse is not read.
 const char *const INPUTS[] = { "/dev/input/by-path/platform-3f980000.usb-usb-0:1.3:1.0-event-kbd", nullptr };

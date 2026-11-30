@@ -9,8 +9,8 @@
 #     screen works on -- config.txt is left exactly as it is. I2C is never turned on: its pins are the screen's, and
 #     the maker warns the screen goes black (the STEMMA port is on other pins, GPIO 10 and 11).
 #   - the keys: the keyboard is a USB keyboard, and a console logged in on the screen reads it too. `daemons`, a
-#     command this writes, takes the keys for DAEMONS while it runs (ZERO_GRAB) and hides the console's cursor; LEAVE
-#     on HOME gives both back.
+#     command this writes, takes the keys for DAEMONS while it runs (ZERO_GRAB) and hides the console's cursor; DEPART
+#     on THE THRESHOLD (C-628, its first page) gives both back.
 #   - with "boot": DAEMONS at boot (daemons@<user>.service) on a console of its own, the eighth, so what the first
 #     console prints is never drawn over it; when DAEMONS stops, the first console is shown again. Without it, nothing
 #     is started at boot and the device starts as it always did.

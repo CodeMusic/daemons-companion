@@ -21,3 +21,23 @@ const AppDef *appNamed(const std::string &id);   // null when there is none by t
 const AppDef &app();                             // the app this run is (DAEMONS unless --app said otherwise)
 void useApp(const AppDef &a);
 void goHome();                                   // the app's first page; from there, out of the app
+
+// C-628 (the user, 2026-11-30: "you're riding right into the DAEMONS world ... a lot of features ... there should be
+// ways to access it in the unified manner"): THE THRESHOLD, the front of a board that starts in DAEMONS and has no
+// launcher of its own (board::THRESHOLD). Every app is a door on it, with two more that are not launcher entries --
+// the game itself, and THE SANCTUM, the board's own things (its network, its hub, its program, its power) -- so no
+// console is needed to reach any of them. With the front, out of an app is back to the front, and DEPART there is the
+// way out of the program.
+bool atFront();                                  // this run has the front
+void useFront(bool on);
+void leaveApp();                                 // out of the app: to the front where there is one, else out of the program
+const AppDef &gameDoor(bool made);               // EVOCATION: the game (made: one is kept here; else the page that makes it)
+const AppDef &sanctumDoor();                     // THE SANCTUM
+
+// What follows once the program has stopped and kept everything (main.cpp): nothing, DAEMONS started again (an update
+// taken runs from then), the board restarted, or the board turned off. bySudo: the board lets this user do that only
+// through sudo (pages/power.cpp finds out which before it offers either).
+enum class After { Nothing, Again, Restart, Off };
+void leaveTo(After a, bool bySudo = false);
+After leavingTo();
+bool leavingBySudo();

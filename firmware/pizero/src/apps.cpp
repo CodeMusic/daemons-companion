@@ -13,6 +13,12 @@ const std::vector<AppDef> kApps = {
   { "kit", "KIT", PageId::Kit, "The LLM630 Kit on the back: awake or resting, its cell and its models", true },
 };
 const AppDef *running = &kApps[0];
+// C-628: two doors of THE THRESHOLD that are no launcher's entry (so not in the list above)   // DRAFT, C-564's names
+AppDef game = { "game", "EVOCATION", PageId::Play, "The game", false };
+const AppDef sanctum = { "sanctum", "THE SANCTUM", PageId::Sanctum, "This board's own: its network, its hub, its program and its power", false };
+bool front = false;
+After after = After::Nothing;
+bool afterBySudo = false;
 }  // namespace
 
 const std::vector<AppDef> &apps() { return kApps; }
@@ -24,6 +30,21 @@ const AppDef *appNamed(const std::string &id) {
 const AppDef &app() { return *running; }
 void useApp(const AppDef &a) { running = &a; }
 void goHome() {
+  if (running == &game && current() == PageId::Play) { leaveApp(); return; }   // C-628: out of the game is out of its door, whichever page opened it
   if (running->home == PageId::Home || current() != running->home) { go(running->home); return; }
-  quitting = true;   // BACK on the app's own first page: out of the app, as APPLaunch's long press does (the save kept)
+  leaveApp();   // BACK on the app's own first page: out of the app, as APPLaunch's long press does (the save kept)
 }
+
+// C-628
+bool atFront() { return front; }
+void useFront(bool on) { front = on; }
+void leaveApp() {
+  if (!front) { quitting = true; return; }
+  running = &kApps[0];
+  go(PageId::Threshold);
+}
+const AppDef &gameDoor(bool made) { game.home = made ? PageId::Play : PageId::Make; return game; }
+const AppDef &sanctumDoor() { return sanctum; }
+void leaveTo(After a, bool bySudo) { after = a; afterBySudo = bySudo; quitting = true; }
+After leavingTo() { return after; }
+bool leavingBySudo() { return afterBySudo; }

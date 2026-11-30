@@ -31,6 +31,7 @@ const char *const NAME = "uConsole";   // DRAFT
 const int SCREEN_W = 1280, SCREEN_H = 720;   // as held, landscape
 const int CANVAS_W = 320, CANVAS_H = 180;    // C-593: the whole screen, four times over (DRAFT: drawn unseen, not yet on the device)
 const bool KEYBOARD = true;
+const bool THRESHOLD = false;   // C-628: HOME, until C-564 gives it the front
 // Its names under /dev/input/by-id are seen on the first day; until then the search finds the keyboard and the joystick
 const char *const INPUTS[] = { nullptr };
 

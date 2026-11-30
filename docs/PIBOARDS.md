@@ -51,6 +51,55 @@ the game's, and **SELECT and START held together** go back to HOME. A page's hin
 "ENTER: DONE    ESC: BACK" reads "A: DONE    B: BACK" on a pad. LINK needs the hub's code typed: on a pad it is
 `daemons-zero --pair CODE` over SSH until a page for picking it with the d-pad is written.
 
+## THE THRESHOLD, and THE SANCTUM (C-628)
+
+*The user, 2026-11-30: "you're riding right into the DAEMONS world ... a lot of features that are in the Pi Zero
+within the DAEMONS launcher app, there should be ways to access it in the unified manner." By multiple choice: doors on
+one screen now, a place that is walked later (C-640). The names are C-564's; every word is DRAFT.*
+
+A board that starts in DAEMONS and has no launcher of its own starts on **THE THRESHOLD** (`board::THRESHOLD`; today
+the HackberryPi, the rest when C-564 gives it to them; `--page threshold` shows it on any board). It is one screen of
+doors, and nothing behind any of them needs a console:
+
+| the door | what is behind it |
+|---|---|
+| **EVOCATION** | the game, where it was left -- or, with none made yet, the page that makes it from the player's own ROM |
+| **DAEMONS** | HOME and its row: the daemon, its care and its steps (LEAVE, or the way back, comes back to the doors) |
+| **ENGINE ROOM, DASHBOARD, ACCOUNT, TALK** (and **CAPS** and the **KIT** where the board has them) | each app the program is. Until now an app was chosen only as the program started (`--app`, a launcher's icon), so a board with no launcher could not reach them |
+| **THE SANCTUM** | the board's own things, below |
+| **DEPART** | out of DAEMONS, to the board's console; it asks once more first |
+
+The arrows (or F X Z C) choose and ENTER opens. The way back from an app's first page ends at the doors, where it used
+to leave the program (`leaveApp`, `src/apps.h`); a run that is one app (`--app`) still leaves, as a launcher expects.
+On a tall canvas the daemon carried is in its strip under the doors, as on PLAY and the pages of words; with none
+carried the strip says why (not linked, the hub not answering, none sent).
+
+**THE SANCTUM** has four rows, each saying how it stands:
+
+- **NETWORK** (`src/wifi.h`, `src/pages/network.cpp`): the Wi-Fi the board is on and the ones it hears, asked of
+  NetworkManager (`nmcli`) as its console would. ENTER joins: an open network, or one the card already keeps the
+  passphrase of, at once; any other asks for its passphrase, typed on the keys and shown as it is typed. R listens
+  again. NetworkManager keeps the network, not this program. A program started at boot is not a person at the board's
+  screen, so NetworkManager may refuse it: sudo is then tried, only where sudo asks no password (a Raspberry Pi's first
+  user). A card with no NetworkManager says so. A pad, with no letters, joins only what needs no typing.
+- **HUB**: LINK, the page HOME's row has.
+- **PROGRAM** (`src/pages/program.cpp`): this program's build and the newest there is for the board -- `--update check`,
+  `take` and `back` (C-515) as LOOK AGAIN, TAKE IT and GO BACK ONE, and START DAEMONS AGAIN to run what was taken.
+- **POWER** (`src/pages/power.cpp`): START DAEMONS AGAIN (the save kept, the program stopped and started afresh, so its
+  newest kept copy runs), RESTART THE BOARD, TURN THE BOARD OFF. Each asks once more. The last two are `systemctl`'s:
+  the page first asks whether this user may (logind's `CanPowerOff`, else sudo with no password), and where neither is
+  so it says what to type at the console and does nothing.
+
+Every program these pages run is started without a shell (`src/sys.h`), so a network's name or a passphrase is one
+argument however it is spelled; `test/tests.cpp` checks that, and how nmcli's lines are read.
+
+**Not here yet**: SOUND (a Bluetooth speaker or headset paired from inside; C-645), THE LITANY (C-566's terminal page),
+and the place that is walked (C-640). **Seen**: on a Mac, as the HackberryPi's canvas -- every door opened and left by
+scripted keys, NETWORK against a pretend `nmcli` (the list, a join with a passphrase, a refusal in NetworkManager's
+words, an open one), PROGRAM against a pretend release, POWER as far as a computer goes. **Not on a device**: the
+handheld was off the network on 2026-11-30, so whether NetworkManager lets the boot service's user join a network
+there, and which way that board turns off, are not known until it answers.
+
 ## The boards
 
 | Board | `ZERO_BOARD` | Pi | Screen | Keys | Sound | Started by |
@@ -209,8 +258,11 @@ first one (2026-11-27: Raspberry Pi OS Lite, Debian 12, 64-bit, kernel 6.12, the
   count). Nothing the kernel reads: the bar shows no percentage.
 - **It has a console of its own**: a login on its screen reads the same keyboard and draws on the same framebuffer.
   `tools/boards/hackberry.sh` writes `daemons`, a command that takes the keys while DAEMONS runs and hides the console's
-  cursor; LEAVE on HOME gives both back. With `boot`, DAEMONS starts at boot on a console of its own (the eighth), and
-  the first console is shown again when it stops. THE THRESHOLD's DEPART (C-564) is this done inside the program.
+  cursor; DEPART on THE THRESHOLD gives both back. With `boot`, DAEMONS starts at boot on a console of its own (the
+  eighth), and the first console is shown again when it stops.
+- **It starts on THE THRESHOLD** (C-628, above): the game, every app and THE SANCTUM -- its network, its hub, its
+  program and its power -- are doors on one screen, so nothing on it needs that console. To take a new build:
+  THE SANCTUM, PROGRAM, TAKE IT, START DAEMONS AGAIN.
 - **Its system is Debian 12**, a release behind the other boards' 13 (the first one's card: Raspberry Pi OS Lite from
   mid-2025). A program built in 13 does not start there (`GLIBC_2.38 not found`); one built in 12 starts on both. So
   GitHub builds this board in Debian 12 (`system: bookworm` in the workflow's matrix), and the hub's volunteers' list
@@ -234,8 +286,10 @@ first one (2026-11-27: Raspberry Pi OS Lite, Debian 12, 64-bit, kernel 6.12, the
   reached); the glass itself seen (the framebuffer was read); the player's own ROM made into the game on the device;
   HOME with a daemon carried (it is not linked to a hub), and so the daemon under the pages of words, which shows
   only with one carried (drawn on a Mac through a hub that changes nothing; the handheld was off the network that
-  evening); `daemons` typed at its console and LEAVE pressed on HOME;
-  sound by Bluetooth; a line on HOME when no keyboard is found (C-595).
+  evening); `daemons` typed at its console and DEPART pressed on THE THRESHOLD; THE THRESHOLD and THE SANCTUM
+  themselves (C-628: drawn and driven on a Mac; the build that has them reaches the handheld with
+  `daemons-zero --update take` over SSH this once, and from then by PROGRAM's TAKE IT);
+  sound by Bluetooth (C-645); a line on HOME when no keyboard is found (C-595).
 
 **Setting one up**: Raspberry Pi OS Lite (64-bit) on a microSD with Raspberry Pi Imager (hostname, user, Wi-Fi, SSH) and
 the screen's line in `config.txt`; then `BOARD=hackberry tools/install.sh <user>@<its name>`, which builds on the device,

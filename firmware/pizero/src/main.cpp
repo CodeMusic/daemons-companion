@@ -16,7 +16,8 @@
 //                                      password; the next start runs it), or go back to the copy before (C-515)
 //   daemons-zero --version             when and from what this program was built, and stop
 //   daemons-zero --apps [--desktop DIR]  say every app, and with --desktop write a launcher entry for each into DIR; stop
-//   daemons-zero --page care           start on a page (home, play, games, link, care, step, party, say)
+//   daemons-zero --page care           start on a page (home, play, games, link, care, step, party, say; C-628:
+//                                      threshold, sanctum, network, program, power)
 //   daemons-zero --canvas 360x360@2    draw as a board with that canvas would, shown that many times over (C-593: for
 //                                      pictures of a board that is not here; this board's own canvas otherwise)
 //   daemons-zero --headless --frames N [--press 300:ENTER,420:L] [--shot out.bmp] [--every 100]
@@ -49,6 +50,8 @@
 #include <map>
 #include <string>
 #include <thread>
+#include <unistd.h>
+#include <vector>
 
 #include "app.h"
 #include "apps.h"
@@ -65,6 +68,7 @@
 #include "kit/kit.h"
 #include "paths.h"
 #include "sound.h"
+#include "sys.h"
 
 Page *homePage();
 Page *playPage();
@@ -81,6 +85,11 @@ Page *kitPage();
 Page *enginePage();
 Page *dashboardPage();
 Page *accountPage();
+Page *thresholdPage();   // C-628
+Page *sanctumPage();
+Page *networkPage();
+Page *programPage();
+Page *powerPage();
 
 Emu emu;
 bool held[(size_t)Key::Count];
@@ -106,6 +115,11 @@ Page *pageFor(PageId id) {
     case PageId::Engine: return enginePage();
     case PageId::Dashboard: return dashboardPage();
     case PageId::Account: return accountPage();
+    case PageId::Threshold: return thresholdPage();
+    case PageId::Sanctum: return sanctumPage();
+    case PageId::Network: return networkPage();
+    case PageId::Program: return programPage();
+    case PageId::Power: return powerPage();
     default: return homePage();
   }
 }
@@ -190,6 +204,7 @@ int main(int argc, char **argv) {
   int scale = 3, frames = -1, benchFrames = 0, every = 0;
   std::string start = "home", shot, makeFrom, makeTestingOf, gameKey, romFrom, hubArg, pairCode, canvasArg;
   bool listGames = false, listCaps = false, kitStatus = false, listApps = false;
+  bool pageSaid = false, appSaid = false;   // C-628: neither said, a board with the front starts on it
   std::string updateWhat;   // C-515: check, take or back
   std::string desktopDir;
   std::string kitSay, kitHear;
@@ -205,13 +220,14 @@ int main(int argc, char **argv) {
     else if (a == "--frames") frames = atoi(val().c_str());
     else if (a == "--shot") shot = val();
     else if (a == "--every") every = atoi(val().c_str());
-    else if (a == "--page") start = val();
+    else if (a == "--page") { start = val(); pageSaid = true; }
     else if (a == "--canvas") canvasArg = val();
     else if (a == "--app") {   // C-509: which app this run is
       const AppDef *ap = appNamed(val());
       if (!ap) { fprintf(stderr, "no app by that name: daemons-zero --apps\n"); return 2; }
       useApp(*ap);
       start = "";
+      appSaid = true;
     }
     else if (a == "--apps") listApps = true;
     else if (a == "--update") updateWhat = val();
@@ -476,7 +492,14 @@ int main(int argc, char **argv) {
   caps::find();   // C-444: once at start; a cap is never fitted while the Zero is on
   const std::map<std::string, PageId> pages{ { "home", PageId::Home }, { "play", PageId::Play }, { "make", PageId::Make }, { "games", PageId::Make }, { "link", PageId::Pair },
                                            { "care", PageId::Care }, { "step", PageId::Step }, { "party", PageId::Party }, { "say", PageId::Say },
-                                           { "caps", PageId::Caps }, { "rollcall", PageId::RollCall }, { "talk", PageId::Talk }, { "kit", PageId::Kit }, { "engine", PageId::Engine }, { "dashboard", PageId::Dashboard }, { "account", PageId::Account } };
+                                           { "caps", PageId::Caps }, { "rollcall", PageId::RollCall }, { "talk", PageId::Talk }, { "kit", PageId::Kit }, { "engine", PageId::Engine }, { "dashboard", PageId::Dashboard }, { "account", PageId::Account },
+                                           { "threshold", PageId::Threshold }, { "sanctum", PageId::Sanctum }, { "network", PageId::Network },
+                                           { "program", PageId::Program }, { "power", PageId::Power } };
+  // C-628: THE THRESHOLD is the front of a board that starts in DAEMONS (board::THRESHOLD), unless this run is one app
+  // (--app, a launcher's icon); the way back from every door then ends there. `--page threshold` shows it on any board.
+  useFront((board::THRESHOLD && !appSaid) || start == "threshold");
+  if (start == "sanctum" || start == "network" || start == "program" || start == "power") useApp(sanctumDoor());   // its pages go back to it
+  if (atFront() && !pageSaid && start == "home") start = "threshold";
   go(pages.count(start) ? pages.at(start) : app().home);   // C-509: --page, else the app's own first page
 
   auto lastDraw = std::chrono::steady_clock::now();
@@ -531,5 +554,20 @@ int main(int argc, char **argv) {
   sound::end();
   hub::end();
   hal::end();
+  // C-628: what POWER and PROGRAM asked for, now that everything is kept and the screen and keys are let go of
+  const After after = leavingTo();
+  if (after == After::Nothing) return 0;
+  if (headless) { printf("after: %s\n", after == After::Again ? "DAEMONS again" : after == After::Restart ? "the board restarted" : "the board turned off"); return 0; }
+  if (after == After::Again) {   // this same program, started afresh: its hop() then runs the newest kept copy (update.h)
+    unsetenv("DAEMONS_HOPPED");
+    execv("/proc/self/exe", argv);
+    execvp(argv[0], argv);
+    perror("could not start again");
+    return 1;
+  }
+  std::vector<std::string> ask = { "systemctl", after == After::Off ? "poweroff" : "reboot" };
+  if (leavingBySudo()) ask.insert(ask.begin(), { "sudo", "-n" });
+  const sys::Ran ran = sys::run(ask, 20);
+  if (ran.code != 0) { fprintf(stderr, "the board refused: %s\n", sys::firstLine(ran.out).c_str()); return 1; }   // its service starts DAEMONS again
   return 0;
 }

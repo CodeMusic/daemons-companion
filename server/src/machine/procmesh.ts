@@ -43,6 +43,7 @@ export type ProcJob = {
   expectMs: number;                                                   // how long it should take on a node of power 1
   asked: number; given: { node: string; at: number; taken?: number }[]; state: "waiting" | "running" | "done" | "failed";
   winner?: string; error?: string;
+  not?: string[];                                                     // C-561: nodes never given it (a check's first builder)
 };
 export type Ledger = { open(title: string, mind: string): string; hop(task: string, mind: string): void;
                        end(task: string, ok: boolean, error?: string): void };
@@ -202,11 +203,11 @@ export class ProcMesh {
   }
 
   // C-541: a build, asked of whichever able node comes first; resolves with the node that built it
-  build(recipe: string, commit: string, board: string, outputs: Record<string, string>, o: { title: string; expectMs?: number }): Promise<string> {
+  build(recipe: string, commit: string, board: string, outputs: Record<string, string>, o: { title: string; expectMs?: number; not?: string[] }): Promise<string> {
     if (!RECIPES.includes(recipe) || !/^[0-9a-f]{40}$/.test(commit) || !/^[a-z0-9-]{1,40}$/.test(board))
       return Promise.reject(new Error("not a build this hub asks for"));
     const job: ProcJob = { id: randomBytes(12).toString("hex"), kind: "build", title: o.title, args: [recipe, commit, board], inputs: {}, outputs,
-                           expectMs: o.expectMs ?? 15 * 60_000, asked: this.now(), given: [], state: "waiting" };
+                           expectMs: o.expectMs ?? 15 * 60_000, asked: this.now(), given: [], state: "waiting", not: o.not ?? [] };
     this.jobs.set(job.id, job);
     return new Promise<void>((done, fail) => {
       const task = this.ledger?.open(o.title, "");
@@ -227,13 +228,15 @@ export class ProcMesh {
   }
   // the able nodes for a build that have not tried it yet
   private ableToBuild(j: ProcJob, not: string[]) {
-    return [...this.nodes.values()].filter((n) => !n.here && this.nodes.fresh(n) && n.caps.includes(`build:${j.args[0]}`) && !not.includes(n.id));
+    return [...this.nodes.values()].filter((n) => !n.here && this.nodes.fresh(n) && n.caps.includes(`build:${j.args[0]}`) && !not.includes(n.id) &&
+                                                   !(j.not ?? []).includes(n.id));
   }
   private takeBuild(nodeId: string): ProcJob | null {
     const n = this.nodes.get(nodeId);
     if (!n || n.here) return null;
     const j = [...this.jobs.values()].filter((x) => x.kind === "build" && x.state === "waiting" && n.caps.includes(`build:${x.args[0]}`) &&
-                                                   !x.given.some((g) => g.node === nodeId)).sort((a, b) => a.asked - b.asked)[0];
+                                                   !x.given.some((g) => g.node === nodeId) &&
+                                                   !(x.not ?? []).includes(nodeId)).sort((a, b) => a.asked - b.asked)[0];
     if (!j) return null;
     const at = this.now();
     j.given.push({ node: nodeId, at, taken: at }); j.state = "running"; n.holds++;

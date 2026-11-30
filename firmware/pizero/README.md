@@ -35,7 +35,9 @@ hops to it at every start); `--update back` returns to the copy before. No passw
 GitHub's rolling release `pizero` -- or, when the paired hub's source is "volunteers" (THE SHELF,
 `server/src/machine/pibuilds.ts`) and its manifest holds this board, from the hub itself (`<hub>/api/builds/pizero/`,
 fetched with this device's key, at home or on the tailnet). Nothing is set on the device: the hub's setting is asked at
-each check, and a board the volunteers do not build keeps taking GitHub's. `DAEMONS_UPDATES=<url>` overrides both.
+each check, and a board the volunteers do not build keeps taking GitHub's. A second volunteer rebuilds each board the
+hub publishes: agreeing marks it `checked`, and a build two volunteers made differently is refused. `DAEMONS_UPDATES=<url>`
+overrides both.
 
 ## On a computer
 

@@ -10,7 +10,9 @@
 // reads <hub>/api/builds/pizero/ itself when the source is "volunteers" and its board is here; DAEMONS_UPDATES overrides).
 // A board that no volunteer builds keeps its older entry. The recipe is the repository's own (firmware/pizero/tools/
 // package.sh), the one GitHub runs too, made to give one SHA-1 for one commit on any honest machine, so a second host's
-// build of a board can be compared with the first; `checked` stays false until that comparison is made (not yet). DRAFT.
+// build of a board can be compared with the first. C-561: once a board is published, a second volunteer -- never the one
+// that built it -- builds the same commit for it; the entry is `checked` when the two SHA-1s agree, and carries a
+// `mismatch` when they do not, which a device's --update refuses. With no second volunteer it stays unchecked. DRAFT.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,10 +25,11 @@ export const REPO = "CodeMusic/daemons-companion";
 export const PATHS = ["firmware/pizero", "server/data/patches.json"];
 export const CHECK_EVERY_MS = 15 * 60_000, GIVE_UP_MS = 6 * 60 * 60_000;
 export type Source = "github" | "volunteers";
-export type Entry = { board: string; commit: string; at: string; sha1: string; file: string; builder?: string; checked?: boolean };
+export type Entry = { board: string; commit: string; at: string; sha1: string; file: string; builder?: string; checked?: boolean;
+                      checkedBy?: string; mismatch?: string };
 export type Manifest = { boards: Record<string, Entry>; commit: string; by: "volunteers" };
-type Mesh = { build(recipe: string, commit: string, board: string, outputs: Record<string, string>, o: { title: string; expectMs?: number }): Promise<string>;
-              drop(jobId: string, why: string): boolean; jobs: Map<string, { id: string; kind: string; args: string[]; state: string }> };
+type Mesh = { build(recipe: string, commit: string, board: string, outputs: Record<string, string>, o: { title: string; expectMs?: number; not?: string[] }): Promise<string>;
+              drop(jobId: string, why: string): boolean; jobs: Map<string, { id: string; kind: string; title: string; args: string[]; state: string }> };
 
 const sha1 = (f: string) => createHash("sha1").update(readFileSync(f)).digest("hex");
 const writeAtomic = (f: string, s: string) => { writeFileSync(`${f}.tmp`, s); renameSync(`${f}.tmp`, f); };
@@ -111,7 +114,33 @@ export class PiBuilds {
     const m: Manifest = { boards: { ...(was?.boards ?? {}), ...fresh }, commit, by: "volunteers" };
     writeAtomic(join(this.root(), "manifest.json"), JSON.stringify(m, null, 2));
     this.prune(m);
+    for (const e of Object.values(fresh)) void this.recheck(e);
     return m;
+  }
+
+  // C-561: the same commit built for the same board by a second volunteer, never the first; true when the two agree,
+  // false when they do not (the entry then carries a mismatch), null when no second volunteer built it
+  checking = new Set<string>();
+  async recheck(e: Entry): Promise<boolean | null> {
+    const key = `${e.commit}:${e.board}`, dir = join(this.root(), e.commit.slice(0, 12)), title = `checking the Pi program for the ${e.board}`;
+    if (this.checking.has(key)) return null;
+    this.checking.add(key);
+    const outs = { tar: join(dir, `check-${e.board}.tar.gz`), deb: join(dir, `check-${e.board}.deb`), json: join(dir, `check-${e.board}.json`) };
+    const giveUp = setTimeout(() => { for (const j of this.mesh.jobs.values())
+      if (j.kind === "build" && j.title === title && j.args[1] === e.commit) this.mesh.drop(j.id, "no second volunteer took it"); }, GIVE_UP_MS);
+    giveUp.unref?.();
+    try {
+      const by = await this.mesh.build("pizero", e.commit, e.board, outs, { title, expectMs: 15 * 60_000, not: e.builder ? [e.builder] : [] });
+      const same = sha1(outs.tar) === e.sha1;
+      const m = this.manifest(), now = m?.boards[e.board];
+      if (m && now && now.commit === e.commit) {   // still the published one
+        const { mismatch: _old, ...rest } = now;
+        m.boards[e.board] = { ...rest, checked: same, checkedBy: by, ...(same ? {} : { mismatch: `${by}'s build of it differs from ${e.builder ?? "the first"}'s` }) };
+        writeAtomic(join(this.root(), "manifest.json"), JSON.stringify(m, null, 2));
+      }
+      return same;
+    } catch { return null; }
+    finally { clearTimeout(giveUp); this.checking.delete(key); for (const f of Object.values(outs)) rmSync(f, { force: true }); }
   }
   // the folders no entry names any more
   private prune(m: Manifest) {

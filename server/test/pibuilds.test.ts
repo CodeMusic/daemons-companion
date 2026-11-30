@@ -97,6 +97,44 @@ describe("THE SHELF", () => {
     expect(Object.values(m!.boards).filter((e) => e.commit === C1)).toHaveLength(1);   // the lying board's older entry kept
     expect(shelf.file(`daemons-zero-${Object.values(m!.boards).find((e) => e.commit === C1)!.board}.tar.gz`)).toBeTruthy();
   });
+  it("C-561: a second volunteer, never the first, rebuilds each published board; agreeing marks it checked", async () => {
+    const mesh = new ProcMesh(null, { speed: 1 }), shelf = new PiBuilds(dir(), mesh, () => "volunteers");
+    host(mesh, "seer");
+    const done = shelf.queue(C1);
+    for (let i = 0; i < BOARDS.length; i++) { await settle(); buildAs(mesh, "seer"); }
+    await done;
+    expect(Object.values(shelf.manifest()!.boards).every((e) => e.checked === false)).toBe(true);
+    expect(mesh.take("seer")).toBeNull();                            // the first builder is never asked to check itself
+    host(mesh, "mac");
+    for (let i = 0; i < BOARDS.length; i++) { await settle(); expect(buildAs(mesh, "mac")?.title).toContain("checking"); }
+    await settle(); await settle();
+    const m = shelf.manifest()!;
+    expect(Object.values(m.boards).every((e) => e.checked === true && e.checkedBy === "mac" && !e.mismatch)).toBe(true);
+    expect(shelf.file("daemons-zero-gamehat.tar.gz")).toBeTruthy();  // the check's own files are not kept
+  });
+  it("C-561: a second build that differs marks the entry with a mismatch, and none at all leaves it unchecked", async () => {
+    const mesh = new ProcMesh(null, { speed: 1 }), shelf = new PiBuilds(dir(), mesh, () => "volunteers");
+    host(mesh, "seer");
+    const done = shelf.queue(C1);
+    for (let i = 0; i < BOARDS.length; i++) { await settle(); buildAs(mesh, "seer"); }
+    await done;
+    host(mesh, "mac");
+    await settle();
+    const j = mesh.take("mac")!;                                     // its tarball differs from seer's
+    const [, commit, board] = j.args;
+    const tar = Buffer.from("a different program");
+    writeFileSync(mesh.outputPart(j.id, "mac", "tar")!, tar);
+    writeFileSync(mesh.outputPart(j.id, "mac", "deb")!, "deb");
+    writeFileSync(mesh.outputPart(j.id, "mac", "json")!, JSON.stringify({ board, commit, at: "x", sha1: createHash("sha1").update(tar).digest("hex"), file: "f" }));
+    mesh.done(j.id, "mac", true);
+    await settle(); await settle();
+    const e = shelf.manifest()!.boards[board];
+    expect(e.checked).toBe(false);
+    expect(e.mismatch).toContain("mac");
+    const other = Object.values(shelf.manifest()!.boards).find((x) => x.board !== board)!;
+    expect(other.checked).toBe(false);
+    expect(other.mismatch).toBeUndefined();                          // not checked yet is not a mismatch
+  });
   it("asks GitHub only when its source is volunteers, for the later of the program's two paths", async () => {
     const asked: string[] = [];
     const get = (async (url: string) => { asked.push(url); const later = url.includes("patches");

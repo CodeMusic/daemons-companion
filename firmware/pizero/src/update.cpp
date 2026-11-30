@@ -104,6 +104,8 @@ std::string take() {
   JsonVariantConst b = d["boards"][board::ID];
   std::string c = b["commit"] | "", file = b["file"] | "", sha = b["sha1"] | "";
   if (c.empty() || file.empty() || sha.empty()) return std::string("no build for the ") + board::NAME + " yet";   // DRAFT
+  std::string mismatch = b["mismatch"] | "";   // C-561: two volunteers built this commit differently (THE SHELF)
+  if (!mismatch.empty()) return "not taken: two volunteers built it differently (" + mismatch + ")";               // DRAFT
   Reply t = httpGet(src.base + file, headersFor(src), 180000);
   if (!t.ok()) return "the download failed: " + (t.error.empty() ? std::to_string(t.status) : t.error);          // DRAFT
   if (sha1Hex(t.body) != sha) return "the download did not match its SHA-1; nothing was kept";                   // DRAFT

@@ -14,6 +14,8 @@ import { Action, Card, Entry, Eyebrow, Small, whenSaid } from "../shared/ui/ui";
 import { exportPage, exportVoice, printPage, spanOf, spokenOf, type Page } from "./page";
 import { useApi, useFresh } from "../platform/useApi";   // C-344; C-357: the book held
 import { FEELINGS, FEELING_MOST } from "../../server/src/processes";   // C-357, PROCESSES: the few offered
+import { EmojiPad, EmojiText, TongueSwitch, TONGUE_WORDS } from "./Tongue";   // C-629: words, or emoji alone
+import type { Tongue } from "../../server/src/lifemanagement/tongues";
 
 type Kind = "standard" | "dream";
 type Sign = { sign: string; seen: string; reading: string; books: string[] };
@@ -21,7 +23,8 @@ type Signs = { id: number; entry: number | null; chapter: number | null; at: str
                reading: { signs: Sign[]; thread: string } | null; by: string; error: string | null };
 type Row = { id: number; title: string; kind?: Kind; created: string; entries: number; last: string | null; waiting: number };
 type JEntry = { id: number; title: string; body: string; at: string; edited: string | null;
-                feeling?: string | null; felt?: string | null };   // C-357, PROCESSES
+                feeling?: string | null; felt?: string | null;   // C-357, PROCESSES
+                tongue?: Tongue; reading?: { ideas: number; words: number } | null };   // C-629
 type Chapter = { id: number; n: number; count: number; at: string; first: string; last: string; state: "writing" | "done" | "failed";
                  title: string; body: string; by: string; error: string | null };
 type Returning = { sign: string; times: number; when: string[]; seen: string[]; books: string[] };
@@ -257,8 +260,15 @@ function EntryRow({ e, onEdit, onRemove, children }: { e: JEntry; onEdit: () => 
       </XStack>
       {e.title ? <Small>{`${whenSaid(e.at)}${e.edited ? ` · ${W.edited}` : ""}`}</Small> : null}
       {e.felt ? <Text fontSize={14} lineHeight={20} fontStyle="italic" color="$color10">{e.felt}</Text> : null}{/* C-357, PROCESSES: never coloured */}
+      {e.tongue === "emoji" ? (   // C-629: an entry in emoji alone, shown as its ideas
+        <YStack gap={2}>
+          <EmojiText text={e.body} size={24} />
+          {e.reading ? <Small color="$color8">{TONGUE_WORDS.ideas(e.reading.ideas, e.reading.words)}</Small> : null}
+        </YStack>
+      ) : (
       <Text fontSize={14} lineHeight={21} color="$color11" cursor={long ? "pointer" : undefined} onPress={long ? () => setMore(!more) : undefined}>
         {long && !more ? `${e.body.slice(0, 220).trim()}…` : e.body}</Text>
+      )}
       {children}
     </YStack>
   );
@@ -267,12 +277,13 @@ function EntryRow({ e, onEdit, onRemove, children }: { e: JEntry; onEdit: () => 
 function EntryForm({ j, entry, ink, dream, onDone }: { j: Journal; entry: JEntry | null; ink: string; dream?: boolean; onDone: (r: Journal | null) => void }) {
   const [title, setTitle] = useState(entry?.title ?? ""), [body, setBody] = useState(entry?.body ?? ""), [said, setSaid] = useState("");
   const [feeling, setFeeling] = useState(entry?.feeling ?? "");   // C-357, PROCESSES: only with THE SUBTLE LAYER held
+  const [tongue, setTongue] = useState<Tongue>(entry?.tongue ?? "words");   // C-629
   const [subtle] = useApi<{ held: boolean }>("/api/subtle");
   const bodyRef = useRef<TextInput>(null);
   const save = async () => {
     if (!title.trim() && !body.trim()) return onDone(null);
     const felt = subtle?.held ? { feeling } : {};                   // without the book, an edit leaves any feeling as it was
-    try { onDone(await api<Journal>("/api/journal/entry", { journal: j.id, id: entry?.id, title, body, ...felt })); } catch (e) { setSaid((e as Error).message); }
+    try { onDone(await api<Journal>("/api/journal/entry", { journal: j.id, id: entry?.id, title, body, tongue, ...felt })); } catch (e) { setSaid((e as Error).message); }
   };
   return (
     <YStack gap={8} marginTop={6}>
@@ -280,9 +291,14 @@ function EntryForm({ j, entry, ink, dream, onDone }: { j: Journal; entry: JEntry
         <TextInput value={title} onChangeText={setTitle} maxLength={j.limits.title} placeholder={dream ? W.dreamTitle : W.entryTitle} placeholderTextColor="#8a8577"
                    returnKeyType="next" blurOnSubmit={false} onSubmitEditing={() => bodyRef.current?.focus()} autoFocus={!entry}
                    style={{ ...paper, fontWeight: "700", paddingVertical: 10, backgroundColor: "#ece6d6" }} />
-        <TextInput ref={bodyRef} value={body} onChangeText={setBody} multiline maxLength={j.limits.body} placeholder={dream ? W.dreamBody : W.entryBody}
-                   placeholderTextColor="#8a8577" style={{ ...paper, minHeight: 160, paddingVertical: 10, textAlignVertical: "top", lineHeight: 23 }} />
+        <XStack paddingHorizontal={10} paddingVertical={6} backgroundColor="#f4efe2"><TongueSwitch value={tongue} onChange={setTongue} /></XStack>
+        <TextInput ref={bodyRef} value={body} onChangeText={setBody} multiline maxLength={j.limits.body}
+                   placeholder={tongue === "emoji" ? TONGUE_WORDS.emojiPlaceholder : dream ? W.dreamBody : W.entryBody}
+                   placeholderTextColor="#8a8577" style={{ ...paper, minHeight: 160, paddingVertical: 10, textAlignVertical: "top",
+                                                           lineHeight: tongue === "emoji" ? 34 : 23, fontSize: tongue === "emoji" ? 24 : 16 }} />
       </YStack>
+      {tongue === "emoji" ? <Small color="$color10">{TONGUE_WORDS.emojiHint}</Small> : null}
+      {tongue === "emoji" ? <EmojiPad value={body} onChange={setBody} /> : null}
       {subtle?.held ? <FeelingPick value={feeling} onChange={setFeeling} /> : null}
       <XStack gap={8} flexWrap="wrap" alignItems="center">
         <Action label={W.save} onPress={save} ink={ink} />

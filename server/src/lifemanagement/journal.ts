@@ -17,13 +17,15 @@ import { Praxis, type Form, type Item } from "@daemons/praxis";
 import { plainSigns, readSigns, returningSigns, signsAsk, SIGNS_ASK, symbolsIn, type Kind, type Reading, type Returning, type Source } from "../psyche/signs.js";
 import { cleanFeeling, feltOf } from "../processes.js";   // C-357, PROCESSES
 import { dayVirtue, ensureSpace, midnight } from "./practice.js";
+import { cleanTongue, emojiReading, tidyEmoji, type Tongue } from "./tongues.js";   // C-629
 
 export const LIMITS = { journal: 40, title: 60, body: 8000 };
 export const STALE_MIN = 30;
 
 export type JournalRow = { id: number; title: string; kind: Kind; created: string; entries: number; last: string | null; waiting: number };
 export type Entry = { id: number; title: string; body: string; at: string; edited: string | null;
-                      feeling?: string | null; felt?: string | null };   // C-357, PROCESSES: the word kept, and how it is shown now
+                      feeling?: string | null; felt?: string | null;   // C-357, PROCESSES: the word kept, and how it is shown now
+                      tongue: Tongue; reading: { ideas: number; words: number } | null };   // C-629: its tongue, and an emoji entry's ideas
 export type Chapter = { id: number; n: number; from: number; to: number; count: number; at: string; first: string; last: string;
                         state: "writing" | "done" | "failed"; title: string; body: string; by: string; error: string | null };
 // C-356: a reading of the signs in one entry or one chapter
@@ -48,13 +50,13 @@ export type Writer = (system: string, user: string, maxTokens: number) => Promis
 const TEXT = { type: "text" as const }, LONG = { type: "long" as const }, NUM = { type: "number" as const };
 const OPEN = { name: "open", phase: "open" as const }, WRITTEN = { name: "written", phase: "done" as const };
 const WORK = [{ name: "writing", phase: "doing" as const }, { name: "done", phase: "done" as const }, { name: "failed", phase: "aside" as const }];
-const entryFields = { body: LONG, at: TEXT, edited: TEXT, feeling: TEXT };
+const entryFields = { body: LONG, at: TEXT, edited: TEXT, feeling: TEXT, tongue: TEXT };   // C-629: words, or emoji alone (tongues.ts)
 const chapterKind = { title: "Chapter", prefix: "CHAPTER", states: WORK, fields: { from: NUM, to: NUM, at: TEXT, body: LONG, by: TEXT, error: TEXT, written: TEXT } };
 const readingKind = { title: "Reading", prefix: "READING", states: WORK, fields: { entry: NUM, chapter: NUM, at: TEXT, reading: LONG, by: TEXT, error: TEXT } };
-export const JOURNAL: Form = { name: "journal", version: 1,
+export const JOURNAL: Form = { name: "journal", version: 2,
   kinds: { entry: { title: "Entry", prefix: "ENTRY", states: [OPEN, WRITTEN], fields: entryFields }, chapter: chapterKind, reading: readingKind },
   views: [{ name: "feed" }, { name: "calendar" }], rules: [{ kind: "entry", arete: 2, cap: 2, daemon: [] }] };
-export const DREAM_JOURNAL: Form = { name: "dream-journal", version: 1,
+export const DREAM_JOURNAL: Form = { name: "dream-journal", version: 2,
   kinds: { dream: { title: "Dream", prefix: "ENTRY", states: [OPEN, WRITTEN], fields: entryFields }, chapter: chapterKind, reading: readingKind },
   views: [{ name: "feed" }], rules: [{ kind: "dream", arete: 2, cap: 2, daemon: [] }] };
 export const JOURNALS: Form = { name: "journals", version: 1,
@@ -72,6 +74,11 @@ function indexOf(store: Store): string {
   const px = store.life.px, index = ensureSpace(px, JOURNALS, { title: "Journals", prefix: "JOURNALS" });
   INDEX.set(store, index);
   bringIn(store, index);
+  // C-629: every journal kept before the TONGUE takes the form that has it
+  for (const it of px.items(index, { kind: "journal", archived: false })) {
+    const sp = px.space(String(it.fields.space)), form = formOf(kindOf(it.fields.sort));
+    if (sp && !sp.archived && sp.home === sp.id && (sp.form?.version ?? 0) < form.version) px.adopt(sp.id, form);
+  }
   return index;
 }
 function journals(store: Store): J[] {
@@ -226,9 +233,10 @@ export function journalOf(store: Store, id: number, now = new Date()): JournalVi
   const px = store.life.px;
   const all = entriesOf(px, j);
   const entries = all.slice().reverse().map((e) => {
-    const at = str(e.fields.at), feeling = str(e.fields.feeling) || null;
-    return { id: e.number as number, title: e.title === "-" ? "" : e.title, body: str(e.fields.body), at, edited: str(e.fields.edited) || null,
-             feeling, felt: feltOf(feeling, at, now) };   // C-357, PROCESSES
+    const at = str(e.fields.at), feeling = str(e.fields.feeling) || null, tongue = cleanTongue(e.fields.tongue), body = str(e.fields.body);
+    return { id: e.number as number, title: e.title === "-" ? "" : e.title, body, at, edited: str(e.fields.edited) || null,
+             feeling, felt: feltOf(feeling, at, now),   // C-357, PROCESSES
+             tongue, reading: tongue === "emoji" ? emojiReading(body) : null };   // C-629
   });
   const chapters = kidsOf(px, j, "chapter").map((c, i) => chapterView(all, c, i + 1, now)).reverse();
   const signs = kidsOf(px, j, "reading").reverse().map((s) => signsView(s, now));
@@ -257,22 +265,26 @@ function chapterView(entries: Item[], c: Item, n: number, now: Date): Chapter {
 export function keepEntry(store: Store, b: any, now = new Date()): JournalView | string {
   const journal = Number(b?.journal), j = journalNo(store, journal);
   if (!j) return "no such journal";
-  const title = clean(b?.title, LIMITS.title), body = clean(b?.body, LIMITS.body);
+  const title = clean(b?.title, LIMITS.title);
+  // C-629: an entry in emoji alone is kept with one space between its ideas; an edit that does not say its tongue keeps it
+  const px = store.life.px, had = b?.id != null ? px.numbered(j.space, Number(b.id), entryKind(j.kind)) : null;
+  const tongue = b?.tongue !== undefined ? cleanTongue(b.tongue) : cleanTongue(had?.fields.tongue);
+  const body = tongue === "emoji" ? tidyEmoji(clean(b?.body, LIMITS.body)) : clean(b?.body, LIMITS.body);
   const feeling = cleanFeeling(b?.feeling);                   // C-357, PROCESSES: one word, or none (the app offers it with the book held)
   if (!body && !title) return "an entry needs some words";
-  const px = store.life.px;
   if (b?.id != null) {
     const it = px.numbered(j.space, Number(b.id), entryKind(j.kind));
     if (!it || it.archived) return "no such entry";
     const keepsFeeling = !(b && typeof b === "object" && "feeling" in b);   // an edit that did not offer it leaves it as it was
     px.transaction(() => {
       px.set(it.id, "title", title || "-"); px.set(it.id, "body", body); px.set(it.id, "edited", now.toISOString());
+      if (cleanTongue(it.fields.tongue) !== tongue || (it.fields.tongue == null && tongue === "emoji")) px.set(it.id, "tongue", tongue);
       if (!keepsFeeling) px.set(it.id, "feeling", feeling ?? "");
     });
   } else {
     const n = nextNo(store, "entry");
     px.transaction(() => {
-      const id = px.make(j.space, entryKind(j.kind), { title: title || "-", body, at: now.toISOString(), edited: "", feeling: feeling ?? "" }, { number: n });
+      const id = px.make(j.space, entryKind(j.kind), { title: title || "-", body, at: now.toISOString(), edited: "", feeling: feeling ?? "", tongue }, { number: n });
       payEntry(px, j, id, now.getTime(), true);
     });
   }

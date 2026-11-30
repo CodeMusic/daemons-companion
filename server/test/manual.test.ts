@@ -60,4 +60,19 @@ describe("THE PLAYER'S MANUAL, as words (C-233)", () => {
     const all = JSON.stringify(m);
     expect(all).not.toMatch(/\{\{|\{#|:::|\*\*/);
   });
+
+  // C-581: PRINCIPLES OF MIND, the TEXTBOOK, for the Tab5's LIBRARY -- kept apart from the manual, asked of its own file
+  it("reads the TEXTBOOK the same way, kept apart from the manual", async () => {
+    const store = new Store(":memory:");
+    const urls: string[] = [];
+    const ok = (async (u: string) => { urls.push(u); return { status: 200, ok: true, headers: new Headers({ etag: "t1" }), text: async () => MD }; }) as unknown as typeof fetch;
+    const tb = await fetchManualText(store, ok, 1_000_000, "textbook");
+    expect("title" in tb && tb.title).toBe("PRINCIPLES OF MIND");
+    expect(urls[0]).toMatch(/manual-textbook\/manual\.md$/);
+    const player = await fetchManualText(store, ok, 1_000_000);
+    expect("title" in player && player.title).toBe("THE PLAYER'S MANUAL");
+    expect(urls).toHaveLength(2);                                  // its own copy, never the manual's
+    const at = `${process.env.HOME}/Projects/DAEMONS/docs/manual-textbook/manual.md`;
+    if (existsSync(at)) expect(manualText(readFileSync(at, "utf8"), null, "PRINCIPLES OF MIND").chapters.length).toBeGreaterThan(6);
+  });
 });

@@ -277,6 +277,7 @@ static void showSubtle() {
 // ---- C-233: THE PLAYER'S MANUAL, as words (GET /api/manual, kept as "manual"): its contents, then a chapter at a time,
 // each section's heading and paragraphs, BACK and NEXT between chapters. The pictures are the PDF's (the app).
 static int manualAt = -1;
+static const char *manualBook = "manual";      // C-581: or "textbook", PRINCIPLES OF MIND, read the same way
 static void showManual();
 static void tapManualAt(lv_event_t *e) { manualAt = (int)(long)lv_event_get_user_data(e); showManual(); }
 static lv_obj_t *manualLink(lv_obj_t *parent, const String &text, int to, bool on = true) {
@@ -289,7 +290,7 @@ static lv_obj_t *manualLink(lv_obj_t *parent, const String &text, int to, bool o
 }
 static void showManual() {
   JsonDocument m = newDoc();
-  if (!kept("manual", m)) return;
+  if (!kept(manualBook, m)) return;
   JsonArray chs = m["chapters"].as<JsonArray>();
   int total = chs.size();
   if (manualAt >= total) manualAt = -1;
@@ -298,7 +299,7 @@ static void showManual() {
   lv_obj_t *pg = column(o, LV_PCT(100));
   lv_obj_set_style_pad_all(pg, 24, 0); lv_obj_set_style_pad_row(pg, 12, 0);
   if (manualAt < 0) {
-    label(pg, "THE PLAYER'S MANUAL", &lv_font_montserrat_40, INK, LV_PCT(100));
+    label(pg, m["title"] | "THE PLAYER'S MANUAL", &lv_font_montserrat_40, INK, LV_PCT(100));
     if (!m["release"].isNull()) label(pg, String("For v") + (const char *)m["release"] + ".", &lv_font_montserrat_20, QUIET);
     label(pg, "CONTENTS", &lv_font_montserrat_20, DAY);
     for (int i = 0; i < total; i++) manualLink(pg, String(i + 1) + ".  " + (const char *)(chs[i]["title"] | "") + "   >", i);
@@ -458,6 +459,47 @@ static void showLetters() {
   if (letterAt < (int)all.size() - 1) button(nav, "OLDER >", tapLetterAt, (void *)(long)(letterAt + 1), false);
 }
 
+// C-581: the DIPLOMA as the game draws it (DAEMONS src/school_exam.c DrawDiploma; the app's Library.tsx Diploma): the
+// school's own paper and ink on the GBA's black, 240 by 160 -- the game's own words, the player's name and the best mark
+static lv_obj_t *diploma(lv_obj_t *parent, const String &name, JsonObject s) {
+  auto gba = [](int r, int g, int b) { return lv_color_make(r * 255 / 31, g * 255 / 31, b * 255 / 31); };
+  lv_color_t paper = gba(29, 28, 25), ink = gba(3, 3, 4), faint = gba(23, 22, 19);
+  int w = displayPortrait() ? 600 : 480, h = w * 160 / 240, m = w * 8 / 240;
+  lv_obj_t *frame = lv_obj_create(parent);
+  lv_obj_remove_style_all(frame); lv_obj_set_size(frame, w, h);
+  lv_obj_set_style_bg_color(frame, lv_color_black(), 0); lv_obj_set_style_bg_opa(frame, LV_OPA_COVER, 0);
+  lv_obj_set_style_radius(frame, 6, 0); lv_obj_set_style_pad_all(frame, m, 0);
+  lv_obj_remove_flag(frame, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_t *pp = lv_obj_create(frame);
+  lv_obj_remove_style_all(pp); lv_obj_set_size(pp, LV_PCT(100), LV_PCT(100));
+  lv_obj_set_style_bg_color(pp, paper, 0); lv_obj_set_style_bg_opa(pp, LV_OPA_COVER, 0); lv_obj_set_style_radius(pp, 3, 0);
+  lv_obj_set_style_pad_ver(pp, h / 14, 0);
+  lv_obj_set_flex_flow(pp, LV_FLEX_FLOW_COLUMN);
+  lv_obj_set_flex_align(pp, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_remove_flag(pp, LV_OBJ_FLAG_SCROLLABLE);
+  auto line = [&](lv_obj_t *in, const String &t, const lv_font_t *f, lv_color_t c) {
+    lv_obj_t *l = lv_label_create(in); lv_label_set_text(l, t.c_str());
+    lv_obj_set_style_text_font(l, f, 0); lv_obj_set_style_text_color(l, c, 0); lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+    return l;
+  };
+  auto group = [&]() {
+    lv_obj_t *g = lv_obj_create(pp); lv_obj_remove_style_all(g); lv_obj_set_size(g, LV_PCT(100), LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(g, LV_FLEX_FLOW_COLUMN); lv_obj_set_flex_align(g, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_row(g, 4, 0); return g;
+  };
+  line(pp, "CALLOW SCHOOL", &lv_font_montserrat_28, ink);
+  lv_obj_t *mid = group();
+  line(mid, "This is to certify that", &lv_font_montserrat_20, ink);
+  line(mid, name.length() ? name : String("you"), &lv_font_montserrat_28, ink);
+  line(mid, "sat the paper, all seven parts,", &lv_font_montserrat_20, ink);
+  line(mid, "and passed it.", &lv_font_montserrat_20, ink);
+  lv_obj_t *end = group();
+  if (!s["best"].isNull()) line(end, "MARK  " + String((int)(s["best"] | 0)) + "   " + (const char *)(s["grade"] | ""), &lv_font_montserrat_28, ink);
+  line(end, "A  PUT IT AWAY", &lv_font_montserrat_16, faint);
+  return frame;
+}
+static void openManual(lv_event_t *e) { manualBook = (const char *)lv_event_get_user_data(e); manualAt = -1; showManual(); }
+
 static void drawLibrary(lv_obj_t *p) {
   JsonDocument md = newDoc();                       // C-233: THE PLAYER'S MANUAL, first on the shelf, for everyone
   if (kept("manual", md) && md["chapters"].size()) {
@@ -465,7 +507,7 @@ static void drawLibrary(lv_obj_t *p) {
     label(mc, "THE PLAYER'S MANUAL", &lv_font_montserrat_20, QUIET);
     label(mc, String("Every way to play DAEMONS, and how it all works.") + (md["release"].isNull() ? "" : String("  For v") + (const char *)md["release"] + "."),
           &lv_font_montserrat_28, INK, LV_PCT(100));   // DRAFT
-    button(mc, "READ", tapManualAt, (void *)(long)-1);
+    button(mc, "READ", openManual, (void *)"manual");
   }
   JsonDocument gd = newDoc();
   if (kept("guide", gd) && (gd["held"] | false)) {
@@ -533,10 +575,8 @@ static void drawLibrary(lv_obj_t *p) {
   lv_obj_t *c = card(p);
   label(c, "CALLOW SCHOOL", &lv_font_montserrat_20, QUIET);
   if (s["diploma"] | false) {
-    label(c, "DIPLOMA", &lv_font_montserrat_28, DAY);
-    label(c, "This is to certify that " + String((const char *)(pr["name"] | "you")) + " sat the paper, all seven parts, and passed it.",
-          &lv_font_montserrat_20, INK, LV_PCT(100));
-    if (!s["best"].isNull()) label(c, "MARK " + String((int)(s["best"] | 0)) + "  " + String((const char *)(s["grade"] | "")), &lv_font_montserrat_28, INK);
+    label(c, "DIPLOMA", &lv_font_montserrat_20, DAY);
+    diploma(c, String((const char *)(pr["name"] | "")), s);   // C-581: as the game draws it
   } else if ((int)(s["attempts"] | 0) > 0) {
     label(c, "The paper sat " + String((int)(s["attempts"] | 0)) + " time(s); best " + String((int)(s["best"] | 0)) + ". " +
              String((int)(s["passMark"] | 80)) + " passes.", &lv_font_montserrat_20, INK, LV_PCT(100));
@@ -547,8 +587,13 @@ static void drawLibrary(lv_obj_t *p) {
   JsonArray floors = sc["floors"].as<JsonArray>();
   for (int i = 0; i < (int)floors.size(); i++) {
     String name = String((const char *)(floors[i]["floor"] | "")) + "  " + (const char *)(floors[i]["subject"] | "");
-    if (s["floors"][i] | false) button(fr, name, tapFloor, (void *)(long)i, false);
+    if ((s["floors"][i] | false) || (s["diploma"] | false)) button(fr, name, tapFloor, (void *)(long)i, false);   // the paper passed, every lesson is open (as the app)
     else label(fr, name + "  (not yet)", &lv_font_montserrat_20, QUIET);
+  }
+  JsonDocument tb = newDoc();                       // C-581: PRINCIPLES OF MIND, the TEXTBOOK in full, under the seventh board
+  if (kept("textbook", tb) && tb["chapters"].size()) {
+    label(f, String((const char *)(tb["title"] | "PRINCIPLES OF MIND")) + ": the seven floors, taught.", &lv_font_montserrat_20, INK, LV_PCT(100));   // DRAFT
+    button(f, "FULL TEXTBOOK", openManual, (void *)"textbook");
   }
   lv_obj_t *pc = card(p);
   label(pc, "THE PAPER, TO SIT AGAIN  -  marked here; your save is never touched.", &lv_font_montserrat_20, QUIET, LV_PCT(100));

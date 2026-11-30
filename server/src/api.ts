@@ -2077,7 +2077,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       // C-226: ACCOUNTS -- passed to the linked commons, the device's tokens with it (accountslink.ts)
       if (req.method === "POST" && path.startsWith("/api/accounts/")) { const r = await accountsRelay(store, path, await body(req)); return send(res, r.status, r.body); }
-      if (req.method === "GET" && path === "/api/manual") return send(res, 200, await fetchManualText(store));   // C-233: the manual as words, for a device
+      if (req.method === "GET" && path === "/api/manual")   // C-233: the manual as words, for a device; C-581: ?book=textbook, PRINCIPLES OF MIND
+        return send(res, 200, await fetchManualText(store, fetch, Date.now(), url.searchParams.get("book") === "textbook" ? "textbook" : "player"));
       // C-328: BATTLE -- a request to any device online here (or a player on the exchange), turns, a winner (battleroute.ts)
       if (BATTLE_PATHS.includes(path)) {
         const h = hostOf(ecfg);

@@ -8,7 +8,6 @@
 #include <ctime>
 #include <future>
 #include <string>
-#include <vector>
 
 #include "app.h"
 #include "apps.h"
@@ -32,8 +31,10 @@ namespace {
 const uint16_t SOFT = 0xC639, DIM = 0x8432;
 
 struct Sanctum : Page {
-  struct Row { const char *name; PageId to; std::string state; };
-  std::vector<Row> rows;
+  // the rows and where each leads: fixed, so a key that arrives before the page is first drawn has a row to open
+  static constexpr int N = 4;
+  const char *const names[N] = { "NETWORK", "HUB", "PROGRAM", "POWER" };
+  const PageId leads[N] = { PageId::Network, PageId::Pair, PageId::Program, PageId::Power };
   int sel = 0;
   std::future<wifi::Seen> asking;
   std::string network = "LOOKING...";
@@ -56,10 +57,9 @@ struct Sanctum : Page {
     drawn = false;
     if (e.key == Key::Esc) { goHome(); return; }
     const Dir d = dirOf(e.key);
-    const int n = 4;
-    if (d == Dir::Up) sel = (sel + n - 1) % n;
-    else if (d == Dir::Down || e.key == Key::Tab) sel = (sel + 1) % n;
-    else if (e.key == Key::Enter) go(rows[sel].to);
+    if (d == Dir::Up) sel = (sel + N - 1) % N;
+    else if (d == Dir::Down || e.key == Key::Tab) sel = (sel + 1) % N;
+    else if (e.key == Key::Enter) go(leads[sel]);
   }
   bool changed() override { if (drawn) return false; drawn = true; return true; }
   void draw() override {
@@ -67,11 +67,11 @@ struct Sanctum : Page {
     const uint16_t day = hex(v.menu, rgb(0x5b, 0x6b, 0x8c));
     std::string hubAt = hub::address();
     if (hubAt.find("//") != std::string::npos) hubAt = hubAt.substr(hubAt.find("//") + 2);
-    rows = {
-      { "NETWORK", PageId::Network, network },
-      { "HUB", PageId::Pair, hub::paired() ? "LINKED TO " + hubAt : hubAt.empty() ? "NOT LINKED TO ONE" : "NOT LINKED (" + hubAt + ")" },
-      { "PROGRAM", PageId::Program, "BUILT " + builtWords() },
-      { "POWER", PageId::Power, "START DAEMONS AGAIN, RESTART, TURN OFF" },
+    const std::string states[N] = {   // how each stands now
+      network,
+      hub::paired() ? "LINKED TO " + hubAt : hubAt.empty() ? "NOT LINKED TO ONE" : "NOT LINKED (" + hubAt + ")",
+      "BUILT " + builtWords(),
+      "START DAEMONS AGAIN, RESTART, TURN OFF",
     };
     canvas.fillScreen(rgb(0x18, 0x1c, 0x24));
     denUnder(v, day);
@@ -81,16 +81,16 @@ struct Sanctum : Page {
     canvas.setTextColor(DIM);
     canvas.setCursor(6, 20);
     canvas.print(upper(std::string("THE ") + board::NAME + "'S OWN").substr(0, lay::cols()).c_str());
-    for (int i = 0; i < (int)rows.size(); i++) {
+    for (int i = 0; i < N; i++) {
       const int y = 34 + i * 24;
       if (i == sel) canvas.fillRoundRect(6, y, hal::W - 12, 21, 3, day);
       else canvas.drawRoundRect(6, y, hal::W - 12, 21, 3, rgb(0x50, 0x54, 0x60));
       canvas.setTextColor(TFT_WHITE);
       canvas.setCursor(12, y + 7);
-      canvas.print(rows[i].name);
+      canvas.print(names[i]);
       canvas.setTextColor(i == sel ? TFT_WHITE : SOFT);
       canvas.setCursor(66, y + 7);
-      canvas.print(upper(rows[i].state).substr(0, (hal::W - 66 - 12) / 6).c_str());
+      canvas.print(upper(states[i]).substr(0, (hal::W - 66 - 12) / 6).c_str());
     }
     canvas.setTextColor(DIM);
     canvas.setCursor(6, lay::foot(156));

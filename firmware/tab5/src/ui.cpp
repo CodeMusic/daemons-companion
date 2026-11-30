@@ -187,6 +187,7 @@ void uiLoop() {
   watchLook();                                      // C-158, C-160: THE HOUSE, a device's own settings
   playLook();                                       // T-426: a joined song comes apart after its echo
   newsLook();                                       // C-154
+  songLook();                                       // C-582
   static uint32_t imuAt = 0, heldSince = 0; static int heldWay = -1;   // C-96: AUTO, once a new way up has held 0.8 s
   if (orient == O_AUTO && !overlay && millis() - imuAt > 150) {
     imuAt = millis();

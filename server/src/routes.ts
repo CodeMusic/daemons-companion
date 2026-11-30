@@ -51,7 +51,7 @@ import { ACTS, castsSince, sendCast, takeCast, type Via } from "./devices/broadc
 import { centreOf, checkNight, dayOfDream, dreamAuthors, dreamBooks, dreamsOf, keepNight, rested, titleOf, type Dream } from "./damagotchi/dreams.js";   // C-200; C-308: titleOf; T-531: dayOfDream; C-412: centreOf
 import { askFind, checkFix, fixesOf, walkedSince, keepFix, type Fix } from "./where.js";   // C-174
 import { bondAdd, evolvedOf } from "./damagotchi/evolve.js";
-import { songOf, SONGS, summonsFor } from "./damagotchi/ownsong.js";   // C-418; C-419 (3): summonsFor
+import { boardSong, songOf, SONGS, summonsFor } from "./damagotchi/ownsong.js";   // C-418; C-419 (3): summonsFor
 import { WAKES, wakesBy } from "./damagotchi/life.js";   // C-293: the cares that wake it, one list
 import { faceOf, openMouthOf } from "./damagotchi/expressions.js";   // C-303: a species' open mouth, as patches; C-357: its eyes, for THE MASK
 import { thriveOf } from "./damagotchi/thrive.js";   // C-207
@@ -449,6 +449,7 @@ export function route(h: Host, store: Store, a: Ask, now = new Date()): Reply {
       const r = lifeNow(h, store, deviceId, now), save = h.save.read();
       return { ...r, body: { ...(r.body as object), ...saying(said, !!save && readSubtle(save).held),   // C-204: and under it
                              ...(lessonOf ? { lesson: lessonOf } : {}),
+                             ...(lessonOf && deviceId ? { boardSong: boardSong(lessonOf) } : {}),   // C-582: and as a board sings it, for the Tab5 ("song" is the app's already)
                              ...(night ? { dream: { id: night.id, text: night.text, by: night.by, quality: night.quality } } : {}) } };
     }
     const step = path.match(STEP);

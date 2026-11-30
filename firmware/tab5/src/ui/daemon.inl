@@ -25,6 +25,7 @@ static void tapCare(lv_event_t *e) {
   }
   drawnAt[P_DAEMON] = 0;
   if (k == 4) soundWake(); else soundCare(k);
+  denCare(k);                                     // C-582: the fruit eaten, the glass drunk, TRAIN's song timed after its phrase
   netSend("POST", String("/api/daemon/") + CARE_KIND[k], "{}");
 }
 
@@ -624,6 +625,14 @@ static void newsTap(lv_event_t *) {
   if (newsBanner) { lv_obj_delete(newsBanner); newsBanner = nullptr; }
   closeOverlay(); lv_tabview_set_active(tabs, P_DAEMON, LV_ANIM_OFF); lv_obj_send_event(tabs, LV_EVENT_VALUE_CHANGED, nullptr);
 }
+// C-582: TRAIN's song, when the companion's answer brings it -- sung in the den, and how much of its part it knows said
+static void songLook() {
+  String song;
+  if (!netTakeSong(song)) return;
+  int pct = denTrain(song);
+  if (pct >= 0) { careSaid = "Trained. Its song: " + String(pct) + "%."; drawnAt[P_DAEMON] = 0; }   // DRAFT
+}
+
 static void newsLook() {
   if (newsBanner && millis() - newsAt > 7000) { lv_obj_delete(newsBanner); newsBanner = nullptr; }
   if (millis() - newsLooked < 2000) return;

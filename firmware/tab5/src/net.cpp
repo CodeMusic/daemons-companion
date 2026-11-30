@@ -563,10 +563,28 @@ static void keepEverything(bool withArt) {
 
 // The writes made while nothing answered, first to last. One the companion refuses (a 4xx) is dropped, never blocks
 // the rest (C-87); one that finds nothing to answer waits.
+// C-582: a TRAIN's answer carries its song as the boards sing it (server/src/damagotchi/ownsong.ts boardSong), kept here
+// for the screen to take (netTakeSong)
+static SemaphoreHandle_t songLock = xSemaphoreCreateMutex();
+static String songMail;
+bool netTakeSong(String &out) {
+  xSemaphoreTake(songLock, portMAX_DELAY);
+  bool any = songMail.length() > 0;
+  if (any) { out = songMail; songMail = String(); }
+  xSemaphoreGive(songLock);
+  return any;
+}
 static bool flushOutbox() {
   String m, p, b; bool sent = false;
   while (outboxFirst(m, p, b)) {
-    int code; request(m.c_str(), p, b, code);
+    int code; String got = request(m.c_str(), p, b, code);
+    if (code == 200 && p == "/api/daemon/train" && got.indexOf("\"boardSong\"") >= 0) {
+      JsonDocument d = newDoc();
+      if (!deserializeJson(d, got) && !d["boardSong"].isNull()) {
+        String s; serializeJson(d["boardSong"], s);
+        xSemaphoreTake(songLock, portMAX_DELAY); songMail = s; xSemaphoreGive(songLock);
+      }
+    }
     if (code < 0 || code >= 500) break;
     outboxDropFirst(); sent = true;
   }

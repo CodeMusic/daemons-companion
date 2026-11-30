@@ -40,7 +40,8 @@ bool netPreview();                   // C-238: the LIBRARY's unfound books shown
 void netSetPreview(bool on);
 void netDownloadAll();               // DOWNLOAD EVERYTHING AGAIN: every tag forgotten, so every answer comes whole
 void netGameSync();                  // SYNC with the game: only when the companion answers (it writes the save)
-void netSend(const char *method, const String &path, const String &body);   // a write: sent now, or kept and sent later
+void netSend(const char *method, const String &path, const String &body);
+bool netTakeSong(String &out);                   // C-582: a TRAIN's song, once, as the companion answered it   // a write: sent now, or kept and sent later
 // C-158: a write that changes nothing the Tab5 shows (the CASINO's seat at the table, a cheer) -- kept and sent as soon as
 // the network task is free, without downloading everything again after it as netSend does
 void netSendQuiet(const char *method, const String &path, const String &body);

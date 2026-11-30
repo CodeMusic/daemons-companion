@@ -101,6 +101,10 @@ describe("TRAIN sings, through the routes (C-418)", () => {
     expect(r.lesson.gain).toBeGreaterThan(0);
     expect(r.song.share).toBeGreaterThan(before.share);
     expect(r.song.total).toBe(before.total + r.lesson.gain);   // kept as experience, as a step's is, until SYNC
+    // C-582: and as a board sings it, for the Tab5 -- each note [midi, ms, right, colour], the groups carried back
+    expect(r.boardSong.counted).toBe(true);
+    expect(r.boardSong.notes.length).toBeGreaterThan(0);
+    expect(r.boardSong.notes[0]).toHaveLength(4);
     post("/api/daemon/train"); post("/api/daemon/train");
     const fourth = post("/api/daemon/train");
     expect(fourth.lesson).toMatchObject({ counted: false, gain: 0 });

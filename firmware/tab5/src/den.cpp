@@ -5,18 +5,23 @@
 #include <Arduino.h>
 #include <lvgl.h>
 #include <esp_heap_caps.h>
-// LVGL's own lodepng (LV_USE_LODEPNG); its header drags C++'s <string> inside extern "C", so the one call is declared here
+// LVGL's own lodepng (LV_USE_LODEPNG); its header drags C++'s <string> inside extern "C", so the one call is declared here.
+// C-582: LVGL 9.2 changed what it gives back -- `out` is an lv_draw_buf_t (its pixels in ->data, RGBA, stride 4w), not
+// the pixels. Read as pixels, the buffer's own header and what lay after it were drawn: scattered colours, a star, DEADLOCK.
 extern "C" unsigned lodepng_decode32(unsigned char **out, unsigned *w, unsigned *h, const unsigned char *in, size_t insize);
 #include "den.h"
 #include "store.h"
 #include "net.h"     // C-312: the clock and the aurora's facts
+#include "sound.h"   // C-582: TRAIN's song
+#include "../../common/tunes.h"   // C-582: how long each care's phrase plays
 
 namespace {
 
 struct Stage {
   int w = 0, h = 0, floorY = 0, scale = 4;
   uint16_t *bg = nullptr, *frame = nullptr;     // the den alone, and the den with the daemon in it
-  uint8_t *sprite = nullptr; unsigned sw = 0, sh = 0;   // RGBA, as lodepng gives it
+  lv_draw_buf_t *spriteBuf = nullptr;            // C-582: what lodepng gives
+  uint8_t *sprite = nullptr; unsigned sw = 0, sh = 0;   // RGBA: spriteBuf's pixels
   bool asleep = false;
   // C-119: its expression (server/src/damagotchi/expressions.ts) -- the picture comes already shaded; the pose, the eyes and the mark
   // are drawn here. top/bottom/right: the sprite's own extent, for the squash and for where the mark goes.
@@ -165,6 +170,99 @@ bool aurora(Stage &s) {   // true when it is drawn: then the frame keeps moving,
   return true;
 }
 
+// ---- C-582: what the den shows over the daemon ------------------------------------------------------------------
+// A PROVISION's four frames, rows of letters, as the app draws them (Provision.tsx; DRAFT, the user kept this look 2026-11-05)
+const char *const FRUIT[12] = { "......s.....", "......sll...", "...rrrsrr...", "..rrrrrrrr..", ".rhhrrrrrrr.", ".rhrrrrrrrr.",
+  ".rrrrrrrrrr.", ".rrrrrrrrrr.", ".rrrrrrrrrd.", "..rrrrrrdd..", "...rrrrdd...", "....rr.rr..." };
+const char *const TWO_BITES[12] = { "......s.....", "......sll...", "...rrrsrr...", "..rrrrrrrf..", ".rhhrrrrf...", ".rhrrrrf....",
+  ".rrrrrrf....", ".rrrrrrrf...", ".rrrrrrrrf..", "..rrrrrrdf..", "...rrrrdd...", "....rr.rr..." };
+const char *const CORE[12] = { "......s.....", "......sll...", "....rrsr....", "....frrf....", ".....frf....", ".....frf....",
+  ".....frf....", ".....frf....", "....frrrf...", "...frrrrdf..", "...rrrrdd...", "....rr.rr..." };
+const char *const CRUMBS[12] = { "............", "............", "............", "............", "............", "............",
+  "............", "............", "............", "............", "............", "..f....f..f." };
+uint16_t provisionInk(char c) {
+  switch (c) {
+    case 'r': return c565(0xd8443c); case 'h': return c565(0xf39486); case 'd': return c565(0xa8302b);
+    case 's': return c565(0x6b4a2b); case 'l': return c565(0x5cae4a); case 'f': return c565(0xf4e3b0);
+    case 'g': return c565(0xe1f0fa); case 'w': return c565(0x4fa3e0); case 'b': return c565(0xbfe3fa);
+  }
+  return 0;
+}
+char glassAt(int level, int x, int y) {          // a small glass, its water a third lower each stage ('b' its surface)
+  if (y == 11) return x == 0 || x == 9 ? '.' : 'g';
+  if (x == 0 || x == 9) return 'g';
+  if (y == 0) return '.';
+  if (y < 11 - level) return '.';
+  return y == 11 - level ? (x == 1 || x == 8 ? 'b' : 'w') : 'w';
+}
+
+struct Show {
+  int care = -1; uint32_t careAt = 0, careMs = 1100;
+  struct Sung { uint8_t midi; uint16_t ms; bool right; uint32_t rgb; uint32_t at; int8_t dx; } notes[48]; int count = 0;
+  char bits[16][20] = {}; int bitCount = 0; uint32_t backAt = 0, endAt = 0;
+} show;
+lv_timer_t *liveTimer = nullptr;                 // the stage on the page now, woken when a song comes while it rests
+const uint32_t RISE_MS = 1500, BACK_EACH_MS = 170, BACK_MS = 1300;
+
+uint32_t phraseMs(int what) {
+  const CareTune &t = TUNE_CARE[constrain(what, 0, 3)]; uint32_t ms = 0;
+  for (int i = 0; i < t.n; i++) ms += t.notes[i].ms;
+  return ms ? ms : 1100;
+}
+bool showing(uint32_t ms) {
+  bool served = show.care >= 0 && ms - show.careAt < max((uint32_t)300, show.careMs / 3) * 3 + 650;
+  return served || (show.endAt && (int32_t)(show.endAt - ms) > 0);
+}
+
+// 0 and 1, three wide and five tall, for the error carried back
+void digit(Pen &p, int x, int y, char d, int px, uint16_t c) {
+  static const uint8_t ZERO[5] = { 7, 5, 5, 5, 7 }, ONE[5] = { 2, 6, 2, 2, 7 };
+  const uint8_t *g = d == '1' ? ONE : ZERO;
+  for (int r = 0; r < 5; r++) for (int k = 0; k < 3; k++) if (g[r] & (4 >> k))
+    for (int b = 0; b < px; b++) for (int a = 0; a < px; a++) p.dot(x + k * px + a, y + r * px + b, c);
+}
+
+void drawShow(Stage &s, Pen &p, int ax, int ay, int side, uint32_t ms) {
+  if (show.care >= 0) {                          // the PROVISION, on the floor at the left, a stage each third of the phrase
+    uint32_t step = max((uint32_t)300, show.careMs / 3), e = ms - show.careAt;
+    if (e < step * 3 + 650) {
+      int stage = min(3, (int)(e / step)), px = s.scale + 1, x0 = s.w / 12, y0 = s.floorY - 12 * px + px;
+      const char *const *rows = stage == 0 ? FRUIT : stage == 1 ? TWO_BITES : stage == 2 ? CORE : CRUMBS;
+      int level = 9 - 3 * stage;
+      for (int y = 0; y < 12; y++) for (int x = 0; x < (show.care == 0 ? 12 : 10); x++) {
+        char c = show.care == 0 ? rows[y][x] : glassAt(level, x, y);
+        uint16_t col = c == '.' ? 0 : provisionInk(c);
+        if (!col) continue;
+        for (int b = 0; b < px; b++) for (int a = 0; a < px; a++) p.dot(x0 + x * px + a, y0 + y * px + b, col);
+      }
+    } else show.care = -1;
+  }
+  if (!show.count && !show.bitCount) return;
+  int cx = ax + side / 2, cy = ay + side / 2, u = max(2, s.scale / 2);
+  for (int i = 0; i < show.count; i++) {         // the notes it sang, rising in the colour of each pitch -- a wrong one shaking
+    const auto &n = show.notes[i];
+    if ((int32_t)(ms - n.at) < 0 || ms - n.at > RISE_MS) continue;
+    float k = (ms - n.at) / (float)RISE_MS;
+    int x = cx + n.dx * u / 2 + (int)(5 * u * sinf(k * 6.0f)) + (n.right ? 0 : ((ms / 60) % 2 ? u : -u));
+    int y0 = cy - side / 4, y = y0 - (int)(k * max(40, y0 - 8 * u));   // to the top of the den, never past it
+    uint16_t c = c565(n.rgb);
+    p.ellipse(x, y, 2.5f * u, 2.0f * u, c, true);                       // the head
+    p.line(x + 2 * u, y, x + 2 * u, y - 7 * u, max(1.f, u / 2.f), c);   // the stem
+    p.line(x + 2 * u, y - 7 * u, x + 4.5f * u, y - 4.5f * u, max(1.f, u / 2.f), c);   // the flag
+    if (!n.right) { p.disc(x - 4 * u, y - u, u / 2.f, c); p.disc(x + 4 * u, y + u, u / 2.f, c); p.disc(x - 2 * u, y + 3 * u, u / 2.f, c); }   // its static
+  }
+  if (show.backAt && show.bitCount && (int32_t)(ms - show.backAt) >= 0) {   // the error carried back, from all round into it
+    int r0 = max(s.w, s.h) / 2; uint16_t green = c565(0x52F77B);
+    for (int i = 0; i < show.bitCount; i++) {
+      int32_t e = (int32_t)(ms - show.backAt) - i * (int32_t)BACK_EACH_MS;
+      if (e < 0 || e > (int32_t)BACK_MS) continue;
+      float k = e / (float)BACK_MS, a = i * 2.39996f, rr = r0 * (1 - k) + 6 * k;
+      int len = strlen(show.bits[i]), gx = cx + (int)(rr * cosf(a)) - len * 2 * u, gy = cy + (int)(rr * sinf(a)) - 5 * u / 2;
+      for (int j = 0; j < len; j++) digit(p, gx + j * 4 * u, gy, show.bits[i][j], u, green);
+    }
+  }
+}
+
 void tick(lv_timer_t *t) {
   Stage &s = *(Stage *)lv_timer_get_user_data(t);
   uint32_t ms = millis();
@@ -195,6 +293,7 @@ void tick(lv_timer_t *t) {
       for (int b = 0; b < k * tall; b++) for (int a = 0; a < k * wide; a++) p.dot(x + a, y + b, c);
     }
   }
+  drawShow(s, p, ax, ay, side, ms);            // C-582: the care seen
   if (s.marked) {                              // C-119: its mark above its head, at the back (never mirrored)
     int px = max(2, (s.scale * 3 + 2) / 4);
     int mx = right ? ax + (63 - (s.right - 2)) * s.scale - 8 * px : ax + (s.right - 2) * s.scale;
@@ -212,15 +311,15 @@ void tick(lv_timer_t *t) {
   }
   lv_image_cache_drop(&s.dsc);
   lv_obj_invalidate(s.img);
-  if (s.still && !s.shake && !lit) lv_timer_pause(t);   // asleep it stays put: one frame is enough (C-312: but the light breathes)
+  if (s.still && !s.shake && !lit && !showing(ms)) lv_timer_pause(t);   // asleep it stays put: one frame is enough (C-312: but the light breathes)
 }
 
 void gone(lv_event_t *e) {
   Stage *s = (Stage *)lv_event_get_user_data(e);
-  if (s->timer) lv_timer_delete(s->timer);
+  if (s->timer) { if (liveTimer == s->timer) liveTimer = nullptr; lv_timer_delete(s->timer); }
   lv_image_cache_drop(&s->dsc);
   heap_caps_free(s->bg); heap_caps_free(s->frame);
-  if (s->sprite) lv_free(s->sprite);
+  if (s->spriteBuf) lv_draw_buf_destroy(s->spriteBuf);
   delete s;
 }
 
@@ -258,7 +357,14 @@ lv_obj_t *denStage(lv_obj_t *parent, JsonObject d, int w, int h) {
   String plain = "p" + String((int)(d["slot"] | 0));
   uint8_t *png = look != "awake" ? loadArt(plain + "-" + look, n) : nullptr;   // C-119: in its shade, once it is kept
   if (!png) png = loadArt(plain, n);
-  if (png) { if (lodepng_decode32(&s->sprite, &s->sw, &s->sh, png, n)) s->sprite = nullptr; heap_caps_free(png); }
+  if (png) {
+    unsigned char *out = nullptr;
+    unsigned err = lodepng_decode32(&out, &s->sw, &s->sh, png, n);
+    lv_draw_buf_t *buf = (lv_draw_buf_t *)out;
+    if (!err && buf && buf->data && buf->header.stride == 4 * s->sw) { s->spriteBuf = buf; s->sprite = buf->data; }
+    else if (buf) lv_draw_buf_destroy(buf);
+    heap_caps_free(png);
+  }
   if (s->sprite) {                             // its own extent: the squash keeps its feet down, the mark sits on its head
     s->top = (int)s->sh; s->bottom = 0; s->right = 0;
     for (unsigned j = 0; j < s->sh; j++) for (unsigned i = 0; i < s->sw; i++)
@@ -274,8 +380,41 @@ lv_obj_t *denStage(lv_obj_t *parent, JsonObject d, int w, int h) {
   lv_obj_set_style_radius(s->img, 12, 0); lv_obj_set_style_clip_corner(s->img, true, 0);
   lv_obj_remove_flag(s->img, LV_OBJ_FLAG_CLICKABLE);
   s->timer = lv_timer_create(tick, 90, s);
+  liveTimer = s->timer;
   tick(s->timer);
   lv_image_set_src(s->img, &s->dsc);
   lv_obj_add_event_cb(s->img, gone, LV_EVENT_DELETE, s);
   return s->img;
+}
+
+void denCare(int what) {
+  show.careAt = millis();
+  if (what != 0 && what != 1) { show.care = -1; return; }
+  show.care = what; show.careMs = phraseMs(what);
+  if (liveTimer) lv_timer_resume(liveTimer);
+}
+
+int denTrain(const String &json) {
+  JsonDocument d = newDoc();
+  if (deserializeJson(d, json)) return -1;
+  JsonArray n = d["notes"];
+  if (n.isNull() || !n.size()) return -1;
+  // after the care's own phrase (TRAINED), which began when TRAIN was tapped
+  uint32_t now = millis(), at = max(now + 150, show.careAt + phraseMs(2) + 150);
+  static int midi[48], len[48];
+  show.count = 0;
+  for (JsonArray a : n) {
+    if (show.count >= 48) break;
+    auto &s = show.notes[show.count];
+    s.midi = (uint8_t)constrain((int)(a[0] | 60), 24, 108); s.ms = (uint16_t)constrain((int)(a[1] | 300), 60, 2000);
+    s.right = (a[2] | 0) == 1; s.rgb = a[3] | 0x888888u; s.at = at; s.dx = (int8_t)((int)(esp_random() % 41) - 20);
+    midi[show.count] = s.midi; len[show.count] = s.ms; at += s.ms; show.count++;
+  }
+  show.bitCount = 0;
+  for (JsonVariant b : d["bits"].as<JsonArray>()) if (show.bitCount < 16) strlcpy(show.bits[show.bitCount++], b | "", 20);
+  show.backAt = at + 250;
+  show.endAt = show.backAt + (show.bitCount ? BACK_MS + BACK_EACH_MS * (show.bitCount - 1) : 0) + RISE_MS;
+  for (int i = 0; i < show.count; i += 14) soundSong(midi + i, len + i, min(14, show.count - i));   // queued after TRAINED
+  if (liveTimer) lv_timer_resume(liveTimer);
+  return (d["counted"] | false) ? (int)roundf(100 * (float)(d["after"] | 0.0f)) : -1;
 }

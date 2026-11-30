@@ -91,7 +91,9 @@ import { folderBytes, Renders, RENDER_LIMIT } from "./machine/reverierenders.js"
 import { LONG_FALL } from "./psyche/drift.js";
 import { carrierOf, exportImedx, exportMp3, exportsMade, makeExports, stagesOf, useMesh, type ExportName } from "./machine/sleepexport.js";   // C-358
 import { ProcMesh } from "./machine/procmesh.js";   // C-360: THE MESH for processing
-import { Hoard } from "./hoard/hoard.js";            // C-596: THE HOARD, the household's own storage
+import { Hoard, HoardError } from "./hoard/hoard.js";            // C-596: THE HOARD, the household's own storage
+import { Readable } from "node:stream";
+import { noteFile, notesOf, setHoardFile } from "./lifemanagement/notes.js";   // C-631: a note kept in THE HOARD
 import { hoardApi, hoardDoor, hoardEngine, isHoardApi, isHoardDoor, isHoardEngine } from "./hoard/http.js";
 import { Makings, type Makers } from "./hoard/makings.js";   // C-605: THE HOARD's makings, one at a time
 import { pickSeer, seeImage } from "./machine/seeing.js";    // C-577: a picture shown to the house's own model
@@ -2110,6 +2112,30 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const r = await symbolAgain(store, sign, w ? w.write : null).catch((e) => (e as Error)?.message ?? "it could not be made again");
         w?.end(typeof r === "string" ? "failed" : "done", typeof r === "string" ? { error: r.slice(0, 120) } : {});
         return typeof r === "string" ? send(res, 404, { error: r }) : send(res, 200, { symbol: r, symbols: inventoryList(store) });
+      }
+      // C-631: NOTES on the hub -- answered as anywhere (routes.ts), then every note KEPT IN THE HOARD whose words changed
+      // is written there again as a text file, owned by whoever is asking, and the old copy let go. A hub whose HOARD has
+      // no room says so beside the answer; the note itself is kept either way.
+      if (req.method === "POST" && path.startsWith("/api/notes")) {
+        const r = route(hostOf(ecfg), store, { method: "POST", path, deviceId, query: {}, body: await body(req) });
+        if (r.status >= 300) return reply(res, r);
+        const who = HOARD.who(bearer, phone?.name, isLoopback(req.socket.remoteAddress));
+        let hoard: string | null = null;
+        for (const n of notesOf(store).notes.filter((x) => x.inHoard)) {
+          if (!who) { hoard = "only a paired phone keeps a note in THE HOARD"; break; }   // DRAFT
+          const f = noteFile(n), bytes = Buffer.from(f.text, "utf8"), sha = createHash("sha256").update(bytes).digest("hex");
+          let had: { sha: string; name: string } | null = null;
+          try { had = n.hoardFile ? HOARD.file(n.hoardFile, who) : null; } catch { had = null; }
+          if (had && had.sha === sha && had.name === f.name) continue;
+          try {
+            const put = await HOARD.take(Readable.from([bytes]), { name: f.name, mime: "text/markdown", size: bytes.length, sha }, who);
+            if (n.hoardFile && had) { try { HOARD.remove(n.hoardFile, who); } catch { /* not theirs to remove: left */ } }
+            setHoardFile(store, n.id, put.file.id);
+          } catch (e) { hoard = e instanceof HoardError ? e.message : "THE HOARD could not keep it just now"; break; }   // DRAFT
+        }
+        const out = r.body as { notes?: unknown; note?: { id: number } | null };
+        const note = out?.note ? notesOf(store).notes.find((x) => x.id === out.note!.id) ?? out.note : out?.note;
+        return reply(res, { ...r, body: { ...(r.body as object), notes: notesOf(store).notes, ...(note !== undefined ? { note } : {}), ...(hoard ? { hoard } : {}) } });
       }
       // C-454: a file kept as a study's source -- its bytes as a PRAXIS blob (by their SHA-256), its text read here beside it
       if (req.method === "POST" && path === "/api/research/source/file") {   // the hub only: a phone alone keeps typed sources

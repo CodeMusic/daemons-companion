@@ -115,9 +115,10 @@ export function Entry({ value, onChange, onSubmit, placeholder, limit }:
 // C-156: a row of segments inside a tab -- DAEMON's Yours, Party, INDEX and Routines
 export function Segments<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: [T, string][] }) {
   return (
-    <XStack backgroundColor="$color3" borderRadius={9} padding={3}>
+    // C-622: more than seven (JOURNEY's nine) wrap onto a second row rather than run off a phone's edge
+    <XStack backgroundColor="$color3" borderRadius={9} padding={3} flexWrap={options.length > 7 ? "wrap" : "nowrap"}>
       {options.map(([v, label]) => (
-        <YStack key={v} flexGrow={1} flexShrink={0} flexBasis="auto" paddingVertical={7} paddingHorizontal={options.length > 4 ? 3 : 2} borderRadius={7} alignItems="center" cursor="pointer" role="tab"
+        <YStack key={v} flexGrow={1} flexShrink={0} flexBasis={options.length > 7 ? "20%" : "auto"} paddingVertical={7} paddingHorizontal={options.length > 4 ? 3 : 2} borderRadius={7} alignItems="center" cursor="pointer" role="tab"
                 aria-selected={v === value} backgroundColor={v === value ? "$color1" : "transparent"} onPress={() => onChange(v)}>
           {/* one line always: on a phone six labels shrink to fit rather than break a word (the user, 2026-10-28) */}
           <Text fontFamily="$mono" fontSize={options.length > 4 ? 11 : 12} letterSpacing={options.length > 4 ? 0 : 1} fontWeight={v === value ? "700" : "400"}

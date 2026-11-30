@@ -359,11 +359,12 @@ int main(int argc, char **argv) {
     return rc;
   }
   if (!updateWhat.empty()) {   // C-515
+    hub::configure(hal::deviceId());   // C-561: the paired hub may say its volunteers build it
     printf("running: built %lld from %s%s\n", update::built(), update::commit(), getenv("DAEMONS_HOPPED") ? " (the kept copy)" : "");
     if (updateWhat == "back") { std::string w = update::back(); printf("%s\n", w.empty() ? "back to the copy before" : w.c_str()); return w.empty() ? 0 : 1; }
     update::Offer o = update::look();
     if (!o.found) { printf("%s\n", o.why.c_str()); return 1; }
-    printf("GitHub: %s built %s -- %s\n", o.commit.substr(0, 12).c_str(), o.at.c_str(), o.newer ? "newer than this" : "this is it");
+    printf("%s: %s built %s -- %s\n", o.where.c_str(), o.commit.substr(0, 12).c_str(), o.at.c_str(), o.newer ? "newer than this" : "this is it");
     if (updateWhat != "take" || !o.newer) return 0;
     std::string w = update::take();
     printf("%s\n", w.empty() ? "kept, and current: the next start runs it" : w.c_str());

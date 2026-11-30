@@ -27,6 +27,16 @@ first page, and BACK there leaves the app.
 | TALK | TALK | talking with the daemon carried |
 | KIT | KIT | the LLM630 Kit on the back (the Cardputer Zero only) |
 
+## Updating itself (C-515, C-561)
+
+`daemons-zero --update check` says whether a newer build of this board is waiting; `--update take` fetches it, checks
+its SHA-1, asks it to say its version, and keeps it in `<data>/program/<commit>/` as `current` (the package's program
+hops to it at every start); `--update back` returns to the copy before. No password is needed. The builds come from
+GitHub's rolling release `pizero` -- or, when the paired hub's source is "volunteers" (THE SHELF,
+`server/src/machine/pibuilds.ts`) and its manifest holds this board, from the hub itself (`<hub>/api/builds/pizero/`,
+fetched with this device's key, at home or on the tailnet). Nothing is set on the device: the hub's setting is asked at
+each check, and a board the volunteers do not build keeps taking GitHub's. `DAEMONS_UPDATES=<url>` overrides both.
+
 ## On a computer
 
 Needs CMake, a C++17 compiler, SDL2 and libcurl (macOS: `brew install sdl2`; curl comes with the system).

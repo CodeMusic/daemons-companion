@@ -256,7 +256,8 @@ static void start() {
   });
 }
 
-void begin(const std::string &deviceId) {
+// C-561: the address, the key and the relay read, nothing asked (--update reads them without starting the asking)
+void configure(const std::string &deviceId) {
   id = deviceId;
   std::string a, k;
   if (const char *e = getenv("DAEMONS_HUB")) a = e;
@@ -273,6 +274,10 @@ void begin(const std::string &deviceId) {
     awayUrl = w;
     if (a.empty()) last.error = "no hub set";   // DRAFT
   }
+}
+
+void begin(const std::string &deviceId) {
+  configure(deviceId);
   start();
 }
 

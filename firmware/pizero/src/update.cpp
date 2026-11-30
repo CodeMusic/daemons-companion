@@ -11,12 +11,31 @@
 #include "board.h"
 #include "game/hash.h"
 #include "hub/http.h"
+#include "hub/hub.h"
 #include "paths.h"
 
 namespace update {
 namespace {
-// DAEMONS_UPDATES: another place holding the same files (a check against a pretend release, or a mirror)
-std::string from() { const char *e = getenv("DAEMONS_UPDATES"); return e ? std::string(e) + "/" : "https://github.com/CodeMusic/daemons-companion/releases/download/pizero/"; }
+const char *GITHUB = "https://github.com/CodeMusic/daemons-companion/releases/download/pizero/";
+
+// C-561: where the builds are taken from, asked afresh at each look and take. DAEMONS_UPDATES (a pretend release, or a
+// mirror) wins; else the paired hub, when its source is "volunteers" (THE SHELF, server/src/machine/pibuilds.ts) and its
+// manifest holds this board -- asked at home only, since its files are fetched from its home address; else GitHub, which
+// is also where a board no volunteer builds (the hackberry, Debian 12) keeps taking its builds.
+struct Source { std::string base, name; };
+Source source() {
+  if (const char *e = getenv("DAEMONS_UPDATES")) return { std::string(e) + "/", e };
+  if (hub::paired() && !hub::address().empty()) {
+    Reply r = hub::get("/api/builds", 8000);
+    JsonDocument d;
+    if (r.ok() && !hub::away() && !deserializeJson(d, (const char *)r.body.data(), r.body.size()) &&
+        std::string(d["source"] | "") == "volunteers" && d["manifest"]["boards"][board::ID].is<JsonObjectConst>())
+      return { hub::address() + "/api/builds/pizero/", "the household's volunteers" };   // DRAFT
+  }
+  return { GITHUB, "GitHub" };
+}
+// the hub's files want this device's key; GitHub's are public
+std::vector<std::string> headersFor(const Source &s) { return s.base.rfind(GITHUB, 0) == 0 ? std::vector<std::string>{} : hub::headers(); }
 
 std::string home() { return dataSub("program"); }
 std::string linkOf(const char *name) {
@@ -58,10 +77,12 @@ std::string keptCommit() {
 
 Offer look() {
   Offer o;
-  Reply r = httpGet(from() + "manifest.json", {}, 15000);
+  Source src = source();
+  o.where = src.name;
+  Reply r = httpGet(src.base + "manifest.json", headersFor(src), 15000);
   JsonDocument d;
   if (!r.ok() || deserializeJson(d, (const char *)r.body.data(), r.body.size())) {
-    o.why = r.status == 404 ? "GitHub holds no build yet" : "GitHub did not answer: " + (r.error.empty() ? std::to_string(r.status) : r.error);   // DRAFT
+    o.why = r.status == 404 ? src.name + " holds no build yet" : src.name + " did not answer: " + (r.error.empty() ? std::to_string(r.status) : r.error);   // DRAFT
     return o;
   }
   JsonVariantConst b = d["boards"][board::ID];
@@ -76,13 +97,14 @@ Offer look() {
 }
 
 std::string take() {
-  Reply m = httpGet(from() + "manifest.json", {}, 15000);
+  Source src = source();
+  Reply m = httpGet(src.base + "manifest.json", headersFor(src), 15000);
   JsonDocument d;
-  if (!m.ok() || deserializeJson(d, (const char *)m.body.data(), m.body.size())) return "GitHub did not answer";   // DRAFT
+  if (!m.ok() || deserializeJson(d, (const char *)m.body.data(), m.body.size())) return src.name + " did not answer";   // DRAFT
   JsonVariantConst b = d["boards"][board::ID];
   std::string c = b["commit"] | "", file = b["file"] | "", sha = b["sha1"] | "";
   if (c.empty() || file.empty() || sha.empty()) return std::string("no build for the ") + board::NAME + " yet";   // DRAFT
-  Reply t = httpGet(from() + file, {}, 180000);
+  Reply t = httpGet(src.base + file, headersFor(src), 180000);
   if (!t.ok()) return "the download failed: " + (t.error.empty() ? std::to_string(t.status) : t.error);          // DRAFT
   if (sha1Hex(t.body) != sha) return "the download did not match its SHA-1; nothing was kept";                   // DRAFT
   std::string dir = home() + "/" + c.substr(0, 12), tar = dir + ".tar.gz";
@@ -93,10 +115,11 @@ std::string take() {
   std::string ask = "DAEMONS_HOPPED=1 '" + dir + "/daemons-zero' --version";
   FILE *p = popen(ask.c_str(), "r");
   char line[128] = {};
-  if (!p || !fgets(line, sizeof line, p)) { if (p) pclose(p); return "the new program would not run here"; }   // DRAFT
+  auto drop = [&dir] { system(("rm -rf '" + dir + "'").c_str()); };   // a copy that cannot run is not kept
+  if (!p || !fgets(line, sizeof line, p)) { if (p) pclose(p); drop(); return "the new program would not run here"; }   // DRAFT
   pclose(p);
   long long when = atoll(line);
-  if (when <= 0) return "the new program did not say when it was built";                                        // DRAFT
+  if (when <= 0) { drop(); return "the new program did not say when it was built"; }                            // DRAFT
   if (!writeTextAtomic(dir + "/built", std::to_string(when) + "\n")) return "could not keep its build time";
   std::string was = linkOf("current");
   if (!was.empty() && was != dir) pointAt("previous", was);

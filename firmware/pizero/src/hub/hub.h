@@ -40,6 +40,7 @@ struct HubView {
 
 namespace hub {
 void begin(const std::string &deviceId);   // starts the asking
+void configure(const std::string &deviceId);   // C-561: reads the address and key only (begin() does this first)
 HubView view();                            // a copy of what the hub last said
 std::shared_ptr<const Sprite> art(const std::string &artKey);   // the picture fetched for this artKey, or null (not yet)
 void refresh();                            // ask again now

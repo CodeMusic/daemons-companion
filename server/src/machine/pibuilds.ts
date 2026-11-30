@@ -6,7 +6,8 @@
 // newest commit that changed the Pi program (a public read, no key), and asks THE MESH to build it, one job per board
 // (procmesh.ts's build: taken by a DAEMONS Server host whose caps say "build:pizero"). Each finished board is checked
 // here -- the tarball's SHA-1 against what its builder said -- and the boards are published together as a manifest of
-// the same shape as GitHub's, so a device's `daemons-zero --update` reads either (DAEMONS_UPDATES=<hub>/api/builds/pizero).
+// the same shape as GitHub's, so a device's `daemons-zero --update` reads either (C-561: a paired device asks /api/builds and
+// reads <hub>/api/builds/pizero/ itself when the source is "volunteers" and its board is here; DAEMONS_UPDATES overrides).
 // A board that no volunteer builds keeps its older entry. The recipe is the repository's own (firmware/pizero/tools/
 // package.sh), the one GitHub runs too, made to give one SHA-1 for one commit on any honest machine, so a second host's
 // build of a board can be compared with the first; `checked` stays false until that comparison is made (not yet). DRAFT.

@@ -143,7 +143,8 @@ export function route(h: Host, store: Store, a: Ask, now = new Date()): Reply {
     if (path === "/api/daemon/song") {
       const s = songNow(h, store, deviceId, now);
       return ok(s ? { ...s, part: songOf(s.species, s.shiny).at(-1) ?? null, window: SONGS.window, candidates: SONGS.static.candidates,
-                      floor: SONGS.static.floor } : null);
+                      floor: SONGS.static.floor, chord: SONGS.static.chord ?? 2, cents: SONGS.static.cents ?? 9,
+                      trueCents: SONGS.static.trueCents ?? 6 } : null);   // DAEMONS T-611: the static's chord
     }
     if (path === "/api/soundings") return ok({ daemons: soundings(h, store) });   // C-195
     const sp = path.match(SPECIES_ID);

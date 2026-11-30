@@ -47,11 +47,14 @@ struct Snapshot: Codable {
 // learned, READY when that part is whole and it has a form to become, AT HOME when its bond would let it evolve here),
 // the part it is learning ([MIDI, beats, the share it is learned at] a note), and how STATIC is made: a note not learned
 // is its candidates in the key (steps along it from the note, the first kept longest), closing over `window` of the way.
-// The same rule as server/src/damagotchi/ownsong.ts heardAt; change the two together.
+// The same rule as server/src/damagotchi/ownsong.ts heardAt (and chordOf, SongMath.chord); change them together.
 struct SongSnap: Codable {
   struct Part: Codable { let name: String; let bpm: Double; let tonic: Int; let minor: Bool; let notes: [[Double]]; let bass: [[Double]] }
   let species: Int; var share: Double; var ready: Bool; let atHome: Bool; var trainsToday: Int; let trainsADay: Int
   let part: Part?; let window: Double; let candidates: [Int]; let floor: Double
+  // DAEMONS T-611: how a static note sounds -- a chord of the true note and the first `chord` candidates still kept, a
+  // candidate `cents` a step out of tune (sharp above, flat below), the true note `trueCents` flat (nil from an older hub)
+  var chord: Int? = nil; var cents: Double? = nil; var trueCents: Double? = nil
 }
 struct HeardNote { let midi: Int; let beats: Double; let at: Double; let sure: Double; let candidates: [Int] }
 enum SongMath {
@@ -72,6 +75,16 @@ enum SongMath {
       let keep = Int((Double(s.candidates.count) * (1 - near)).rounded())
       return HeardNote(midi: midi, beats: beats, at: at, sure: near, candidates: [midi] + s.candidates.prefix(keep).map { step(midi, $0) })
     }
+  }
+  /// DAEMONS T-611: a static note as it sounds -- (MIDI with its cents, loudness against a learned note's), the true note
+  /// first; server/src/damagotchi/ownsong.ts chordOf, the same.
+  static func chord(_ s: SongSnap, _ n: HeardNote) -> [(Double, Double)] {
+    let near = n.sure, cents = s.cents ?? 9
+    var out = [(Double(n.midi) - (s.trueCents ?? 6) * (1 - near) / 100, (200 + 56 * near) / 256)]
+    for (i, k) in s.candidates.prefix(min(n.candidates.count - 1, s.chord ?? 2)).enumerated() {
+      out.append((Double(n.candidates[i + 1]) + (k > 0 ? 1 : -1) * cents * Double(abs(k)) * (1 - near) / 100, (64 + 96 * (1 - near)) / 256))
+    }
+    return out
   }
   // what one TRAIN is presumed to teach before the companion answers: a forty-second of its part, three a day, never past whole
   static func taught(_ s: SongSnap) -> Double {

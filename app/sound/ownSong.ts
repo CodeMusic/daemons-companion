@@ -1,32 +1,24 @@
 // C-418 (DAEMONS T-594; the user, 2026-11-18): a daemon's own song as it knows its part, on the save's own instrument
 // (the harp for CONTENT, the flute for CONTEXT, tuneSound.ts). A note it has learned is sung clear; one it has not is
 // STATIC -- the user: "a lot of agreeing potential notes are the static and gradually the noise is removed until just
-// the daemon's song note is revealed" -- its candidates in the key at once, the true one louder the surer it is, over a
-// hiss that fades as it closes (server/src/damagotchi/ownsong.ts says which; DAEMONS tools/gensongs.py renders its previews the same
-// way). Under it, softly, the part's bass: the CONTEXT it is heard over. Every sound DRAFT.
-import { heardAt, ringBeats, SONGS, type SongPart } from "../../server/src/damagotchi/ownsong";
-import { mixWav, type Hiss, type Voicing } from "./instrument";
+// the daemon's song note is revealed" -- and DAEMONS T-611, "a chord of all the potential notes, but where that chord is
+// intentionally out of tune": the true note and its nearest candidates held together, out of tune, coming into tune as
+// it closes (server/src/damagotchi/ownsong.ts's chordOf says which; the game and DAEMONS tools/gensongs.py's previews play
+// the same chord). Under it, softly, the part's bass: the CONTEXT it is heard over. Every sound DRAFT.
+import { chordOf, heardAt, ringBeats, type SongPart } from "../../server/src/damagotchi/ownsong";
+import { mixWav, type Voicing } from "./instrument";
 import { asUri, voiceNow } from "./tuneSound";
 
 export const partMs = (part: SongPart) => (part.notes.reduce((n, [, b]) => n + b, 0) * 60000) / part.bpm;
 
-// a candidate's breath of lateness, the same every time for the same note
-const lag = (i: number, k: number) => ((i * 7 + k * 13) % 9) * 4;
-
-// one part, as sung at `share`, laid into the notes and hiss from `t0` (ms)
-function voicePart(part: SongPart, share: number, t0: number, notes: Voicing[], hiss: Hiss[]) {
+// one part, as sung at `share`, laid into the notes from `t0` (ms)
+function voicePart(part: SongPart, share: number, t0: number, notes: Voicing[]) {
   const beat = 60000 / part.bpm;
   let t = t0;
-  heardAt(part, share).forEach((n, i) => {
+  heardAt(part, share).forEach((n) => {
     const ms = ringBeats(n.beats) * beat * 0.95;   // T-613: the rest after a phrase is a breath
     if (n.sure >= 1) notes.push({ midi: n.midi, at: t, ms, vel: 0.8 });
-    else {
-      const w = 0.25 + 0.75 * n.sure, others = n.candidates.slice(1);
-      notes.push({ midi: n.midi, at: t, ms, vel: 0.7 * w });
-      others.forEach((c, k) => notes.push({ midi: c, at: t + lag(i, k), ms: Math.max(40, ms - lag(i, k)),
-                                            vel: (0.7 * (1 - w) * 2.2) / Math.max(1, others.length) }));
-      hiss.push({ at: t, ms, level: SONGS.static.floor * (1 - n.sure) ** 2 });
-    }
+    else for (const c of chordOf(n)) notes.push({ midi: c.midi, at: t, ms, vel: 0.8 * c.loud });   // T-611: the chord
     t += n.beats * beat;
   });
   t = t0;
@@ -40,9 +32,9 @@ function voicePart(part: SongPart, share: number, t0: number, notes: Voicing[], 
 export function ownSongUri(part: SongPart, share: number, level = 1): string | null {
   const v = voiceNow();
   if (!v) return null;
-  const notes: Voicing[] = [], hiss: Hiss[] = [];
-  voicePart(part, share, 0, notes, hiss);
-  const bytes = mixWav(notes, hiss, v.pcm, v.ins, level);
+  const notes: Voicing[] = [];
+  voicePart(part, share, 0, notes);
+  const bytes = mixWav(notes, [], v.pcm, v.ins, level);
   return asUri(bytes, `ownsong-${v.name}-${part.name}-${Math.round(share * 1000)}-${Math.round(level * 100)}`);
 }
 
@@ -66,9 +58,9 @@ export function songTimes(parts: SongPart[]): { starts: number[]; notes: number[
 export function songUri(parts: SongPart[], shares: number[], level = 1): string | null {
   const v = voiceNow();
   if (!v || !parts.length) return null;
-  const notes: Voicing[] = [], hiss: Hiss[] = [], { starts } = songTimes(parts);
-  parts.forEach((p, i) => voicePart(p, shares[i] ?? 1, starts[i], notes, hiss));
-  const bytes = mixWav(notes, hiss, v.pcm, v.ins, level);
+  const notes: Voicing[] = [], { starts } = songTimes(parts);
+  parts.forEach((p, i) => voicePart(p, shares[i] ?? 1, starts[i], notes));
+  const bytes = mixWav(notes, [], v.pcm, v.ins, level);
   const id = parts.map((p, i) => `${p.name}${Math.round((shares[i] ?? 1) * 1000)}`).join("-");
   return asUri(bytes, `song-${v.name}-${id}-${Math.round(level * 100)}`);
 }

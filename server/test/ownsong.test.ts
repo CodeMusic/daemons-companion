@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import speciesJson from "../data/species.json" with { type: "json" };
 import { expFor } from "../src/game/save/growth.js";
-import { heardAt, learnedOf, lesson, noteColours, shareOf, songOf, SONGS, trainGain, TRAINS_A_DAY, TRAIN_DAYS } from "../src/damagotchi/ownsong.js";
+import { chordOf, heardAt, learnedOf, lesson, noteColours, shareOf, songOf, SONGS, trainGain, TRAINS_A_DAY, TRAIN_DAYS } from "../src/damagotchi/ownsong.js";
 
 const SPECIES = speciesJson as unknown as Record<string, any>;
 const curve = SPECIES["1"].growth;                         // ROVERCUB (1) -> ROVERSEER (2) -> ROVERBYTE (3)
@@ -292,5 +292,20 @@ describe("THE VERSES (DAEMONS T-613): the hidden chorus and the breath after a p
   it("a note longer than a breath sounds only its ring", () => {
     expect(ringBeats(1)).toBe(1);
     expect(ringBeats(4.5)).toBe(SONGS.ring);
+  });
+
+  it("sounds a static note as a chord out of tune, coming into tune as it closes (DAEMONS T-611)", () => {
+    const cub = songOf(1)[0], far = heardAt(cub, 0).at(-1)!;               // the last note, nothing of it near
+    const chord = chordOf(far);
+    expect(chord).toHaveLength(1 + (SONGS.static.chord ?? 2));            // the true note and its nearest candidates
+    expect(chord[0].midi).toBeLessThan(far.midi);                          // the true note a little flat
+    chord.slice(1).forEach((c, i) => {
+      const k = SONGS.static.candidates[i], off = (c.midi - far.candidates[i + 1]) * 100;
+      expect(Math.sign(off)).toBe(Math.sign(k));                           // sharp above it, flat below
+      expect(Math.abs(off)).toBeCloseTo((SONGS.static.cents ?? 9) * Math.abs(k) * (1 - far.sure));   // the further, the more out
+    });
+    const learned = chordOf({ ...far, sure: 1, candidates: [far.midi] });
+    expect(learned).toEqual([{ midi: far.midi, loud: 1 }]);                 // the true note last, and in tune
+    expect(SONGS.static.floor).toBe(0);                                    // the hiss it replaced
   });
 });

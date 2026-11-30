@@ -9,7 +9,9 @@
 // - Each note of a part is learned at its own share of the way. Before that it is STATIC (the user, by multiple choice:
 //   "static closing on the note" -- and then, in their words, "a lot of agreeing potential notes are the static and
 //   gradually the noise is removed until just the daemon's song note is revealed"): a cloud of CANDIDATE notes in the
-//   key, the furthest leaving first, over the last WINDOW of the way.
+//   key, the furthest leaving first, over the last WINDOW of the way. It SOUNDS as a CHORD (DAEMONS T-611, the user,
+//   2026-11-23: "a chord of all the potential notes, but where that chord is intentionally out of tune"): the true note
+//   and the first few candidates still kept, held together and out of tune, coming into tune as it closes (chordOf).
 // - A TRAIN sings the part it is learning (the user's pick) and teaches it: about two weeks of three TRAINs a day takes a
 //   part from nothing to perfect (the user's pick); a TRAIN past the day's three still sings, and teaches nothing. A part
 //   that is perfect learns no more here -- it is time to take it home and SING (C-418: it evolves in the game, unless it
@@ -25,7 +27,7 @@ export interface SongPart {
   from: number; to: number; notes: SongNote[]; bass: [number, number][];
 }
 interface Songs {
-  window: number; static: { candidates: number[]; floor: number }; colours: Record<string, string[]>; binary: string;
+  window: number; static: { candidates: number[]; floor: number; chord?: number; cents?: number; trueCents?: number }; colours: Record<string, string[]>; binary: string;
   keys: Record<string, { tonic: number; minor: boolean; name: string; why: string }>;
   parts: Record<string, SongPart>; songs: Record<string, string[]>;
   summons?: Record<string, [number, (number | null)[]]>;  // C-419 (3): T-598's openings -- [its key wheel, pitch classes]
@@ -141,6 +143,18 @@ export function heardAt(part: SongPart, share: number): Heard[] {
     const keep = Math.round(cands.length * (1 - near));     // the furthest candidates leave first
     return { midi, beats, at, sure: near, candidates: [midi, ...cands.slice(0, keep).map((k) => step(midi, k))] };
   });
+}
+
+/** DAEMONS T-611: a static note as it sounds -- the true note first, then the candidates still kept that sound with it,
+ *  each as a MIDI note with its cents (fractional) and its loudness against a learned note's. A candidate is `cents` a
+ *  step out of tune (sharp above the true note, flat below), the true note `trueCents` flat, all scaled by how far the
+ *  note is from learned -- the game's chord (src/daemon_song.c) and DAEMONS tools/gensongs.py's chord_of, the same. */
+export function chordOf(n: Heard): { midi: number; loud: number }[] {
+  const s = SONGS.static, near = n.sure, out = [{ midi: n.midi - ((s.trueCents ?? 6) * (1 - near)) / 100, loud: (200 + 56 * near) / 256 }];
+  const steps = s.candidates.slice(0, Math.min(n.candidates.length - 1, s.chord ?? 2));
+  steps.forEach((k, i) => out.push({ midi: n.candidates[i + 1] + (Math.sign(k) * (s.cents ?? 9) * Math.abs(k) * (1 - near)) / 100,
+                                     loud: (64 + 96 * (1 - near)) / 256 }));
+  return out;
 }
 
 /** What a part has to be taught by TRAIN: its experience from beginning to perfect, over two weeks of three a day. */

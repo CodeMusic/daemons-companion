@@ -52,6 +52,7 @@ import { sha1 } from "./game/hash.js";
 import { deviceArt, headOf, repaint, streakColours } from "./art.js";
 import { prunable } from "./backups.js";
 import { createConnection } from "node:net";
+import { keepWireSettings, lineAsk, lineFor, wireQueue, wireSettings } from "./game/wire.js";   // C-569: THE WIRE
 import { aim, DeviceHub, type Via } from "./devices/device.js";
 import { Devices, validDeviceId } from "./devices/devices.js";
 import { assign, carryView, setYours, yoursOf } from "./damagotchi/carry.js";
@@ -2278,6 +2279,24 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
                                       rings: { dream: store.getSetting("mind.ring.dream") === "home" ? "home" : "anywhere" },   // C-307
                                       chooseMind: store.getSetting("mind.choose") === "1" });   // C-480
       if (req.method === "GET" && path === "/api/talk/settings") return send(res, 200, await talkView());
+      // C-569: THE WIRE -- a wired person's line for any host (the playground, a Pi, mGBA), one persona table and one
+      // checker (game/wire.ts); the Tiiny's quick thinker first, then the player's endpoints, then the house's boards
+      if (req.method === "POST" && path === "/api/wire/line") {
+        const a = lineAsk(await body(req));
+        if (typeof a === "string") return send(res, 400, { error: a });
+        return send(res, 200, await lineFor(a, async (system, user, most) => {
+          const t = tiinyNow();
+          if (t) try { return { text: await tiinyChat(t.at, t.quick || t.model, system, [], user, fetch, 30_000, most), by: `tiiny:${t.quick || t.model}` }; } catch { /* the next mind */ }
+          for (const n of endpointsNowAll(false))
+            try { return { text: await chatOn(n.e, n.model, system, [], user, fetch, 30_000, most), by: `endpoint:${n.e.name}` }; } catch { /* the next */ }
+          if (!house.any) throw new Error("no mind is answering");
+          return { text: await house.write(system, user, most), by: "the house" };
+        }));
+      }
+      if (path === "/api/wire/settings" && req.method === "GET") return send(res, 200, { kinds: wireSettings((k) => store.getSetting(k)) });
+      if (path === "/api/wire/settings" && (req.method === "PUT" || req.method === "POST"))
+        return send(res, 200, { kinds: keepWireSettings((k) => store.getSetting(k), (k, v) => store.setSetting(k, v), await body(req)) });
+      if (req.method === "GET" && path === "/api/wire/queue") return send(res, 200, { queue: wireQueue((k) => store.getSetting(k)) });
       // C-190 (the user, 2026-11-12, by multiple choice): THE HUB card's CHECK EVERY BRAIN NOW -- the minute's health check
       // (C-211's dots: the AI board, n8n, the Tiiny, the endpoints) run at once, and the view with its answer
       if (req.method === "POST" && path === "/api/talk/check") { await checkTalk().catch(() => {}); return send(res, 200, await talkView()); }

@@ -28,7 +28,8 @@ import { Action, Small, useInk } from "./ui";
 import { barHeight, darkPaper, PLAIN, useBookLook, wash } from "./bookLook";   // C-309
 
 export type Recorded = "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | "textbook"
-  | "quick" | "manual" | "companion" | "social" | "tiiny" | "word" | "origin" | "watch" | "glass" | "cardputer" | "kodedot" | "site";
+  | "quick" | "manual" | "companion" | "social" | "tiiny" | "word" | "origin" | "watch" | "glass" | "cardputer" | "kodedot" | "site"
+  | "embodied";
 const AUDIO = "https://raw.githubusercontent.com/CodeMusic/DAEMONS/main/docs/books/audio/";
 const BOOKS: Record<Recorded, { file: string; title: string; reads: string; sealed?: boolean }> = {
   guide:    { file: "guide", title: "The Programmer's Guide to the Human Mind", reads: "Read aloud in reason's voice, even and unhurried." },   // DRAFT
@@ -53,6 +54,8 @@ const BOOKS: Record<Recorded, { file: string; title: string; reads: string; seal
   // C-442: picked by the user from three samples, 2026-11-21 ("A: lodestone")
   kodedot:   { file: "the-kode-dot", title: "The Kode Dot", reads: "Read aloud low and steady, with a pull to it, like a lodestone." },   // DRAFT
   site:      { file: "the-site", title: "The Site", reads: "Read aloud bright and brisk, like a clerk who knows where every ticket is." },   // DRAFT
+  // DAEMONS T-634: the DESIGNS shelf's book, picked by the user from three samples, 2026-11-24 ("A: workshop")
+  embodied:  { file: "embodied", title: "Embodied", reads: "Read aloud plain and warm, like someone at a bench building the thing they describe." },   // DRAFT
   // DAEMONS T-533: the whole book, sealed; its key is on its last page
   origin:    { file: "the-origin-audio", title: "The Origin of a Daemon", reads: "Read aloud in its teller's own voice, the whole before it branched.", sealed: true },  // DRAFT
 };

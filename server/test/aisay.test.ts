@@ -31,4 +31,11 @@ describe("E-29: a daemon's words in its own persona", () => {
     expect((await r.json()).error).toMatch(/No thinker in the house/);
     expect(Date.now() - t0).toBeLessThan(5_000);   // n8n's address would have taken its whole timeout
   }, 20_000);
+
+  it("T-662: takes a conversation's history, dropping turns that are not {said, answer}", async () => {
+    const r = await post("/api/ai/say", { species: 1, how: "Answer the person.", ask: "And then?",
+                                          history: [{ said: "Hi", answer: "Hello." }, { said: 3 }, "nonsense", null] });
+    expect(r.status).toBe(200);
+    expect((await r.json()).error).toMatch(/No thinker in the house/);
+  }, 20_000);
 });

@@ -3598,7 +3598,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // its own persona -- personaOf from its species (its telling and its record), the HOW and what it knows said by the
       // caller -- so a lane's daemon on the dashboard is the same daemon the companion talks with. Thought by the house's
       // own thinkers only, the Tiiny and then the hub's board, never n8n's: a public page asks it. Its voice is
-      // /api/ai/speak's {voice: "daemon:<species>"}. Never kept in a talk. {species, nickname?, how, about, ask?, tokens?}
+      // /api/ai/speak's {voice: "daemon:<species>"}. Never kept in a talk. {species, nickname?, how, about, ask?, tokens?,
+      // history?: [{said, answer}] (T-662: a conversation the caller keeps)}
       if (req.method === "POST" && path === "/api/ai/say") {
         const b = await body(req), species = Number(b.species);
         const how = typeof b.how === "string" ? b.how.trim().slice(0, 2000) : "", about = typeof b.about === "string" ? b.about.trim().slice(0, 8000) : "";
@@ -3609,17 +3610,21 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
                                about ? `${how}\n\nWhat you know just now:\n${about}` : how);
         const ask = typeof b.ask === "string" && b.ask.trim() ? b.ask.trim().slice(0, 600) : "Say it now.";
         const tokens = Math.max(40, Math.min(600, Math.round(Number(b.tokens) || 160)));
+        // T-662 (DAEMONS' COPILOT in Redmine): a conversation so far, its last six turns, so the daemon answers in one
+        const history = (Array.isArray(b.history) ? b.history : []).slice(-6)
+          .filter((t: unknown) => t && typeof (t as { said?: unknown }).said === "string" && typeof (t as { answer?: unknown }).answer === "string")
+          .map((t: { said: string; answer: string }) => ({ said: t.said.slice(0, 2000), answer: t.answer.slice(0, 2000) }));
         return answer(PRIORITY.inHand, async () => {
           const tiiny = tiinyIn((k) => store.getSetting(k));
           if (tiiny) {
             try {
               const model = pickQuick(tiiny, TALK_HEALTH.tiiny?.models ?? []);
-              const said = await tiinyChat(tiiny, model, setup, [], ask, fetch, 45_000, tokens);
+              const said = await tiinyChat(tiiny, model, setup, history, ask, fetch, 45_000, tokens);
               if (said.trim()) return { answer: said.trim(), provider: `tiiny:${model}` };
             } catch { /* the hub's board, below */ }
           }
           if (house.any) {
-            const r = await house.talk({ text: ask, history: [], daemon: { nickname: me.nickname }, speak: false,
+            const r = await house.talk({ text: ask, history, daemon: { nickname: me.nickname }, speak: false,
                                          fixed: { setup, question: ask } }, null).catch(() => null);
             if (r?.answer?.trim()) return { answer: r.answer.trim(), provider: r.provider };
           }

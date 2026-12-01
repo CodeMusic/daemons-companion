@@ -588,7 +588,24 @@ each job it does.
 - **Browser steps wait for a household machine**: with no always-on machine, a Playwright step queues until a hub or a
   computer node is awake; nothing runs in anyone else's cloud.
 
-**OPEN.** What each tenancy type's starting vocabulary and components are, exactly (drafts for the user to pick).
+**Decided by the user, 2026-11-30, by multiple choice** (the design: types first, run modes, agents and their hands;
+tickets E-35 to E-43 in EUDAIMONIA, under E-33 and E-34):
+- **A type names its item, its states, its levels and its RUN MODE**: all human, hybrid, or all AI. Making one, you see
+  the states already in use and take, rename or write them. Words and run mode are inherited down a tenancy's levels
+  and changed at any level. Kinds and states change only at the root. *Built (E-35, 2026-12-01; daemons-praxis v0.6.0,
+  eudaimonia@a0e2c65)*: a type is a form with a `tenancy` block, kept as an item of a TYPES space; each space keeps its
+  form resolved, with its own words beside it so a change above is carried down; THE TYPES on the site.
+- **All AI** means agents do routine work alone inside their walls. Spending money, publishing, writing to a real
+  website, an n8n workflow going live and a merge always wait for a person, and one person watches and can stop it.
+- **Agents each hold one daemon**, never shared. People get **person sprites drawn as animals** (an upload, a set made
+  on ComfyUI, or one made to order), and the daemons stay for agents.
+- **The AI connection** is one site setting with the game's choices (the mind hub, the Tiiny, seer, OpenRouter paid and
+  asked, or a direct URL), which each agent may override.
+- **Playwright on real websites**: a list of sites per tenancy; reading runs freely, and writing waits for a person.
+  Agents test their own sites freely.
+- **The first slice is types and tenancies (E-35)**, and every group of ideas proposed was kept.
+
+**OPEN.** The starter types' words and components are drafts (daemons-praxis `STARTER_TYPES`), for the user to change.
 
 ## 13. Decided, and OPEN
 

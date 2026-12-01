@@ -11,6 +11,7 @@ THE AETHER holds three things, each its own page in the app's **AETHER** tab (C-
 | **FIND MY DAEMON** | where each of your daemons is now; PLAY A SOUND and LOST (C-642, C-675) | `server/src/aether/findmy.ts`, `server/src/where.ts` |
 | **SHARED** | what others have shared with you, and what you have shared | the app (`app/screens/aether/`) over THE HOARD's own requests |
 | **FRIENDS** | friends by invite code, to share with by name (C-644) | `server/src/aether/friends.ts` |
+| **TIME CAPSULES** | a share that opens on a day to come (C-677) | `server/src/hoard/rules.ts` |
 | **LATELY** | what was put in or shared in the household, and its ROOM (C-680) | `server/src/hoard/hoard.ts` `roomOf`, `lately`; `app/screens/aether/Lately.tsx` |
 | **RECENTLY DELETED** | what was removed, kept thirty days; a file's earlier versions (C-679) | `server/src/hoard/hoard.ts`, THE HOARD's DELETED tab |
 
@@ -106,7 +107,17 @@ phone's widget is shown by when the phone last checked in.
   says when a file was last shared beyond its owner (a share changed, or sent to the household's hoard).
 - Not yet in LATELY: a daemon put in the household's hoard (it rides THE EXCHANGE; its own list is THE HOARD's DAEMONS).
 
-## 7. The requests
+## 7. TIME CAPSULES (C-677)
+
+*DRAFT, 2026-12-01.* A share may carry the day it **OPENS** (`opens`, "2027-06-01", at midnight UTC; in the future, within
+fifty years). Until then whoever it is shared with -- the household, named friends, a friend's link, the household's
+hoard itself -- sees **its name, who it is from and that day only**: not its size, its kind of content or its hash, and
+nothing of it can be fetched (its doors, its words, a making of it, a link's download all wait; a link's page says the
+day). **Its owner always sees and opens it.** From that day it opens as any share does; a limited time is counted from
+then. Its owner moves the day, or opens it now by changing the share without one. `rules.ts` `sealed`, `canKnow`,
+`opensOf`; `hoard_files.opens_at`. In the app: WHEN IT OPENS in the share editor, and a shut capsule's own small page.
+
+## 8. The requests
 
 | | |
 |---|---|
@@ -118,6 +129,7 @@ phone's widget is shown by when the phone last checked in.
 | `GET /api/aether/abilities` | C-643: the table, and each device heard with its row |
 | `POST /api/trade/hoard/put\|take\|calloff` | C-641: a daemon into the household's hoard and out (`docs/TRADING.md`) |
 | `GET /api/hoard/deleted`, `POST /api/hoard/deleted/<id>/restore\|purge` | C-679: RECENTLY DELETED |
+| `POST /api/hoard/upload?...&opens=`, `POST /api/hoard/files/<id>` (`{share, opens}`) | C-677: a time capsule |
 | `GET /api/hoard/room` | C-680: ROOM -- THE HOARD, each member's own, the household's, the hub's disk |
 | `GET /api/hoard/lately?most=` | C-680: LATELY -- what was put in, made or shared, as the asker may read it |
 | `GET /api/hoard/files/<id>/versions`, `POST .../versions/<vid>/restore\|purge` | C-679: EARLIER VERSIONS |

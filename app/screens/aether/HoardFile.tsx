@@ -161,6 +161,25 @@ function OwnerCard({ f, ink, onChanged, onRemoved }: { f: Held; ink: string; onC
 
 export function FileView({ f, all, ink, onBack, onChanged, onRemoved, onJobs, onOpen }:
   { f: Held; all: Held[]; ink: string; onBack: () => void; onChanged: (f: Held) => void; onRemoved: () => void; onJobs: () => void; onOpen: (id: string) => void }) {
+  if (f.sealed && !f.mine) return <Capsule f={f} onBack={onBack} />;   // C-677: shut until its day
+  return <Opened f={f} all={all} ink={ink} onBack={onBack} onChanged={onChanged} onRemoved={onRemoved} onJobs={onJobs} onOpen={onOpen} />;
+}
+// C-677: a time capsule shared with you, before the day it opens: its name, who it is from, and that day -- nothing more
+function Capsule({ f, onBack }: { f: Held; onBack: () => void }) {
+  return (
+    <YStack gap={12}>
+      <Back to="THE HOARD" onPress={onBack} />
+      <Card>
+        <Eyebrow>A TIME CAPSULE</Eyebrow>
+        <Text fontSize={18} fontWeight="600" color="$color12">{f.name}</Text>
+        <Small>{`${f.ownerName} left this for you. It opens on ${f.opensAt ? new Date(f.opensAt).toISOString().slice(0, 10) : "a day to come"}. Until then it stays shut.`}</Small>
+      </Card>
+      <Small color="$color8">DRAFT</Small>
+    </YStack>
+  );
+}
+function Opened({ f, all, ink, onBack, onChanged, onRemoved, onJobs, onOpen }:
+  { f: Held; all: Held[]; ink: string; onBack: () => void; onChanged: (f: Held) => void; onRemoved: () => void; onJobs: () => void; onOpen: (id: string) => void }) {
   const looks = looksOf(f.mime), made = f.kind !== "file";
   const way = useWay(f, looks === "audio" || looks === "video" || looks === "image");
   const [saving, setSaving] = useState("");

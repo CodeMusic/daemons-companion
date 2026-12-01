@@ -22,6 +22,8 @@
 //                  each a friendship by its id. A friend reads it while it is shared with them and while they are still
 //                  friends; a friendship revoked opens nothing named for it. How a friend from outside the household
 //                  reaches it is C-613's.
+//   TIME CAPSULES (C-677) a share may carry the day it OPENS. Until then whoever it is shared with sees its name and that
+//                  day only, and cannot have it; its owner always can. From that day it opens as any share does.
 // Every word a person reads is DRAFT.
 
 export type Share = "me" | "household" | "friend" | "friends";      // friend: a link; friends: named friends (C-644)
@@ -45,6 +47,7 @@ export type HoardFile = {
   meta: Record<string, unknown>;
   place?: Place;                            // C-639: its owner's own hoard (the default), or the household's
   friends?: string[];                       // C-644: the friendships it is shared with, by id, when its share is "friends"
+  opensAt?: number | null;                  // C-677: a time capsule -- shut to all but its owner until then (ms)
 };
 
 /** who is asking: a person (their key, or the keys set together as one), a keeper in THE ENGINE ROOM, a friend's link */
@@ -71,11 +74,27 @@ export const shareNow = (f: Pick<HoardFile, "share" | "until" | "once" | "taken"
 /** C-639: in the household's hoard */
 export const inHousehold = (f: { place?: Place }) => f.place === "household";
 
+// ---- C-677: TIME CAPSULES ----
+export const OPENS_MOST_YEARS = 50;              // a capsule opens at most fifty years on (DRAFT)
+/** is it still shut: a time capsule before the day it opens */
+export const sealed = (f: { opensAt?: number | null }, now: number) => typeof f.opensAt === "number" && now < f.opensAt;
+/** when a capsule opens, as a person said it -- a day ("2027-06-01", at midnight UTC), a time, or ms -- made safe: in the
+ *  future and within fifty years. null: it opens now (no capsule); a string: what is wrong */
+export function opensOf(v: unknown, now: number): number | null | string {
+  if (v === undefined || v === null || v === "") return null;
+  const t = typeof v === "number" ? v : Date.parse(String(v));
+  if (!Number.isFinite(t)) return "say the day it opens, as 2027-06-01";   // DRAFT
+  if (t <= now) return "the day it opens is still to come";   // DRAFT
+  if (t > now + OPENS_MOST_YEARS * 366 * 86_400_000) return `a capsule opens within ${OPENS_MOST_YEARS} years`;   // DRAFT
+  return Math.floor(t);
+}
+
 // ---- who may do what ----
 export const isOwner = (f: Pick<HoardFile, "owner">, who: Who) => !!who.key && who.key === f.owner;
 /** may this caller read it now. `linkOf` is the hash the file keeps of its friend's link; a link opens only its own file */
 export function canRead(f: HoardFile & { link?: string | null }, who: Who, now: number): boolean {
   if (isOwner(f, who)) return true;
+  if (sealed(f, now)) return false;                         // C-677: a capsule is shut until the day it opens
   if (inHousehold(f)) return !!who.key;                     // C-639: the household's hoard: every member
   const s = shareNow(f, now);
   if (s === "household") return !!who.key;                  // anyone of the household (a paired key)
@@ -83,6 +102,8 @@ export function canRead(f: HoardFile & { link?: string | null }, who: Who, now: 
   if (s === "friends") return !who.link && (f.friends ?? []).some((id) => (who.friends ?? []).includes(id));   // C-644
   return false;
 }
+/** C-677: may this caller know a file is there -- its owner, or one it is shared with, even while it is a shut capsule */
+export const canKnow = (f: HoardFile & { link?: string | null }, who: Who, now: number) => isOwner(f, who) || canRead({ ...f, opensAt: null }, who, now);
 /** a keeper may see that any file is there (its name, owner and size), to manage it -- seeing is not reading */
 export const canSee = (f: HoardFile & { link?: string | null }, who: Who, now: number) => who.keeper === true || canRead(f, who, now);
 /** only the owner who posted it; a keeper, in THE ENGINE ROOM, any */
@@ -98,7 +119,7 @@ export function canCarry(f: Pick<HoardFile, "owner"> & { place?: Place }, who: W
   return inHousehold(f);
 }
 /** does this download end the share: someone other than its owner took a once-only file whole */
-export const endsShare = (f: HoardFile, who: Who, now: number) => !inHousehold(f) && f.once && f.taken === null && !isOwner(f, who) && !shareEnded(f, now);
+export const endsShare = (f: HoardFile, who: Who, now: number) => !sealed(f, now) && !inHousehold(f) && f.once && f.taken === null && !isOwner(f, who) && !shareEnded(f, now);
 
 // ---- when it is full ----
 export type FullPolicy = "manual" | "oldest";

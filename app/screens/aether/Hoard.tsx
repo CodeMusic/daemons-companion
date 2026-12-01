@@ -19,7 +19,7 @@ import { Action, Card, Choice, Eyebrow, Segments, Small, whenSaid } from "../../
 import { HoardSite } from "../../shared/ui/engineRoom";
 import { FileView } from "./HoardFile";
 import { JobsList, KIND_SAID } from "./HoardJobs";
-import { Back, sharedShort, useJobs } from "./HoardParts";
+import { Back, capsuleShort, sharedShort, useJobs } from "./HoardParts";
 import { PutIn, WaitingList } from "./HoardPut";
 import { MakeVideo } from "./HoardVideo";
 import { HoardDaemons } from "./HoardDaemons";   // C-641
@@ -50,8 +50,8 @@ function FileRow({ f, onPress }: { f: Held; onPress: () => void }) {
       </YStack>
       <YStack flex={1}>
         <Text fontSize={15} fontWeight="600" color="$color12" numberOfLines={1}>{f.name}</Text>
-        <Small color="$color10">{[sizeSaid(f.size), whenSaid(new Date(f.added).toISOString()), f.mine ? sharedShort(f) : `from ${f.ownerName}`,
-                                  f.protected ? "PROTECTED" : ""].filter(Boolean).join(" · ")}</Small>
+        <Small color="$color10">{capsuleShort(f) || [sizeSaid(f.size), whenSaid(new Date(f.added).toISOString()), f.mine ? sharedShort(f) : `from ${f.ownerName}`,
+                                  f.protected ? "PROTECTED" : "", f.mine && f.sealed ? "A TIME CAPSULE" : ""].filter(Boolean).join(" · ")}</Small>
       </YStack>
       <Text fontFamily="$mono" fontSize={14} color="$color9">›</Text>
     </XStack>

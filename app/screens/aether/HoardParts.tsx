@@ -20,22 +20,30 @@ export const Label = ({ children }: { children: React.ReactNode }) =>
 // ---- who it is shared with, and for how long ----
 export type Lasts = "always" | "time" | "once";
 export type Sharing = { share: Share; friend: string; lasts: Lasts; days: string; hours: string; minutes: string;
-                        friends: string[] };   // C-644: the friends named, by their friendship's id
+                        friends: string[];      // C-644: the friends named, by their friendship's id
+                        opens: string };        // C-677: a time capsule's day, 2027-06-01; "" opens now
 export const sharingOf = (share: Share = "me", f?: Held): Sharing => {
   const left = f?.until ? Math.max(0, Math.round((f.until - Date.now()) / 60_000)) : 0;
   return { share: f?.shareNow ?? share, friend: f?.friend ?? "", friends: f?.friends ?? [], lasts: f && !f.ended && f.once ? "once" : left ? "time" : "always",
-           days: left ? String(Math.floor(left / 1440)) : "", hours: left ? String(Math.floor((left % 1440) / 60)) : "", minutes: left ? String(left % 60) : "" };
+           days: left ? String(Math.floor(left / 1440)) : "", hours: left ? String(Math.floor((left % 1440) / 60)) : "", minutes: left ? String(left % 60) : "",
+           opens: f?.opensAt && f.opensAt > Date.now() ? new Date(f.opensAt).toISOString().slice(0, 10) : "" };
 };
+// C-677: a day as it is typed, and whether it is still to come
+const DAY_SAID = /^\d{4}-\d{2}-\d{2}$/;
+const opensLacks = (o: string) => !o ? "" : !DAY_SAID.test(o) || !Number.isFinite(Date.parse(o)) ? "Say the day it opens as 2027-06-01."
+  : Date.parse(o) <= Date.now() ? "The day it opens is still to come." : "";
 const timeOf = (s: Sharing) => Math.min(MOST_MINUTES, minutesOf(Number(s.days) || 0, Number(s.hours) || 0, Number(s.minutes) || 0));
 /** what is still to be said before these can be sent ("" when nothing is) */
 export const sharingLacks = (s: Sharing) =>
   s.share === "friend" && !s.friend.trim() ? "Your friend's name first."
   : s.share === "friends" && !s.friends.length ? "Pick at least one of your friends."
-  : s.share !== "me" && s.lasts === "time" && timeOf(s) < 1 ? "For how long? Days, hours or minutes." : "";
+  : s.share !== "me" && s.lasts === "time" && timeOf(s) < 1 ? "For how long? Days, hours or minutes."
+  : s.share !== "me" ? opensLacks(s.opens) : "";
 /** the choices as the hub takes them */
 export const sharingAsked = (s: Sharing) => ({
   share: s.share, ...(s.share === "friend" ? { friend: s.friend.trim() } : {}), ...(s.share === "friends" ? { friends: s.friends } : {}),
   minutes: s.share !== "me" && s.lasts === "time" ? timeOf(s) : null, once: s.share !== "me" && s.lasts === "once",
+  opens: s.share !== "me" && s.opens ? s.opens : null,   // C-677
 });
 const WHO: Record<Share, string> = {
   me: "Only you see it: a backup of your own.",
@@ -54,10 +62,11 @@ export function sharedSaid(f: Held): string {
   if (f.place === "household") return "The household: it is in the household's hoard, every member's to open.";   // C-639
   if (f.ended) return `Only ${f.mine ? "you" : f.ownerName} now: its share ${f.once && f.taken ? `ended when it was downloaded, ${day(f.taken)}` : "has run out"}.`;
   if (f.shareNow === "me") return f.mine ? "Only you." : `Only ${f.ownerName}.`;
+  const capsule = f.opensAt && f.opensAt > Date.now() ? ` A time capsule: it opens for them on ${new Date(f.opensAt).toISOString().slice(0, 10)}.` : "";   // C-677
   const lasts = [f.until ? `until ${day(f.until)}` : "", f.once ? "until it has been downloaded once" : ""].filter(Boolean).join(", or ");
   const whom = f.shareNow === "household" ? "The household" : f.shareNow === "friends" ? (f.mine ? friendsSaid(f.friends ?? []) : "You, as a friend")
     : `${f.friend ?? "A friend"}, by a link`;
-  return `${whom}${lasts ? `, ${lasts}` : ", for always"}.`;
+  return `${whom}${lasts ? `, ${lasts}` : ", for always"}.${capsule}`;
 }
 
 // C-644: your friends' names, as this page last heard them (the hub keeps only their friendships' ids on a file)
@@ -91,6 +100,8 @@ function FriendPick({ value, onChange }: { value: string[]; onChange: (v: string
   );
 }
 
+/** C-677: a time capsule shut to the one looking, in a few words: who it is from and the day it opens */
+export const capsuleShort = (f: Held) => (f.sealed && !f.mine && f.opensAt ? `A TIME CAPSULE from ${f.ownerName} · opens ${new Date(f.opensAt).toISOString().slice(0, 10)}` : "");
 /** the same, in a few words, for a row in a list */
 export const sharedShort = (f: Held) => (f.place === "household" ? "the household's" : f.ended ? "its share has ended" : f.shareNow === "me" ? "only you" : f.shareNow === "household" ? "the household" : f.shareNow === "friends" ? "friends" : `with ${f.friend ?? "a friend"}`);
 
@@ -103,6 +114,7 @@ const Count = ({ label, value, onChange }: { label: string; value: string; onCha
 );
 export function ShareEditor({ value: s, onChange, ink }: { value: Sharing; onChange: (s: Sharing) => void; ink: string }) {
   const set = (p: Partial<Sharing>) => onChange({ ...s, ...p });
+  const [capsuleOn, setCapsuleOn] = useState(!!s.opens);   // C-677
   return (
     <YStack gap={4}>
       <Label>WHO IT IS SHARED WITH</Label>
@@ -123,6 +135,13 @@ export function ShareEditor({ value: s, onChange, ink }: { value: Sharing; onCha
           </XStack>
         ) : null}
         <Small color="$color10">{LASTS[s.lasts]}</Small>
+        <Label>WHEN IT OPENS</Label>
+        <Choice<boolean> value={!!s.opens || capsuleOn} ink={ink} onPick={(on) => { setCapsuleOn(on); set({ opens: on ? s.opens : "" }); }}
+                         options={[[false, "NOW"], [true, "ON A DAY TO COME"]]} />
+        {s.opens || capsuleOn ? (<>
+          <Entry value={s.opens} onChange={(opens) => set({ opens: opens.replace(/[^0-9-]/g, "").slice(0, 10) })} onSubmit={() => {}} placeholder="2027-06-01" limit={10} />
+          <Small color="$color10">A time capsule: until that day they see its name and the day it opens, and nothing more. You can always open it yourself.</Small>
+        </>) : null}
       </>) : null}
     </YStack>
   );

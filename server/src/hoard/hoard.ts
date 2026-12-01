@@ -24,7 +24,7 @@ import { Readable } from "node:stream";
 import type { Store } from "../shared/store.js";
 import { Nodes, marked, reliability, type NetNode } from "../shared/nodes.js";
 import { DiskStore, HASH, HOARD_FRESH_MS, TICKET_S, doorPath, linkKind, type Beat, type BeatReply } from "./node.js";
-import { canCarry, canChange, canProtect, canRead, canRemove, canSee, capacityOf, cleanName, cleanUpFor, endsShare, lastingOf, mimeOf, plan, shareEnded, shareNow,
+import { canCarry, canChange, canKnow, canProtect, canRead, canRemove, canSee, opensOf, sealed, capacityOf, cleanName, cleanUpFor, endsShare, lastingOf, mimeOf, plan, shareEnded, shareNow,
          KINDS, OFFER_KINDS, PLACES, POLICIES, SHARES,
          type Blob, type Place, type Copy, type FullPolicy, type Holder, type HoardFile, type Kind, type OfferKind, type Share, type Who } from "./rules.js";
 import { LINKS, doorFor, isPrivate, isTailnet, learn, rank, type Link, type Near, type Source } from "./route.js";
@@ -42,7 +42,7 @@ export type GoneWhy = "deleted" | "replaced";
 /** C-679: how long a removed file or an earlier version is kept before the sweep lets it go (DRAFT: thirty days) */
 export const KEEP_GONE_MS = 30 * 86_400_000;
 export type Scope = "mine" | "shared" | "household" | "all";
-export type Ask = { place?: unknown; friends?: unknown; name?: unknown; mime?: unknown; share?: unknown; friend?: unknown; minutes?: unknown; once?: unknown; how?: unknown;
+export type Ask = { opens?: unknown; place?: unknown; friends?: unknown; name?: unknown; mime?: unknown; share?: unknown; friend?: unknown; minutes?: unknown; once?: unknown; how?: unknown;
                     kind?: unknown; of?: unknown; meta?: unknown; protected?: unknown; sha?: unknown; size?: unknown };
 export class HoardError extends Error { status: number; constructor(status: number, message: string) { super(message); this.status = status; } }
 const TEXT_MOST = 400 * 1024;
@@ -90,6 +90,8 @@ export class Hoard {
       ALTER TABLE hoard_files ADD COLUMN gone_for TEXT; ALTER TABLE hoard_files ADD COLUMN gone_by TEXT;`);
     // C-680: when it was last shared beyond its owner, for LATELY
     if (!cols.some((c) => c.name === "shared_at")) store.db.exec("ALTER TABLE hoard_files ADD COLUMN shared_at INTEGER");
+    // C-677: a time capsule -- the moment its share opens
+    if (!cols.some((c) => c.name === "opens_at")) store.db.exec("ALTER TABLE hoard_files ADD COLUMN opens_at INTEGER");
     for (const r of store.db.prepare("SELECT * FROM hoard_nodes").all() as any[]) {
       if (r.id === HUB) continue;                // the hub's own node is made from its setting, below
       this.nodes.set(r.id, { id: r.id, name: r.name, caps: ["store"], seen: r.seen, holds: 0, history: json(r.history, []), kind: r.kind, offer: r.offer,
@@ -233,7 +235,7 @@ export class Hoard {
              friend: r.friend ?? null, link: r.link ?? null, until: r.until ?? null, once: !!r.once, taken: r.taken ?? null, protected: !!r.protected,
              how: r.how === "move" ? "move" : "copy", kind: r.kind, of: r.of ?? null, meta: json(r.meta, {}),
              place: r.place === "household" ? "household" : "own", friends: json<string[]>(r.friends, []),
-             sharedAt: r.shared_at ?? null,
+             sharedAt: r.shared_at ?? null, opensAt: r.opens_at ?? null,
              gone: r.gone ?? null, goneWhy: r.gone_why === "deleted" || r.gone_why === "replaced" ? r.gone_why : null, goneFor: r.gone_for ?? null, goneBy: r.gone_by ?? null };
   }
   /** the files in the lists (C-679: never one recently deleted, nor an earlier version) */
@@ -257,8 +259,17 @@ export class Hoard {
     const now = this.now(), { link, gone, goneWhy, goneFor, goneBy, sharedAt, ...rest } = f;
     void link; void gone; void goneWhy; void goneFor; void goneBy; void sharedAt;
     if (!who || who.key !== f.owner) rest.friends = [];            // C-644: who else it is shared with is its owner's to know
-    return { ...rest, shareNow: shareNow(f, now), ended: f.share !== "me" && shareEnded(f, now), mine: !!who && who.key === f.owner };
+    return { ...rest, shareNow: shareNow(f, now), ended: f.share !== "me" && shareEnded(f, now), mine: !!who && who.key === f.owner, sealed: sealed(f, now) };
   }
+  /** C-677: a shut capsule as one it is shared with sees it -- its name, who it is from, and the day it opens; nothing of
+   *  what is in it (not its size, its kind of content or its hash) */
+  capsule(f: Row) {
+    return { id: f.id, name: f.name, ownerName: f.ownerName, opensAt: f.opensAt!, added: f.added, kind: f.kind, place: f.place ?? "own", share: f.share,
+             shareNow: f.share, sealed: true, mine: false, sha: "", size: 0, mime: "", owner: "", friend: null, until: null, once: false, taken: null,
+             protected: false, how: "copy" as const, of: null, meta: {} as Record<string, unknown>, friends: [] as string[], ended: false };
+  }
+  /** what a caller is shown of a file they may know of: the file, or a shut capsule */
+  shownTo(f: Row, who: Who) { return f.owner !== who.key && sealed(f, this.now()) ? this.capsule(f) : this.shown(f, who); }
 
   /** Where everything should be, made so: the plan's changes kept, the hub's own part of them done at once */
   replan() {
@@ -370,7 +381,10 @@ export class Hoard {
     const same = before.find((f) => f.sha === ask.sha);
     if (same) return { file: this.shown(same, who), same: true };
     const share: Share = place === "household" ? "household" : SHARES.includes(ask.share as Share) ? (ask.share as Share) : "me";
-    const { until, once } = share === "me" ? { until: null, once: false } : lastingOf({ minutes: ask.minutes as number, once: ask.once === true || ask.once === "1" }, now);
+    // C-677: a capsule opens on its day; a limited time is counted from then
+    const opens = share === "me" ? null : opensOf(ask.opens, now);
+    if (typeof opens === "string") throw new HoardError(400, opens);
+    const { until, once } = share === "me" ? { until: null, once: false } : lastingOf({ minutes: ask.minutes as number, once: ask.once === true || ask.once === "1" }, opens ?? now);
     const token = share === "friend" ? randomBytes(18).toString("base64url") : null;
     const id = randomBytes(8).toString("hex");
     const friends = share === "friends" ? this.namedFriends(ask.friends, who) : [];   // C-644
@@ -381,7 +395,7 @@ export class Hoard {
       .run(id, ask.sha, ask.size, name, mimeOf(name, ask.mime), who.key, who.name.slice(0, 60), now, share,
            share === "friend" ? String(ask.friend ?? "").trim().slice(0, 60) || "a friend" : null, token ? sha256(token) : null, until, once ? 1 : 0,
            ask.protected === true ? 1 : 0, ask.how === "move" ? "move" : "copy", kind, typeof ask.of === "string" ? ask.of.slice(0, 40) : null, meta, place, JSON.stringify(friends));
-    if (place === "household" || share !== "me") this.store.db.prepare("UPDATE hoard_files SET shared_at = ? WHERE id = ?").run(now, id);   // C-680
+    if (place === "household" || share !== "me") this.store.db.prepare("UPDATE hoard_files SET shared_at = ?, opens_at = ? WHERE id = ?").run(now, opens, id);   // C-680, C-677
     for (const b of before) {                         // C-679: the one before is an earlier version of this one now, and so are its own
       this.store.db.prepare("UPDATE hoard_files SET gone_for = ? WHERE gone_why = 'replaced' AND gone_for = ?").run(id, b.id);
       this.store.db.prepare("UPDATE hoard_files SET gone = ?, gone_why = 'replaced', gone_for = ?, gone_by = ? WHERE id = ?").run(now, id, who.key, b.id);
@@ -396,7 +410,8 @@ export class Hoard {
     const now = this.now();
     const inScope = (f: Row) => scope === "all" || (scope === "household" ? f.place === "household"
       : f.place !== "household" && (scope === "mine") === (f.owner === who.key));            // C-639: your own, the household's, shared with you
-    return this.rows().filter((f) => (who.keeper ? canSee(f, who, now) : canRead(f, who, now))).filter(inScope).map((f) => this.shown(f, who));
+    return this.rows().filter((f) => (who.keeper ? canSee(f, who, now) : canKnow(f, who, now))).filter(inScope)   // C-677: a shut capsule is listed, shut
+      .map((f) => (who.keeper ? this.shown(f, who) : this.shownTo(f, who)));
   }
   /** C-639: a file COPIED or MOVED between a member's own hoard and the household's. A copy is a new row over the same
    *  bytes (a blob is kept once); a move is the one row changing hoards. From the household's it becomes the taker's own,
@@ -429,16 +444,25 @@ export class Hoard {
   file(id: string, who: Who): Row {
     const f = this.row(id);
     if (!f) throw new HoardError(404, "no such file");
-    if (!canRead(f, who, this.now())) throw new HoardError(403, who.link ? "that link no longer opens this" : "that file is not shared with you");   // DRAFT
+    if (!canRead(f, who, this.now())) {
+      if (sealed(f, this.now()) && canKnow(f, who, this.now())) throw new HoardError(403, `it is a time capsule: it opens ${new Date(f.opensAt!).toISOString().slice(0, 10)}`);   // DRAFT
+      throw new HoardError(403, who.link ? "that link no longer opens this" : "that file is not shared with you");   // DRAFT
+    }
     return f;
   }
-  /** a friend's link: the file it opens, and who the holder is to THE HOARD */
+  /** C-677: one file as a caller may know of it -- the file, or a shut capsule */
+  peek(id: string, who: Who) {
+    const f = this.row(id);
+    if (f && sealed(f, this.now()) && f.owner !== who.key && canKnow(f, who, this.now())) return this.capsule(f);
+    return this.shown(this.file(id, who), who);
+  }
+  /** a friend's link: the file it opens, and who the holder is to THE HOARD. C-677: a shut capsule's link says when it opens */
   byLink(token: string): { file: Row; who: Who } {
     const link = sha256(String(token));
     const r = this.store.db.prepare("SELECT * FROM hoard_files WHERE link = ? AND gone IS NULL").get(link);
     if (!r) throw new HoardError(404, "that link opens nothing");
     const f = this.rowOf(r), who: Who = { key: "", name: f.friend ?? "a friend", link };
-    if (!canRead(f, who, this.now())) throw new HoardError(403, "that link no longer opens this");   // DRAFT
+    if (!canKnow(f, who, this.now())) throw new HoardError(403, "that link no longer opens this");   // DRAFT
     return { file: f, who };
   }
   remove(id: string, who: Who) {
@@ -474,7 +498,7 @@ export class Hoard {
   lately(who: Who, most = 50) {
     const now = this.now(), out: { at: number; what: "added" | "made" | "shared"; id: string; name: string; by: string; mine: boolean; place: Place; share: Share; mime: string }[] = [];
     for (const f of this.rows()) {
-      if (!canRead(f, who, now) || (f.place !== "household" && shareNow(f, now) === "me")) continue;   // kept to its owner: not news to anyone
+      if (!canKnow(f, who, now) || (f.place !== "household" && shareNow(f, now) === "me")) continue;   // C-677: a capsule's name is news   // kept to its owner: not news to anyone
       const e = { id: f.id, name: f.name, by: f.ownerName, mine: f.owner === who.key, place: f.place ?? "own", share: shareNow(f, now), mime: f.mime };
       out.push({ at: f.added, what: f.kind === "file" ? "added" : "made", ...e });
       if (f.sharedAt !== null && f.sharedAt > f.added) out.push({ at: f.sharedAt, what: "shared", ...e });
@@ -566,7 +590,10 @@ export class Hoard {
       if (b.share !== undefined) {
         if (!SHARES.includes(b.share as Share)) throw new HoardError(400, "yourself, the household, a friend's link or your friends");   // DRAFT
         const share = b.share as Share, now = this.now();
-        const { until, once } = share === "me" ? { until: null, once: false } : lastingOf({ minutes: b.minutes as number, once: b.once === true }, now);
+        const opens = share === "me" ? null : opensOf(b.opens, now);   // C-677: said again with every share; none, it opens now
+        if (typeof opens === "string") throw new HoardError(400, opens);
+        this.store.db.prepare("UPDATE hoard_files SET opens_at = ? WHERE id = ?").run(opens, f.id);
+        const { until, once } = share === "me" ? { until: null, once: false } : lastingOf({ minutes: b.minutes as number, once: b.once === true }, opens ?? now);
         const token = share === "friend" ? randomBytes(18).toString("base64url") : null;
         const friends = share === "friends" ? this.namedFriends(b.friends, who) : [];   // C-644
         this.store.db.prepare("UPDATE hoard_files SET share = ?, friend = ?, link = ?, until = ?, once = ?, taken = NULL, friends = ?, shared_at = ? WHERE id = ?")

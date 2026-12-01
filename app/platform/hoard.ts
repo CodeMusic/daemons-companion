@@ -23,11 +23,12 @@ import { ALONE, apiLive, asThisDevice, homeBase, isAway, ON_PHONE, SERVER, TAILN
 
 // ---- what the hub says ----
 /** a file as THE HOARD shows it to whoever asks */
-export type Held = HoardFile & { shareNow: Share; ended: boolean; mine: boolean };
+export type Held = HoardFile & { shareNow: Share; ended: boolean; mine: boolean; sealed?: boolean };   // C-677: a time capsule, still shut
 export type Machine = { id: string; name: string; kind: OfferKind; fresh: boolean; state: "on" | "retiring" | "gone"; link: Link; rests: string };
 export type HoardNow = { capacity: number; used: number; free: number; files: number; policy: FullPolicy; me: { key: string; name: string }; nodes: Machine[] };
 export type Scope = "mine" | "shared" | "household" | "all";   // C-639: the household's hoard
-export type Change = { name?: string; share?: Share; friend?: string; friends?: string[]; minutes?: number | null; once?: boolean; protected?: boolean };   // C-644: friends
+export type Change = { name?: string; share?: Share; friend?: string; friends?: string[]; minutes?: number | null; once?: boolean; protected?: boolean;
+                       opens?: string | null };   // C-677: the day a time capsule opens   // C-644: friends
 export type Job = { id: string; kind: Kind | string; title: string; state: "waiting" | "making" | "done" | "failed" | "stopped"; step: string; stage?: Stage; progress: number;
                     at: number; started: number | null; ended: number | null; error: string | null; by: string; mine: boolean; result: string | null };
 /** a way to a file: one of its sources, with its whole address, and whether it answered a ping from here (null: not asked) */
@@ -245,7 +246,7 @@ export async function saveOriginal(f: Held, local?: string | null): Promise<void
 export type Putting = { uri: string; name: string; mime: string; size: number | null;
                         blob?: Blob;                         // the site: the browser's own File
                         how: "copy" | "move"; share: Share; friend?: string; minutes?: number | null; once?: boolean;
-                        place?: Place; friends?: string[] };   // C-644: the friends named, by their friendship's id                     // C-639: into your own hoard (the default), or the household's
+                        place?: Place; friends?: string[]; opens?: string | null };   // C-677   // C-644: the friends named, by their friendship's id                     // C-639: into your own hoard (the default), or the household's
 export type Put = { file: Held; md5: string; link?: string };
 /** the hub did answer, and said no (no room, not allowed): that is not a reason to wait and try again */
 export class Refused extends Error { name = "Refused"; }
@@ -279,7 +280,7 @@ async function sendBytes<T>(url: string, from: { uri: string; blob?: Blob }, mim
 export async function upload(p: Putting): Promise<Put> {
   const url = await direct(`/api/hoard/upload?${q({ name: p.name, mime: p.mime, share: p.share, friend: p.share === "friend" ? p.friend : undefined,
     minutes: p.share === "me" ? undefined : p.minutes, once: p.share !== "me" && p.once ? 1 : undefined, how: p.how, place: p.place === "household" ? "household" : undefined,
-    friends: p.share === "friends" ? (p.friends ?? []).join(",") : undefined })}`);
+    friends: p.share === "friends" ? (p.friends ?? []).join(",") : undefined, opens: p.share !== "me" ? p.opens : undefined })}`);
   const put = await sendBytes<Put>(url, p);
   if (!put.file) throw new Refused("the hub did not say it kept it");
   return put;

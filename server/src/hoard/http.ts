@@ -17,7 +17,7 @@ import { pipeline } from "node:stream/promises";
 import { Hoard, HoardError, KEEP_GONE_MS } from "./hoard.js";
 import type { Job, Makings } from "./makings.js";
 import { serveFile, ticketOk, type Beat } from "./node.js";
-import { looksOf, sizeSaid, type Who } from "./rules.js";
+import { looksOf, sealed, sizeSaid, type Who } from "./rules.js";
 import type { SignIn } from "./signin.js";
 
 export type Ctx = {
@@ -95,6 +95,16 @@ export async function hoardDoor(H: Hoard, req: IncomingMessage, res: ServerRespo
     const s = /^\/hoard\/s\/([A-Za-z0-9_-]{16,40})(\/file)?$/.exec(c.path);
     if (s) {
       const { file, who } = H.byLink(s[1]);
+      const shut = sealed(file, Date.now());                    // C-677: a time capsule, not yet open
+      if (shut && s[2]) { c.send(res, 403, { error: `it is a time capsule: it opens ${new Date(file.opensAt!).toISOString().slice(0, 10)}` }); return true; }
+      if (!s[2] && shut) {
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+        res.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(file.name)}</title>
+<body style="font-family:Georgia,serif;background:#14121c;color:#efe9f4;max-width:34em;margin:12vh auto;padding:0 1.2em;line-height:1.5">
+<p style="letter-spacing:.2em;font-size:.8em;opacity:.7">THE HOARD &middot; A TIME CAPSULE</p><h1 style="font-weight:normal">${esc(file.name)}</h1>
+<p>${esc(file.ownerName)} left this for ${esc(file.friend ?? "you")}. It opens on ${new Date(file.opensAt!).toISOString().slice(0, 10)}. Come back then.</p>`);
+        return true;
+      }
       if (!s[2]) {                                             // the page a friend lands on (DRAFT, every word)
         const last = file.once ? "It can be downloaded once." : file.until ? `It is shared until ${new Date(file.until).toISOString().slice(0, 16).replace("T", " ")} UTC.` : "";
         res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
@@ -164,7 +174,7 @@ export async function hoardApi(H: Hoard, req: IncomingMessage, res: ServerRespon
     }
     if (method === "POST" && path === "/api/hoard/upload") {
       if (c.relayed) { send(res, 403, { error: "a file is put in THE HOARD on the home network or the tailnet" }); return true; }
-      const q = c.url.searchParams, ask = Object.fromEntries(["name", "mime", "share", "friend", "friends", "minutes", "how", "sha", "place"].map((k) => [k, q.get(k) ?? undefined]));
+      const q = c.url.searchParams, ask = Object.fromEntries(["name", "mime", "share", "friend", "friends", "minutes", "how", "sha", "place", "opens"].map((k) => [k, q.get(k) ?? undefined]));
       const r = await H.take(req, { ...ask, once: q.get("once") === "1", protected: q.get("protected") === "1" ? true : undefined,
                                     size: req.headers["content-length"] ? Number(req.headers["content-length"]) : undefined }, who);
       send(res, 200, linked(req, r)); return true;
@@ -200,7 +210,7 @@ export async function hoardApi(H: Hoard, req: IncomingMessage, res: ServerRespon
         if (size < 200) throw new HoardError(400, "nothing was said");
         send(res, 200, { job: jobShown(M.ask("answer", { of: id, said }, who, c.device ?? "")) }); return true;
       }
-      if (method === "GET" && !act) { send(res, 200, { file: H.shown(H.file(id, who), who) }); return true; }
+      if (method === "GET" && !act) { send(res, 200, { file: H.peek(id, who) }); return true; }   // C-677: a shut capsule, shut
       if (method === "POST" && !act) { send(res, 200, linked(req, H.change(id, await c.body(req), who))); return true; }
       if (method === "POST" && act === "carry") { const b = await c.body(req); send(res, 200, H.carry(id, b.to, b.how, who)); return true; }   // C-639: between your own hoard and the household's
       if (method === "POST" && act === "remove") { const gone = H.remove(id, who); send(res, 200, { ok: true, removed: gone.id, kept: KEEP_GONE_MS / 86_400_000 }); return true; }   // C-679: kept in RECENTLY DELETED

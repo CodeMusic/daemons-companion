@@ -21,7 +21,7 @@ import { FriendsPage } from "./Friends";
 import { LatelyPage } from "./Lately";   // C-680
 import { HoardScreen } from "./Hoard";
 import { FileView } from "./HoardFile";
-import { sharedShort } from "./HoardParts";
+import { capsuleShort, sharedShort } from "./HoardParts";
 
 type Part = "hoard" | "find" | "shared" | "friends" | "lately";
 const PARTS: [Part, string][] = [["hoard", "THE HOARD"], ["lately", "LATELY"], ["find", "FIND MY DAEMON"], ["shared", "SHARED"], ["friends", "FRIENDS"]];
@@ -36,7 +36,7 @@ function Row({ f, onPress }: { f: Held; onPress: () => void }) {
       </YStack>
       <YStack flex={1}>
         <Text fontSize={15} fontWeight="600" color="$color12" numberOfLines={1}>{f.name}</Text>
-        <Small color="$color10">{[sizeSaid(f.size), whenSaid(new Date(f.added).toISOString()), f.mine ? `shared with ${sharedShort(f)}` : `from ${f.ownerName}`].join(" · ")}</Small>
+        <Small color="$color10">{capsuleShort(f) || [sizeSaid(f.size), whenSaid(new Date(f.added).toISOString()), f.mine ? `shared with ${sharedShort(f)}` : `from ${f.ownerName}`].join(" · ")}</Small>
       </YStack>
       <Text fontFamily="$mono" fontSize={14} color="$color9">›</Text>
     </XStack>

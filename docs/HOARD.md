@@ -91,6 +91,7 @@ The hub alone decides who may read what (`server/src/hoard/rules.ts`, tested aga
 `server/test/hoard.test.ts`):
 
 - its **owner** always reads it; the household while a household share lasts; a link's holder while a friend share lasts;
+- a share may be a **time capsule** (C-677, `AETHER.md` 7): shut, but for its name and the day it opens, until that day;
 - when a share **ends** the file is its owner's alone again -- it is not removed (DRAFT);
 - **until downloaded**: the first whole download by someone else ends the share; such a file comes only through the hub,
   which sees it arrive whole (a part of it is not a download);

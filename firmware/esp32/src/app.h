@@ -261,6 +261,11 @@ extern int gridAt;
 int careGridAt(int x, int y);             // the tile at a point, or -1
 int careGridKind(int tile);               // careDo's kind for a tile
 void openCareGrid();
+extern int careGridPage;                       // C-635: 0 the cares, 1 A MEAL and A DRINK
+void careDo(int kind);                    // input.cpp
+void careGridPress(int tile);
+void careGridTurn();
+void careMenuBack();                       // C-635: from the day's menu, back where it was opened
 void drawCareGrid(uint16_t day, uint16_t ink);
 bool tapAt(int x, int y, int &off, bool area = false);   // C-161, C-172: the row or tile tapped, as an offset from the chosen one
 void tapRect(int x, int y, int w, int h, int off);

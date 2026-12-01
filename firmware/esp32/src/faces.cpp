@@ -117,21 +117,29 @@ void edgedString(const String &s, int x, int y, uint16_t colour) {
 }
 
 // ---- CARE, four tiles -------------------------------------------------------------------------------------------
-// DRINK, FEED, TRAIN, SLEEP -- the three buttons' order (C-117), SLEEP last; WAKE in its place while it sleeps
-int gridAt = 0;
+// DRINK, FEED, TRAIN, SLEEP -- the three buttons' order (C-117), SLEEP last; WAKE in its place while it sleeps.
+// C-635: a swipe turns to the second page -- A MEAL and A DRINK, the day's three (meals.cpp) -- and back
+int gridAt = 0, careGridPage = 0;
 static const int TOP = 58, GAP = 8;
 static int tileW() { return (W - 3 * GAP) / 2; }
 static int tileH() { return (H - TOP - 2 * GAP) / 2; }
 int careGridKind(int tile) {
   static const int KIND[4] = { 1, 0, 2, 3 };                     // careDo's kinds: water, feed, train, sleep
+  if (careGridPage) return tile == 0 ? 5 : tile == 1 ? 6 : -1;       // C-635: 5 a meal, 6 a drink; the lower row empty
   return tile == 3 && st.daemon.tired == "asleep" ? 4 : KIND[tile & 3];
 }
+void careGridPress(int tile) {                                   // C-635: a care given and home, or the day's menu
+  int kind = careGridKind(tile);
+  if (kind >= 5) mealsOpen(kind - 5);
+  else if (kind >= 0) { careDo(kind); goHomeNow(); }
+}
+void careGridTurn() { careGridPage ^= 1; dirty = true; soundSelect(); }
 int careGridAt(int x, int y) {
   if (y < TOP) return -1;
   return (y >= TOP + tileH() + GAP / 2 ? 2 : 0) + (x >= W / 2 ? 1 : 0);
 }
 void openCareGrid() {
-  screen = CARE_GRID; gridAt = bedKeys() ? 3 : 0; dirty = true;   // at bedtime, SLEEP first
+  screen = CARE_GRID; gridAt = bedKeys() ? 3 : 0; careGridPage = 0; dirty = true;   // at bedtime, SLEEP first
   soundSelect();
 }
 static void icon(int kind, int cx, int cy) {
@@ -150,6 +158,15 @@ static void icon(int kind, int cx, int cy) {
   } else if (kind == 3) {                                        // SLEEP: the moon, and a z
     canvas.fillCircle(cx - 2, cy, 12, canvas.color565(0xFF, 0xE6, 0x9A)); canvas.fillCircle(cx + 4, cy - 4, 11, INK);
     canvas.setTextFont(2); canvas.setTextDatum(MC_DATUM); canvas.setTextColor(PAPER); canvas.drawString("z", cx + 12, cy - 10);
+  } else if (kind == 5) {                                        // A MEAL: a bowl, steam over it
+    uint16_t c = canvas.color565(0xE0, 0x90, 0x40);
+    canvas.fillRect(cx - 16, cy - 2, 33, 3, c); canvas.fillEllipse(cx, cy + 1, 16, 10, c); canvas.fillRect(cx - 17, cy - 10, 35, 10, INK);
+    canvas.fillRect(cx - 16, cy - 2, 33, 3, c);
+    for (int k = -1; k <= 1; k++) { int sx = cx + 7 * k; canvas.drawLine(sx, cy - 6, sx + 2, cy - 10, PAPER); canvas.drawLine(sx + 2, cy - 10, sx, cy - 14, PAPER); }
+  } else if (kind == 6) {                                        // A DRINK: a cup, its handle
+    uint16_t c = canvas.color565(0x60, 0xA8, 0xFF);
+    canvas.fillRoundRect(cx - 11, cy - 10, 20, 22, 3, c); canvas.drawCircle(cx + 11, cy + 1, 6, c); canvas.drawCircle(cx + 11, cy + 1, 5, c);
+    canvas.fillRect(cx - 8, cy - 7, 14, 3, PAPER);
   } else {                                                       // WAKE: the sun
     uint16_t c = canvas.color565(0xFF, 0xC8, 0x30);
     canvas.fillCircle(cx, cy, 8, c);
@@ -157,7 +174,7 @@ static void icon(int kind, int cx, int cy) {
   }
 }
 void drawCareGrid(uint16_t day, uint16_t ink) {
-  static const char *WORD[] = { "FEED", "DRINK", "TRAIN", "SLEEP", "WAKE" };   // DRAFT
+  static const char *WORD[] = { "FEED", "DRINK", "TRAIN", "SLEEP", "WAKE", "A MEAL", "A DRINK" };   // DRAFT
   canvas.setTextDatum(MC_DATUM);
   canvas.setTextFont(2); canvas.setTextColor(readable(day));
   canvas.drawString("CARE FOR " + upper(st.daemon.nickname), W / 2, 36);       // DRAFT
@@ -166,7 +183,8 @@ void drawCareGrid(uint16_t day, uint16_t ink) {
   bool bed = bedKeys();
   for (int t = 0; t < 4; t++) {
     int x = GAP + (t & 1) * (tileW() + GAP), y = TOP + (t >> 1) * (tileH() + GAP), kind = careGridKind(t);
-    bool chosen = false, lit = bed && t == 3;                    // a tap chooses; bedtime: SLEEP lit, as the buttons light it
+    if (kind < 0) continue;                                      // C-635: the second page's empty row
+    bool chosen = false, lit = bed && t == 3 && !careGridPage;                    // a tap chooses; bedtime: SLEEP lit, as the buttons light it
     if (chosen) canvas.fillRoundRect(x, y, tileW(), tileH(), 8, day);
     canvas.drawRoundRect(x, y, tileW(), tileH(), 8, lit ? PAPER : day);
     if (chosen || lit) canvas.fillRoundRect(x + 10, y + 8, tileW() - 20, tileH() - 30, 6, INK);   // the icon's own ground
@@ -175,6 +193,11 @@ void drawCareGrid(uint16_t day, uint16_t ink) {
     canvas.setTextColor(chosen ? ink : PAPER);
     canvas.drawString(WORD[kind], x + tileW() / 2, y + tileH() - 12);
   }
+  if (careGridPage) {                                                // C-635: where the first page went, under the menus
+    canvas.setTextFont(1); canvas.setTextColor(QUIET);
+    canvas.drawString("the day's menu  -  swipe: back to care", W / 2, TOP + tileH() + GAP + tileH() / 2);   // DRAFT
+  }
+  for (int p = 0; p < 2; p++) canvas.fillCircle(W / 2 - 6 + 12 * p, H - 6, 3, p == careGridPage ? PAPER : QUIET);   // the two pages
   canvas.setTextDatum(TL_DATUM);
 }
 

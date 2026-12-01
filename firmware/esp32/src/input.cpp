@@ -209,7 +209,7 @@ void turn(int step) {
     page = order[(at + n + step) % n];   // round either way (the user, 2026-10-18: "so u can swipe either direction")
   }
   else if (screen == TYPES) typeAt = (typeAt + typeCount + step) % typeCount;
-  else if (screen == CARE_GRID) gridAt = (gridAt + 4 + step) % 4;                // C-163: a swipe, tile to tile
+  else if (screen == CARE_GRID) careGridTurn();                                   // C-163; C-635: a swipe, the other page
   else if (screen == PARTY && partyRows()) partyAt = partyAtRow((partyRowOf(partyAt) + partyRows() + step) % partyRows());   // C-68
   else if (screen == MOVES && st.party[partyAt].n) moveAt = (moveAt + st.party[partyAt].n + step) % st.party[partyAt].n;
   else if (screen == CARE && gridLists()) {}                       // C-325: four tiles, one page
@@ -285,7 +285,7 @@ void press() {
   }
   else if (screen == MEALS) mealsPress();                         // C-635: that one given
   else if (screen == CARE_KEYS) { careDo(0); goHome(); }          // C-149: the cable's KEY PRESS is B, which feeds
-  else if (screen == CARE_GRID) { careDo(careGridKind(gridAt)); goHome(); }   // C-163: the tile chosen, then home
+  else if (screen == CARE_GRID) careGridPress(gridAt);         // C-163: the tile chosen, then home; C-635: or the menu
   else if (screen == LAUNCH) {                                    // C-172: the page tapped -- ROUTINES straight to its types
     Page p = LAUNCH_PAGES[launchAt];
     screen = HOME; page = p;
@@ -382,7 +382,7 @@ void back() {
   else if (screen == CARE_KEYS) goHome();                                    // C-149: nothing done
   else if (screen == CARE_GRID) goHome();                                    // C-163: nothing done
   else if (screen == CARE) { screen = HOME; page = DAEMON; }
-  else if (screen == MEALS) { screen = CARE; }                                // C-635: nothing given
+  else if (screen == MEALS) careMenuBack();                                   // C-635: nothing given
   else if (screen == TYPE_PASS) { if (typed.length()) typed.remove(typed.length() - 1); else screen = PICK_NET; }
   else if (screen == PICK_NET || screen == PICK_REMOTE) screen = LIST;
   else if (screen == RUN) screen = !strcmp(types[typeAt].name, "CASINO") ? TYPES : LIST;   // C-149: the CASINO has no list

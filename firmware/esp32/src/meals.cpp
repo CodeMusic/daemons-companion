@@ -53,7 +53,13 @@ String mealsRow(int i) { return i >= 0 && i < mealsN ? mealName[i] : ""; }
 String mealsSaid() { return mealsN ? mealSays[constrain(mealAt, 0, mealsN - 1)] : mealsWhy; }
 void mealsStep(int step) { if (mealsN) { mealAt = (mealAt + mealsN + step) % mealsN; dirty = true; } }
 void mealsPress() {
-  if (!mealsN) { screen = CARE; dirty = true; return; }
+  if (!mealsN) { careMenuBack(); return; }
   careGive(mealsKind, "device meal:" + mealId[mealAt]);
-  screen = HOME; page = DAEMON; dirty = true;
+  if (gridLists()) goHomeNow();                                  // the watch: to the face, as its other tiles go
+  else { screen = HOME; page = DAEMON; dirty = true; }
+}
+void careMenuBack() {
+  if (gridLists()) { screen = CARE_GRID; careGridPage = 1; }        // the watch: its second page of tiles
+  else screen = CARE;
+  dirty = true;
 }

@@ -96,6 +96,8 @@ import { Hoard, HoardError } from "./hoard/hoard.js";            // C-596: THE H
 import { Readable } from "node:stream";
 import { noteFile, notesOf, setHoardFile } from "./lifemanagement/notes.js";   // C-631: a note kept in THE HOARD
 import { hoardApi, hoardDoor, hoardEngine, isHoardApi, isHoardDoor, isHoardEngine } from "./hoard/http.js";
+import { SignIn } from "./hoard/signin.js";
+import { hoardSignIn, isHoardSignIn, isHoardSitePath, serveHoardSite } from "./hoard/site.js";   // C-648: THE HOARD's own site
 import { Makings, type Makers } from "./hoard/makings.js";   // C-605: THE HOARD's makings, one at a time
 import { pickSeer, seeImage } from "./machine/seeing.js";    // C-577: a picture shown to the house's own model
 import { musicPiece } from "./machine/musicdoor.js";         // C-604: one piece from the music door
@@ -747,6 +749,15 @@ export function publicAdminHost(hostOrUrl: string): boolean {
   try { name = new URL(name.includes("://") ? name : `https://${name}`).hostname; } catch { return false; }
   return PUBLIC_ADMIN_HOSTS.includes(name);
 }
+// C-648 (the user, 2026-11-30): THE HOARD's site has a public name of its own, signed into with a passkey. Through it
+// only the site, THE HOARD's requests, its door and its sign-in answer; anything else goes to the site.
+export const PUBLIC_HOARD_HOSTS = (process.env.HOARD_PUBLIC_HOSTS ?? "hoard.daemons.codemusic.ca")
+  .split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+export function publicHoardHost(hostOrUrl: string): boolean {
+  let name = hostOrUrl.trim().toLowerCase();
+  try { name = new URL(name.includes("://") ? name : `https://${name}`).hostname; } catch { return false; }
+  return PUBLIC_HOARD_HOSTS.includes(name);
+}
 export function ourHost(hostOrUrl: string): boolean {
   let name = hostOrUrl.trim().toLowerCase();
   if (!name) return true;
@@ -981,6 +992,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const hoardDir = join(dirname(cfg.database === ":memory:" ? join(mkdtempSync(join(tmpdir(), "hoard-")), "x") : cfg.database), "hoard");
   if (cfg.database === ":memory:") process.once("exit", () => { try { rmSync(dirname(hoardDir), { recursive: true, force: true }); } catch { /* gone already */ } });   // a test's: nothing left behind
   const HOARD = new Hoard(store, hoardDir);
+  const SIGNIN = new SignIn(store, HOARD);   // C-648: its site's members and their passkeys
   // C-605: its MAKINGS -- queued and built one at a time; the machine's doors are handed in here, each asked for when a
   // making reaches it (so a door set up later is found), and each write a task in THE MIND AT WORK
   const hoardMakers: Makers = {
@@ -1760,15 +1772,27 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       const url = new URL(req.url ?? "/", "http://localhost");
       const path = url.pathname;
       // C-499: through a proxy by THE ENGINE ROOM's public name -- the outside world (PUBLIC_ADMIN_HOSTS)
-      const outside = req.headers["x-forwarded-for"] !== undefined && publicAdminHost(String(req.headers.host ?? ""));
-      if (req.headers.origin !== undefined && !ourHost(String(req.headers.origin)) && !(outside && publicAdminHost(String(req.headers.origin))))
+      const proxied = req.headers["x-forwarded-for"] !== undefined;
+      const hoardHost = proxied && publicHoardHost(String(req.headers.host ?? ""));   // C-648: THE HOARD's public name
+      const outside = (proxied && publicAdminHost(String(req.headers.host ?? ""))) || hoardHost;
+      if (req.headers.origin !== undefined && !ourHost(String(req.headers.origin)) &&
+          !(outside && (hoardHost ? publicHoardHost(String(req.headers.origin)) : publicAdminHost(String(req.headers.origin)))))
         return send(res, 403, { error: "not from a page of the companion's" });
       if (!ourHost(String(req.headers.host ?? "")) && !outside) return send(res, 403, { error: "not an address of the companion's" });
       // C-499: the public name is THE ENGINE ROOM's alone -- its page, its API and its pictures; the bare address and
       // anything else (the companion's own site) go to /admin/ (the user, 2026-11-24: "it seems to bring me to the main app")
-      if (outside && !(path === "/admin" || path.startsWith("/admin/") || path.startsWith("/api/") || path.startsWith("/art/"))) {
+      if (hoardHost && !(isHoardSitePath(path) || isHoardDoor(path) || isHoardApi(path) || isHoardSignIn(path) || path.startsWith("/art/"))) {
+        res.writeHead(302, { location: "/hoard/" });                     // C-648: THE HOARD's name is its site's alone
+        return res.end();
+      }
+      if (outside && !hoardHost && !(path === "/admin" || path.startsWith("/admin/") || path.startsWith("/api/") || path.startsWith("/art/"))) {
         res.writeHead(302, { location: "/admin/" });
         return res.end();
+      }
+      // C-648: THE HOARD's site -- its page and its files, which hold nothing of anyone's; what it asks needs a key
+      if (isHoardSitePath(path)) {
+        if (req.headers[RELAY_HEADER] !== undefined) return send(res, 403, { error: "THE HOARD's site is reached by its own name, the home network or the tailnet" });   // DRAFT
+        return serveHoardSite(req, res, path);
       }
       // C-330: THE ENGINE ROOM, the hub's admin -- its files to the home network and the tailnet, never through the relay
       if (isAdminPath(req.method ?? "", path)) {
@@ -1826,7 +1850,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       const board = !phone && bearer ? devices.deviceFor(bearer) : null;  // C-82: a board's own key: its own door only
       if (outside) {                                                     // C-499: the outside world -- a paired key, or nothing
         if (board) return send(res, 403, { error: "a board's key works at home, not from outside" });   // DRAFT
-        const open = (req.method === "POST" && path === "/api/pair") || (req.method === "GET" && path.startsWith("/art/"));
+        const open = (req.method === "POST" && path === "/api/pair") || (req.method === "GET" && path.startsWith("/art/")) || isHoardSignIn(path);
         if (!phone && !open) return send(res, 401, { error: "from outside, THE ENGINE ROOM asks for a paired key -- pair this browser first" });   // DRAFT
       }
       const relayed = req.headers[RELAY_HEADER] !== undefined;
@@ -1966,7 +1990,15 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       const hoardCtx = () => ({ method: req.method ?? "", path, url, relayed, send, body,
         who: HOARD.who(bearer, phone?.name, isLoopback(req.socket.remoteAddress)), key: bearer && phone ? Hoard.keyOf(bearer) : null,
         asker: relayed ? "0.0.0.0" : (req.socket.remoteAddress ?? "").replace(/^::ffff:/, ""), device: validDeviceId(deviceId) ? deviceId : "" });
-      if (isHoardEngine(path)) { await hoardEngine(HOARD, req, res, hoardCtx()); return; }   // C-600: THE ENGINE ROOM's HOARD
+      if (isHoardSignIn(path)) {                                        // C-648: a member signs in to THE HOARD's site
+        if (relayed) return send(res, 403, { error: "THE HOARD's site is signed into by its own name, the home network or the tailnet" });   // DRAFT
+        const secure = hoardHost || String(req.headers["x-forwarded-proto"] ?? "") === "https";
+        // through the proxy every visitor comes from its address: the tries are counted by the one it says it was asked by
+        const from = proxied ? String(req.headers["x-forwarded-for"]).split(",")[0].trim() : (req.socket.remoteAddress ?? "").replace(/^::ffff:/, "");
+        await hoardSignIn(SIGNIN, req, res, { ...hoardCtx(), asker: from, bearer: phone ? bearer ?? null : null, phoneName: phone?.name ?? null, host: String(req.headers.host ?? ""), secure });
+        return;
+      }
+      if (isHoardEngine(path)) { await hoardEngine(HOARD, req, res, hoardCtx(), SIGNIN); return; }   // C-600: THE ENGINE ROOM's HOARD
       if (isHoardApi(path)) { await hoardApi(HOARD, req, res, hoardCtx(), MAKINGS); return; }   // C-598: the household's files; C-605: its makings
       if (path.startsWith("/api/engine/")) {
         const who = phone?.name ?? (isLoopback(req.socket.remoteAddress) ? "this machine" : "");

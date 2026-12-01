@@ -16,6 +16,7 @@
 //
 // The hub itself is a node when it has an offer of its own (a drive or folder, set in THE ENGINE ROOM); with none it only
 // keeps the ledger and a STAGE, where a new file waits until a node has it. Every word a person reads is DRAFT.
+import { SPELLS, spellsOf, type Spell, type SpellChange } from "./spells.js";
 import { createHash, randomBytes } from "node:crypto";
 import { createReadStream, existsSync, readdirSync, realpathSync, statfsSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -84,6 +85,15 @@ export class Hoard {
   // ---- settings ----
   private get(key: string) { return this.store.getSetting(`hoard.${key}`); }
   private set(key: string, v: string | null) { this.store.setSetting(`hoard.${key}`, v); }
+  /** C-648: the spells as the keepers have named them (spells.ts) */
+  spells(): Spell[] { return spellsOf(json(this.get("spells"), {})); }
+  setSpells(kind: string, c: SpellChange | null) {
+    if (!SPELLS.some((x) => x.kind === kind)) throw new HoardError(400, "no such spell");   // DRAFT
+    const all: Record<string, SpellChange> = json(this.get("spells"), {});
+    if (c) all[kind] = { name: c.name, what: c.what, off: c.off === true }; else delete all[kind];
+    this.set("spells", Object.keys(all).length ? JSON.stringify(all) : null);
+    return this.spells();
+  }
   /** the hub's own secret: its door's tickets and nothing else */
   secret(): string { let s = this.get("secret"); if (!s) { s = randomBytes(24).toString("hex"); this.set("secret", s); } return s; }
   policy(): FullPolicy { const p = this.get("full"); return p === "oldest" ? "oldest" : "manual"; }
@@ -328,6 +338,14 @@ export class Hoard {
     const now = this.now();
     return this.rows().filter((f) => (who.keeper ? canSee(f, who, now) : canRead(f, who, now)))
       .filter((f) => scope === "all" || (scope === "mine") === (f.owner === who.key)).map((f) => this.shown(f, who));
+  }
+  /** C-648: the hub's own door for a file, for the gallery to show it in place -- a ticket, as sources() gives, or null
+   *  where the hub cannot hand it over now. Never for a once-only file to anyone but its owner: showing it would end it */
+  hubDoor(id: string, who: Who): string | null {
+    const f = this.file(id, who), now = this.now();
+    if (f.once && who.key !== f.owner) return null;
+    if (!this.find(f.sha) && !this.holding(f.sha).some((n) => n.ping !== null)) return null;
+    return doorPath(this.secret(), f.sha, now, { seconds: TICKET_S, name: f.name, mime: f.mime });
   }
   /** one file, if the caller may read it (403), or it is not there (404) */
   file(id: string, who: Who): Row {

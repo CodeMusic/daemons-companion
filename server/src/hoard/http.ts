@@ -18,6 +18,7 @@ import { Hoard, HoardError } from "./hoard.js";
 import type { Job, Makings } from "./makings.js";
 import { serveFile, ticketOk, type Beat } from "./node.js";
 import { looksOf, sizeSaid, type Who } from "./rules.js";
+import type { SignIn } from "./signin.js";
 
 export type Ctx = {
   method: string; path: string; url: URL;
@@ -153,9 +154,13 @@ export async function hoardApi(H: Hoard, req: IncomingMessage, res: ServerRespon
                        nodes: v.nodes.map((n) => ({ id: n.id, name: n.name, kind: n.kind, fresh: n.fresh, state: n.state, link: n.link, rests: n.rests })) });
       return true;
     }
+    if (method === "GET" && path === "/api/hoard/spells") { send(res, 200, { spells: H.spells().filter((x) => !x.off) }); return true; }   // C-648
     if (method === "GET" && path === "/api/hoard/files") {
       const scope = c.url.searchParams.get("scope");
-      send(res, 200, { files: H.list(who, scope === "mine" || scope === "shared" ? scope : "all") }); return true;
+      const files = H.list(who, scope === "mine" || scope === "shared" ? scope : "all");
+      if (c.url.searchParams.get("doors") !== "1") { send(res, 200, { files }); return true; }
+      send(res, 200, { files: files.map((f) => { let door: string | null = null; try { door = H.hubDoor(f.id, who); } catch { door = null; } return { ...f, door }; }) });   // C-648: the gallery's
+      return true;
     }
     if (method === "POST" && path === "/api/hoard/upload") {
       if (c.relayed) { send(res, 403, { error: "a file is put in THE HOARD on the home network or the tailnet" }); return true; }
@@ -202,7 +207,7 @@ export async function hoardApi(H: Hoard, req: IncomingMessage, res: ServerRespon
 }
 
 /** THE ENGINE ROOM's requests: a keeper's. true: answered */
-export async function hoardEngine(H: Hoard, req: IncomingMessage, res: ServerResponse, c: Ctx): Promise<boolean> {
+export async function hoardEngine(H: Hoard, req: IncomingMessage, res: ServerResponse, c: Ctx, S?: SignIn): Promise<boolean> {
   if (!isHoardEngine(c.path)) return false;
   const { method, path, send } = c;
   try {
@@ -211,6 +216,7 @@ export async function hoardEngine(H: Hoard, req: IncomingMessage, res: ServerRes
     const name = path.slice("/api/engine/hoard".length);
     if (method === "GET" && name === "") {
       send(res, 200, { ...H.view(), all: H.list(keeper), volumes: H.volumes(), keys: H.keys(), keepers: H.keepers(), cleaned: H.cleaned.slice(0, 20),
+                       members: S ? S.members().map((m) => S.shown(m)) : [], spells: H.spells(),
                        me: { key: keeper.key, name: keeper.name } });
       return true;
     }
@@ -231,6 +237,11 @@ export async function hoardEngine(H: Hoard, req: IncomingMessage, res: ServerRes
     }
     if (name === "/node") { H.nodeAct(String(b.id ?? ""), String(b.act ?? "")); send(res, 200, H.view()); return true; }
     if (name === "/person") { H.setPerson(String(b.key ?? ""), b.person ? String(b.person) : null, typeof b.name === "string" ? b.name : undefined); send(res, 200, { keys: H.keys() }); return true; }
+    // C-648: THE HOARD's site -- its members (a name, a one-time code, their passkeys) and its spells' names
+    if (S && name === "/member") { const r = S.make(b.name, b.person); send(res, 200, { member: S.shown(r.member), code: r.code, minutes: r.minutes }); return true; }
+    if (S && name === "/member/code") { send(res, 200, S.code(String(b.id ?? ""))); return true; }
+    if (S && name === "/member/remove") { S.remove(String(b.id ?? "")); send(res, 200, { members: S.members().map((m) => S.shown(m)) }); return true; }
+    if (name === "/spell") { send(res, 200, { spells: H.setSpells(String(b.kind ?? ""), b.reset === true ? null : b) }); return true; }
     if (name === "/keepers") { H.setKeepers(b.keys); send(res, 200, { keys: H.keys(), keepers: H.keepers() }); return true; }
     send(res, 404, { error: "not found" });
   } catch (e) { send(res, (e as { status?: number }).status ?? 500, { error: (e as Error).message }); }

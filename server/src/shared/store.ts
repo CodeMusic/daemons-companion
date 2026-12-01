@@ -111,6 +111,8 @@ export class Store {
     return this.db.prepare("SELECT name, paired, seen FROM phones ORDER BY paired").all() as any;
   }
   forgetPhone(name: string) { this.db.prepare("DELETE FROM phones WHERE name = ?").run(name); }
+  // C-648: a browser signed in to THE HOARD's site signs out -- its own key forgotten, nothing else
+  forgetToken(token: string) { this.db.prepare("DELETE FROM phones WHERE token = ?").run(token); }
   // C-337: a paired phone renames itself -- by its own key, so it can name nothing but itself
   renamePhone(token: string, name: string): boolean { return this.db.prepare("UPDATE phones SET name = ? WHERE token = ?").run(name, token).changes > 0; }
 

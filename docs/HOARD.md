@@ -164,7 +164,38 @@ what it liked best about being a fox, it answered aloud in that voice.
 | `GET /hoard/d/<sha>?e=&t=`, `/hoard/ping`, `/hoard/s/<token>` | the door: a blob for a ticket; a friend's link |
 | `GET /api/engine/hoard`, `POST .../offer\|policy\|protect\|delete\|cleanup\|node\|person\|keepers` | THE ENGINE ROOM's |
 
-## 9. Not yet
+## 9. THE HOARD's own site (C-648)
+
+*The user, 2026-11-30, by multiple choice: a page on the hub and a link from the app; a name and a passkey; its own
+public name.* The hub serves the household's **gallery** at `/hoard/` (`server/hoard-site/`, served by
+`src/hoard/site.ts`), beside THE ENGINE ROOM; the app's HOARD page opens it with the phone's own key handed in, as it
+opens THE ENGINE ROOM. By its public name, **hoard.daemons.codemusic.ca** (through the Mac mini's proxy, as C-499's
+engine.daemons is), only the site, THE HOARD's requests, its door and its sign-in answer; anything else goes to the site.
+
+**Signing in** (`src/hoard/signin.ts`): a keeper makes a **member** in THE ENGINE ROOM (THE HOARD, *ITS MEMBERS*): a
+name, and the paired key they already are, if any. They are handed a **one-time code** (eight letters, fifteen
+minutes). On the site the member types it once and makes a **passkey** (Face ID, Touch ID, a security key); every
+sign-in after is the passkey alone. Signing in hands the browser what pairing hands a phone, a key of its own in the
+phones table set together with the member's person, so everything THE HOARD decides by person holds on the site too.
+SIGN OUT forgets that one key. ANOTHER DEVICE makes a code from a device already signed in. A passkey needs a secure
+page, so at home over plain http the site pairs with a code instead. A few wrong codes or passkeys from one visitor, then
+a ten-minute pause (counted by the visitor, not the proxy). Passkeys are checked by `commons/webauthn.ts`, the
+accounts' own (C-226).
+
+**The gallery**: ALL, MINE, SHARED, MADE (the creations) and the QUEUE, with a kind filter (pictures, films, sound,
+words). Each tile is the thing itself, shown through the hub's door with a ticket (`/api/hoard/files?doors=1`). A
+once-only file is never shown to anyone but its owner, since showing it would end its share. Opened whole, it has
+**its versions as tabs** (the original, then each creation made of it, swiped through on a phone), DOWNLOAD, DELETE
+(its owner's), and the **SPELLS** that can be cast on it (`src/hoard/spells.ts`, C-624): **SPEAK** (a picture made to
+speak), **RECITE** (words read aloud), **ASK** (a question answered as itself) and **WEAVE** (several pictures picked,
+made one film). Each spell's name shows what it does on hover, or after its dash on a narrow screen. Keepers rename or
+put away a spell in THE ENGINE ROOM (*ITS SPELLS*). A cast is queued as a MAKING and appears beside the original when
+it is done. PUT IN (or a file dropped on the page) puts files in for the household.
+
+The name of the containing site, the one THE HOARD is one function of (with FIND MY and screen time, C-630, C-638),
+is still to be chosen. The page keeps it in one place (`NAME` in `hoard.js`).
+
+## 10. Not yet
 
 - **On a phone**: the app's pages have been used on the site, not yet on a phone (the next TestFlight build).
 - **The devices** (C-607 the Linux boards, C-608 the handhelds): THE HOARD's files, JOBS and ASK A FILE on a device

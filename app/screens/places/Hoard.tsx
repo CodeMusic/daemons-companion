@@ -15,6 +15,7 @@ import { filesOf, hoardNow, live, notYet, type Held, type HoardNow, type Machine
 import { ALONE } from "../../platform/net";
 import { usePlace } from "../../state/place";
 import { Action, Card, Choice, Eyebrow, Segments, Small, whenSaid } from "../../shared/ui/ui";
+import { HoardSite } from "../../shared/ui/engineRoom";
 import { FileView } from "./HoardFile";
 import { JobsList, KIND_SAID } from "./HoardJobs";
 import { Back, sharedShort, useJobs } from "./HoardParts";
@@ -122,6 +123,7 @@ export function HoardScreen({ ink, onClose }: { ink: string; onClose: () => void
         {now ? <Small color="$color12">{usedSaid(now)}</Small> : null}
         {now && heldSaid(now) ? <Small color="$color10">{heldSaid(now)}</Small> : null}
         {error ? <Small color="$color8">{error}</Small> : null}
+        <HoardSite ink={ink} />
       </Card>
       <Segments<Seg> value={seg} onChange={setSeg} options={[["files", "FILES"], ["jobs", inHand ? `JOBS · ${inHand}` : "JOBS"], ["creations", "CREATIONS"]]} />
       {seg === "files" ? (<>

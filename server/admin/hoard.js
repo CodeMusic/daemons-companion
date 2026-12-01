@@ -103,6 +103,30 @@ export function hoard({ api, esc, ago, note, stale, page, ui }) {
           <div class="row" style="margin-top:8px"><button class="btn quiet" data-act="hprotect" data-id="${f.id}" data-v="${f.protected ? "0" : "1"}">${f.protected ? "UNPROTECT" : "PROTECT"}</button></div>
         </div>`).join("") || `<p class="small">${h.all.length ? "Nothing by that name." : "Nothing is kept yet."}</p>`}</div>
 
+      <h2>ITS MEMBERS</h2>
+      <div class="card">
+        <p class="small">Each member signs in to <a href="/hoard/" target="_blank">THE HOARD's site</a> with a name and a passkey, with no app and no pairing.
+          Make one here and give them the code: they type it once on the site, from the household's own address, and make a passkey on that device.</p>
+        ${(h.members ?? []).map((m) => `<div class="row" style="margin-top:6px"><b>${esc(m.name)}</b>
+            <span class="small">${m.passkeys.length ? `${m.passkeys.length} passkey${m.passkeys.length === 1 ? "" : "s"}${m.passkeys.some((k) => k.used) ? `, last in ${when(Math.max(...m.passkeys.map((k) => k.used ?? 0)))}` : ""}` : m.waiting ? "a code waiting" : "no passkey yet"}</span>
+            <span class="grow"></span><button class="btn quiet" data-act="hmcode" data-id="${esc(m.id)}">NEW CODE</button>
+            <button class="btn danger" data-act="hmremove" data-id="${esc(m.id)}" data-v="${esc(m.name)}">REMOVE</button></div>`).join("") || `<p class="small">No member yet.</p>`}
+        ${u.code ? `<p style="margin-top:10px">The code for <b>${esc(u.code.name)}</b>, for ${u.code.minutes} minutes: <b class="mono" style="font-size:18px;letter-spacing:3px">${esc(u.code.code)}</b></p>` : ""}
+        <div class="row" style="margin-top:10px"><input class="text" data-keep="mname" value="${esc(typed("mname"))}" placeholder="their name" aria-label="member's name" style="max-width:220px">
+          <label class="small">who already has <select data-keep="mperson"><option value="">no paired key yet</option>${persons.map((p) => `<option value="${esc(p.key)}" ${typed("mperson") === p.key ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
+          <button class="btn" data-act="hmember">MAKE A MEMBER</button></div>
+      </div>
+
+      <h2>ITS SPELLS</h2>
+      <div class="card">
+        <p class="small">What can be cast on a thing in THE HOARD, as the site names it. Hover a name there, or read after its dash, for what it does. The original is never changed: what a spell makes is a new version beside it.</p>
+        ${(h.spells ?? []).map((sp) => `<div class="row" style="margin-top:8px">
+            <input class="text mono" data-keep="sn-${sp.kind}" value="${esc(typed(`sn-${sp.kind}`, sp.name))}" aria-label="spell name" style="max-width:140px">
+            <input class="text" data-keep="sw-${sp.kind}" value="${esc(typed(`sw-${sp.kind}`, sp.what))}" aria-label="what it does" style="flex:1;min-width:200px">
+            <label class="small"><input type="checkbox" data-act="hspelloff" data-id="${sp.kind}" ${sp.off ? "" : "checked"}> offered</label>
+            <button class="btn quiet" data-act="hspell" data-id="${sp.kind}">KEEP</button></div>`).join("")}
+      </div>
+
       <h2>ITS KEEPERS</h2>
       <div class="card">
         <p class="small">${h.keepers.length ? "Only the keepers ticked here, and the hub's own machine, manage THE HOARD." : "<b>Anyone with a paired key can manage THE HOARD</b> -- the hub has no separate admin sign-in. Tick its keepers to keep this page to them."}
@@ -150,6 +174,16 @@ export function hoard({ api, esc, ago, note, stale, page, ui }) {
     hdelete: async () => { const u = ui(); const r = await api("/api/engine/hoard/delete", { ids: [...u.ticked] }); u.note = `Deleted ${r.removed.length}.`; u.ticked = new Set(); u.sure = false; },
     hprotect: async (d) => { await api("/api/engine/hoard/protect", { id: d.id, on: d.v === "1" }); },
     hnode: async (d) => { await api("/api/engine/hoard/node", { id: d.id, act: d.v }); ui().note = d.v === "retire" ? "Its files are moving to the nodes that stay." : d.v === "forget" ? "Forgotten." : "Kept."; },
+    hmember: async () => {
+      const u = ui(), name = (u.typed?.mname ?? "").trim(), person = page.querySelector('[data-keep="mperson"]')?.value ?? "";
+      if (!name) throw new Error("Give the member a name.");
+      const r = await api("/api/engine/hoard/member", { name, person: person || undefined });
+      u.code = { name: r.member.name, code: r.code, minutes: r.minutes }; u.typed.mname = "";
+    },
+    hmcode: async (d) => { const h = await api("/api/engine/hoard"), m = (h.members ?? []).find((x) => x.id === d.id); const r = await api("/api/engine/hoard/member/code", { id: d.id }); ui().code = { name: m?.name ?? "", ...r }; },
+    hmremove: async (d) => { if (!confirm(`Remove ${d.v}? Their passkeys stop working and every browser they signed in with is signed out. Their files stay.`)) return; await api("/api/engine/hoard/member/remove", { id: d.id }); ui().note = `${d.v} removed.`; },
+    hspell: async (d) => { const t = ui().typed ?? {}; await api("/api/engine/hoard/spell", { kind: d.id, name: t[`sn-${d.id}`], what: t[`sw-${d.id}`], off: !page.querySelector(`[data-act="hspelloff"][data-id="${d.id}"]`)?.checked }); ui().note = "Kept."; },
+    hspelloff: async (d, el) => { const h = await api("/api/engine/hoard"), sp = h.spells.find((x) => x.kind === d.id); await api("/api/engine/hoard/spell", { kind: d.id, name: sp.name, what: sp.what, off: !el.checked }); },
     hkeeper: async (d, el) => {
       const h = await api("/api/engine/hoard"), now = new Set(h.keepers);
       el.checked ? now.add(d.id) : now.delete(d.id);

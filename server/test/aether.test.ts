@@ -193,3 +193,32 @@ describe("FIND MY DAEMON (C-642)", () => {
     expect(tide.on[0]).toMatchObject({ name: "the phone", lastSeen: "2026-11-30T10:05:00.000Z" });
   });
 });
+
+// ---------------------------------------------------------------- C-675: PLAY A SOUND and LOST
+import { deviceState } from "../src/api.js";
+import { findAsked, lostOf } from "../src/where.js";
+describe("FIND MY DAEMON: PLAY A SOUND and LOST (C-675)", () => {
+  const s = new Store(":memory:");
+  const A = { friends: null as never, store: s, find: fakeIn, keeper: () => false };
+  it("a sound rides FIND to every device that carries it; LOST rides the device's own state until it is found", async () => {
+    await ask(A, "POST", "/api/aether/find/claim", ada, { personality: 11 });
+    expect((await ask(A, "POST", "/api/aether/find/sound", ben, { personality: 11 })).status).toBe(404);          // not his to see
+    let r = await ask(A, "POST", "/api/aether/find/sound", ada, { personality: 11 });
+    expect(findAsked(s, "t-watch-ultra-aaaaaa")).toBeTruthy();
+    expect(r.body.daemons.find((d: any) => d.personality === 11).on[0].sounding).toBe(true);
+    await ask(A, "POST", "/api/aether/find/sound", ada, { personality: 11, stop: true });
+    expect(findAsked(s, "t-watch-ultra-aaaaaa")).toBeNull();
+    // LOST: its owner's alone, even when shown to the household
+    await ask(A, "POST", "/api/aether/find/show", ada, { personality: 11, household: true });
+    expect((await ask(A, "POST", "/api/aether/find/lost", ben, { personality: 11 })).status).toBe(403);
+    r = await ask(A, "POST", "/api/aether/find/lost", ada, { personality: 11, message: "Lost on the hill path.", home: "Ring the bell at the blue gate." });
+    const on = r.body.daemons.find((d: any) => d.personality === 11).on[0];
+    expect(on.lost).toMatchObject({ message: "Lost on the hill path.", home: "Ring the bell at the blue gate." });
+    expect(on.heardSinceLost).toBe(false);                     // its last check-in was before it was marked
+    // the watch's state, as it asks for it, carries the message and the way home -- and FIND still sounds on firmware that knows no more
+    const st = deviceState({ ...DEFAULTS, database: ":memory:", savePath: null }, s, new Date(), "t-watch-ultra-aaaaaa") as any;
+    expect(st.lost).toMatchObject({ message: "Lost on the hill path." });
+    await ask(A, "POST", "/api/aether/find/lost", ada, { personality: 11, on: false });
+    expect(lostOf(s, "t-watch-ultra-aaaaaa")).toBeNull();
+  });
+});

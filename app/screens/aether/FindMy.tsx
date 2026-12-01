@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Linking } from "react-native";
 import { Text, XStack, YStack } from "tamagui";
-import { claimDaemon, findNow, letGoDaemon, setHomePlace, showToHousehold, type Carrier, type FindNow, type Found } from "../../platform/aether";
+import { claimDaemon, findNow, letGoDaemon, markLost, playSound, setHomePlace, showToHousehold, type Carrier, type FindNow, type Found } from "../../platform/aether";
 import { notYet } from "../../platform/hoard";
 import { Action, Art, Card, Choice, Entry, Eyebrow, Small, whenSaid } from "../../shared/ui/ui";
 
@@ -92,6 +92,7 @@ function DaemonCard({ d, ink, onNow, picked }: { d: Found; ink: string; onNow: (
         {d.place ? <Text fontFamily="$mono" fontSize={12} letterSpacing={1} color="$color9" cursor="pointer" role="link"
                          onPress={() => Linking.openURL(`https://maps.apple.com/?ll=${d.place!.lat},${d.place!.lon}&q=${encodeURIComponent(d.nickname || d.name)}`)}>{"OPEN IN MAPS ›"}</Text> : null}
       </>)}
+      {d.canAct ? <SoundAndLost d={d} ink={ink} busy={busy} act={act} /> : null}
       {d.mine ? (<>
         <Choice<boolean> value={d.shown} ink={ink} onPick={(on) => act("show", () => showToHousehold(d.personality, on))}
                          options={[[false, "ONLY ME"], [true, "SHOW THE HOUSEHOLD"]]} />
@@ -101,6 +102,44 @@ function DaemonCard({ d, ink, onNow, picked }: { d: Found; ink: string; onNow: (
       </>) : null}
       {said ? <Small color="$color8">{said}</Small> : null}
     </Card>
+  );
+}
+
+// C-675: PLAY A SOUND, as Find My does -- its devices chirp so it can be found in the house (FIND, C-174: a device
+// that hears it sounds until it is found or ten minutes pass) -- and LOST: its devices show a message and a way home, and
+// say where they are when they next wake. A device draws the message once its firmware knows LOST; until then it sounds.
+function SoundAndLost({ d, ink, busy, act }: { d: Found; ink: string; busy: string; act: (what: string, f: () => Promise<FindNow>) => void }) {
+  const sounding = d.on.some((c) => c.sounding), lost = d.on.find((c) => c.lost)?.lost ?? null;
+  const [writing, setWriting] = useState(false), [message, setMessage] = useState(""), [home, setHome] = useState("");
+  const heard = d.on.filter((c) => c.lost && c.heardSinceLost);
+  return (
+    <YStack gap={8} marginTop={4}>
+      <XStack gap={8} flexWrap="wrap">
+        <Action label={busy === "sound" ? "…" : sounding ? "STOP THE SOUND" : "PLAY A SOUND"} ink={ink} onPress={() => act("sound", () => playSound(d.personality, sounding))} />
+        {d.mine && !lost && !writing ? <Action label="MARK AS LOST" ink={ink} onPress={() => setWriting(true)} /> : null}
+        {d.mine && lost ? <Action label={busy === "lost" ? "…" : "FOUND IT"} ink={ink} onPress={() => act("lost", () => markLost(d.personality, false))} /> : null}
+      </XStack>
+      {sounding ? <Small color="$color10">Asked: it sounds the next time it checks in, for ten minutes or until you stop it.</Small> : null}
+      {writing ? (
+        <YStack gap={6} backgroundColor="$color2" borderRadius={6} padding={12}>
+          <Text fontFamily="$mono" fontSize={11} letterSpacing={1} color="$color10">LOST</Text>
+          <Small color="$color10">Its devices show this, and how to bring it home. Say nothing you would not want a stranger to read.</Small>
+          <Entry value={message} onChange={setMessage} onSubmit={() => {}} placeholder="This daemon is lost. Please help it home." limit={140} />
+          <Entry value={home} onChange={setHome} onSubmit={() => {}} placeholder="a way home: a number, or where to leave it" limit={140} />
+          <XStack gap={8} flexWrap="wrap">
+            <Action label={busy === "lost" ? "MARKING…" : "MARK IT LOST"} ink={ink} onPress={() => { setWriting(false); act("lost", () => markLost(d.personality, true, message, home)); }} />
+            <Action label="NOT NOW" ink={ink} onPress={() => setWriting(false)} />
+          </XStack>
+        </YStack>
+      ) : null}
+      {lost ? (
+        <YStack gap={2} backgroundColor="$color3" borderRadius={6} padding={10}>
+          <Text fontFamily="$mono" fontSize={11} letterSpacing={1.5} fontWeight="700" color="$color12">{`LOST SINCE ${whenSaid(lost.since).toUpperCase()}`}</Text>
+          <Small color="$color12">{`“${lost.message}”${lost.home ? ` ${lost.home}` : ""}`}</Small>
+          <Small color="$color10">{heard.length ? `Heard from since: ${heard.map((c) => `${c.name}, ${ago(c.lastSeen)}`).join("; ")}.` : "Not heard from since. It says where it is when it next wakes."}</Small>
+        </YStack>
+      ) : null}
+    </YStack>
   );
 }
 

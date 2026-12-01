@@ -59,3 +59,20 @@ function metresBetween(a: { lat: number; lon: number }, b: { lat: number; lon: n
   const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2;
   return 12742000 * Math.asin(Math.sqrt(x));
 }
+
+// C-675 (the user, 2026-11-30): FIND MY DAEMON's LOST -- a device carrying a daemon marked LOST, as Find My does: its
+// state carries `lost` (a message and a way home, for its screen), and it reports where it is when it next wakes: the hub
+// sees it was heard after it was marked (devices.ts lastSeen) and any fix it tells (above). Until it is FOUND again by its
+// owner. A device's firmware draws the message once it knows `lost`; one that does not yet still sounds for FIND.
+export type Lost = { since: string; message: string; home: string };
+const LOST_SAID_MOST = 140;
+const said = (v: unknown) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, LOST_SAID_MOST);
+export function lostOf(store: Store, device: string): Lost | null {
+  try { const l = JSON.parse(store.getSetting(`lost.${device}`) ?? "null"); return l && typeof l.since === "string" ? l : null; } catch { return null; }
+}
+export function markLost(store: Store, device: string, o: { message?: unknown; home?: unknown }, now = new Date()): Lost {
+  const l: Lost = { since: now.toISOString(), message: said(o.message) || "This daemon is lost. Please help it home.", home: said(o.home) };   // DRAFT
+  store.setSetting(`lost.${device}`, JSON.stringify(l));
+  return l;
+}
+export function markFound(store: Store, device: string) { store.setSetting(`lost.${device}`, null); }

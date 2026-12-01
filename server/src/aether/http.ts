@@ -6,13 +6,14 @@
 //   /api/aether                     what THE AETHER holds for whoever asks: their friends, their codes waiting
 //   /api/aether/friends/...         C-644: an invite code made, a code entered, a friend revoked
 //   /api/aether/find/...            C-642: FIND MY DAEMON -- where each daemon is; a daemon claimed, let go, shown to the
-//                                   household; where home is (a keeper's)
+//                                   household; where home is (a keeper's); C-675: PLAY A SOUND on the devices carrying
+//                                   it (FIND's chirp, where.ts) and LOST, a message and a way home on their screens
 //
 // Every word a person reads is DRAFT.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Ctx } from "../hoard/http.js";
 import type { Store } from "../shared/store.js";
-import type { Fix } from "../where.js";
+import { askFind, findAsked, lostOf, markFound, markLost, type Fix, type Lost } from "../where.js";
 import { claim, findMy, homeSaid, letGo, setHome, showHousehold, owningOf, type Daemonish, type DeviceSeen } from "./findmy.js";
 import type { Friends } from "./friends.js";
 
@@ -35,7 +36,9 @@ export async function aetherApi(A: Aether, req: IncomingMessage, res: ServerResp
     // C-642: FIND MY DAEMON -- seen by its owner, and the household if its owner says so; never by a friend
     const found = () => {
       const i = A.find();
-      return { daemons: findMy({ ...i, owning: owningOf(A.store), who, home: homeSaid(A.store), lost: {}, sounding: {}, now: new Date() }),
+      const lost: Record<string, Lost> = {}, sounding: Record<string, boolean> = {};          // C-675: each device's LOST and its chirp
+      for (const d of i.devices) { const l = lostOf(A.store, d.id); if (l) lost[d.id] = l; if (findAsked(A.store, d.id)) sounding[d.id] = true; }
+      return { daemons: findMy({ ...i, owning: owningOf(A.store), who, home: homeSaid(A.store), lost, sounding, now: new Date() }),
                home: homeSaid(A.store), keeper: A.keeper(who) };
     };
     if (method === "GET" && path === "/api/aether/find") { send(res, 200, found()); return true; }
@@ -49,6 +52,19 @@ export async function aetherApi(A: Aether, req: IncomingMessage, res: ServerResp
       if (path === "/api/aether/find/claim") { claim(A.store, personality, who); send(res, 200, found()); return true; }
       if (path === "/api/aether/find/letgo") { letGo(A.store, personality, who); send(res, 200, found()); return true; }
       if (path === "/api/aether/find/show") { showHousehold(A.store, personality, b?.household === true, who); send(res, 200, found()); return true; }
+      // C-675: PLAY A SOUND (or stop it), and LOST (or FOUND) -- on every device that carries the daemon. A sound is
+      // anyone's who may see where it is; LOST, its owner's alone
+      if (path === "/api/aether/find/sound" || path === "/api/aether/find/lost") {
+        const d = found().daemons.find((x) => x.personality === personality >>> 0);
+        if (!d || !d.canAct) { send(res, 404, { error: "no device of yours carries that daemon" }); return true; }   // DRAFT
+        if (path.endsWith("/lost") && !d.mine) { send(res, 403, { error: "only its owner marks a daemon lost" }); return true; }   // DRAFT
+        for (const c of d.on) {
+          if (path.endsWith("/sound")) { if (b?.stop === true) A.store.setSetting(`find.${c.id}`, null); else askFind(A.store, c.id); }
+          else if (b?.on === false) markFound(A.store, c.id);
+          else markLost(A.store, c.id, { message: b?.message, home: b?.home });
+        }
+        send(res, 200, found()); return true;
+      }
       if (path === "/api/aether/find/home") {
         if (!A.keeper(who)) { send(res, 403, { error: "where home is, a keeper of THE HOARD says" }); return true; }   // DRAFT
         setHome(A.store, b?.lat, b?.lon, b?.clear === true); send(res, 200, found()); return true;

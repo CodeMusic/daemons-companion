@@ -2,7 +2,8 @@
 // hoard.ts), and here the rest of it, as the hub answers it (server/src/aether/http.ts):
 //
 //   FRIENDS        C-644: an invite code made, a code entered, a friend revoked
-//   FIND MY DAEMON C-642: where each of your daemons is, claimed, shown to the household or kept to yourself
+//   FIND MY DAEMON C-642: where each of your daemons is, claimed, shown to the household or kept to yourself;
+//                  C-675: PLAY A SOUND on the devices that carry it, and LOST
 //
 // Never kept and never through what the phone kept (apiLive, not api): who your friends are, and where your daemons are,
 // are worth a moment's wait rather than an answer from hours ago. Every word a person reads is DRAFT.
@@ -28,5 +29,8 @@ export const findNow = () => apiLive<FindNow>("/api/aether/find");
 export const claimDaemon = (personality: number) => apiLive<FindNow>("/api/aether/find/claim", { personality });
 export const letGoDaemon = (personality: number) => apiLive<FindNow>("/api/aether/find/letgo", { personality });
 export const showToHousehold = (personality: number, household: boolean) => apiLive<FindNow>("/api/aether/find/show", { personality, household });
+// C-675: PLAY A SOUND on the devices that carry it (stop: taken back), and LOST (on: false, FOUND)
+export const playSound = (personality: number, stop = false) => apiLive<FindNow>("/api/aether/find/sound", { personality, ...(stop ? { stop: true } : {}) });
+export const markLost = (personality: number, on: boolean, message = "", home = "") => apiLive<FindNow>("/api/aether/find/lost", { personality, on, message, home });
 export const setHomePlace = (lat: number | null, lon: number | null) =>
   apiLive<FindNow>("/api/aether/find/home", lat === null || lon === null ? { clear: true } : { lat, lon });

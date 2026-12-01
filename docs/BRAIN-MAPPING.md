@@ -358,3 +358,35 @@ only).
   (as r2 says of THE MIND), so they wait for r2 or the user.
 - TODO.md's C-76 and C-461 rows still name `brain.cpp`: they are Redmine's mirror and stay as history.
 
+## 10. Night 5 (2026-11-30): three SOON picks, reviewed cold, GO WITH CHANGES
+
+**s1, one cerebellum.** `thoughtroute.ts` kept its own forward model in module maps (each mind's last twenty
+outcomes, last twenty answer times, last failure); `signal.ts` had a second, `Cerebellum`. Now there is one: the
+router's `record`, `speedOf`, `reliabilityOf` and `forgetHistory` are the same calls over an exported `cerebellum`, its
+region `cortex.language` (BRAIN.md 5.5 lists "a dream, a write-up" there), and `thoughtroute.ts` only routes, its line
+still `thalamus (relay, gate)`. *The review's three gaps, closed*: `learn` takes the moment (`at`), which the
+cool-down reads; a time is kept only with a success that has one; `forget()` clears the failures too. To keep the
+router exact, the Cerebellum now keeps outcomes and answer times as two windows of twenty; **`relay`'s window changes
+with it**: after a run of failures, older answer times are still there (brain.test passes unchanged). Research: the
+cerebellum as a forward model of outcome and timing (Wolpert, Miall & Kawato 1998; Ivry & Keele 1989); in ML terms a
+per-arm success estimate with a Beta(1,1) prior and a median latency. `mindlog.ts` (the talk traces kept for THE MIND's
+page) is unchanged: it persists and reports.
+- **For b2**: the router keys minds by their names ("the Tiiny (quick)"), a host is `tiiny`. Joining the router to the
+  relay has to join the names too, or one host keeps two histories.
+
+**v1, `imagine` on `cortex.auditory`.** Auditory imagery recruits the auditory belt (Halpern & Zatorre 1999; Zatorre &
+Halpern 2005; Kraemer et al. 2005); text-to-music (ACE-Step) is text-to-image's twin, and `comfy.ts`'s
+`cortex.visual (imagine)` the precedent.
+
+| file | line | why |
+|---|---|---|
+| `server/src/machine/musicdoor.ts` | `cortex.auditory (imagine)` (was `none`) | words in, a piece out, as `comfy.ts` |
+| `server/src/machine/songs.ts`, `sleeptracks.ts` | `none` -- a shelf (unchanged) | *the review*: their job is keeping files (ids, ffmpeg, three files, the oldest let go). That each repeats the door's make, poll and fetch is duplication to fix by calling `musicdoor.ts`, not a region |
+| `seer/sleep-sounds/sleep_sounds.py` | `none` (unchanged) | a keyed proxy; ACE-Step itself, like ComfyUI, is not our code |
+
+**l1, the last lines.** `server/src/meetsafe.ts`: `none -- a filter` (proposed `basal_ganglia (stop)`; *the review*:
+`stop` is the whole body halting at once (5.7), a refused line is fixed rules, checks a player's typed text too, and a
+MIND file imports it). `library/guideask.ts`: no line, MIND. `server/src/together.ts`, found by the review: it asks the
+module for each turn of a meeting, filters it and falls back to a written line, a sibling of `damagotchi/dialogue.ts`:
+put in LAYOUT.md's MIND row, so the check keeps a line off it.
+

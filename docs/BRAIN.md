@@ -397,6 +397,11 @@ MACHINE file without one or a MIND file with one, and it found nine that other l
 ESP32's `brain.*` is `kit.*`, `host kit` as the Pi Zero's is, its cable command `KIT` (`BRAIN` still answered).
 `songs.ts` and `sleeptracks.ts` are `none` until `imagine` is added.
 
+**Night 5, approved and run 2026-11-30**: three of the user's *soon* picks (BRAIN-MAPPING.md 10). **One cerebellum**:
+the router's history (`thoughtroute.ts`) is `signal.ts`'s `Cerebellum`, a write-up being `cortex.language`'s work, so
+the house keeps one forward model, not two -- the step the thalamus's relay (b2) needs. **`imagine` joins the auditory
+cortex**, and `musicdoor.ts` takes it. `meetsafe.ts` is `none` (fixed rules), `together.ts` is MIND.
+
 **How the user answers**: each night's plan is put as a question on its ticket (`tickets.py ask`, *Approve* or
 *Defer*), which EUDAIMONIA's dashboard draws as buttons. A pass runs only on an *Approve* given for that night.
 

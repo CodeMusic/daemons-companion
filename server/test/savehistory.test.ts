@@ -1,5 +1,6 @@
 // C-364 / C-365: every save that moves kept in a trail, going back to one, and the companion's copy as the truth.
 // Synthetic saves in a temporary folder; never the user's own.
+import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AddressInfo } from "node:net";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -55,6 +56,14 @@ describe("the trail (C-364)", () => {
     expect((await (await fetch(`${base}/api/save/mirror`)).json()).sha1).toBe(first.sha1);
     expect((await history()).trail[0]).toMatchObject({ kind: "back", sha1: first.sha1 });
     expect((await post("/api/saves/history/back", { id: 99999 })).status).toBe(404);
+  });
+  it("hands one save of the trail out whole, for a host's backup (C-711)", async () => {
+    const e = (await history()).trail.find((x: any) => x.name === "ROVER");
+    const r = await fetch(`${base}/api/saves/history/${e.id}`);
+    expect(r.status).toBe(200);
+    const got = Buffer.from(await r.arrayBuffer());
+    expect(createHash("sha1").update(got).digest("hex")).toBe(e.sha1);
+    expect((await fetch(`${base}/api/saves/history/99999`)).status).toBe(404);
   });
   it("will not go back to another game's save", async () => {
     const other = (await history()).trail.find((e: any) => e.name === "OTHER");

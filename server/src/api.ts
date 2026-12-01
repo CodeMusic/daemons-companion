@@ -4339,6 +4339,14 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         }
         // C-364: the trail of every save that moved, and going back to one; C-365: which copy is the truth
         if (req.method === "GET" && path === "/api/saves/history") return send(res, 200, { trail: trail(cfg), truth: truthOf(store) });
+        // C-711: one save of the trail, whole, for a DAEMONS Server host that keeps the household's saves backed up
+        const one = req.method === "GET" ? /^\/api\/saves\/history\/(\d+)$/.exec(path) : null;
+        if (one) {
+          const bytes = savedBytes(cfg, Number(one[1]));
+          if (!bytes) return send(res, 404, { error: "no such save in the trail" });
+          res.writeHead(200, { "content-type": "application/octet-stream", "content-length": bytes.length, "cache-control": "no-store" });
+          return void res.end(Buffer.from(bytes));
+        }
         if (req.method === "POST" && path === "/api/saves/history") {             // a device's own save, set aside (C-365)
           const b = await body(req);
           const bytes = typeof b.b64 === "string" ? new Uint8Array(Buffer.from(b.b64, "base64")) : null;

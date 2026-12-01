@@ -29,6 +29,7 @@ export type Settings = { savePath: string | null; dir: string | null; exists: bo
 export type Life = { vesselUnder?: string | null;   // C-357 (5): CONTAINER, once the book is held
                      mask?: boolean; maskUnder?: string | null; maskEyes?: [number, number, number, number][] | null;   // C-357, THE MASK: a week unanswered
                      eyes?: [number, number, number, number][] | null;   // C-555: its eyes, checked (faces.json), for a reverie's spirals
+                     measures?: { health: number; energy: number; mana: number; owed: { measure: string; amount: number; at: string; food: string }[] };   // THE MEALS, C-636
                      mood: number; word: string; fed: { today: number; due: number }; watered: { today: number; due: number };
               trained: boolean; tired: string; rested?: boolean; quietDays: number; cue: string | null;
               level: number | null; grown: { exp: number; level: number } | null;

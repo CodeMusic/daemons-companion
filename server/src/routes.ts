@@ -17,6 +17,7 @@ import { readGuide } from "./game/save/guide.js";
 import { bookList, booksOf, chapterOf } from "./library/books.js";   // C-208: the books held, as a board reads them
 import { readNotebook } from "./game/save/notebook.js";
 import { readShares } from "./game/save/shares.js";   // C-589
+import { choicesNow, fits, foodOf, mealsIn, measuresOf } from "./damagotchi/meals.js";   // THE MEALS: C-635, C-636
 import { PERSPECTIVE_TASKS, perspectiveOf, setPerspective } from "./machine/perspective.js";   // C-588
 import { readProgress } from "./game/save/progress.js";
 import { readPlay } from "./game/save/play.js";
@@ -77,7 +78,7 @@ import { costumeOf, halloweenOn, treatsOf } from "./psyche/halloween.js";   // C
 import { glassView, moment, removeNote, saveNote, show } from "./devices/glass.js";   // C-262: the T-Glass
 import { BOOK as MENTIONS_BOOK, markRead, mentionsOf, newestUnread } from "./psyche/mentions.js";   // C-455
 import { hemisphereOf } from "./psyche/months.js";   // C-490: a palette's seasons
-const GETS = ["/api/household", "/api/dawns", "/api/broadcasts", "/api/broadcast/acts", "/api/today", "/api/goals", "/api/walk", "/api/goal", "/api/arete", "/api/balance", "/api/rewards", "/api/recipes", "/api/mine", "/api/mine/space", "/api/learning", "/api/learning/lesson", "/api/learning/review", "/api/learning/quiz", "/api/goal/weathering", "/api/profile", "/api/accents", "/api/notebook", "/api/shares", "/api/perspective", "/api/song/tries", "/api/guide", "/api/marks", "/api/regions", "/api/groves", "/api/school", "/api/progress", "/api/play", "/api/subtle", "/api/index", "/api/party", "/api/daemon/life", "/api/daemon/song", "/api/soundings", "/api/planner", "/api/planner/wild", "/api/dreams", "/api/dreambooks", "/api/mentions", "/api/where", "/api/reads", "/api/books", "/api/book", "/api/index/list", "/api/index/entry", "/api/subtle/today", "/api/subtle/journal", "/api/subtle/tending", "/api/arcana/today", "/api/arcana/draw", "/api/arcana/spread", "/api/hermetic", "/api/eudaimon", "/api/unity", "/api/origin", "/api/shadow", "/api/shadow/today", "/api/hermetic/first", "/api/halloween", "/api/glass", "/api/journals", "/api/journal", "/api/research", "/api/research/study", "/api/notes", "/api/progression"];
+const GETS = ["/api/household", "/api/dawns", "/api/broadcasts", "/api/broadcast/acts", "/api/today", "/api/goals", "/api/walk", "/api/goal", "/api/arete", "/api/balance", "/api/rewards", "/api/recipes", "/api/mine", "/api/mine/space", "/api/learning", "/api/learning/lesson", "/api/learning/review", "/api/learning/quiz", "/api/goal/weathering", "/api/profile", "/api/accents", "/api/notebook", "/api/shares", "/api/meals", "/api/perspective", "/api/song/tries", "/api/guide", "/api/marks", "/api/regions", "/api/groves", "/api/school", "/api/progress", "/api/play", "/api/subtle", "/api/index", "/api/party", "/api/daemon/life", "/api/daemon/song", "/api/soundings", "/api/planner", "/api/planner/wild", "/api/dreams", "/api/dreambooks", "/api/mentions", "/api/where", "/api/reads", "/api/books", "/api/book", "/api/index/list", "/api/index/entry", "/api/subtle/today", "/api/subtle/journal", "/api/subtle/tending", "/api/arcana/today", "/api/arcana/draw", "/api/arcana/spread", "/api/hermetic", "/api/eudaimon", "/api/unity", "/api/origin", "/api/shadow", "/api/shadow/today", "/api/hermetic/first", "/api/halloween", "/api/glass", "/api/journals", "/api/journal", "/api/research", "/api/research/study", "/api/notes", "/api/progression"];
 const POSTS = ["/api/perspective", "/api/song/try", "/api/mine/form", "/api/mine/form/remove", "/api/mine/space", "/api/mine/item", "/api/mine/item/done", "/api/mine/item/state", "/api/mine/item/remove", "/api/learning/quiz", "/api/learning/quiz/answer", "/api/learning/add", "/api/learning/rename", "/api/learning/remove", "/api/learning/decide", "/api/learning/lesson/done", "/api/learning/review", "/api/recipes", "/api/recipes/remove", "/api/recipes/cooked", "/api/recipes/uncooked", "/api/rewards", "/api/rewards/edit", "/api/rewards/remove", "/api/rewards/spend", "/api/rewards/undo", "/api/household/swap", "/api/play/summoned", "/api/household/together", "/api/household/apart", "/api/household/converse", "/api/household/talks", "/api/household/talk", "/api/household/integrate", "/api/dawn/kept", "/api/broadcast", "/api/device/broadcast", "/api/sync", "/api/walk", "/api/goal", "/api/goal/step", "/api/goal/milestone", "/api/goal/remove", "/api/where/find", "/api/subtle/ask", "/api/subtle/today", "/api/subtle/tending", "/api/reads/seen", "/api/hermetic/ack", "/api/glass/note", "/api/glass/note/remove", "/api/glass/show", "/api/glass/care", "/api/journal", "/api/journal/rename", "/api/journal/remove", "/api/journal/entry", "/api/journal/entry/remove", "/api/journal/summarize", "/api/journal/again", "/api/journal/plain", "/api/journal/signs", "/api/mentions/read", "/api/research", "/api/research/state", "/api/research/remove", "/api/research/source", "/api/research/source/remove", "/api/research/ask", "/api/research/again", "/api/research/finding", "/api/research/finding/decide", "/api/research/finding/remove", "/api/notes", "/api/notes/remove", "/api/notes/tick", "/api/notes/import"];
 
 // Whether route() answers this request -- asked before the body is read, so a request is never read twice
@@ -117,7 +118,11 @@ export function route(h: Host, store: Store, a: Ask, now = new Date()): Reply {
       const { mended, both } = skyOf(h);                               // with a daemon from the other edition in the party
       return ok({ ...today(h, store, now), mended, both });
     }
-    if (path === "/api/song/tries") return ok({ tries: triesOf(store) });   // C-587: the notes asked to be tried
+    if (path === "/api/song/tries") return ok({ tries: triesOf(store) });
+    if (path === "/api/meals") {                                       // C-635, C-636: the day's choices, and what the meals have done
+      const who = caresFor(store, carriedDaemon(h, store, deviceId)?.personality);
+      return ok({ ...choicesNow(now), measures: measuresOf(mealsIn(store.interactionsSince(new Date(now.getTime() - 48 * 3600000), who)), now) });
+    }   // C-587: the notes asked to be tried
     if (path === "/api/perspective") return ok({ ...perspectiveOf(store), about: PERSPECTIVE_TASKS });   // C-588: PERSPECTIVE THINKING
     if (path === "/api/household") return ok(householdView(h, store, now));   // C-327: who carries whom, and the spaces shared
     if (path === "/api/glass") return ok(glassView(store, now.getTime()));   // C-262: what the glasses show, and the notes
@@ -479,6 +484,8 @@ export function route(h: Host, store: Store, a: Ask, now = new Date()): Reply {
       const owner = careOwner(h, store, care[1], deviceId);   // C-415: the daemon this device carries
       const l = daemonLife(store, now, caresFor(store, owner)), kind = care[1] as LineKind;
       const said = writtenLine(kind, l.mood, now.toLocaleDateString("en-CA"), kind === "feed" ? l.fed.today : kind === "water" ? l.watered.today : 0);
+      const meal = typeof b?.meal === "string" ? foodOf(b.meal) : null;   // C-635: a meal chosen -- a food for FEED, a drink for DRINK
+      if (meal && fits(care[1], meal)) store.logInteraction("meal", meal.id, new Date(now.getTime() - 1), owner);   // before the care, which stays the last
       store.logInteraction(care[1], "site", now, owner); careGiven(h, store, care[1], deviceId, now);
       const lessonOf = care[1] === "train" ? trainSong(h, store, deviceId, now) : null;   // C-418: TRAIN sings, and learns
       const r = lifeNow(h, store, deviceId, now), save = h.save.read();
@@ -567,6 +574,7 @@ function lifeNow(h: Host, store: Store, deviceId: string, now: Date): Reply {
   return ok({ ...lf, expression: daemonExpression(store, now, lf, d?.species ?? null, who), grown: d ? grown(d, store) : null, level: d?.level ?? null,
             thrive: thriveOf(store, now), vesselUnder, mask, maskUnder: mask ? MASK_UNDER : null,
             song: songNow(h, store, deviceId, now),                                     // C-418: its own song, as it knows it
+            measures: measuresOf(mealsIn(store.interactionsSince(new Date(now.getTime() - 48 * 3600000), who)), now),   // C-636: beside FED and WATERED
             maskEyes: mask && form !== null ? faceOf(artName(form))?.eyes ?? null : null,
             eyes: form !== null ? faceOf(artName(form))?.eyes ?? null : null });   // C-555: for a reverie's spirals   // C-119; C-207: the week, for the den's glow and marks; C-357: its eyes, checked (faces.json)
 }

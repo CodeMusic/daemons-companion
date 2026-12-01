@@ -36,6 +36,7 @@ import { onLifeHeard } from "../state/lifeHeard";   // C-300
 import { GIVEN, phraseMs, PROVISIONS, type Serving } from "./Provision";   // C-302
 import { evolves, SongCard, songLine, type Singing } from "./OwnSong";    // C-418: TRAIN sings; C-419: ITS SONG
 import { lesson as lessonOf, triedFor, type Tries } from "../../server/src/damagotchi/ownsong";
+import { MealPicker } from "./Meals";   // THE MEALS, C-635
 import { ownSongUri } from "../sound/ownSong";
 // C-327: the household space, as /api/device/state carries it (server/src/devices/household.ts)
 type TogetherState = { device: string; side: "left" | "right"; since: string; until: string;
@@ -80,6 +81,7 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
   const dawnKept = useDawnKept(dawn.level > 0);             // C-314: this morning kept with it, toward THE EUDAIMON LAYER
   const player = useAudioPlayer(null);
   const [tries] = useApi<{ tries: Tries }>("/api/song/tries");   // C-587: the notes the player asked it to try
+  const [menu, setMenu] = useState<"feed" | "water" | null>(null);   // THE MEALS: FEED or DRINK held
   useDev();                                                 // C-269: drawn again as </> moves its sliders
   useEffect(() => {
     api<Life>("/api/daemon/life").then(setL).catch(() => {});
@@ -119,7 +121,7 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
   }, []);
   if (!l) return talk ? <>{talk}</> : null;            // TALK still there while its day loads, or if it never does
   const shown = pretendLife(l);                             // C-269: as </> sets it, or as it is
-  const care = async (what: "feed" | "water" | "train" | "sleep" | "wake", word: string) => {
+  const care = async (what: "feed" | "water" | "train" | "sleep" | "wake", word: string, meal?: string) => {   // THE MEALS: the meal chosen, if one was
     setSaid(word); setUnder(""); if (what !== "sleep") setHop((n) => n + 1);   // C-118: seen at once; the life it brings back follows
     if (what === "feed" || what === "water") setServing({ provision: PROVISIONS[GIVEN[what]], at: Date.now(), ms: phraseMs(what) });   // C-302
     setL((was) => was && presumed(was, what));            // C-122: the happy path, drawn before the companion answers
@@ -143,7 +145,7 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
     const slept = what !== "sleep" ? l.sleptAt : undefined;
     const stirs = slept && NIGHT ? await NIGHT.stirs(Date.parse(slept) / 1000, Date.now() / 1000).catch(() => null) : null;
     try {
-      const r = await api<Life & { said?: string; under?: string; dream?: { id: number; text: string; by: string } }>(`/api/daemon/${what}`, typeof stirs === "number" ? { stirs } : {});
+      const r = await api<Life & { said?: string; under?: string; dream?: { id: number; text: string; by: string } }>(`/api/daemon/${what}`, { ...(typeof stirs === "number" ? { stirs } : {}), ...(meal ? { meal } : {}) });
       setL(r); if (r.said) setSaid(r.said); setUnder(r.under ?? "");   // its answer corrects the counts; C-196: its own line
       if (r.dream) {                                      // C-283: the night's dream -- the written one at once
         setSaid(r.dream.text);
@@ -186,7 +188,7 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
       <Small>{`fed ${l.fed.today} of 3 · water ${l.watered.today} of 3${l.trained ? " · trained" : ""}${l.rested ? " · slept" : ""}`}</Small>
       {l.song ? <Small color={l.song.ready ? "$color12" : "$color10"}>{songLine(l.song)}</Small> : null}{/* C-418: its own song, as it knows it */}
       {l.cue ? <Small color="$color10">{l.cue}</Small> : null}
-      {shown.care ? <CareStats mood={shown.mood} care={shown.care} /> : null}
+      {shown.care ? <CareStats mood={shown.mood} care={shown.care} measures={l.measures} /> : null}
       {l.grown && l.grown.exp > 0 ? <Small>{l.grown.level > (l.level ?? 0)
         ? `Grown here: level ${l.level} to ${l.grown.level}. It takes that home with it.`
         : `Grown here: ${l.grown.exp} experience. It takes that home with it.`}</Small> : null}
@@ -197,13 +199,20 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
         <XStack marginTop={6}><CareKey label="Wake" lit onPress={() => care("wake", "Awake.")} ink={ink} /></XStack>
       ) : (
         <XStack gap={8} marginTop={6}>
-          <CareKey label="Feed" onPress={() => care("feed", "Eaten.")} ink={ink} />{/* C-279: feed, drink, train, sleep */}
-          <CareKey label="Drink" onPress={() => care("water", "Drank.")} ink={ink} />
+          <CareKey label="Feed" onPress={() => care("feed", "Eaten.")} onLongPress={() => setMenu("feed")} ink={ink} />{/* C-279: feed, drink, train, sleep; THE MEALS: hold */}
+          <CareKey label="Drink" onPress={() => care("water", "Drank.")} onLongPress={() => setMenu("water")} ink={ink} />
           <CareKey label="Train" onPress={() => care("train", "Trained.")} ink={ink} />
           <CareKey label="Sleep" lit={l.tired === "drowsy"} onPress={() => care("sleep", "Asleep.")} ink={ink} />
         </XStack>
       )}
+      {!ON_PHONE && l.tired !== "asleep" && !(witching && above) ? (   /* THE MEALS: a mouse does not hold -- the site's way in, as the widget's MENU */
+        <XStack gap={16} marginTop={2}>
+          <Text fontFamily="$mono" fontSize={12} letterSpacing={1} color="$color10" cursor="pointer" role="button" onPress={() => setMenu("feed")}>CHOOSE A MEAL ›</Text>
+          <Text fontFamily="$mono" fontSize={12} letterSpacing={1} color="$color10" cursor="pointer" role="button" onPress={() => setMenu("water")}>CHOOSE A DRINK ›</Text>
+        </XStack>) : null}
       {said ? <Small>{said}</Small> : null}
+      {menu ? <MealPicker care={menu} onClose={() => setMenu(null)}
+                          onPick={(f) => { setMenu(null); void care(menu, menu === "feed" ? `${f.emoji} ${f.name}, eaten.` : `${f.emoji} ${f.name}, drunk.`, f.id); }} /> : null}{/* THE MEALS, C-635, DRAFT */}
       <Under words={under || l.vesselUnder || l.maskUnder || ""} />{/* C-357 (5): CONTAINER -- a new form, the same one; C-357: THE MASK */}
       {witching ? <WitchingHour nickname={name} species={daemon.species} note={note} /> : null}
       <HalloweenNote h={halloween} masked={masked} name={name} />
@@ -222,9 +231,15 @@ const CARE_ROWS: [string, (c: Care, mood: number) => number, (n: number) => stri
   ["WATER", (c) => 100 - c.thirst, (n) => (n >= 80 ? "watered" : n >= 50 ? "dry" : "thirsty")],
   ["COMPANY", (c) => c.companionship, (n) => (n >= 80 ? "close" : n >= 50 ? "near" : "distant")],
 ];
+// THE MEALS (C-636): HEALTH what lasts, ENERGY what it can do now, MANA what it can make of itself -- 50 where each rests
+const MEASURE_ROWS: [string, "health" | "energy" | "mana", (n: number) => string][] = [
+  ["HEALTH", "health", (n) => (n >= 65 ? "strong" : n >= 40 ? "steady" : "run down")],
+  ["ENERGY", "energy", (n) => (n >= 65 ? "bright" : n >= 40 ? "even" : "flagging")],
+  ["MANA", "mana", (n) => (n >= 65 ? "brimming" : n >= 40 ? "kept" : "spent")],
+];
 // the filled part in the day's colour ($color9): ink is the text-on-colour shade, near white on a light day, and drew the
 // empty part as the bar (FED 35 read as 65)
-function CareStats({ mood, care }: { mood: number; care: Care }) {
+function CareStats({ mood, care, measures }: { mood: number; care: Care; measures?: Life["measures"] }) {
   const bar = (n: number) => (
     <XStack flex={1} height={8} borderRadius={4} backgroundColor="$color4" overflow="hidden">
       <YStack width={`${Math.max(0, Math.min(100, n))}%`} backgroundColor="$color9" />
@@ -238,6 +253,14 @@ function CareStats({ mood, care }: { mood: number; care: Care }) {
           {bar(n)}
           <Text fontFamily="$mono" fontSize={10} width={64} color="$color10">{word(n)}</Text>
         </XStack>); })}
+      {measures ? MEASURE_ROWS.map(([label, k, word]) => (   /* THE MEALS (C-636): beside FED and WATERED, DRAFT */
+        <XStack key={label} alignItems="center" gap={8}>
+          <Text fontFamily="$mono" fontSize={10} width={62} color="$color11">{label}</Text>
+          {bar(measures[k])}
+          <Text fontFamily="$mono" fontSize={10} width={64} color="$color10">{word(measures[k])}</Text>
+        </XStack>)) : null}
+      {measures?.owed.length ? <Text fontFamily="$mono" fontSize={10} color="$color10">{measures.owed.map((o) =>
+        `${o.measure.toUpperCase()} ${o.amount > 0 ? "+" : ""}${o.amount} at ${new Date(o.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} (${o.food.toLowerCase()})`).join(" · ")}</Text> : null}
       <XStack alignItems="center" gap={8}>
         <Text fontFamily="$mono" fontSize={10} width={62} color="$color11">WEIGHT</Text>
         <XStack flex={1} height={8} borderRadius={4} backgroundColor="$color4" position="relative">

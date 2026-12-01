@@ -1,6 +1,8 @@
 # THE MEALS: what you give, and what it costs
 
-*DRAFT, 2026-11-29. The user described it that day; nothing here is built yet. Every word a person reads in it is a
+*DRAFT, 2026-11-29. The user described it that day. Built 2026-11-30 on the hub, the app and the site (C-635, C-636; the menus with
+their emoji in `server/data/meals.json`, the rules in `server/src/damagotchi/meals.ts`); the sprites (C-620), the widget's MENU
+key and the boards are still to come. Every word a person reads in it is a
 draft, and every number below is a first guess to be tuned by play.*
 
 ## 1. One tap stays one tap

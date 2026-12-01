@@ -1,0 +1,912 @@
+{
+ "draft": true,
+ "about": "THE MEALS (docs/MEALS.md): seven menus of nine, by the companion's clock; every value a first guess (DRAFT)",
+ "hours": {
+  "breakfast": [
+   5,
+   11
+  ],
+  "lunch": [
+   11,
+   17
+  ],
+  "dinner": [
+   17,
+   5
+  ],
+  "morning": [
+   5,
+   11
+  ],
+  "day": [
+   11,
+   17
+  ],
+  "evening": [
+   17,
+   5
+  ]
+ },
+ "menus": {
+  "breakfast": [
+   {
+    "id": "br-porridge_and_fruit",
+    "name": "PORRIDGE AND FRUIT",
+    "emoji": "🥣",
+    "kind": "food",
+    "gives": {
+     "health": 1,
+     "energy": 1,
+     "mana": 1
+    },
+    "line": "Slow and steady."
+   },
+   {
+    "id": "br-eggs_on_toast",
+    "name": "EGGS ON TOAST",
+    "emoji": "🍳",
+    "kind": "food",
+    "gives": {
+     "health": 2,
+     "energy": 1,
+     "mana": 0
+    },
+    "line": "Something to stand on."
+   },
+   {
+    "id": "br-yogurt_and_berries",
+    "name": "YOGURT AND BERRIES",
+    "emoji": "🫐",
+    "kind": "food",
+    "gives": {
+     "health": 1,
+     "energy": 1,
+     "mana": 1
+    },
+    "line": "Bright, and light."
+   },
+   {
+    "id": "br-pancakes",
+    "name": "PANCAKES",
+    "emoji": "🥞",
+    "kind": "food",
+    "gives": {
+     "health": 0,
+     "energy": 2,
+     "mana": 0
+    },
+    "line": "Sweet now, slower by noon.",
+    "price": {
+     "measure": "energy",
+     "amount": -1,
+     "after": 3
+    }
+   },
+   {
+    "id": "br-a_bagel",
+    "name": "A BAGEL",
+    "emoji": "🥯",
+    "kind": "food",
+    "gives": {
+     "health": 0,
+     "energy": 1,
+     "mana": 0
+    },
+    "line": "Plain and filling."
+   },
+   {
+    "id": "br-fruit_salad",
+    "name": "FRUIT SALAD",
+    "emoji": "🍓",
+    "kind": "food",
+    "gives": {
+     "health": 1,
+     "energy": 1,
+     "mana": 1
+    },
+    "line": "A little of everything."
+   },
+   {
+    "id": "br-a_smoothie",
+    "name": "A SMOOTHIE",
+    "emoji": "🥤",
+    "kind": "food",
+    "gives": {
+     "health": 1,
+     "energy": 1,
+     "mana": 1
+    },
+    "line": "All at once, and kind."
+   },
+   {
+    "id": "br-a_croissant",
+    "name": "A CROISSANT",
+    "emoji": "🥐",
+    "kind": "food",
+    "gives": {
+     "health": -1,
+     "energy": 2,
+     "mana": 1
+    },
+    "line": "Buttery, and gone quickly.",
+    "price": {
+     "measure": "energy",
+     "amount": -1,
+     "after": 2
+    }
+   },
+   {
+    "id": "br-a_breakfast_burrito",
+    "name": "A BREAKFAST BURRITO",
+    "emoji": "🌯",
+    "kind": "food",
+    "gives": {
+     "health": 2,
+     "energy": 2,
+     "mana": 0
+    },
+    "line": "A lot, and heavy later.",
+    "price": {
+     "measure": "energy",
+     "amount": -1,
+     "after": 4
+    }
+   }
+  ],
+  "lunch": [
+   {
+    "id": "lu-grilled_chicken_greens",
+    "name": "GRILLED CHICKEN, GREENS",
+    "emoji": "🥗",
+    "kind": "food",
+    "gives": {
+     "health": 2,
+     "energy": 1,
+     "mana": 2
+    },
+    "line": "A satisfying meal."
+   },
+   {
+    "id": "lu-a_sandwich",
+    "name": "A SANDWICH",
+    "emoji": "🥪",
+    "kind": "food",
+    "gives": {
+     "health": 1,
+     "energy": 1,
+     "mana": 0
+    },
+    "line": "Reliable."
+   },
+   {
+    "id": "lu-soup_and_bread",
+    "name": "SOUP AND BREAD",
+    "emoji": "🍲",
+    "kind": "food",
+    "gives": {
+     "health": 2,
+     "energy": 1,
+     "mana": 1
+    },
+    "line": "Warm all the way down."
+   },
+   {
+    "id": "lu-sushi",
+    "name": "SUSHI",
+    "emoji": "🍣",
+    "kind": "food",
+    "gives": {
+     "health": 2,
+     "energy": 1,
+     "mana": 2
+    },
+    "line": "Careful and clean."
+   },
+   {
+    "id": "lu-a_burger",
+    "name": "A BURGER",
+    "emoji": "🍔",
+    "kind": "food",
+    "gives": {
+     "health": -1,
+     "energy": 2,
+     "mana": 0
+    },
+    "line": "Big now, sleepy soon.",
+    "price": {
+     "measure": "energy",
+     "amount": -2,
+     "after": 2
+    }
+   },
+   {
+    "id": "lu-noodles",
+    "name": "NOODLES",
+    "emoji": "🍜",
+    "kind": "food",
+    "gives": {
+     "health": 1,
+     "energy": 2,
+     "mana": 1
+    },
+    "line": "Long and comforting."
+   },
+   {
+    "id": "lu-a_burrito_bowl",
+    "name": "A BURRITO BOWL",
+    "emoji": "🥙",
+    "kind": "food",
+    "gives": {
+     "health": 2,
+     "energy": 2,
+     "mana": 1
+    },
+    "line": "Everything in its place."
+   },
+   {
+    "id": "lu-pizza",
+    "name": "PIZZA",
+    "emoji": "🍕",
+    "kind": "food",
+    "gives": {
+     "health": -1,
+     "energy": 2,
+     "mana": 1
+    },
+    "line": "Joy, with a cost.",
+    "price": {
+     "measure": "health",
+     "amount": -1,
+     "after": 6
+    }
+   },
+   {
+    "id": "lu-a_salad_with_beans",
+    "name": "A SALAD WITH BEANS",
+    "emoji": "🫘",
+    "kind": "food",
+    "gives": {
+     "health": 2,
+     "energy": 1,
+     "mana": 1
+    },
+    "line": "Plain strength."
+   }
+  ],
+  "dinner": [
+   {
+    "id": "di-salmon_and_rice",
+    "name": "SALMON AND RICE",
+    "emoji": "🐟",
+    "kind": "food",
+    "gives": {
+     "health": 3,
+     "energy": 1,
+     "mana": 2
+    },
+    "line": "The best of the day."
+   },
+   {
+    "id": "di-pasta",
+    "name": "PASTA",
+    "emoji": "🍝",
+    "kind": "food",
+    "gives": {
+     "health": 1,
+     "energy": 2,
+     "mana": 1
+    },
+    "line": "Generous."
+   },
+   {
+    "id": "di-a_stir_fry",
+    "name": "A STIR FRY",
+    "emoji": "🥘",
+    "kind": "food",
+    "gives": {
+     "health": 2,
+     "energy": 1,
+     "mana": 2
+    },
+    "line": "Quick and alive."
+   },
+   {
+    "id": "di-a_roast_dinner",
+    "name": "A ROAST DINNER",
+    "emoji": "🍗",
+    "kind": "food",
+    "gives": {
+     "health": 2,
+     "energy": 1,
+     "mana": 1
+    },
+    "line": "Full, then drowsy.",
+    "price": {
+     "measure": "energy",
+     "amount": -1,
+     "after": 2
+    }
+   },
+   {
+    "id": "di-tacos",
+    "name": "TACOS",
+    "emoji": "🌮",
+    "kind": "food",
+    "gives": {
+     "health": 1,
+     "energy": 2,
+     "mana": 1
+    },
+    "line": "Three small joys."
+   },
+   {
+    "id": "di-curry",
+    "name": "CURRY",
+    "emoji": "🍛",
+    "kind": "food",
+    "gives": {
+     "health": 2,
+     "energy": 1,
+     "mana": 2
+    },
+    "line": "Warm, and wise."
+   },
+   {
+    "id": "di-a_steak",
+    "name": "A STEAK",
+    "emoji": "🥩",
+    "kind": "food",
+    "gives": {
+     "health": 2,
+     "energy": 2,
+     "mana": 0
+    },
+    "line": "Strong, and slow to settle.",
+    "price": {
+     "measure": "energy",
+     "amount": -1,
+     "after": 3
+    }
+   },
+   {
+    "id": "di-a_vegetable_stew",
+    "name": "A VEGETABLE STEW",
+    "emoji": "🥕",
+    "kind": "food",
+    "gives": {
+     "health": 3,
+     "energy": 1,
+     "mana": 1
+    },
+    "line": "Kind to the body."
+   },
+   {
+    "id": "di-fried_chicken",
+    "name": "FRIED CHICKEN",
+    "emoji": "🍟",
+    "kind": "food",
+    "gives": {
+     "health": -2,
+     "energy": 2,
+     "mana": 0
+    },
+    "line": "Delicious, and it lingers.",
+    "price": {
+     "measure": "health",
+     "amount": -1,
+     "after": 8
+    }
+   }
+  ],
+  "dessert": [
+   {
+    "id": "de-a_candy_bar",
+    "name": "A CANDY BAR",
+    "emoji": "🍫",
+    "kind": "food",
+    "gives": {
+     "health": -2,
+     "energy": 3,
+     "mana": -2
+    },
+    "line": "Energy now, and more taken back within the hour.",
+    "price": {
+     "measure": "energy",
+     "amount": -4,
+     "after": 1
+    }
+   },
+   {
+    "id": "de-ice_cream",
+    "name": "ICE CREAM",
+    "emoji": "🍦",
+    "kind": "food",
+    "gives": {
+     "health": -1,
+     "energy": 1,
+     "mana": 2
+    },
+    "line": "A small, cold delight."
+   },
+   {
+    "id": "de-a_slice_of_cake",
+    "name": "A SLICE OF CAKE",
+    "emoji": "🍰",
+    "kind": "food",
+    "gives": {
+     "health": -1,
+     "energy": 2,
+     "mana": 2
+    },
+    "line": "A celebration, briefly.",
+    "price": {
+     "measure": "energy",
+     "amount": -2,
+     "after": 1
+    }
+   },
+   {
+    "id": "de-a_cookie",
+    "name": "A COOKIE",
+    "emoji": "🍪",
+    "kind": "food",
+    "gives": {
+     "health": -1,
+     "energy": 1,
+     "mana": 1
+    },
+    "line": "Just one."
+   },
+   {
+    "id": "de-a_donut",
+    "name": "A DONUT",
+    "emoji": "🍩",
+    "kind": "food",
+    "gives": {
+     "health": -2,
+     "energy": 2,
+     "mana": 0
+    },
+    "line": "Round, and then empty.",
+    "price": {
+     "measure": "energy",
+     "amount": -2,
+     "after": 1
+    }
+   },
+   {
+    "id": "de-fruit_and_honey",
+    "name": "FRUIT AND HONEY",
+    "emoji": "🍯",
+    "kind": "food",
+    "gives": {
+     "health": 1,
+     "energy": 1,
+     "mana": 2
+    },
+    "line": "Sweet without a price."
+   },
+   {
+    "id": "de-dark_chocolate",
+    "name": "DARK CHOCOLATE",
+    "emoji": "🍫",
+    "kind": "food",
+    "gives": {
+     "health": 0,
+     "energy": 1,
+     "mana": 2
+    },
+    "line": "A little magic, cheaply."
+   },
+   {
+    "id": "de-a_pudding",
+    "name": "A PUDDING",
+    "emoji": "🍮",
+    "kind": "food",
+    "gives": {
+     "health": -1,
+     "energy": 1,
+     "mana": 1
+    },
+    "line": "Soft."
+   },
+   {
+    "id": "de-a_lollipop",
+    "name": "A LOLLIPOP",
+    "emoji": "🍭",
+    "kind": "food",
+    "gives": {
+     "health": -1,
+     "energy": 1,
+     "mana": 0
+    },
+    "line": "Bright, then gone.",
+    "price": {
+     "measure": "energy",
+     "amount": -1,
+     "after": 1
+    }
+   }
+  ],
+  "morning": [
+   {
+    "id": "mo-coffee",
+    "name": "COFFEE",
+    "emoji": "☕",
+    "kind": "drink",
+    "gives": {
+     "health": -1,
+     "energy": 2,
+     "mana": 1
+    },
+    "line": "Borrowed from three hours from now -- the crash is the repayment.",
+    "price": {
+     "measure": "energy",
+     "amount": -2,
+     "after": 3
+    }
+   },
+   {
+    "id": "mo-water",
+    "name": "WATER",
+    "emoji": "💧",
+    "kind": "drink",
+    "gives": {
+     "health": 1,
+     "energy": -1,
+     "mana": 1
+    },
+    "line": "Clear."
+   },
+   {
+    "id": "mo-tea",
+    "name": "TEA",
+    "emoji": "🍵",
+    "kind": "drink",
+    "gives": {
+     "health": 1,
+     "energy": 1,
+     "mana": 1
+    },
+    "line": "Gentle, and awake."
+   },
+   {
+    "id": "mo-orange_juice",
+    "name": "ORANGE JUICE",
+    "emoji": "🍊",
+    "kind": "drink",
+    "gives": {
+     "health": 1,
+     "energy": 1,
+     "mana": 0
+    },
+    "line": "Bright."
+   },
+   {
+    "id": "mo-milk",
+    "name": "MILK",
+    "emoji": "🥛",
+    "kind": "drink",
+    "gives": {
+     "health": 2,
+     "energy": 0,
+     "mana": 0
+    },
+    "line": "Plain goodness."
+   },
+   {
+    "id": "mo-a_latte",
+    "name": "A LATTE",
+    "emoji": "☕",
+    "kind": "drink",
+    "gives": {
+     "health": -1,
+     "energy": 2,
+     "mana": 1
+    },
+    "line": "Softer coffee, softer crash.",
+    "price": {
+     "measure": "energy",
+     "amount": -1,
+     "after": 3
+    }
+   },
+   {
+    "id": "mo-hot_chocolate",
+    "name": "HOT CHOCOLATE",
+    "emoji": "☕",
+    "kind": "drink",
+    "gives": {
+     "health": -1,
+     "energy": 1,
+     "mana": 2
+    },
+    "line": "A warm hand."
+   },
+   {
+    "id": "mo-a_green_smoothie",
+    "name": "A GREEN SMOOTHIE",
+    "emoji": "🥬",
+    "kind": "drink",
+    "gives": {
+     "health": 2,
+     "energy": 1,
+     "mana": 0
+    },
+    "line": "Virtuous."
+   },
+   {
+    "id": "mo-an_espresso",
+    "name": "AN ESPRESSO",
+    "emoji": "☕",
+    "kind": "drink",
+    "gives": {
+     "health": -1,
+     "energy": 3,
+     "mana": 1
+    },
+    "line": "All of it, now.",
+    "price": {
+     "measure": "energy",
+     "amount": -3,
+     "after": 3
+    }
+   }
+  ],
+  "day": [
+   {
+    "id": "da-water",
+    "name": "WATER",
+    "emoji": "💧",
+    "kind": "drink",
+    "gives": {
+     "health": 1,
+     "energy": -1,
+     "mana": 1
+    },
+    "line": "Clear."
+   },
+   {
+    "id": "da-iced_tea",
+    "name": "ICED TEA",
+    "emoji": "🧋",
+    "kind": "drink",
+    "gives": {
+     "health": 0,
+     "energy": 1,
+     "mana": 1
+    },
+    "line": "Cool."
+   },
+   {
+    "id": "da-lemonade",
+    "name": "LEMONADE",
+    "emoji": "🍋",
+    "kind": "drink",
+    "gives": {
+     "health": 0,
+     "energy": 2,
+     "mana": 0
+    },
+    "line": "Sharp and sweet.",
+    "price": {
+     "measure": "energy",
+     "amount": -1,
+     "after": 2
+    }
+   },
+   {
+    "id": "da-a_soda",
+    "name": "A SODA",
+    "emoji": "🥤",
+    "kind": "drink",
+    "gives": {
+     "health": -2,
+     "energy": 2,
+     "mana": -1
+    },
+    "line": "Fizz, then flat.",
+    "price": {
+     "measure": "energy",
+     "amount": -2,
+     "after": 1
+    }
+   },
+   {
+    "id": "da-sparkling_water",
+    "name": "SPARKLING WATER",
+    "emoji": "🫧",
+    "kind": "drink",
+    "gives": {
+     "health": 1,
+     "energy": 0,
+     "mana": 1
+    },
+    "line": "Bubbles without a bill."
+   },
+   {
+    "id": "da-coconut_water",
+    "name": "COCONUT WATER",
+    "emoji": "🥥",
+    "kind": "drink",
+    "gives": {
+     "health": 2,
+     "energy": 1,
+     "mana": 0
+    },
+    "line": "Restoring."
+   },
+   {
+    "id": "da-an_energy_drink",
+    "name": "AN ENERGY DRINK",
+    "emoji": "⚡",
+    "kind": "drink",
+    "gives": {
+     "health": -3,
+     "energy": 3,
+     "mana": -1
+    },
+    "line": "Lightning, borrowed.",
+    "price": {
+     "measure": "energy",
+     "amount": -4,
+     "after": 3
+    }
+   },
+   {
+    "id": "da-a_juice",
+    "name": "A JUICE",
+    "emoji": "🧃",
+    "kind": "drink",
+    "gives": {
+     "health": 1,
+     "energy": 1,
+     "mana": 0
+    },
+    "line": "Small and good."
+   },
+   {
+    "id": "da-a_cold_brew",
+    "name": "A COLD BREW",
+    "emoji": "🧊",
+    "kind": "drink",
+    "gives": {
+     "health": -1,
+     "energy": 2,
+     "mana": 1
+    },
+    "line": "Slow coffee, slow crash.",
+    "price": {
+     "measure": "energy",
+     "amount": -2,
+     "after": 4
+    }
+   }
+  ],
+  "evening": [
+   {
+    "id": "ev-water",
+    "name": "WATER",
+    "emoji": "💧",
+    "kind": "drink",
+    "gives": {
+     "health": 1,
+     "energy": -1,
+     "mana": 1
+    },
+    "line": "Clear."
+   },
+   {
+    "id": "ev-chamomile_tea",
+    "name": "CHAMOMILE TEA",
+    "emoji": "🌼",
+    "kind": "drink",
+    "gives": {
+     "health": 1,
+     "energy": -1,
+     "mana": 2
+    },
+    "line": "Toward sleep."
+   },
+   {
+    "id": "ev-warm_milk",
+    "name": "WARM MILK",
+    "emoji": "🥛",
+    "kind": "drink",
+    "gives": {
+     "health": 1,
+     "energy": -1,
+     "mana": 1
+    },
+    "line": "An old kindness."
+   },
+   {
+    "id": "ev-a_glass_of_wine",
+    "name": "A GLASS OF WINE",
+    "emoji": "🍷",
+    "kind": "drink",
+    "gives": {
+     "health": -2,
+     "energy": -1,
+     "mana": 2
+    },
+    "line": "Loosening, and owed tomorrow.",
+    "price": {
+     "measure": "health",
+     "amount": -1,
+     "after": 8
+    }
+   },
+   {
+    "id": "ev-a_beer",
+    "name": "A BEER",
+    "emoji": "🍺",
+    "kind": "drink",
+    "gives": {
+     "health": -2,
+     "energy": -1,
+     "mana": 1
+    },
+    "line": "Easy now.",
+    "price": {
+     "measure": "health",
+     "amount": -1,
+     "after": 8
+    }
+   },
+   {
+    "id": "ev-cocoa",
+    "name": "COCOA",
+    "emoji": "☕",
+    "kind": "drink",
+    "gives": {
+     "health": 0,
+     "energy": 0,
+     "mana": 2
+    },
+    "line": "Soft, and dreaming."
+   },
+   {
+    "id": "ev-a_herbal_tea",
+    "name": "A HERBAL TEA",
+    "emoji": "🍃",
+    "kind": "drink",
+    "gives": {
+     "health": 1,
+     "energy": -1,
+     "mana": 1
+    },
+    "line": "Quiet."
+   },
+   {
+    "id": "ev-a_mocktail",
+    "name": "A MOCKTAIL",
+    "emoji": "🍹",
+    "kind": "drink",
+    "gives": {
+     "health": 0,
+     "energy": 1,
+     "mana": 1
+    },
+    "line": "The ceremony without the cost."
+   },
+   {
+    "id": "ev-a_nightcap",
+    "name": "A NIGHTCAP",
+    "emoji": "🥃",
+    "kind": "drink",
+    "gives": {
+     "health": -2,
+     "energy": -2,
+     "mana": 2
+    },
+    "line": "Deep, and then thin.",
+    "price": {
+     "measure": "health",
+     "amount": -1,
+     "after": 10
+    }
+   }
+  ]
+ }
+}

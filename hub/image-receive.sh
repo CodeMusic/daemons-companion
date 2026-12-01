@@ -13,7 +13,8 @@ DIR=${HEARTH_IMAGES:-/Volumes/CODE_Backup/daemons-hearth/images}
 KEEP=4
 read -r cmd name bytes extra <<< "${SSH_ORIGINAL_COMMAND:-}"
 valid() { [[ "$1" =~ ^hearth-[0-9]{4}-[0-9]{2}-[0-9]{2}\.img\.zst$ ]]; }
-[ -d "$(dirname "$DIR")" ] || { echo "no drive at $(dirname "$DIR")" >&2; exit 1; }
+DRIVE=${HEARTH_DRIVE:-/Volumes/CODE_Backup}                  # the drive must be there: never fill the boot disk instead
+[ -d "$DRIVE" ] || { echo "no drive at $DRIVE" >&2; exit 1; }
 mkdir -p "$DIR"
 case "$cmd" in
   ping) echo pong; ls -1 "$DIR" | grep -E '^hearth-.*\.img\.zst$' || true ;;

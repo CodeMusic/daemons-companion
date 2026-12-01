@@ -25,17 +25,28 @@ describe("the router, pinned (C-518 night 6)", () => {
     expect(fell).toEqual(["bad"]);
   });
 
-  it("hedged: a first that fails after the hedge moves on at once, and the second's late answer is lost (C-647)", async () => {
+  it("hedged: a first that fails after the hedge waits for the second, already asked, and keeps its answer (C-647)", async () => {
     const tried: string[] = [];
     const r = await think([mind("a", 9, new Error("down"), 40), mind("b", 5, "from b", 120), mind("c", 1, "from c", 5)],
                           { hedgeMs: 10, tried: (n) => tried.push(n) });
+    expect(r).toEqual({ text: "from b", by: "b" });   // b was working; c is never asked
+    expect(tried).toEqual(["a", "b"]);
+    expect(speedOf("b")).not.toBeNull();
+    // with no third, the second's answer still comes
+    expect(await think([mind("a", 9, new Error("down"), 40), mind("b", 5, "from b", 120)], { hedgeMs: 10 }))
+      .toEqual({ text: "from b", by: "b" });
+  });
+
+  it("hedged: only when the second fails too, after the first, is the next asked (C-647)", async () => {
+    const tried: string[] = [], fell: string[] = [];
+    const r = await think([mind("a", 9, new Error("down"), 40), mind("b", 5, new Error("also down"), 80), mind("c", 1, "from c", 5)],
+                          { hedgeMs: 10, tried: (n) => tried.push(n), fell: (n) => fell.push(n) });
     expect(r).toEqual({ text: "from c", by: "c" });
     expect(tried).toEqual(["a", "b", "c"]);
-    await wait(150);
-    expect(speedOf("b")).not.toBeNull();              // b's answer came after all: the cerebellum learned it
-    await expect(think([mind("a", 9, new Error("down"), 40), mind("b", 5, "from b", 120)], { hedgeMs: 10 }))
-      .rejects.toThrow("down");                       // with no third, the first's failure is what is thrown
-    await wait(150);
+    expect(fell).toEqual(["a", "b"]);
+    await expect(think([mind("a", 9, new Error("down"), 40), mind("b", 5, new Error("also down"), 80)], { hedgeMs: 10 }))
+      .rejects.toThrow("also down");                  // the last failure is what is thrown
+    await wait(10);
   });
 
   it("hands each failure's own error to fell, so THE MIND AT WORK can say why", async () => {

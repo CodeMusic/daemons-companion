@@ -115,7 +115,8 @@ export function candidates(s: Signal, hosts: Host[], c: Cerebellum): Host[] {
 // moved here from thoughtroute.ts line for line. With `hedgeMs`, someone is waiting: the first is asked, and after
 // hedgeMs the next too, and the first answer wins. `tried` is told each host as it is asked; `fell` each failure with its
 // own error; `stopped()` ends it before the next host is asked. Every answer, and every failure, teaches the cerebellum.
-// (A first that fails after the hedge has started moves on at once, and the second's late answer is lost: C-647.)
+// C-647: a first that fails after the hedge has started waits for the second, which is already working, rather than
+// moving on to a third and throwing the second's answer away; only if the second fails too is the next asked.
 export type RelayOptions = { hedgeMs?: number; tried?: (host: string) => void; fell?: (host: string, e: unknown) => void;
                              stopped?: () => boolean; now?: () => number };
 export async function relayThrough(s: Signal, ordered: Host[], c: Cerebellum,
@@ -135,10 +136,11 @@ export async function relayThrough(s: Signal, ordered: Host[], c: Cerebellum,
     // hedged: the first, and after hedgeMs the next too; the first answer wins
     const second = queue[0];
     const a = one(first);
-    let timer: ReturnType<typeof setTimeout> | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null, hedged = false;
     const late = new Promise<Response>((ok, no) => {
-      timer = setTimeout(() => { queue.shift(); one(second).then(ok, no); }, o.hedgeMs);
-      a.then(() => { if (timer) clearTimeout(timer); }, () => { if (timer) clearTimeout(timer); no(new Error("first failed")); });
+      timer = setTimeout(() => { timer = null; hedged = true; queue.shift(); one(second).then(ok, no); }, o.hedgeMs);
+      // the first failing before the hedge: the second is asked next, alone; after it, the second's own outcome decides
+      a.then(() => { if (timer) clearTimeout(timer); }, () => { if (!hedged) { if (timer) clearTimeout(timer); no(new Error("first failed")); } });
     });
     try { return await Promise.any([a, late]); }
     catch { if (timer) clearTimeout(timer); }

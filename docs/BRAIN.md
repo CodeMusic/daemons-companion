@@ -407,7 +407,7 @@ signal**: every write-up in the house is a `cortex.language` signal, each mind a
 (`relayThrough`, the router's own hedge, stop and fall-through moved there) asks them; the router keeps only its policy
 -- rest, quick or long, paid last. Tests written against the router first pin that nothing a write-up or THE MIND AT
 WORK sees has changed. Each model keeps its own history; talk stays "the Tiiny first" (C-249). A hedge bug the review
-found is kept and filed (C-647).
+found is kept and filed (C-647), and fixed on 2026-11-30.
 
 **How the user answers**: each night's plan is put as a question on its ticket (`tickets.py ask`, *Approve* or
 *Defer*), which EUDAIMONIA's dashboard draws as buttons. A pass runs only on an *Approve* given for that night.

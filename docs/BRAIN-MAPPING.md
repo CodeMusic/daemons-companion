@@ -415,5 +415,6 @@ connectome groups them by machine.
 
 **Kept out**: `house.talk` (the fixed "Tiiny first" policy, C-249, with its own race against a deadline; scoring talk
 is the user's decision). **Found and filed**: C-647 -- a hedged write whose first mind fails after the hedge started
-moves on at once and loses the second's later answer (which the cerebellum still learns).
+moves on at once and loses the second's later answer (which the cerebellum still learns). *Fixed 2026-11-30: the
+first's failure now waits for the second, and the next is asked only if it fails too.*
 

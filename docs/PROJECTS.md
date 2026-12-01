@@ -295,8 +295,19 @@ soon to give way to something easier for new players and stay as a fallback; a r
   come back and open, they reach as far as the hub held when the proof began, and the vault holds every file the hub's
   spaces name, a few fetched back and opened whole. The card says when it was last proved, or what did not open; the
   last twelve proofs are kept in the hub's settings, and each is a line in the hub's log.
-- **Not yet:** the phone talking to the vault itself (its keys from the hub at pairing, a pure-JS cipher; **C-477**),
-  membership of SHARED spaces, and the vault behind a public address.
+- **THE VAULT on the phone (C-477, 2026-11-30).** Once the backup is on, a paired phone takes the household's keys from
+  its hub (`GET /api/backup/keys`, `Backup.forPhone`: the vault, the household's token there, every HOME and SHARED
+  space's key and their generation; to a paired phone only, at home or on the tailnet, never through the relay), asked
+  again at most once an hour so a new space's key comes with the next generation. It keeps them sealed in its documents
+  (`vault.json`) under a key of its own in the keychain (`app/platform/vault.ts`). When the hub cannot be reached, its
+  copy (C-666) exchanges with the vault itself, sealed with ChaCha20-Poly1305 in pure JS (`@noble/ciphers`,
+  `app/platform/vaultseal.ts`: byte for byte what Node's seals, proved both ways) and a strong random from `expo-crypto`
+  (a native module: a build without it keeps the copy but never seals). What it ticked away goes to the vault; what the
+  hub sent the vault comes back, so the copy keeps in step away from home; and at the hub's next minute with the vault
+  the daemon is given each new finish's share, once (`Backup.arrived`). Re-pairing forgets the keys with the copy.
+- **Not yet:** a phone hosting alone backed up too (its own keys and recovery code), a phone restored from the code
+  (scrypt in JS), the vault reached from away without the tailnet (it moves behind C-278's public address), each phone
+  its own token at the vault rather than the household's, membership of SHARED spaces.
 
 ## 6. ARETE: the daemon's economy
 

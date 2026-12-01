@@ -13,9 +13,13 @@ hub, commit by path, push, close in Redmine.
 
 1. ~~**C-647 the hedged write**~~ -- a first mind that fails after the hedge has started waits for the second, already
    working, instead of moving on and throwing its answer away. ***Done*** *(ae918f6c, hub deployed).*
-2. **C-666 a paired phone keeps its own copy of the household's GOALS** -- kept in step in the background; GOALS answered
-   from it when the hub cannot be reached, a step ticked there given to the daemon at home, once (PROJECTS.md 5).
-3. **C-477 THE VAULT on the phone** -- its keys at pairing, its own backup; on the copy of 2.
+2. ~~**C-666 a paired phone keeps its own copy of the household's GOALS**~~ -- kept in step in the background; GOALS
+   answered from it when the hub cannot be reached, a step ticked there given to the daemon at home, once (PROJECTS.md
+   5). ***Done*** *(5e29872d, hub deployed; tested in Node through the same Store and exchange, not yet run on a phone).*
+3. **C-477 THE VAULT on the phone** -- the household's keys from the hub, kept sealed on the phone; away from home the
+   copy exchanges with the vault itself, and the hub gives the daemon its share from there. ***Built*** (DRAFT): needs
+   a TestFlight build with `expo-crypto` (a new native module: `pod install` before the archive) and the user's backup
+   turned on to be seen. Left for later slices: a phone hosting alone backed up, a phone restored from the code.
 
 ## Today's goals -- 2026-11-23, RESEARCH
 

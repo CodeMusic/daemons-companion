@@ -23,7 +23,7 @@ import {
   type BlobPeer, type BlobStore, type Db, type Peer, type Reach,
 } from "@daemons/praxis";
 import { blobsBeside } from "./shared/blobstore.js";
-import { hubPeer } from "./shared/praxissync.js";
+import { hubPeer, type Arrived } from "./shared/praxissync.js";
 import { chacha, recoveryCode, wrappingKey } from "./sealing.js";
 import type { Store } from "./shared/store.js";
 
@@ -80,6 +80,9 @@ export class Backup {
   private busy = false;
   private proving: Promise<Proof> | null = null;
   private last: Omit<BackupStatus, "on" | "vault" | "since" | "spaces"> = {};
+  /** C-477: told of the steps and goals a paired phone finished on its own copy that reached this hub through the vault
+   *  (api.ts gives the daemon its share, core.ts finishesArrived) -- each once, as a direct exchange's are (C-666) */
+  arrived?: (finished: Arrived[]) => void;
 
   /** `vault`: where this hub's vault is -- config.json's, or the one set on the site (vaultOf) -- read at each use */
   constructor(private readonly store: Store, private readonly blobs: BlobStore, private readonly file: string | null,
@@ -147,6 +150,16 @@ export class Backup {
     kept.generation = generation;
   }
 
+  /** C-477: what a paired phone needs to exchange with the vault itself, away from home: the vault's address, the
+   *  household's token there, and the key of every space the backup keeps (its generation, so the phone knows when to
+   *  ask again) -- or `on: false` while the backup is off. Only ever answered to a paired phone, at home or on the
+   *  tailnet (api.ts); the phone keeps the keys sealed in its documents, under a key in its keychain. */
+  forPhone(): { on: false } | { on: true; vault: string; token: string; generation: number; keys: Record<string, string> } {
+    const k = this.kept, token = k?.token ?? this.vault?.token;
+    if (!k || !token || k.generation < 0) return { on: false };
+    return { on: true, vault: k.vault, token, generation: k.generation, keys: { ...k.keys } };
+  }
+
   /** one exchange with the vault: what it lacks sent sealed, what it holds that this hub lacks taken back */
   async run(): Promise<BackupStatus> {
     if (!this.kept || this.busy) return this.status();
@@ -155,9 +168,11 @@ export class Backup {
       const kept = this.kept, before = kept.generation;
       await this.keyring(kept);
       if (kept.generation !== before && this.file) write(this.file, kept);
-      const px = this.store.life.px;
+      const px = this.store.life.px, had = this.arrived ? this.store.life.finishKeys() : null;
       const r = await syncSealed(local(px, this.blobs), this.peer(),
         { keys: keysOf(kept.keys), cipher: chacha, named: (s) => px.blobs([s]) }, { reaches: BACKED });
+      const finished = had ? this.store.life.arrivedSince(had) : [];
+      if (finished.length) this.arrived!(finished);
       this.last = { last: new Date(this.store.now()).toISOString(), sent: r.toB, taken: r.toA, unread: r.unread,
                     blobs: r.blobsToB + r.blobsToA };
     } catch (e) {

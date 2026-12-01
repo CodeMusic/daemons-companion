@@ -139,6 +139,8 @@ export function fromCopy(path: string, body?: unknown): Reply | null {
   const r = s.completeStep(Number(n));
   return r.ok ? ok({ ...r, next: s.nextStep() }) : no("no such step");
 }
+/** C-477: the copy's engine, for THE VAULT's exchange away from home (vault.ts) -- or null before it is whole */
+export const copyPraxis = () => copyStore()?.life.px ?? null;
 /** paired again (net.ts pairAgain): the copy is the household's that this phone left, so it goes */
 export function dropCopy() {
   try { COPY?.db.close(); } catch { /* not open */ }

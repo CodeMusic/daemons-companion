@@ -938,6 +938,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const backup = new Backup(store, blobs, backupFile(cfg.database), () => cfg.vault ?? vaultOf(store));
   // C-662: and once a week it proves what the vault keeps opens and matches (tick)
   setInterval(() => { if (backup.on) void backup.tick(); }, 60_000).unref();
+  // C-477: a step a paired phone ticked on its own copy away from home, reaching the hub through the vault, gives the
+  // daemon its share here, once (C-666's rule for a direct exchange)
+  backup.arrived = (finished) => core.finishesArrived(hostOf({ ...cfg, savePath: savePathOf(cfg, store) }), store, finished);
   const devices = new Devices(store);                          // C-80: every device by its own name (devices.ts)
   const widgetOwners = new Map<string, string>();               // which paired phone each widget is on (by its name)
   weatherLoop(store);                                          // C-158: the real weather, while a city is set on the site
@@ -2035,6 +2038,14 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // dialogs that open on the computer itself stay its own
       if (!isLoopback(req.socket.remoteAddress) && LOCAL_ONLY.includes(path) && !(phone && !MACHINE_ONLY.includes(path)))
         return send(res, 403, { error: "that is done on the computer the companion runs on" });
+      // ---- C-477: THE VAULT on the phone -- a paired phone takes the household's keys (backup.ts forPhone), so its own
+      // copy (C-666) can exchange with the vault itself, away from home. Never through the relay, never to a board.
+      if (path === "/api/backup/keys") {
+        if (relayed) return send(res, 403, { error: "the household's keys are given on the home network and the tailnet only" });   // DRAFT
+        if (!phone && !isLoopback(req.socket.remoteAddress)) return send(res, 403, { error: "only a paired phone takes the household's keys" });   // DRAFT
+        if (req.method !== "GET") return send(res, 405, { error: "the keys are asked for with GET" });   // DRAFT
+        return send(res, 200, backup.forPhone());
+      }
       // ---- C-431: PRAXIS's SYNC -- a paired phone (or this machine) exchanges events and blobs with the hub
       // (praxissync.ts); a phone that hosted alone hands over what it made, and its LIFE joins the hub's. Never through
       // the relay: it is the household's whole record, and a phone pairs at home.

@@ -292,11 +292,14 @@ export class Goals {
     return new Set(this.px.ledger(this.life).filter(finishes).map((e) => `${e.item} ${e.key}`));
   }
   /** C-666: the steps and goals finished elsewhere -- on a paired phone's own copy, away from home -- that arrived since
-   *  `before` was read: each once, by the number this LIFE gives it, for the daemon to be given what the finish gives */
+   *  `before` was read: each once, by the number this LIFE gives it, for the daemon to be given what the finish gives.
+   *  Only another copy's: one this copy paid itself meanwhile (ticked here while the vault's exchange was out, C-477)
+   *  was given its share when it was ticked. */
   arrivedSince(before: Set<string>): { kind: "step" | "goal"; number: number }[] {
     const out: { kind: "step" | "goal"; number: number }[] = [];
     for (const e of this.px.ledger(this.life).filter(finishes)) {
       if (before.has(`${e.item} ${e.key}`) || (e.kind !== "step" && e.kind !== "goal")) continue;
+      if (parseHlc(e.hlc)?.replica === this.px.replica) continue;
       const n = this.px.item(e.item)?.number;
       if (typeof n === "number") out.push({ kind: e.kind, number: n });
     }

@@ -80,6 +80,7 @@ export async function pairAgain() {
   if (ON_PHONE && LOCAL && TOKEN && !ALONE) {                // C-666: what the copy holds goes home first, then the copy goes
     await LOCAL.keepInStep(homeBase(), TOKEN, null, timedFetch).catch(() => {});
     LOCAL.dropCopy();
+    await VAULT?.forgetKeys();                                 // C-477: and the household's keys with it
   }
   if (ON_PHONE) for (const k of ["server", "token", "away", "alone"]) await SecureStore.deleteItemAsync(k, KEEP).catch(() => {});
   else webStore.set(null);                                     // C-170: the site's key
@@ -141,9 +142,15 @@ export const timedFetch: typeof fetch = async (input, init) => {
 export function keepCopy(soon = false) {
   if (!ON_PHONE || ALONE || !LOCAL || !TOKEN) return;
   const go = async () => {
-    if (!TOKEN || ALONE || (route.away && Date.now() < route.until)) return;   // away through the relay: next time
-    const device = WIDGET ? await WIDGET.widgetId().catch(() => null) : null;
-    await LOCAL!.keepInStep(homeBase(), TOKEN, device, timedFetch).catch(() => {});
+    if (!TOKEN || ALONE) return;
+    const token = TOKEN, base = homeBase();
+    if (!(route.away && Date.now() < route.until)) {           // away through the relay, home is not asked
+      const device = WIDGET ? await WIDGET.widgetId().catch(() => null) : null;
+      const home = await LOCAL!.keepInStep(base, token, device, timedFetch).then(() => true, () => false);
+      if (home) { await VAULT?.takeKeys(base, token, timedFetch).catch(() => false); return; }   // C-477: the keys, at home
+    }
+    const px = LOCAL!.copyPraxis();                            // C-477: home did not answer -- the copy and THE VAULT
+    if (px && VAULT) await VAULT.exchangeAway(px, timedFetch).catch(() => null);
   };
   if (!copyEvery) copyEvery = setInterval(() => { go(); }, COPY_EVERY_MS);
   if (copySoon) clearTimeout(copySoon);
@@ -248,6 +255,8 @@ export const WIDGET: typeof import("./widget") | null = Platform.OS === "ios" ? 
 
 // C-111: the companion's own rules on the phone, for a phone hosting on its own
 export const LOCAL: typeof import("./local") | null = ON_PHONE ? require("./local") : null;
+// C-477: THE VAULT on the phone -- the household's keys, kept sealed, and the copy's exchange with the vault away from home
+export const VAULT: typeof import("./vault") | null = ON_PHONE ? require("./vault") : null;
 // C-80: the phone says which device it is on every request -- its widget's id, as ?device= (the relay passes the query on,
 // not headers) -- so talk, its voice, care and life are for the daemon this phone carries, never the companion's first
 // away (the user, 2026-10-28: SEEKMUSAI carried, OVERLOADED answered)

@@ -99,4 +99,17 @@ describe("C-666: a paired phone's own copy of GOALS", () => {
     await keepInStep(phone.life.px, copy());
     expect(hub.life.px.space(diary)).toBeNull();
   });
+
+  it("counts as arrived only another copy's finish, never one the hub paid itself while an exchange was out", async () => {
+    const g = hub.addGoal("Tidy the shed", plan("Sweep", "Shelve"));
+    const db = new DatabaseSync(":memory:") as unknown as Db;
+    await keepInStep(new Praxis(db), copy());
+    const phone = new StoreOn(db);
+    const [s1, s2] = phone.goal(g.id)!.subitems[0].steps;
+    phone.completeStep(s1.id);
+    const before = hub.life.finishKeys();
+    hub.completeStep(s2.id);                                         // ticked at the hub, mid-exchange
+    await keepInStep(phone.life.px, hubPeer(base, null));            // (unmarked: nothing given by the route)
+    expect(hub.life.arrivedSince(before)).toEqual([{ kind: "step", number: s1.id }]);
+  });
 });

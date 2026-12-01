@@ -87,7 +87,7 @@ export function hoard({ api, esc, ago, note, stale, page, ui }) {
       <div class="row" style="margin:10px 0">
         <button class="btn quiet" data-act="htickall">${shown.length && shown.every((f) => u.ticked.has(f.id)) ? "UNTICK ALL" : "TICK ALL SHOWN"}</button>
         ${u.ticked.size ? (u.sure
-          ? `<span class="grow">Delete ${u.ticked.size} from THE HOARD, from every node that holds ${u.ticked.size === 1 ? "it" : "them"}? This cannot be undone.</span>
+          ? `<span class="grow">Delete ${u.ticked.size} from THE HOARD, from every node that holds ${u.ticked.size === 1 ? "it" : "them"}? Each waits in its owner's RECENTLY DELETED for thirty days.</span>
              <button class="btn danger" data-act="hdelete">YES, DELETE ${u.ticked.size}</button><button class="btn quiet" data-act="hsure">NO</button>`
           : `<button class="btn danger" data-act="hsure">DELETE ${u.ticked.size}…</button>`) : ""}
       </div>

@@ -215,7 +215,7 @@ function drawLook() {
   if (l === "text" && d) fetch(d).then((r) => r.text()).then((t) => { const w = $("words"); if (w) w.textContent = t.slice(0, 200000); }).catch(() => {});
   $("lclose").onclick = () => { S.look = null; drawLook(); };
   $("ldel") && ($("ldel").onclick = async () => {
-    if (!confirm(`Delete "${f.name}" from ${NAME}? This can't be undone.`)) return;
+    if (!confirm(`Delete "${f.name}" from ${NAME}? It waits in RECENTLY DELETED for thirty days.`)) return;
     try { await api(`/api/hoard/files/${f.id}/remove`, {}); S.look = null; drawLook(); await refresh(); toast("Deleted."); } catch (e) { toast(e.message); }
   });
   el.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => { S.look = { id: b.dataset.v, cast: null }; drawLook(); });

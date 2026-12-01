@@ -11,6 +11,7 @@ THE AETHER holds three things, each its own page in the app's **AETHER** tab (C-
 | **FIND MY DAEMON** | where each of your daemons is now; PLAY A SOUND and LOST (C-642, C-675) | `server/src/aether/findmy.ts`, `server/src/where.ts` |
 | **SHARED** | what others have shared with you, and what you have shared | the app (`app/screens/aether/`) over THE HOARD's own requests |
 | **FRIENDS** | friends by invite code, to share with by name (C-644) | `server/src/aether/friends.ts` |
+| **LEFT AT A PLACE** | a hoard daemon left where you are, found within fifty metres (C-676) | `server/src/commons/exchange.ts`, THE HOARD's DAEMONS |
 | **TIME CAPSULES** | a share that opens on a day to come (C-677) | `server/src/hoard/rules.ts` |
 | **LATELY** | what was put in or shared in the household, and its ROOM (C-680) | `server/src/hoard/hoard.ts` `roomOf`, `lately`; `app/screens/aether/Lately.tsx` |
 | **RECENTLY DELETED** | what was removed, kept thirty days; a file's earlier versions (C-679) | `server/src/hoard/hoard.ts`, THE HOARD's DELETED tab |
@@ -117,7 +118,23 @@ day). **Its owner always sees and opens it.** From that day it opens as any shar
 then. Its owner moves the day, or opens it now by changing the share without one. `rules.ts` `sealed`, `canKnow`,
 `opensOf`; `hoard_files.opens_at`. In the app: WHEN IT OPENS in the share editor, and a shut capsule's own small page.
 
-## 8. The requests
+## 8. DAEMONS LEFT AT A PLACE (C-676)
+
+*DRAFT, 2026-12-01.* A daemon HELD in the household's hoard (C-641) is **LEFT** at a latitude and longitude by the one who
+put it in, **for the household** or **for their friends too** (THE EXCHANGE's friends, C-223: on THE COMMONS, players of
+another home). It is **found by being there**: whoever says they are within **fifty metres** (`NEAR_M`) sees it in NEAR
+YOU -- its name, who left it and how far, never where anything else is -- and may **TAKE IT HERE**: a move, as any take
+from the hoard is (C-641), never a copy, and it arrives in their game at their next SYNC. Taken from afar, it is refused.
+While it is left it is not in the household's list; only its owner sees where it is, and **CALLS IT BACK** into the
+household's hoard. Deleting it (C-679) takes it from its place. `commons/exchange.ts` `hoardLeave`, `hoardNear`,
+`hoardCallBack`, `metresBetween`; `fromHoard` checks the place.
+
+- **Where the app is**: the site asks the browser (`navigator.geolocation`, which asks the person first). The phone has
+  **no location module in this build** (expo-location is native: it waits on a TestFlight build), so there a latitude and
+  longitude are typed in (`app/platform/position.ts`). A position is only sent in a request's body, when the person asks.
+- **A device** (a watch with a GNSS) does not look around yet: its firmware would ask the hub with its fix (C-608).
+
+## 9. The requests
 
 | | |
 |---|---|
@@ -130,6 +147,7 @@ then. Its owner moves the day, or opens it now by changing the share without one
 | `POST /api/trade/hoard/put\|take\|calloff` | C-641: a daemon into the household's hoard and out (`docs/TRADING.md`) |
 | `GET /api/hoard/deleted`, `POST /api/hoard/deleted/<id>/restore\|purge` | C-679: RECENTLY DELETED |
 | `POST /api/hoard/upload?...&opens=`, `POST /api/hoard/files/<id>` (`{share, opens}`) | C-677: a time capsule |
+| `POST /api/trade/hoard/leave` (`{id, lat, lon, for}`), `.../callback` (`{id}`), `.../near` (`{lat, lon}`), `.../take` (`{id, lat, lon}`) | C-676: left at a place |
 | `GET /api/hoard/room` | C-680: ROOM -- THE HOARD, each member's own, the household's, the hub's disk |
 | `GET /api/hoard/lately?most=` | C-680: LATELY -- what was put in, made or shared, as the asker may read it |
 | `GET /api/hoard/files/<id>/versions`, `POST .../versions/<vid>/restore\|purge` | C-679: EARLIER VERSIONS |

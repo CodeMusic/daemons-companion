@@ -53,7 +53,11 @@ export interface Offer { id: string; at: string; kind: Kind; to: string | null; 
 export type HoardState = "leaving" | "held" | "arriving" | "arrived" | "withdrawn" | "deleted";
 export interface Hoarded { id: string; at: string; from: Side; state: HoardState; to: { player: string; game: GameKey; edition: string } | null;
                            written: string[]; heldAt: string | null;
-                           deletedAt?: string | null }             // C-679
+                           deletedAt?: string | null;              // C-679
+                           left?: Left | null }                    // C-676: left at a place
+// C-676: a daemon LEFT AT A PLACE -- where, for whom (the household, or the friends of the one who left it too), and when
+export type LeftFor = "household" | "friends";
+export interface Left { lat: number; lon: number; for: LeftFor; at: string }
 interface State { players: Player[]; offers: Offer[]; ledger: Record<string, number[]>; invites: { code: string; until: string }[]; next: number;
                   hoard?: Hoarded[] }
 
@@ -467,17 +471,76 @@ export function toHoard(store: Store, player: string, b: { game: GameKey; editio
     return h;
   });
 }
-/** a daemon in the household's hoard taken into this player's game: it arrives at their next SYNC. Only one that has
- *  left its game already (HELD) is taken, so it is never in two games at once */
-export function fromHoard(store: Store, player: string, id: string, b: { game?: GameKey; edition?: string }): Result<Hoarded> {
+// ---- C-676: DAEMONS LEFT AT A PLACE (the user, 2026-12-01) ----
+// A daemon HELD in the household's hoard is LEFT at a place by the one who put it in, for the household or for their
+// friends too. It is found by being there: whoever says they are within NEAR_M of it (the app, from where it is) sees it
+// and may TAKE it -- a move, as any take from the hoard is, never a copy. Until then only its owner sees where it is; they
+// CALL IT BACK into the household's hoard whenever they like. Every word DRAFT.
+export const NEAR_M = 50;
+const R_EARTH = 6_371_000;
+/** metres between two places (haversine): plain arithmetic, the same on the phone and the hub */
+export function metresBetween(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+  const rad = (x: number) => (x * Math.PI) / 180, dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R_EARTH * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+/** a place as a device said it, checked: a latitude and a longitude, not the empty 0,0 */
+export function placeOf(lat: unknown, lon: unknown): { lat: number; lon: number } | null {
+  const a = Number(lat), o = Number(lon);
+  if (lat === undefined || lat === null || lon === undefined || lon === null || !Number.isFinite(a) || !Number.isFinite(o) || Math.abs(a) > 90 || Math.abs(o) > 180 || (a === 0 && o === 0)) return null;
+  return { lat: Math.round(a * 1e6) / 1e6, lon: Math.round(o * 1e6) / 1e6 };
+}
+/** may this player find and take a daemon left at a place: the household, and with "friends" the leaver's friends too */
+const mayFind = (s: State, player: string, h: Hoarded) =>
+  !!h.left && h.from.player !== player && (household(s, player, h.from.player) || (h.left.for === "friends" && friendsOf(s, h.from.player).includes(player)));
+/** LEFT at a place: only one HELD, only by the one who put it in */
+export function hoardLeave(store: Store, player: string, id: string, b: { lat?: unknown; lon?: unknown; for?: unknown }, now = new Date()): Result<Hoarded> {
+  const at = placeOf(b.lat, b.lon);
+  if (!at) return fail("where? a latitude and a longitude");                                                                 // DRAFT
   return change(store, (s) => {
     const h = (s.hoard ?? []).find((x) => x.id === id);
-    if (!h || !household(s, player, h.from.player)) return fail("no such daemon in the household's hoard");             // DRAFT
+    if (!h || h.from.player !== player || h.state !== "held") return fail("only a daemon you put in, in the hoard and taken by no one, is left somewhere");   // DRAFT
+    h.left = { ...at, for: b.for === "friends" ? "friends" : "household", at: now.toISOString() };
+    return h;
+  });
+}
+/** CALLED BACK: no longer at its place, in the household's hoard as before */
+export function hoardCallBack(store: Store, player: string, id: string): Result<Hoarded> {
+  return change(store, (s) => {
+    const h = (s.hoard ?? []).find((x) => x.id === id);
+    if (!h || h.from.player !== player || !h.left || h.state !== "held") return fail("that daemon is not left anywhere");   // DRAFT
+    h.left = null;
+    return h;
+  });
+}
+/** what is left near where this player says they are: within NEAR_M, theirs to find, the nearest first. Never where
+ *  else anything is left */
+export function hoardNear(store: Store, player: string, b: { lat?: unknown; lon?: unknown }) {
+  const here = placeOf(b.lat, b.lon);
+  if (!here) return fail("where are you? a latitude and a longitude");                                                       // DRAFT
+  const s = load(store);
+  const name = (id: string) => { const p = s.players.find((x) => x.id === id); return p?.label ?? p?.name ?? "?"; };
+  return { near: (s.hoard ?? []).filter((h) => h.state === "held" && mayFind(s, player, h))
+    .map((h) => ({ h, m: metresBetween(here, h.left!) })).filter((x) => x.m <= NEAR_M).sort((a, b) => a.m - b.m)
+    .map(({ h, m }) => ({ id: h.id, species: h.from.species, nickname: h.from.nickname, level: h.from.level, edition: h.from.edition,
+                          by: name(h.from.player), for: h.left!.for, leftAt: h.left!.at, metres: Math.round(m) })) };
+}
+/** a daemon in the household's hoard taken into this player's game: it arrives at their next SYNC. Only one that has
+ *  left its game already (HELD) is taken, so it is never in two games at once. C-676: one LEFT AT A PLACE is taken only
+ *  there -- within NEAR_M of it -- by the household, or by the leaver's friends if it was left for them */
+export function fromHoard(store: Store, player: string, id: string, b: { game?: GameKey; edition?: string; lat?: unknown; lon?: unknown }): Result<Hoarded> {
+  return change(store, (s) => {
+    const h = (s.hoard ?? []).find((x) => x.id === id);
+    if (h?.left && h.state === "held") {
+      const here = placeOf(b.lat, b.lon);
+      if (!mayFind(s, player, h) && h.from.player !== player) return fail("no such daemon in the household's hoard");     // DRAFT
+      if (h.from.player !== player && (!here || metresBetween(here, h.left) > NEAR_M)) return fail(`${h.from.nickname} is taken where it was left: go there`);   // DRAFT
+    } else if (!h || !household(s, player, h.from.player)) return fail("no such daemon in the household's hoard");             // DRAFT
     if (h.state === "leaving") return fail(`${h.from.nickname} has not left its game yet: it goes at that game's next SYNC`);   // DRAFT
     if (h.state !== "held") return fail(`${h.from.nickname} has been taken already`);                                    // DRAFT
     if (!b.game || typeof b.game.name !== "string") return fail("which game?");
     if (b.edition !== "CONTENT" && b.edition !== "CONTEXT") return fail("which edition?");
-    h.to = { player, game: b.game, edition: b.edition }; h.state = "arriving";
+    h.to = { player, game: b.game, edition: b.edition }; h.state = "arriving"; h.left = null;   // C-676: taken from its place
     return h;
   });
 }
@@ -498,7 +561,7 @@ export function hoardDelete(store: Store, player: string, id: string, now = new 
   return change(store, (s) => {
     const h = (s.hoard ?? []).find((x) => x.id === id);
     if (!h || h.from.player !== player || (h.state !== "held" && h.state !== "deleted")) return fail("only a daemon you put in, and no one is taking, is deleted");   // DRAFT
-    if (h.state === "held") { h.state = "deleted"; h.deletedAt = now.toISOString(); }
+    if (h.state === "held") { h.state = "deleted"; h.deletedAt = now.toISOString(); h.left = null; }
     return h;
   });
 }
@@ -531,10 +594,11 @@ export function hoardSweep(store: Store, now = new Date()): number {
 export function hoardView(store: Store, player: string, now = new Date()) {
   const s = load(store);
   const name = (id: string) => { const p = s.players.find((x) => x.id === id); return p?.label ?? p?.name ?? "?"; };
-  return { daemons: (s.hoard ?? []).filter((h) => hoardLive(h) && household(s, player, h.from.player)).map((h) => ({
+  // C-676: one left at a place is found by being there -- listed only to its owner, with where it is
+  return { daemons: (s.hoard ?? []).filter((h) => hoardLive(h) && household(s, player, h.from.player) && (!h.left || h.from.player === player)).map((h) => ({
     id: h.id, at: h.at, state: h.state, heldAt: h.heldAt, species: h.from.species, nickname: h.from.nickname, level: h.from.level, edition: h.from.edition,
     personality: h.from.personality, by: name(h.from.player), mine: h.from.player === player, taking: h.to?.player === player,
-    takenBy: h.to ? name(h.to.player) : null })),
+    takenBy: h.to ? name(h.to.player) : null, left: h.left && h.from.player === player ? h.left : null })),
     deleted: (s.hoard ?? []).filter((h) => h.state === "deleted" && h.from.player === player && now.getTime() < purgeAt(h)).map((h) => ({   // C-679
       id: h.id, species: h.from.species, nickname: h.from.nickname, level: h.from.level, edition: h.from.edition, personality: h.from.personality,
       deletedAt: h.deletedAt ?? h.at, purgeAt: new Date(purgeAt(h)).toISOString() })) };

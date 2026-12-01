@@ -96,6 +96,10 @@ export function exchangeRoute(store: Store, keys: X.Keys, p: X.Player, name: str
     case "hoard/take": { const r = X.fromHoard(store, p.id, String(b.id ?? ""), b); return X.failed(r) ? r : X.hoardView(store, p.id); }
     case "hoard/calloff": { const r = X.hoardCallOff(store, p.id, String(b.id ?? "")); return X.failed(r) ? r : X.hoardView(store, p.id); }
     // C-679: RECENTLY DELETED -- a daemon deleted from the household's hoard, brought back, or let go now
+    // C-676: a daemon left at a place, called back, and what is left near where this player is
+    case "hoard/leave": { const r = X.hoardLeave(store, p.id, String(b.id ?? ""), b); return X.failed(r) ? r : X.hoardView(store, p.id); }
+    case "hoard/callback": { const r = X.hoardCallBack(store, p.id, String(b.id ?? "")); return X.failed(r) ? r : X.hoardView(store, p.id); }
+    case "hoard/near": return X.hoardNear(store, p.id, b);
     case "hoard/delete": { const r = X.hoardDelete(store, p.id, String(b.id ?? "")); return X.failed(r) ? r : X.hoardView(store, p.id); }
     case "hoard/restore": { const r = X.hoardRestore(store, p.id, String(b.id ?? "")); return X.failed(r) ? r : X.hoardView(store, p.id); }
     case "hoard/purge": { const r = X.hoardPurge(store, p.id, String(b.id ?? "")); return X.failed(r) ? r : X.hoardView(store, p.id); }
@@ -252,9 +256,11 @@ export async function tradeRoute(link: Link | null, store: Store, save: Uint8Arr
   }
   if (path === "/api/trade/hoard/take") {
     if (!save) return no(404, "no save named -- set it in Settings");
-    return answer(await link.call("hoard/take", { id: b.id, game: gameOf(save), edition }));
+    return answer(await link.call("hoard/take", { id: b.id, game: gameOf(save), edition, lat: b.lat, lon: b.lon }));   // C-676: where it was left
   }
   if (path === "/api/trade/hoard/calloff") return answer(await link.call("hoard/calloff", { id: b.id }));
+  if (path === "/api/trade/hoard/leave") return answer(await link.call("hoard/leave", { id: b.id, lat: b.lat, lon: b.lon, for: b.for }));   // C-676
+  if (path === "/api/trade/hoard/callback" || path === "/api/trade/hoard/near") return answer(await link.call(path.slice("/api/trade/".length), { id: b.id, lat: b.lat, lon: b.lon }));
   if (path === "/api/trade/hoard/delete" || path === "/api/trade/hoard/restore" || path === "/api/trade/hoard/purge")   // C-679
     return answer(await link.call(path.slice("/api/trade/".length), { id: b.id }));
   if (path === "/api/trade/offer" || path === "/api/trade/accept") {
@@ -286,6 +292,7 @@ export function setHub(store: Store, raw: unknown): { hub: string } | string {
 }
 export const TRADE_PATHS = ["/api/trade/hoard/put", "/api/trade/hoard/take", "/api/trade/hoard/calloff",   // C-641
                             "/api/trade/hoard/delete", "/api/trade/hoard/restore", "/api/trade/hoard/purge",   // C-679
+                            "/api/trade/hoard/leave", "/api/trade/hoard/callback", "/api/trade/hoard/near",    // C-676
                             "/api/trade", "/api/trade/join", "/api/trade/offer", "/api/trade/accept", "/api/trade/withdraw", "/api/trade/recall", "/api/trade/password",
                             "/api/trade/out", "/api/trade/back", "/api/trade/meet", "/api/trade/share", "/api/trade/unshare", "/api/trade/befriend", "/api/trade/unfriend",
                             "/api/trade/converse", "/api/trade/talks", "/api/trade/talk", "/api/trade/integrate",

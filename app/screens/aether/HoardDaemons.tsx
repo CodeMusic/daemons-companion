@@ -8,15 +8,95 @@
 //   IN THE HOARD   in no game at all: TAKE IT INTO MY GAME
 //   ARRIVING  taken; it arrives in the taker's game at their next SYNC -- they may CALL IT OFF until then
 //
+// C-676: LEFT AT A PLACE -- one you put in is left where you are (or at a place you type), for the household or your
+// friends too. It is found by being there: LOOK AROUND says what is left within fifty metres, and TAKE IT HERE takes it
+// (a move, as any take). Until then only you see where it is, and CALL IT BACK brings it into the household's hoard.
+//
 // Every word DRAFT.
 import { useCallback, useEffect, useState } from "react";
+import { canTellPosition, positionNow, positionSaid, type Position } from "../../platform/position";
 import { Text, XStack, YStack } from "tamagui";
 import { api } from "../../platform/net";
-import { Action, Art, Card, Eyebrow, Small, whenSaid } from "../../shared/ui/ui";
+import { Action, Art, Card, Choice, Entry, Eyebrow, Small, whenSaid } from "../../shared/ui/ui";
 
 type Away = { personality: number; species: number; name: string; nickname: string; level: number; busy: boolean };
+type Left = { lat: number; lon: number; for: "household" | "friends"; at: string };
 type Hoarded = { id: string; at: string; state: "leaving" | "held" | "arriving"; heldAt: string | null; species: number; nickname: string; level: number; edition: string;
-                 personality: number; by: string; mine: boolean; taking: boolean; takenBy: string | null };
+                 personality: number; by: string; mine: boolean; taking: boolean; takenBy: string | null; left?: Left | null };
+type Near = { id: string; species: number; nickname: string; level: number; edition: string; by: string; for: "household" | "friends"; leftAt: string; metres: number };
+
+// C-676: where you are -- the device's own, when it can say; else typed in
+function useWhere() {
+  const [typed, setTyped] = useState(""), [said, setSaid] = useState("");
+  const where = async (): Promise<Position | null> => {
+    if (canTellPosition()) { const p = await positionNow(); if (p) return p; }
+    const t = positionSaid(typed);
+    if (!t) setSaid(canTellPosition() ? "This device would not say where it is. Type where you are: latitude, longitude." : "This build cannot tell where the phone is yet. Type where you are: latitude, longitude.");
+    return t;
+  };
+  const field = canTellPosition() ? null : <Entry value={typed} onChange={setTyped} onSubmit={() => {}} placeholder="43.6532, -79.3832" limit={40} />;
+  return { where, field, said, setSaid };
+}
+function NearYou({ ink, onTaken }: { ink: string; onTaken: (what: string) => void }) {
+  const [near, setNear] = useState<Near[] | null>(null), [busy, setBusy] = useState("");
+  const w = useWhere();
+  const look = async () => {
+    if (busy) return;
+    setBusy("look"); w.setSaid("");
+    try { const p = await w.where(); if (p) setNear((await api<{ near: Near[] }>("/api/trade/hoard/near", { lat: p.lat, lon: p.lon })).near); }
+    catch (e) { w.setSaid((e as Error).message); } finally { setBusy(""); }
+  };
+  const take = async (d: Near) => {
+    if (busy) return;
+    setBusy(d.id); w.setSaid("");
+    try {
+      const p = await w.where();
+      if (!p) return;
+      await api("/api/trade/hoard/take", { id: d.id, lat: p.lat, lon: p.lon });
+      setNear((l) => (l ?? []).filter((x) => x.id !== d.id)); onTaken(`${d.nickname} arrives in your game at your next SYNC.`);
+    } catch (e) { w.setSaid((e as Error).message); } finally { setBusy(""); }
+  };
+  return (
+    <Card>
+      <Eyebrow>NEAR YOU</Eyebrow>
+      <Small color="$color10">Daemons left at a place are found by being there: within fifty metres of where they were left.</Small>
+      {w.field}
+      <Action label={busy === "look" ? "LOOKING…" : "LOOK AROUND"} ink={ink} onPress={look} />
+      {near ? (near.length ? near.map((d) => (
+        <Row key={d.id} species={d.species} title={`${d.nickname} · LV ${d.level}`} sub={`left by ${d.by} ${whenSaid(d.leftAt)}, ${d.metres} m away${d.for === "friends" ? " · for friends too" : ""}`}>
+          <Action label={busy === d.id ? "TAKING…" : "TAKE IT HERE"} ink={ink} onPress={() => take(d)} />
+        </Row>
+      )) : <Small>Nothing is left here.</Small>) : null}
+      {w.said ? <Small color="$color8">{w.said}</Small> : null}
+    </Card>
+  );
+}
+function LeaveIt({ h, ink, onDone }: { h: Hoarded; ink: string; onDone: (said: string) => void }) {
+  const [open, setOpen] = useState(false), [whom, setWhom] = useState<"household" | "friends">("household"), [busy, setBusy] = useState(false);
+  const w = useWhere();
+  if (!open) return <Action label="LEAVE IT AT A PLACE" ink={ink} onPress={() => setOpen(true)} />;
+  const leave = async () => {
+    if (busy) return;
+    setBusy(true); w.setSaid("");
+    try {
+      const p = await w.where();
+      if (!p) return;
+      await api("/api/trade/hoard/leave", { id: h.id, lat: p.lat, lon: p.lon, for: whom });
+      setOpen(false); onDone(`${h.nickname} is left there. Only you know where; whoever comes within fifty metres can find it.`);
+    } catch (e) { w.setSaid((e as Error).message); } finally { setBusy(false); }
+  };
+  return (
+    <YStack gap={6} width="100%">
+      <Choice value={whom} ink={ink} onPick={setWhom} options={[["household", "FOR THE HOUSEHOLD"], ["friends", "FOR FRIENDS TOO"]]} />
+      {w.field}
+      <XStack gap={8} flexWrap="wrap">
+        <Action label={busy ? "LEAVING…" : canTellPosition() ? "LEAVE IT WHERE I AM" : "LEAVE IT THERE"} ink={ink} onPress={leave} />
+        <Action label="NOT NOW" ink={ink} onPress={() => setOpen(false)} />
+      </XStack>
+      {w.said ? <Small color="$color8">{w.said}</Small> : null}
+    </YStack>
+  );
+}
 type View = { me: { id: string; name: string } | null; needsHub?: boolean; game: string | null; edition: string; away: Away[]; hoard?: Hoarded[] | null; pending: number; waiting: number };
 
 const STATE: Record<Hoarded["state"], string> = { leaving: "LEAVING", held: "IN THE HOARD", arriving: "ARRIVING" };
@@ -71,7 +151,8 @@ export function HoardDaemons({ ink }: { ink: string }) {
       {said ? <Small color="$color8">{said}</Small> : null}
     </Card>
   );
-  const hoard = v.hoard, held = hoard.filter((h) => h.state === "held"), moving = hoard.filter((h) => h.state !== "held");
+  const hoard = v.hoard, held = hoard.filter((h) => h.state === "held" && !h.left), moving = hoard.filter((h) => h.state !== "held");
+  const leftThere = hoard.filter((h) => h.state === "held" && h.left);   // C-676: yours, left at a place
   const putIn = new Set(hoard.filter((h) => h.mine && h.state === "leaving").map((h) => h.personality));
   const free = v.away.filter((d) => !d.busy && !putIn.has(d.personality >>> 0));
   return (
@@ -84,9 +165,22 @@ export function HoardDaemons({ ink }: { ink: string }) {
             <Action label={busy === h.id ? "TAKING…" : "TAKE IT INTO MY GAME"} ink={ink}
                     onPress={() => act(h.id, "/api/trade/hoard/take", { id: h.id }, `${h.nickname} arrives in your game at your next SYNC.`)} />
             {h.mine ? <Action label={busy === `d${h.id}` ? "…" : sureDel === h.id ? "TAP AGAIN TO DELETE" : "DELETE"} ink={ink} onPress={() => del(h)} /> : null}
+            {h.mine ? <LeaveIt h={h} ink={ink} onDone={(x) => { setSaid(x); load(); }} /> : null}
           </Row>
         )) : <Small color="$color10">No daemon is in the household's hoard now.</Small>}
       </Card>
+      {leftThere.length ? (
+        <Card>
+          <Eyebrow>LEFT AT A PLACE</Eyebrow>
+          {leftThere.map((h) => (
+            <Row key={h.id} species={h.species} title={`${h.nickname} · LV ${h.level}`}
+                 sub={`left ${whenSaid(h.left!.at)} at ${h.left!.lat.toFixed(5)}, ${h.left!.lon.toFixed(5)}, for ${h.left!.for === "friends" ? "the household and your friends" : "the household"}. Only you see where.`}>
+              <Action label={busy === `b${h.id}` ? "…" : "CALL IT BACK"} ink={ink} onPress={() => act(`b${h.id}`, "/api/trade/hoard/callback", { id: h.id }, `${h.nickname} is back in the household's hoard.`)} />
+            </Row>
+          ))}
+        </Card>
+      ) : null}
+      <NearYou ink={ink} onTaken={(x) => { setSaid(x); load(); }} />
       {moving.length ? (
         <Card>
           <Eyebrow>ON THEIR WAY</Eyebrow>

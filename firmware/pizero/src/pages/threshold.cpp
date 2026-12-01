@@ -1,7 +1,9 @@
 // C-628: THE THRESHOLD -- the front of a board that starts in DAEMONS (apps.h): one screen of doors. The game, every
 // app the program is (the companion's HOME, ENGINE ROOM, DASHBOARD, ACCOUNT, TALK, and CAPS and the KIT where the
 // board has them), THE SANCTUM (the board's own network, hub, program and power) and DEPART, the way out to the
-// board's console. The arrows (or F X Z C) choose, ENTER opens; from inside a door, the way back comes here. On a
+// board's console -- only where the board has letters to use a console with: on a pad or a touch screen it would
+// leave a player at a prompt with no keys, and POWER (THE SANCTUM) is how such a board is turned off or started
+// again. The arrows (or F X Z C) choose, ENTER opens; from inside a door, the way back comes here. On a
 // tall canvas the daemon carried is under the doors, where PLAY and the pages of words have it. The names are
 // C-564's; every word a player reads here is DRAFT.
 #include <algorithm>
@@ -44,7 +46,7 @@ struct Threshold : Page {
     }
     if (rooms::here()) doors.push_back({ roomsDoor().name, roomsDoor().about, &roomsDoor() });   // C-649
     doors.push_back({ sanctumDoor().name, sanctumDoor().about, &sanctumDoor() });
-    doors.push_back({ "DEPART", "Out of DAEMONS, to this board's own desktop or console", nullptr });
+    if (board::KEYBOARD) doors.push_back({ "DEPART", "Out of DAEMONS, to this board's own desktop or console", nullptr });
     sel = 0;
     for (size_t i = 0; i < doors.size(); i++) if (doors[i].name == was) sel = (int)i;
   }
@@ -101,7 +103,8 @@ struct Threshold : Page {
     canvas.setCursor(6, y0 + 9);
     canvas.print(hub::address().empty() ? "NOT LINKED TO A HUB" : !v.asked ? "ASKING THE HUB" : !v.reached ? "THE HUB IS NOT ANSWERING" : "NO DAEMON CARRIED HERE");
     canvas.setTextColor(DIM);
-    wrap(hub::address().empty() ? "THE SANCTUM links this board to one." : !v.reached ? v.error : "Send one from the game, then SYNC.", 6, y0 + 24, cols, 4, 10);
+    wrap(hub::address().empty() ? (board::KEYBOARD ? "THE SANCTUM links this board to one." : "THE SANCTUM says how this board is linked to one.")
+                                : !v.reached ? v.error : "Send one from the game, then SYNC.", 6, y0 + 24, cols, 4, 10);
   }
   void draw() override {
     HubView v = hub::view();
@@ -112,7 +115,7 @@ struct Threshold : Page {
     canvas.setFont(&fonts::Font0);
     const int n = (int)doors.size(), cols = across(), rows = (n + cols - 1) / cols, gap = 4;
     const int top = 20, bottom = lay::foot(144);
-    const int ch = std::min(48, (bottom - top) / rows), cw = (hal::W - 12 + gap) / cols;
+    const int ch = std::min(100, (bottom - top) / rows), cw = (hal::W - 12 + gap) / cols;   // the doors take the room the canvas has
     int size = ch - gap >= 24 ? 2 : 1;   // every door's name the same size: twice over where the longest fits its door so
     for (auto &d : doors) if ((int)d.name.size() * 12 + 12 > cw - gap) size = 1;
     for (int i = 0; i < n; i++) {

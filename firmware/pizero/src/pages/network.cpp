@@ -1,8 +1,10 @@
 // C-628: NETWORK, in THE SANCTUM -- the Wi-Fi this board has joined and the ones it hears (wifi.h), and joining one:
 // up and down choose, ENTER joins (an open network, or one this card keeps the passphrase of, at once; any other asks
 // for its passphrase, typed on the keys and shown as it is typed, since these keys are small), R listens again, ESC
-// goes back. A board with no letters to type with (a pad) joins only what needs no typing. Nothing here is kept by
-// this program: NetworkManager keeps the network, as it does when its console joins one. Every word DRAFT.
+// goes back. A board with no letters to type with (a pad, a touch screen) joins only what needs no typing, says so
+// when a network wants a passphrase it cannot be given here, and listens again on SPACE (a pad's X), since it has no
+// R. Nothing here is kept by this program: NetworkManager keeps the network, as it does when its console joins one.
+// Every word DRAFT.
 #include <algorithm>
 #include <chrono>
 #include <future>
@@ -56,7 +58,9 @@ struct Network : Page {
     }
     if (joining.valid() && !busy(joining)) {
       const std::string why = joining.get();
-      told = why.empty() ? "JOINED " + joiningTo + "." : why;
+      told = why.empty() ? "JOINED " + joiningTo + "."
+           : !board::KEYBOARD && wifi::wantsPassphrase(why) ? "It wants a passphrase and this board has no letters. Give it once over SSH (nmcli)."
+           : why;
       if (why.empty()) hub::refresh();   // the hub may answer now
       look(false);
       drawn = false;
@@ -74,7 +78,7 @@ struct Network : Page {
       return;
     }
     if (e.key == Key::Esc) { goHome(); return; }
-    if (e.key == Key::R) { told.clear(); look(true); return; }
+    if (e.key == Key::R || e.key == Key::Space) { told.clear(); look(true); return; }   // SPACE: a pad's X
     const int n = (int)seen.nets.size();
     if (!n) return;
     const Dir d = dirOf(e.key);
@@ -143,7 +147,8 @@ struct Network : Page {
     }
     canvas.setTextColor(DIM);
     canvas.setCursor(6, lay::foot(156));
-    canvas.print(busy(looking) ? "LISTENING AGAIN..." : hint("F X: CHOOSE   ENTER: JOIN   R: AGAIN   ESC: BACK"));
+    const std::string again = board::KEYBOARD ? "R" : board::word(Key::Space);   // the key that listens again, as this board names it
+    canvas.print(busy(looking) ? "LISTENING AGAIN..." : hint(("F X: CHOOSE   ENTER: JOIN   " + again + ": AGAIN   ESC: BACK").c_str()));
   }
 };
 }  // namespace

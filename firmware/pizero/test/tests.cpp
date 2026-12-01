@@ -250,6 +250,10 @@ int main() {
     r = sys::run({ "/bin/sleep", "20" }, 1);
     CHECK("sys: stopped at its time limit", r.timedOut && r.code == -1);
     CHECK("sys: the first line with anything on it", sys::firstLine("\n  \n  Error: no  \nmore\n") == "Error: no" && sys::firstLine("").empty());
+    CHECK("wifi: a refusal for want of a passphrase is read as one", wifi::wantsPassphrase("Connection activation failed: (7) Secrets were required, but not provided.") &&
+                                                                    wifi::wantsPassphrase("Warning: password for '802-11-wireless-security.psk' not given") &&
+                                                                    wifi::wantsPassphrase("802-11-wireless-security.key-mgmt: property is missing."));
+    CHECK("wifi: and any other refusal is not", !wifi::wantsPassphrase("No network with SSID 'Far' found.") && !wifi::wantsPassphrase("It did not answer in time.") && !wifi::wantsPassphrase(""));
   }
 
   printf(failed ? "%d FAILED\n" : "all passed\n", failed);

@@ -20,8 +20,9 @@ extern const int SCREEN_W, SCREEN_H;   // the screen as it is held: never smalle
 extern const int CANVAS_W, CANVAS_H;
 extern const bool KEYBOARD;        // letters to type with (false: a pad, and LINK is done with --pair over SSH)
 // C-628: the program starts on THE THRESHOLD (apps.h), the front every app and the board's own settings are reached
-// from: for a board that starts in DAEMONS with no launcher of its own. False: it starts on HOME, as it always has
-// (`--page threshold` shows the front on any board).
+// from: for a board that starts in DAEMONS with no launcher of its own (every board but the Cardputer Zero, whose
+// launcher has an icon for each app). False: it starts on HOME, as it always has (`--page threshold` shows the front
+// on any board).
 extern const bool THRESHOLD;
 
 // The input devices to open before searching /dev/input, tried in turn (nullptr ends the list)

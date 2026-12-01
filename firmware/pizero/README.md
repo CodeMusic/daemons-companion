@@ -108,10 +108,11 @@ you, and the hub lists the device among its phones. From then on the save is kep
 `--page care` (or `step`, `party`, `say`, `games`, `link`, `play`, `caps`) starts on one.
 
 **THE THRESHOLD and THE SANCTUM (C-628, [docs/PIBOARDS.md](../../docs/PIBOARDS.md))**: on a board that starts in
-DAEMONS with no launcher of its own (the HackberryPi), the first page is a screen of doors -- the game, HOME, every
-app, and THE SANCTUM, the board's own NETWORK (Wi-Fi joined through NetworkManager), HUB (LINK), PROGRAM (the update,
-taken on the keys) and POWER (DAEMONS started again, the board restarted or turned off) -- and DEPART, the way out to
-its console. `--page threshold` (or `sanctum`, `network`, `program`, `power`) shows them on any board.
+DAEMONS with no launcher of its own (every board but the Cardputer Zero), the first page is a screen of doors -- the
+game, HOME, every app, and THE SANCTUM, the board's own NETWORK (Wi-Fi joined through NetworkManager), HUB (LINK),
+PROGRAM (the update, taken on the keys) and POWER (DAEMONS started again, the board restarted or turned off) -- and,
+where the board has letters, DEPART, the way out to its desktop or console. `--page threshold` (or `sanctum`,
+`network`, `program`, `power`) shows them on any board.
 
 **CAPS (C-444, [docs/CAPS.md](../../docs/CAPS.md))**: which cap is on the EXT header -- the **CC1101 + NFC** or the
 **LoRa-1262** -- found by asking its chips (I2C 0x43, then the CC1101's PARTNUM and VERSION, read only), and what it

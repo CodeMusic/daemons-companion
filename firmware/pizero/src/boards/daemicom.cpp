@@ -13,7 +13,7 @@ const char *const NAME = "DAEMICOM";   // DRAFT
 const int SCREEN_W = 480, SCREEN_H = 320;
 const int CANVAS_W = 480, CANVAS_H = 320;   // C-593: the whole screen (DRAFT: drawn unseen, not yet on the device)
 const bool KEYBOARD = false;
-const bool THRESHOLD = false;   // C-628: HOME, until C-564 gives it the front
+const bool THRESHOLD = true;    // C-628: it starts in DAEMONS, and THE THRESHOLD is its front (the user, 2026-11-30: "all of them")
 const char *const INPUTS[] = { nullptr };   // a SIGIL is found by its gamepad buttons; the touch screen by hal/device.cpp
 
 void gameKeyDefaults(Key m[GBA_KEYS][2]) { pad::gameKeys(m); }

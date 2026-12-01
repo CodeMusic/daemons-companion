@@ -57,9 +57,11 @@ the game's, and **SELECT and START held together** go back to HOME. A page's hin
 within the DAEMONS launcher app, there should be ways to access it in the unified manner." By multiple choice: doors on
 one screen now, a place that is walked later (C-640). The names are C-564's; every word is DRAFT.*
 
-A board that starts in DAEMONS and has no launcher of its own starts on **THE THRESHOLD** (`board::THRESHOLD`; today
-the HackberryPi, the rest when C-564 gives it to them; `--page threshold` shows it on any board). It is one screen of
-doors, and nothing behind any of them needs a console:
+A board that starts in DAEMONS and has no launcher of its own starts on **THE THRESHOLD** (`board::THRESHOLD`): the
+HackberryPi first, the uConsole (C-646), and the GamePi20, the Game HAT and the DAEMICOM (the user, 2026-11-30, asked
+whether the other boards should have the same front: "Yes, all of them"). The Cardputer Zero keeps APPLaunch as its
+front, with an icon for each app; `--page threshold` shows the doors on any board. It is one screen of doors, sized to
+the canvas, and nothing behind any of them needs a console:
 
 | the door | what is behind it |
 |---|---|
@@ -67,7 +69,7 @@ doors, and nothing behind any of them needs a console:
 | **DAEMONS** | HOME and its row: the daemon, its care and its steps (LEAVE, or the way back, comes back to the doors) |
 | **ENGINE ROOM, DASHBOARD, ACCOUNT, TALK** (and **CAPS** and the **KIT** where the board has them) | each app the program is. Until now an app was chosen only as the program started (`--app`, a launcher's icon), so a board with no launcher could not reach them |
 | **THE SANCTUM** | the board's own things, below |
-| **DEPART** | out of DAEMONS, to the board's console; it asks once more first |
+| **DEPART** | out of DAEMONS, to the board's desktop or console; it asks once more first. Only on a board with letters (below) |
 
 The arrows (or F X Z C) choose and ENTER opens. The way back from an app's first page ends at the doors, where it used
 to leave the program (`leaveApp`, `src/apps.h`); a run that is one app (`--app`) still leaves, as a launcher expects.
@@ -102,12 +104,29 @@ it stands; the list scrolls where the screen does not hold them all, and says MO
 Every program these pages run is started without a shell (`src/sys.h`), so a network's name or a passphrase is one
 argument however it is spelled; `test/tests.cpp` checks that, and how nmcli's lines are read.
 
+**On a board with no letters** (`board::KEYBOARD` false: the GamePi20's and the Game HAT's pad, the DAEMICOM's touch
+screen) the front is fitted to what the hand has:
+
+- **No DEPART door.** It would leave a player at a console with no keys. POWER is how such a board is started again,
+  restarted or turned off; `sudo systemctl stop daemons@<user>` over SSH still ends the program.
+- **HUB (LINK)** says how it stands and how the link is made, since a hub's code cannot be typed: from another
+  computer, over SSH, `daemons-zero --hub ADDRESS --pair CODE`, then START DAEMONS AGAIN.
+- **NETWORK** joins what needs no typing (an open network, or one the card keeps the passphrase of). Where a network
+  wants a passphrase it says so, and that it is given once over SSH (`nmcli`), in place of NetworkManager's "Secrets
+  were required". SPACE (a pad's X) listens again, and the hint names it.
+- **Still asking for letters** (C-671): ACCOUNT's code, the DASHBOARD's sign-in and TALK's typed words (TALK's held
+  key speaks where the board has a microphone), and the R, S and L their hints name. Their doors are there and what
+  needs no typing works; a picker for letters, worked by the pad or the touch screen, is C-671.
+
 **Not here yet**: Bluetooth sound (a speaker or headset paired from inside; C-645), THE LITANY (C-566's terminal page),
-and the place that is walked (C-640). **Seen**: on a Mac, as the HackberryPi's canvas -- every door opened and left by
-scripted keys, NETWORK against a pretend `nmcli` (the list, a join with a passphrase, a refusal in NetworkManager's
-words, an open one), PROGRAM against a pretend release, POWER as far as a computer goes. **Not on a device**: the
-handheld was off the network on 2026-11-30, so whether NetworkManager lets the boot service's user join a network
-there, and which way that board turns off, are not known until it answers.
+the place that is walked (C-640), and letters for a board with none (C-671). **Seen**: on a Mac, as the HackberryPi's
+canvas -- every door opened and left by scripted keys, NETWORK against a pretend `nmcli` (the list, a join with a
+passphrase, a refusal in NetworkManager's words, an open one), PROGRAM against a pretend release, POWER as far as a
+computer goes -- and as the GamePi20's, the Game HAT's and the DAEMICOM's canvases, by scripted buttons: the doors,
+THE SANCTUM, its NETWORK, HUB, PROGRAM and POWER, a network that wants a passphrase, HOME and back to the doors. **Not on a device**:
+the handheld was off the network on 2026-11-30, so whether NetworkManager lets the boot service's user join a network
+there, and which way that board turns off, are not known until it answers; and no GamePi20, Game HAT or DAEMICOM has
+run any of it.
 
 ## The boards
 
@@ -134,6 +153,8 @@ Waveshare's wiki (GamePi20) gives the pins; `tools/boards/gamepi20.sh` turns the
   it is named for (BTN_A, BTN_START...). One device, not twelve `gpio-key` lines: the program reads one.
 - **The sound**: `audremap,pins_18_19` puts the Pi's PWM audio on the speaker's pin; no mic.
 - **The cell**: a 14500, not included. No fuel gauge the kernel knows, so the bar shows no percentage.
+- **It starts on THE THRESHOLD** (C-628, above): the doors fill its 320x240, chosen with the d-pad, A opens and B goes
+  back. No DEPART (it has no keys for a console): POWER, in THE SANCTUM, turns it off.
 - **Seen on the device: not yet** (DRAFT). The overlay's parameter names and the panel's turn are the first things to
   check when it first boots.
 
@@ -156,6 +177,7 @@ A HAT for a full-size Pi (3B, 3B+, 4B), from Waveshare's wiki (Game_HAT); `tools
 - **The sound** comes down the HDMI to its speaker and earphone jack: nothing to turn on.
 - **The cell**: an 18650, not included; 1 to 2 hours of play by Waveshare's count. Its switch is OFF before the cell goes
   in, and nothing over 7 V may reach its charger.
+- **It starts on THE THRESHOLD** (C-628, above), as the GamePi20 does: the same canvas, the same buttons, no DEPART.
 - **Seen on the device: not yet** (DRAFT).
 
 **Setting one up**: Raspberry Pi OS Lite (64-bit) on a microSD with Raspberry Pi Imager (hostname, user, Wi-Fi, SSH),
@@ -226,6 +248,10 @@ console as a whole -- THE THRESHOLD, the SHEWSTONE modes (DUET, SPLIT, MIRROR, O
 - **A SIGIL** (any USB or Bluetooth game controller) is found by its gamepad buttons and read as a pad (`boards/pad.cpp`).
 - **The desktop stays**: the user keeps Raspberry Pi OS with its desktop on the HDMI ports; DAEMONS starts at boot on the
   small screen only.
+- **It starts on THE THRESHOLD** (C-628, above): the doors over the daemon's strip on its 480x320. A swipe chooses, a
+  tap opens the door chosen, a hold goes back (`touch.h` reads the screen as keys, so a tap does not yet land on the
+  door under the finger). No DEPART. What this screen is to be in the end -- the daemon's own, C-567 -- is still that
+  ticket's.
 - **AI on it**: THE BRAIN's shape (C-530): a small CPU cortex, whisper and piper locally, and a node of THE MESH.
 - **Seen on the device: not yet** (DRAFT). First to check: the overlay loads on a Pi 5, the screen's turn, and the
   touch's axes.

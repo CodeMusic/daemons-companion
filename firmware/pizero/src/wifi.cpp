@@ -117,4 +117,12 @@ std::string join(const std::string &ssid, const std::string &passphrase) {
   if (why.rfind("Error: ", 0) == 0) why = why.substr(7);
   return why.empty() ? "It was not joined." : why;       // DRAFT
 }
+
+bool wantsPassphrase(const std::string &why) {
+  std::string low;
+  for (char c : why) low += (char)tolower((unsigned char)c);
+  for (const char *mark : { "secrets were required", "password", "802-11-wireless-security" })
+    if (low.find(mark) != std::string::npos) return true;
+  return false;
+}
 }  // namespace wifi

@@ -12,23 +12,24 @@
 // The best is asked first and the next follows if it fails; when someone is waiting (a quick write) and the best has
 // not answered in HEDGE_MS, the next is asked too and the first answer wins. Every word DRAFT.
 
+import { Cerebellum } from "./brain/signal.js";
+
 export const MIND_POWER = { tiiny: 40, endpoint: 30, phone: 8, module: 2 } as const;
-export const HEDGE_QUICK_MS = 25_000, HISTORY = 20;
+export const HEDGE_QUICK_MS = 25_000;
 export type Mind = { name: string; power: number; ask: () => Promise<string>;
                      home?: boolean;    // C-480: on the house's own networks (false: an endpoint out in the world)
                      paid?: boolean };  // C-480: may cost money to ask (an endpoint out in the world)
 
-// how each mind has done lately, kept while the hub runs -- and (C-480) how long its answers took, and when it last failed
-const done = new Map<string, boolean[]>(), took = new Map<string, number[]>(), failedAt = new Map<string, number>();
-export function record(name: string, ok: boolean, ms?: number, at = Date.now()) {
-  done.set(name, [...(done.get(name) ?? []), ok].slice(-HISTORY));
-  if (ok && ms !== undefined) took.set(name, [...(took.get(name) ?? []), ms].slice(-HISTORY));
-  if (!ok) failedAt.set(name, at);
-}
+// how each mind has done lately, kept while the hub runs -- and (C-480) how long its answers took, and when it last failed.
+// C-518 night 5: kept by THE BRAIN's cerebellum (brain/signal.ts), a write-up being cortex.language's work; this file
+// only routes. Keyed by the mind's name here ("the Tiiny (quick)"), not yet by a host's (b2 joins the two).
+export const cerebellum = new Cerebellum();
+const WRITE = "cortex.language" as const;
+export function record(name: string, ok: boolean, ms?: number, at = Date.now()) { cerebellum.learn(name, WRITE, ms ?? null, ok, at); }
 /** the middle of its recent answer times, or null before it has answered */
-export const speedOf = (name: string): number | null => { const t = [...(took.get(name) ?? [])].sort((a, b) => a - b); return t.length ? t[Math.floor(t.length / 2)] : null; };
-export const reliabilityOf = (name: string) => { const h = done.get(name) ?? []; return (h.filter(Boolean).length + 1) / (h.length + 2); };
-export const forgetHistory = () => { done.clear(); took.clear(); failedAt.clear(); };
+export const speedOf = (name: string): number | null => cerebellum.predict(name, WRITE).ms;
+export const reliabilityOf = (name: string) => cerebellum.predict(name, WRITE).p;
+export const forgetHistory = () => cerebellum.forget();
 
 export const scoreOf = (m: Pick<Mind, "name" | "power">, holds: number) => m.power * reliabilityOf(m.name) * (1 / (1 + Math.max(0, holds)));
 export function order(minds: Mind[], holds: (name: string) => number): Mind[] {
@@ -45,8 +46,8 @@ export function order(minds: Mind[], holds: (name: string) => number): Mind[] {
 // [] back: no mind fits now -- the caller waits for one (tiinyfirst.ts). Every word DRAFT.
 export const COOL_MS = 10 * 60_000, BIG_WRITE = 6000;
 export type Want = { quick?: boolean; size: number; private?: boolean };
-const resting = (name: string, at: number) => { const h = done.get(name) ?? [];
-  return h.length >= 3 && h.slice(-3).every((x) => !x) && at - (failedAt.get(name) ?? 0) < COOL_MS; };
+const resting = (name: string, at: number) => { const h = cerebellum.recent(name, WRITE);
+  return h.length >= 3 && h.slice(-3).every((x) => !x) && at - (cerebellum.lastFailed(name, WRITE) ?? 0) < COOL_MS; };
 export function choose(minds: Mind[], holds: (name: string) => number, want: Want, at = Date.now()): Mind[] {
   const fit = minds.filter((m) => (!want.private || m.home !== false) && !resting(m.name, at));
   const worth = (m: Mind) => {

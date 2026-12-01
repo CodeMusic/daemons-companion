@@ -68,20 +68,29 @@ export function checkSignal(x: any): Signal | string {
 // a host's connectome entry: where it is (its ring), and the regions it serves with how much it can do of each
 export type Host = { name: string; at: Ring; regions: Partial<Record<Region, { power: number }>>; holds?: number };
 
-// THE CEREBELLUM: a forward model -- for each host and region, how long it has taken lately and how often it worked
+// THE CEREBELLUM: a forward model -- for each host and region, how often it has worked lately and how long its answers
+// took. C-518 night 5: the one history the house keeps (thoughtroute.ts asks it too), so outcomes and answer times are
+// kept apart -- the last RECENT of each, as thoughtroute kept them -- and a failure keeps its moment, never a time.
 const RECENT = 20;
 export class Cerebellum {
-  private seen = new Map<string, { ms: number; ok: boolean }[]>();
-  learn(host: string, region: Region, ms: number, ok: boolean) {
+  private outcomes = new Map<string, boolean[]>();
+  private times = new Map<string, number[]>();
+  private failed = new Map<string, number>();
+  learn(host: string, region: Region, ms: number | null, ok: boolean, at = Date.now()) {
     const k = `${host}/${region}`;
-    this.seen.set(k, [...(this.seen.get(k) ?? []), { ms, ok }].slice(-RECENT));
+    this.outcomes.set(k, [...(this.outcomes.get(k) ?? []), ok].slice(-RECENT));
+    if (ok && ms != null) this.times.set(k, [...(this.times.get(k) ?? []), ms].slice(-RECENT));
+    if (!ok) this.failed.set(k, at);
   }
-  // the middle of its recent times (null: never seen), and its chance of working (a fresh host: 1/2 + a little)
+  // the middle of its recent times (null: never answered), and its chance of working (a fresh host: 1/2 + a little)
   predict(host: string, region: Region): { ms: number | null; p: number } {
-    const h = this.seen.get(`${host}/${region}`) ?? [];
-    const times = h.filter((x) => x.ok).map((x) => x.ms).sort((a, b) => a - b);
-    return { ms: times.length ? times[Math.floor(times.length / 2)] : null, p: (h.filter((x) => x.ok).length + 1) / (h.length + 2) };
+    const k = `${host}/${region}`, h = this.outcomes.get(k) ?? [];
+    const t = [...(this.times.get(k) ?? [])].sort((a, b) => a - b);
+    return { ms: t.length ? t[Math.floor(t.length / 2)] : null, p: (h.filter(Boolean).length + 1) / (h.length + 2) };
   }
+  recent(host: string, region: Region): boolean[] { return [...(this.outcomes.get(`${host}/${region}`) ?? [])]; }
+  lastFailed(host: string, region: Region): number | null { return this.failed.get(`${host}/${region}`) ?? null; }
+  forget() { this.outcomes.clear(); this.times.clear(); this.failed.clear(); }
 }
 
 // THE THALAMUS: the hosts that may take a signal, best first. The ring gates before anything is scored (the reticular

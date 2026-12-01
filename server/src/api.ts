@@ -2133,7 +2133,12 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (isHoardEngine(path)) { await hoardEngine(HOARD, req, res, hoardCtx(), SIGNIN); return; }   // C-600: THE ENGINE ROOM's HOARD
       if (isHoardApi(path)) { await hoardApi(HOARD, req, res, hoardCtx(), MAKINGS); return; }   // C-598: the household's files; C-605: its makings
       if (isAetherApi(path)) {                                          // C-673: THE AETHER -- C-644 its FRIENDS
-        await aetherApi({ friends: FRIENDS }, req, res, hoardCtx()); return;
+        await aetherApi({ friends: FRIENDS, store, keeper: (w) => HOARD.keeper(w) !== null, find: () => {   // C-642: FIND MY DAEMON's inputs
+          const away = awayNow(ecfg), { byDevice } = carryView(store, away);
+          return { away, byDevice, fixes: fixesOf(store), devices: devices.list().map((r) => ({ id: r.id, kind: r.kind, lastSeen: r.lastSeen,
+            name: deviceName({ id: r.id, kind: r.kind, owner: store.getSetting(`widget.owner.${r.id}`) }),
+            battery: r.battery ? { percent: r.battery.percent, charging: r.battery.charging } : null })) };
+        } }, req, res, hoardCtx()); return;
       }
       if (path.startsWith("/api/engine/")) {
         const who = phone?.name ?? (isLoopback(req.socket.remoteAddress) ? "this machine" : "");

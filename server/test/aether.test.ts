@@ -130,3 +130,66 @@ describe("FRIENDS by invite code (C-644)", () => {
     expect(F.byKey(r.key!)).toBeNull();
   });
 });
+
+// ---------------------------------------------------------------- C-642: FIND MY DAEMON
+// THE AETHER's requests asked directly, with a synthetic household: two daemons away, a watch with a fix and a phone without
+import { aetherApi, type FindIn } from "../src/aether/http.js";
+import { findMy } from "../src/aether/findmy.js";
+const fakeIn = (): FindIn => ({
+  away: [{ personality: 11, species: 4, nickname: "EMBER", name: "EMBER", level: 9 }, { personality: 22, species: 7, nickname: "TIDE", name: "TIDE", level: 5 },
+         { personality: 33, species: 1, nickname: "MOSS", name: "MOSS", level: 3 }],
+  byDevice: { "t-watch-ultra-aaaaaa": { personality: 11, species: 4, nickname: "EMBER", name: "EMBER", level: 9 },
+              "iphone-widget-bbbbbb": { personality: 22, species: 7, nickname: "TIDE", name: "TIDE", level: 5 } },
+  devices: [{ id: "t-watch-ultra-aaaaaa", kind: "t-watch-ultra", name: "the watch", lastSeen: "2026-11-30T10:00:00.000Z", battery: { percent: 80, charging: false } },
+            { id: "iphone-widget-bbbbbb", kind: "iphone-widget", name: "the phone", lastSeen: "2026-11-30T10:05:00.000Z", battery: null }],
+  fixes: [{ at: "2026-11-30T09:00:00.000Z", lat: 10.5, lon: 20.5, metres: 30, device: "t-watch-ultra-aaaaaa" },
+          { at: "2026-11-30T09:30:00.000Z", lat: 10.6, lon: 20.6, metres: 12, device: "t-watch-ultra-aaaaaa" }],
+});
+async function ask(A: Parameters<typeof aetherApi>[0], method: string, path: string, who: Who | null, body: unknown = {}) {
+  let status = 0, out: any = null;
+  await aetherApi(A, {} as never, {} as never, { method, path, url: new URL(`http://x${path}`), relayed: false, asker: "127.0.0.1", key: null, who,
+    send: (_r, s, d) => { status = s; out = d; }, body: async () => body });
+  return { status, body: out };
+}
+describe("FIND MY DAEMON (C-642)", () => {
+  const s = new Store(":memory:");
+  const A = { friends: null as never, store: s, find: fakeIn, keeper: (w: Who) => w.key === "kada" };
+  it("lists a daemon no one owns with no place, to be claimed; once claimed, only its owner sees where it is", async () => {
+    let r = await ask(A, "GET", "/api/aether/find", ada);
+    expect(r.body.daemons.map((d: any) => [d.nickname, d.claimable, d.place])).toEqual([["EMBER", true, null], ["MOSS", true, null], ["TIDE", true, null]]);
+    r = await ask(A, "POST", "/api/aether/find/claim", ada, { personality: 11 });
+    const ember = r.body.daemons.find((d: any) => d.personality === 11);
+    expect(ember).toMatchObject({ mine: true, claimable: false, place: { lat: 10.6, lon: 20.6, metres: 12, by: "the watch" }, canAct: true });
+    expect(ember.on[0]).toMatchObject({ name: "the watch", battery: { percent: 80 } });
+    expect((await ask(A, "POST", "/api/aether/find/claim", ben, { personality: 11 })).status).toBe(409);       // not taken from her
+    expect((await ask(A, "GET", "/api/aether/find", ben)).body.daemons.map((d: any) => d.nickname)).toEqual(["MOSS", "TIDE"]);   // not even listed
+  });
+  it("shown to the household, a member sees it too -- never a friend, never a link", async () => {
+    await ask(A, "POST", "/api/aether/find/show", ada, { personality: 11, household: true });
+    const seen = (await ask(A, "GET", "/api/aether/find", ben)).body.daemons.find((d: any) => d.personality === 11);
+    expect(seen).toMatchObject({ mine: false, owner: "Ada", shown: true, place: { lat: 10.6 } });
+    expect((await ask(A, "GET", "/api/aether/find", { key: "", name: "Dee", friends: ["f1"] })).body.daemons).toEqual([]);
+    expect((await ask(A, "GET", "/api/aether/find", link)).body.daemons).toEqual([]);
+    expect((await ask(A, "POST", "/api/aether/find/show", ben, { personality: 11, household: false })).status).toBe(403);
+  });
+  it("a daemon on no device is at the hub, on the map only once a keeper says where home is", async () => {
+    await ask(A, "POST", "/api/aether/find/claim", ben, { personality: 33 });
+    let moss = (await ask(A, "GET", "/api/aether/find", ben)).body.daemons.find((d: any) => d.personality === 33);
+    expect(moss).toMatchObject({ atHub: true, place: null, canAct: false });
+    expect((await ask(A, "POST", "/api/aether/find/home", ben, { lat: 1, lon: 2 })).status).toBe(403);
+    expect((await ask(A, "POST", "/api/aether/find/home", ada, { lat: 0, lon: 0 })).status).toBe(400);
+    await ask(A, "POST", "/api/aether/find/home", ada, { lat: 10.55, lon: 20.55 });
+    moss = (await ask(A, "GET", "/api/aether/find", ben)).body.daemons.find((d: any) => d.personality === 33);
+    expect(moss.place).toMatchObject({ lat: 10.55, lon: 20.55, by: "the hub" });
+    // its owner lets it go: no one's again
+    await ask(A, "POST", "/api/aether/find/letgo", ben, { personality: 33 });
+    expect((await ask(A, "GET", "/api/aether/find", ada)).body.daemons.find((d: any) => d.personality === 33)).toMatchObject({ claimable: true, place: null });
+  });
+  it("is the same answer as the plain rule, and a phone's own widget with no GNSS is listed by when it was heard", () => {
+    const i = fakeIn();
+    const l = findMy({ ...i, owning: { owners: { "22": "kben" }, shown: {}, names: { "22": "Ben" } }, who: ben, home: null, lost: {}, sounding: {}, now: new Date() });
+    const tide = l.find((d) => d.personality === 22)!;
+    expect(tide).toMatchObject({ mine: true, place: null, atHub: false, canAct: true });
+    expect(tide.on[0]).toMatchObject({ name: "the phone", lastSeen: "2026-11-30T10:05:00.000Z" });
+  });
+});

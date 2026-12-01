@@ -2,6 +2,7 @@
 // hoard.ts), and here the rest of it, as the hub answers it (server/src/aether/http.ts):
 //
 //   FRIENDS        C-644: an invite code made, a code entered, a friend revoked
+//   FIND MY DAEMON C-642: where each of your daemons is, claimed, shown to the household or kept to yourself
 //
 // Never kept and never through what the phone kept (apiLive, not api): who your friends are, and where your daemons are,
 // are worth a moment's wait rather than an answer from hours ago. Every word a person reads is DRAFT.
@@ -15,3 +16,17 @@ export const friendsNow = () => apiLive<FriendsNow>("/api/aether/friends");
 export const makeInvite = () => apiLive<{ code: string; until: number }>("/api/aether/friends/invite", {});
 export const enterInvite = (code: string) => apiLive<{ friend: Friend }>("/api/aether/friends/enter", { code });
 export const revokeFriend = (id: string) => apiLive<{ friends: Friend[] }>("/api/aether/friends/revoke", { id });
+
+// ---- FIND MY DAEMON (C-642) ----
+export type Place = { lat: number; lon: number; metres: number; at: string; by: string };
+export type Carrier = { id: string; kind: string; name: string; lastSeen: string; battery: { percent: number; charging: boolean } | null;
+                        lost: { since: string; message: string; home: string } | null; heardSinceLost: boolean; sounding: boolean };
+export type Found = { personality: number; species: number; nickname: string; name: string; level: number;
+                      mine: boolean; owner: string | null; shown: boolean; claimable: boolean; on: Carrier[]; atHub: boolean; place: Place | null; canAct: boolean };
+export type FindNow = { daemons: Found[]; home: { lat: number; lon: number } | null; keeper: boolean };
+export const findNow = () => apiLive<FindNow>("/api/aether/find");
+export const claimDaemon = (personality: number) => apiLive<FindNow>("/api/aether/find/claim", { personality });
+export const letGoDaemon = (personality: number) => apiLive<FindNow>("/api/aether/find/letgo", { personality });
+export const showToHousehold = (personality: number, household: boolean) => apiLive<FindNow>("/api/aether/find/show", { personality, household });
+export const setHomePlace = (lat: number | null, lon: number | null) =>
+  apiLive<FindNow>("/api/aether/find/home", lat === null || lon === null ? { clear: true } : { lat, lon });

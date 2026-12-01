@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Platform, Share as Sheet } from "react-native";
 import { Input, Text, XStack, YStack } from "tamagui";
 import { minutesOf, MOST_MINUTES, type Share } from "../../../server/src/hoard/rules";
+import { friendsNow, type Friend } from "../../platform/aether";
 import { linkOf, onJobs, type Held, type Job, type JobsNow } from "../../platform/hoard";
 import { api } from "../../platform/net";
 import { Action, Art, Choice, Entry, Small, whenSaid } from "../../shared/ui/ui";
@@ -18,26 +19,29 @@ export const Label = ({ children }: { children: React.ReactNode }) =>
 
 // ---- who it is shared with, and for how long ----
 export type Lasts = "always" | "time" | "once";
-export type Sharing = { share: Share; friend: string; lasts: Lasts; days: string; hours: string; minutes: string };
+export type Sharing = { share: Share; friend: string; lasts: Lasts; days: string; hours: string; minutes: string;
+                        friends: string[] };   // C-644: the friends named, by their friendship's id
 export const sharingOf = (share: Share = "me", f?: Held): Sharing => {
   const left = f?.until ? Math.max(0, Math.round((f.until - Date.now()) / 60_000)) : 0;
-  return { share: f?.shareNow ?? share, friend: f?.friend ?? "", lasts: f && !f.ended && f.once ? "once" : left ? "time" : "always",
+  return { share: f?.shareNow ?? share, friend: f?.friend ?? "", friends: f?.friends ?? [], lasts: f && !f.ended && f.once ? "once" : left ? "time" : "always",
            days: left ? String(Math.floor(left / 1440)) : "", hours: left ? String(Math.floor((left % 1440) / 60)) : "", minutes: left ? String(left % 60) : "" };
 };
 const timeOf = (s: Sharing) => Math.min(MOST_MINUTES, minutesOf(Number(s.days) || 0, Number(s.hours) || 0, Number(s.minutes) || 0));
 /** what is still to be said before these can be sent ("" when nothing is) */
 export const sharingLacks = (s: Sharing) =>
   s.share === "friend" && !s.friend.trim() ? "Your friend's name first."
+  : s.share === "friends" && !s.friends.length ? "Pick at least one of your friends."
   : s.share !== "me" && s.lasts === "time" && timeOf(s) < 1 ? "For how long? Days, hours or minutes." : "";
 /** the choices as the hub takes them */
 export const sharingAsked = (s: Sharing) => ({
-  share: s.share, ...(s.share === "friend" ? { friend: s.friend.trim() } : {}),
+  share: s.share, ...(s.share === "friend" ? { friend: s.friend.trim() } : {}), ...(s.share === "friends" ? { friends: s.friends } : {}),
   minutes: s.share !== "me" && s.lasts === "time" ? timeOf(s) : null, once: s.share !== "me" && s.lasts === "once",
 });
 const WHO: Record<Share, string> = {
   me: "Only you see it: a backup of your own.",
   household: "Everyone in the household sees it and can open it.",
   friend: "A link is made for your friend. Whoever holds the link can download it, and nobody else.",
+  friends: "The friends you name, and nobody else: friends made by an invite code (THE AETHER, FRIENDS). Revoking one closes it to them.",
 };
 const LASTS: Record<Lasts, string> = {
   always: "Until you change it.",
@@ -51,11 +55,44 @@ export function sharedSaid(f: Held): string {
   if (f.ended) return `Only ${f.mine ? "you" : f.ownerName} now: its share ${f.once && f.taken ? `ended when it was downloaded, ${day(f.taken)}` : "has run out"}.`;
   if (f.shareNow === "me") return f.mine ? "Only you." : `Only ${f.ownerName}.`;
   const lasts = [f.until ? `until ${day(f.until)}` : "", f.once ? "until it has been downloaded once" : ""].filter(Boolean).join(", or ");
-  return `${f.shareNow === "household" ? "The household" : `${f.friend ?? "A friend"}, by a link`}${lasts ? `, ${lasts}` : ", for always"}.`;
+  const whom = f.shareNow === "household" ? "The household" : f.shareNow === "friends" ? (f.mine ? friendsSaid(f.friends ?? []) : "You, as a friend")
+    : `${f.friend ?? "A friend"}, by a link`;
+  return `${whom}${lasts ? `, ${lasts}` : ", for always"}.`;
+}
+
+// C-644: your friends' names, as this page last heard them (the hub keeps only their friendships' ids on a file)
+let FRIENDS: Friend[] | null = null;
+function useFriends(): Friend[] | null {
+  const [l, setL] = useState<Friend[] | null>(FRIENDS);
+  useEffect(() => { let gone = false; friendsNow().then((n) => { FRIENDS = n.friends; if (!gone) setL(n.friends); }).catch(() => { if (!gone) setL([]); }); return () => { gone = true; }; }, []);
+  return l;
+}
+const friendsSaid = (ids: string[]) => {
+  const names = ids.map((id) => FRIENDS?.find((x) => x.id === id)?.name).filter(Boolean) as string[];
+  return names.length === ids.length && names.length ? names.join(", ") : ids.length === 1 ? "One friend, by name" : `${ids.length} friends, by name`;
+};
+function FriendPick({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const friends = useFriends();
+  if (!friends) return <Small color="$color8">…</Small>;
+  if (!friends.length) return <Small color="$color8">No friends yet: make an invite code in THE AETHER, FRIENDS.</Small>;
+  return (
+    <XStack gap={6} flexWrap="wrap" marginTop={2}>
+      {friends.map((f) => {
+        const on = value.includes(f.id);
+        return (
+          <YStack key={f.id} paddingVertical={6} paddingHorizontal={10} borderRadius={14} borderWidth={1} cursor="pointer" role="checkbox" aria-checked={on}
+                  borderColor={on ? "$color9" : "$color6"} backgroundColor={on ? "$color3" : "transparent"}
+                  onPress={() => onChange(on ? value.filter((x) => x !== f.id) : [...value, f.id])}>
+            <Text fontSize={13} fontWeight={on ? "700" : "400"} color={on ? "$color12" : "$color11"}>{`${on ? "✓ " : ""}${f.name}`}</Text>
+          </YStack>
+        );
+      })}
+    </XStack>
+  );
 }
 
 /** the same, in a few words, for a row in a list */
-export const sharedShort = (f: Held) => (f.place === "household" ? "the household's" : f.ended ? "its share has ended" : f.shareNow === "me" ? "only you" : f.shareNow === "household" ? "the household" : `with ${f.friend ?? "a friend"}`);
+export const sharedShort = (f: Held) => (f.place === "household" ? "the household's" : f.ended ? "its share has ended" : f.shareNow === "me" ? "only you" : f.shareNow === "household" ? "the household" : f.shareNow === "friends" ? "friends" : `with ${f.friend ?? "a friend"}`);
 
 const Count = ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => (
   <XStack alignItems="center" gap={6}>
@@ -70,8 +107,9 @@ export function ShareEditor({ value: s, onChange, ink }: { value: Sharing; onCha
     <YStack gap={4}>
       <Label>WHO IT IS SHARED WITH</Label>
       <Choice<Share> value={s.share} ink={ink} onPick={(share) => set({ share })}
-                     options={[["me", "ONLY YOU"], ["household", "THE HOUSEHOLD"], ["friend", "A FRIEND"]]} />
+                     options={[["me", "ONLY YOU"], ["household", "THE HOUSEHOLD"], ["friends", "FRIENDS"], ["friend", "A LINK"]]} />
       <Small color="$color10">{WHO[s.share]}</Small>
+      {s.share === "friends" ? <FriendPick value={s.friends} onChange={(friends) => set({ friends })} /> : null}
       {s.share === "friend" ? <Entry value={s.friend} onChange={(friend) => set({ friend })} onSubmit={() => {}} placeholder="your friend's name" limit={60} /> : null}
       {s.share !== "me" ? (<>
         <Label>FOR HOW LONG</Label>

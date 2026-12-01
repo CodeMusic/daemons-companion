@@ -103,6 +103,8 @@ import { hoardApi, hoardDoor, hoardEngine, isHoardApi, isHoardDoor, isHoardEngin
 import { SignIn } from "./hoard/signin.js";
 import { hoardSignIn, isHoardSignIn, isHoardSitePath, serveHoardSite } from "./hoard/site.js";   // C-648: THE HOARD's own site
 import { Makings, type Makers } from "./hoard/makings.js";   // C-605: THE HOARD's makings, one at a time
+import { Friends } from "./aether/friends.js";                // C-644: THE AETHER's FRIENDS, by invite code
+import { aetherApi, isAetherApi } from "./aether/http.js";     // C-673: THE AETHER's requests
 import { pickSeer, seeImage } from "./machine/seeing.js";    // C-577: a picture shown to the house's own model
 import { musicPiece } from "./machine/musicdoor.js";         // C-604: one piece from the music door
 import { SEE_SCHEMA } from "./psyche/photovoice.js";
@@ -1011,6 +1013,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   if (cfg.database === ":memory:") process.once("exit", () => { try { rmSync(dirname(hoardDir), { recursive: true, force: true }); } catch { /* gone already */ } });   // a test's: nothing left behind
   const HOARD = new Hoard(store, hoardDir);
   const SIGNIN = new SignIn(store, HOARD);   // C-648: its site's members and their passkeys
+  const FRIENDS = new Friends(store);        // C-644: THE AETHER's FRIENDS -- a file shared with NAMED FRIENDS asks it who they are
+  HOARD.friendsOf = (person) => FRIENDS.idsOf(person);
   // C-605: its MAKINGS -- queued and built one at a time; the machine's doors are handed in here, each asked for when a
   // making reaches it (so a door set up later is found), and each write a task in THE MIND AT WORK
   const hoardMakers: Makers = {
@@ -2128,6 +2132,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       if (isHoardEngine(path)) { await hoardEngine(HOARD, req, res, hoardCtx(), SIGNIN); return; }   // C-600: THE ENGINE ROOM's HOARD
       if (isHoardApi(path)) { await hoardApi(HOARD, req, res, hoardCtx(), MAKINGS); return; }   // C-598: the household's files; C-605: its makings
+      if (isAetherApi(path)) {                                          // C-673: THE AETHER -- C-644 its FRIENDS
+        await aetherApi({ friends: FRIENDS }, req, res, hoardCtx()); return;
+      }
       if (path.startsWith("/api/engine/")) {
         const who = phone?.name ?? (isLoopback(req.socket.remoteAddress) ? "this machine" : "");
         const name = path.slice("/api/engine/".length), b = req.method === "POST" ? await body(req) : {};

@@ -37,7 +37,7 @@ export type StoreNode = NetNode & {
 };
 type Row = HoardFile & { link: string | null };
 export type Scope = "mine" | "shared" | "household" | "all";
-export type Ask = { place?: unknown; name?: unknown; mime?: unknown; share?: unknown; friend?: unknown; minutes?: unknown; once?: unknown; how?: unknown;
+export type Ask = { place?: unknown; friends?: unknown; name?: unknown; mime?: unknown; share?: unknown; friend?: unknown; minutes?: unknown; once?: unknown; how?: unknown;
                     kind?: unknown; of?: unknown; meta?: unknown; protected?: unknown; sha?: unknown; size?: unknown };
 export class HoardError extends Error { status: number; constructor(status: number, message: string) { super(message); this.status = status; } }
 const TEXT_MOST = 400 * 1024;
@@ -77,6 +77,8 @@ export class Hoard {
     // C-639: whose hoard a file is in -- its owner's own, or the household's (a ledger from before it is all its owners' own)
     const cols = store.db.prepare("PRAGMA table_info(hoard_files)").all() as { name: string }[];
     if (!cols.some((c) => c.name === "place")) store.db.exec("ALTER TABLE hoard_files ADD COLUMN place TEXT NOT NULL DEFAULT 'own'");
+    // C-644: the friendships a file is shared with by name
+    if (!cols.some((c) => c.name === "friends")) store.db.exec("ALTER TABLE hoard_files ADD COLUMN friends TEXT NOT NULL DEFAULT '[]'");
     for (const r of store.db.prepare("SELECT * FROM hoard_nodes").all() as any[]) {
       if (r.id === HUB) continue;                // the hub's own node is made from its setting, below
       this.nodes.set(r.id, { id: r.id, name: r.name, caps: ["store"], seen: r.seen, holds: 0, history: json(r.history, []), kind: r.kind, offer: r.offer,
@@ -106,12 +108,21 @@ export class Hoard {
   // ---- who is asking ----
   /** a paired key as THE HOARD names it (never the key itself) */
   static keyOf(bearer: string) { return `k${sha256(bearer).slice(0, 12)}`; }
+  /** C-644: the friendships a person is a party to (aether/friends.ts, handed in by api.ts): what NAMED FRIENDS are checked against */
+  friendsOf: (person: string) => string[] = () => [];
+  /** the friendships named in a share, kept to those its owner is a party to; none named is refused */
+  private namedFriends(v: unknown, who: Who): string[] {
+    const own = new Set(this.friendsOf(who.key));
+    const named = [...new Set((Array.isArray(v) ? v : String(v ?? "").split(",")).map((x) => String(x).trim()).filter((x) => own.has(x)))].slice(0, 100);
+    if (!named.length) throw new HoardError(400, "name at least one of your friends");   // DRAFT
+    return named;
+  }
   private people(): Record<string, { person: string; name?: string }> { return json(this.get("people"), {}); }
   /** the person a paired key is: itself, or the person a keeper set it together with (one person's phone, tablet and computer) */
   who(bearer: string | null | undefined, phoneName: string | null | undefined, loopback: boolean): Who | null {
     if (bearer && phoneName) {
-      const k = Hoard.keyOf(bearer), p = this.people()[k];
-      return { key: p?.person ?? k, name: p?.name ?? phoneName };
+      const k = Hoard.keyOf(bearer), p = this.people()[k], key = p?.person ?? k;
+      return { key, name: p?.name ?? phoneName, friends: this.friendsOf(key) };   // C-644
     }
     return loopback ? { key: "here", name: "this machine" } : null;            // DRAFT
   }
@@ -201,7 +212,7 @@ export class Hoard {
     return { id: r.id, sha: r.sha, size: r.size, name: r.name, mime: r.mime, owner: r.owner, ownerName: r.owner_name, added: r.added, share: r.share,
              friend: r.friend ?? null, link: r.link ?? null, until: r.until ?? null, once: !!r.once, taken: r.taken ?? null, protected: !!r.protected,
              how: r.how === "move" ? "move" : "copy", kind: r.kind, of: r.of ?? null, meta: json(r.meta, {}),
-             place: r.place === "household" ? "household" : "own" };
+             place: r.place === "household" ? "household" : "own", friends: json<string[]>(r.friends, []) };
   }
   private rows(): Row[] { return (this.store.db.prepare("SELECT * FROM hoard_files ORDER BY added DESC, id").all() as any[]).map((r) => this.rowOf(r)); }
   private row(id: string): Row | null { const r = this.store.db.prepare("SELECT * FROM hoard_files WHERE id = ?").get(String(id)); return r ? this.rowOf(r) : null; }
@@ -219,6 +230,7 @@ export class Hoard {
   shown(f: Row, who: Who | null) {
     const now = this.now(), { link, ...rest } = f;
     void link;
+    if (!who || who.key !== f.owner) rest.friends = [];            // C-644: who else it is shared with is its owner's to know
     return { ...rest, shareNow: shareNow(f, now), ended: f.share !== "me" && shareEnded(f, now), mine: !!who && who.key === f.owner };
   }
 
@@ -327,13 +339,14 @@ export class Hoard {
     const { until, once } = share === "me" ? { until: null, once: false } : lastingOf({ minutes: ask.minutes as number, once: ask.once === true || ask.once === "1" }, now);
     const token = share === "friend" ? randomBytes(18).toString("base64url") : null;
     const id = randomBytes(8).toString("hex");
+    const friends = share === "friends" ? this.namedFriends(ask.friends, who) : [];   // C-644
     const kind: Kind = KINDS.includes(ask.kind as Kind) ? (ask.kind as Kind) : "file";
     const meta = ask.meta && typeof ask.meta === "object" ? JSON.stringify(ask.meta).slice(0, 8000) : "{}";
-    this.store.db.prepare(`INSERT INTO hoard_files (id, sha, size, name, mime, owner, owner_name, added, share, friend, link, until, once, taken, protected, how, kind, of, meta, place)
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)`)
+    this.store.db.prepare(`INSERT INTO hoard_files (id, sha, size, name, mime, owner, owner_name, added, share, friend, link, until, once, taken, protected, how, kind, of, meta, place, friends)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)`)
       .run(id, ask.sha, ask.size, name, mimeOf(name, ask.mime), who.key, who.name.slice(0, 60), now, share,
            share === "friend" ? String(ask.friend ?? "").trim().slice(0, 60) || "a friend" : null, token ? sha256(token) : null, until, once ? 1 : 0,
-           ask.protected === true ? 1 : 0, ask.how === "move" ? "move" : "copy", kind, typeof ask.of === "string" ? ask.of.slice(0, 40) : null, meta, place);
+           ask.protected === true ? 1 : 0, ask.how === "move" ? "move" : "copy", kind, typeof ask.of === "string" ? ask.of.slice(0, 40) : null, meta, place, JSON.stringify(friends));
     this.replan();
     return { file: this.shown(this.row(id)!, who), ...(token ? { link: `/hoard/s/${token}` } : {}) };
   }
@@ -413,12 +426,13 @@ export class Hoard {
       if (b.name !== undefined) this.store.db.prepare("UPDATE hoard_files SET name = ? WHERE id = ?").run(cleanName(b.name), f.id);
       if (b.share !== undefined && f.place === "household") throw new HoardError(409, "a file in the household's hoard is the household's: take it into your own to share it otherwise");   // DRAFT
       if (b.share !== undefined) {
-        if (!SHARES.includes(b.share as Share)) throw new HoardError(400, "yourself, the household or a friend");
+        if (!SHARES.includes(b.share as Share)) throw new HoardError(400, "yourself, the household, a friend's link or your friends");   // DRAFT
         const share = b.share as Share, now = this.now();
         const { until, once } = share === "me" ? { until: null, once: false } : lastingOf({ minutes: b.minutes as number, once: b.once === true }, now);
         const token = share === "friend" ? randomBytes(18).toString("base64url") : null;
-        this.store.db.prepare("UPDATE hoard_files SET share = ?, friend = ?, link = ?, until = ?, once = ?, taken = NULL WHERE id = ?")
-          .run(share, share === "friend" ? String(b.friend ?? "").trim().slice(0, 60) || "a friend" : null, token ? sha256(token) : null, until, once ? 1 : 0, f.id);
+        const friends = share === "friends" ? this.namedFriends(b.friends, who) : [];   // C-644
+        this.store.db.prepare("UPDATE hoard_files SET share = ?, friend = ?, link = ?, until = ?, once = ?, taken = NULL, friends = ? WHERE id = ?")
+          .run(share, share === "friend" ? String(b.friend ?? "").trim().slice(0, 60) || "a friend" : null, token ? sha256(token) : null, until, once ? 1 : 0, JSON.stringify(friends), f.id);
         if (token) link = `/hoard/s/${token}`;
       }
     }

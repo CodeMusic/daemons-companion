@@ -91,3 +91,42 @@ describe("THE HOARD: your own and the household's (C-639)", () => {
     expect((await get(`/api/hoard/files/${r.body.file.id}`)).status).toBe(200);
   });
 });
+
+// ---------------------------------------------------------------- C-644: friends by invite code
+describe("FRIENDS by invite code (C-644)", () => {
+  it("a code entered once makes a lasting friend; a file shared with named friends opens for them and nobody else", async () => {
+    const C = "aether-c-key-0123456789abcdef";
+    store.addPhone(C, "Cy's phone");
+    const inv = await post("/api/aether/friends/invite", {});
+    expect(inv.body.code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
+    expect((await post("/api/aether/friends/enter", { code: inv.body.code })).status).toBe(400);      // your own code
+    const met = await post("/api/aether/friends/enter", { code: `${inv.body.code.slice(0, 4)} ${inv.body.code.slice(4).toLowerCase()}` }, B);
+    expect(met.body.friend).toMatchObject({ name: "Ada's phone", household: true, mine: false });
+    expect((await post("/api/aether/friends/enter", { code: inv.body.code }, C)).status).toBe(404);     // entered once
+    const mine = (await get("/api/aether/friends")).body.friends;
+    expect(mine).toEqual([expect.objectContaining({ name: "Ben's phone", mine: true })]);
+    // a file of Ada's shared with Ben by name: Ben opens it, Cy (household, not named) does not
+    expect((await upload("for no one", { name: "x.txt", share: "friends", friends: "fnotreal" })).status).toBe(400);
+    const f = await upload("the secret of the good soup", { name: "soup.txt", share: "friends", friends: mine[0].id });
+    expect(f.body.file).toMatchObject({ share: "friends", friends: [mine[0].id] });
+    expect((await get(`/api/hoard/files/${f.body.file.id}`, B)).body.file).toMatchObject({ name: "soup.txt", friends: [] });   // not who else
+    expect((await get(`/api/hoard/files/${f.body.file.id}`, C)).status).toBe(403);
+    // revoked by either side: it opens for neither friendship any more
+    expect((await post("/api/aether/friends/revoke", { id: mine[0].id }, B)).body.friends).toEqual([]);
+    expect((await get(`/api/hoard/files/${f.body.file.id}`, B)).status).toBe(403);
+    expect((await get(`/api/hoard/files/${f.body.file.id}`)).status).toBe(200);                       // still its owner's
+  });
+  it("someone from outside enters a code with a name and is handed a lasting key of their own", async () => {
+    const { Friends } = await import("../src/aether/friends.js");
+    const s = new Store(":memory:"), F = new Friends(s);
+    const { code } = F.invite({ key: "kada", name: "Ada" });
+    const r = F.enter(code, null, "Dee");
+    expect(r.friend).toMatchObject({ name: "Ada", household: true, mine: false });
+    expect(r.key).toMatch(/^[A-Za-z0-9_-]{30,}$/);
+    expect(F.byKey(r.key!)).toEqual({ name: "Dee", friends: [r.friend.id] });
+    expect(F.of({ key: "kada", name: "Ada" })).toEqual([expect.objectContaining({ name: "Dee", household: false, mine: true })]);
+    expect(canRead(file({ share: "friends", friends: [r.friend.id] }), { key: "", name: "Dee", friends: F.byKey(r.key!)!.friends }, 2000)).toBe(true);
+    F.revoke(r.friend.id, { key: "kada", name: "Ada" });
+    expect(F.byKey(r.key!)).toBeNull();
+  });
+});

@@ -164,7 +164,7 @@ export async function hoardApi(H: Hoard, req: IncomingMessage, res: ServerRespon
     }
     if (method === "POST" && path === "/api/hoard/upload") {
       if (c.relayed) { send(res, 403, { error: "a file is put in THE HOARD on the home network or the tailnet" }); return true; }
-      const q = c.url.searchParams, ask = Object.fromEntries(["name", "mime", "share", "friend", "minutes", "how", "sha", "place"].map((k) => [k, q.get(k) ?? undefined]));
+      const q = c.url.searchParams, ask = Object.fromEntries(["name", "mime", "share", "friend", "friends", "minutes", "how", "sha", "place"].map((k) => [k, q.get(k) ?? undefined]));
       const r = await H.take(req, { ...ask, once: q.get("once") === "1", protected: q.get("protected") === "1" ? true : undefined,
                                     size: req.headers["content-length"] ? Number(req.headers["content-length"]) : undefined }, who);
       send(res, 200, linked(req, r)); return true;

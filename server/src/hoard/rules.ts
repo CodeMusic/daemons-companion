@@ -18,10 +18,14 @@
 //                  COPIED or MOVED either way: a copy is a second row over the same bytes (a blob is kept once, so a copy
 //                  costs no room), a move changes where the one row is. Only a file's owner sends it from their own
 //                  hoard to the household's; any member takes one from the household's into their own (DRAFT).
+//   NAMED FRIENDS (C-644) a share may name friends: people who entered one of its owner's invite codes (aether/friends.ts),
+//                  each a friendship by its id. A friend reads it while it is shared with them and while they are still
+//                  friends; a friendship revoked opens nothing named for it. How a friend from outside the household
+//                  reaches it is C-613's.
 // Every word a person reads is DRAFT.
 
-export type Share = "me" | "household" | "friend";
-export const SHARES: Share[] = ["me", "household", "friend"];
+export type Share = "me" | "household" | "friend" | "friends";      // friend: a link; friends: named friends (C-644)
+export const SHARES: Share[] = ["me", "household", "friend", "friends"];
 export type Kind = "file" | "spoken" | "magic" | "video" | "answer";       // what it is: a file put here, or a creation
 export const KINDS: Kind[] = ["file", "spoken", "magic", "video", "answer"];
 /** C-639: whose hoard a file is in -- its owner's own, or the household's */
@@ -40,10 +44,12 @@ export type HoardFile = {
   kind: Kind; of: string | null;            // a creation, and the file it was made of
   meta: Record<string, unknown>;
   place?: Place;                            // C-639: its owner's own hoard (the default), or the household's
+  friends?: string[];                       // C-644: the friendships it is shared with, by id, when its share is "friends"
 };
 
 /** who is asking: a person (their key, or the keys set together as one), a keeper in THE ENGINE ROOM, a friend's link */
-export type Who = { key: string; name: string; keeper?: boolean; link?: string };
+export type Who = { key: string; name: string; keeper?: boolean; link?: string;
+                    friends?: string[] };   // C-644: the friendships this person is a party to
 
 // ---- how long a share lasts ----
 export type Lasting = { minutes?: number | null; once?: boolean };
@@ -74,6 +80,7 @@ export function canRead(f: HoardFile & { link?: string | null }, who: Who, now: 
   const s = shareNow(f, now);
   if (s === "household") return !!who.key;                  // anyone of the household (a paired key)
   if (s === "friend") return !!who.link && !!f.link && who.link === f.link;
+  if (s === "friends") return !who.link && (f.friends ?? []).some((id) => (who.friends ?? []).includes(id));   // C-644
   return false;
 }
 /** a keeper may see that any file is there (its name, owner and size), to manage it -- seeing is not reading */

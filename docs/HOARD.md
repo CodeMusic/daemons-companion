@@ -75,6 +75,7 @@ says who it is shared with and for how long:
 | only yourself | -- |
 | the household | always; a limited time (days, hours, minutes); or only until someone else has downloaded it |
 | a friend outside the household (a link that opens that one file) | the same |
+| **named friends** (C-644): friends made by an invite code, picked by name | the same |
 
 **Your own hoard and the household's** (C-639, the user, 2026-11-30, by multiple choice): every member has their own
 hoard beside the household's. A file in your own is yours, shared as you say (above); a file in the household's is every
@@ -94,6 +95,15 @@ The hub alone decides who may read what (`server/src/hoard/rules.ts`, tested aga
 - **only the owner who posted it removes it**; a keeper of THE HOARD, in THE ENGINE ROOM, may delete any;
 - one person's several devices (a phone, a tablet) can be set together by a keeper, so each reads what the other kept
   to itself.
+
+**Friends by invite code** (C-644, the user, 2026-11-30, by multiple choice): a member MAKES A CODE (eight letters, one
+use, a week; `POST /api/aether/friends/invite`) and gives it to someone, who ENTERS it once (`.../enter`): they are friends
+until either of them REVOKES it (`.../revoke`). A member of the household enters it as themselves; someone from outside
+gives a name and is handed a lasting key of their own, kept on the hub only as its hash. A file of your own can then be
+shared with **named friends** (`share=friends&friends=<id>,<id>`): each friend reads it while it is shared with them and
+while they are still friends; a revoked friendship opens nothing. Who else a file is shared with is its owner's to know.
+How a friend from outside reaches what is shared with them is C-613, still to be decided (`server/src/aether/friends.ts`
+says who they are; nothing answers them yet).
 
 A friend's link works wherever the hub can be reached (the home network and the tailnet today). How a friend with
 neither reaches it is C-613, asked of the user.

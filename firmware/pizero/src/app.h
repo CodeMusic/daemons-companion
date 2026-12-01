@@ -7,7 +7,7 @@
 #include "keys.h"
 
 enum class PageId { Home, Play, Make, Pair, Care, Step, Party, Say, Caps, Talk, Kit, Engine, Dashboard, Account, RollCall,
-                    Threshold, Sanctum, Network, Program, Power, Mesh, Rooms };   // C-649: ROOMS   // C-628: the front, and the board's own pages
+                    Threshold, Sanctum, Network, Program, Power, Mesh, Rooms, Mind };   // C-649: ROOMS; C-650: THE MIND   // C-628: the front, and the board's own pages
 
 struct Page {
   virtual ~Page() = default;

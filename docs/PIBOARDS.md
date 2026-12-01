@@ -74,7 +74,8 @@ to leave the program (`leaveApp`, `src/apps.h`); a run that is one app (`--app`)
 On a tall canvas the daemon carried is in its strip under the doors, as on PLAY and the pages of words; with none
 carried the strip says why (not linked, the hub not answering, none sent).
 
-**THE SANCTUM** has four rows, each saying how it stands:
+**THE SANCTUM** has eight rows (seven on a board with neither a cap header nor radios of its own), each saying how
+it stands; the list scrolls where the screen does not hold them all, and says MORE BELOW:
 
 - **NETWORK** (`src/wifi.h`, `src/pages/network.cpp`): the Wi-Fi the board is on and the ones it hears, asked of
   NetworkManager (`nmcli`) as its console would. ENTER joins: an open network, or one the card already keeps the
@@ -89,11 +90,19 @@ carried the strip says why (not linked, the hub not answering, none sent).
   newest kept copy runs), RESTART THE BOARD, TURN THE BOARD OFF. Each asks once more. The last two are `systemctl`'s:
   the page first asks whether this user may (logind's `CanPowerOff`, else sudo with no password), and where neither is
   so it says what to type at the console and does nothing.
+- **SOUND** (C-650, `src/levels.h`): the volume, LEFT and RIGHT a tenth softer or louder where the row stands --
+  PipeWire's `wpctl` (never past full), else ALSA's `amixer` (Master, else PCM). Pairing a Bluetooth speaker is C-645.
+- **THE SCREEN** (C-650): the first `/sys/class/backlight`'s brightness, LEFT and RIGHT a tenth, never below a twentieth;
+  the board's setup lets the video group write it (the uConsole's: a udev rule), else the row says it cannot.
+- **RADIOS** (C-650): CAPS (`docs/CAPS.md`), where the board has the cap header or radios of its own.
+- **THE MIND** (C-650, `src/pages/mind.cpp`): where each part of the daemon's mind runs on this board, as THE BRAIN names
+  them -- the brainstem and the thalamus here, language at home when the hub is in reach, hearing and voice, memory and
+  HANDS to come (C-530, C-651, C-462), and the ring: anything of yours stays home. It tells; it does not yet choose.
 
 Every program these pages run is started without a shell (`src/sys.h`), so a network's name or a passphrase is one
 argument however it is spelled; `test/tests.cpp` checks that, and how nmcli's lines are read.
 
-**Not here yet**: SOUND (a Bluetooth speaker or headset paired from inside; C-645), THE LITANY (C-566's terminal page),
+**Not here yet**: Bluetooth sound (a speaker or headset paired from inside; C-645), THE LITANY (C-566's terminal page),
 and the place that is walked (C-640). **Seen**: on a Mac, as the HackberryPi's canvas -- every door opened and left by
 scripted keys, NETWORK against a pretend `nmcli` (the list, a join with a passphrase, a refusal in NetworkManager's
 words, an open one), PROGRAM against a pretend release, POWER as far as a computer goes. **Not on a device**: the

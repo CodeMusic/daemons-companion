@@ -152,6 +152,8 @@ set(SRC
   src/caps/sdr.cpp
   src/rooms.cpp
   src/pages/rooms.cpp
+  src/pages/mind.cpp
+  src/levels.cpp
   src/boards/pad.cpp
   src/touch.cpp
   src/boards/${ZERO_BOARD}.cpp)
@@ -210,7 +212,7 @@ endif()
 
 # The checks that need no device: BPS against vectors written by DAEMONS' own encoder, and the hashes
 enable_testing()
-add_executable(zero-tests test/tests.cpp src/caps/sdr.cpp src/rooms.cpp src/paths.cpp src/touch.cpp src/game/hash.cpp src/game/bps.cpp src/kit/stackflow.cpp src/kit/policy.cpp src/sys.cpp src/wifi.cpp)
+add_executable(zero-tests test/tests.cpp src/caps/sdr.cpp src/rooms.cpp src/paths.cpp src/levels.cpp src/touch.cpp src/game/hash.cpp src/game/bps.cpp src/kit/stackflow.cpp src/kit/policy.cpp src/sys.cpp src/wifi.cpp)
 target_include_directories(zero-tests PRIVATE src ${CMAKE_SOURCE_DIR}/.. ${CMAKE_BINARY_DIR}/_deps/arduinojson)
 target_compile_definitions(zero-tests PRIVATE ARDUINOJSON_STRING_LENGTH_SIZE=4)
 add_test(NAME bps COMMAND zero-tests ${CMAKE_CURRENT_SOURCE_DIR}/test)

@@ -107,7 +107,8 @@ MESH, a goal due today, the hub back in reach -- one line on the strip, never a 
    side as its home (`ZERO_SCREEN_SDL`: SDL's screen on a device that is still the device), ROOMS on THE THRESHOLD from
    `rooms.conf`, every window maximised and unframed, and **SUPER + ESC** back to DAEMONS (by `wlrctl`). The way back
    is SUPER + ESC rather than a lone HOME key: HOME is the line's start in the terminal and the browser.
-3. **THE SANCTUM's new rows** (C-650): SOUND, THE SCREEN, RADIOS, THE MIND.
+3. **THE SANCTUM's new rows** (C-650) -- built (DRAFT, drawn on the Mac, not on a device): SOUND and THE SCREEN changed
+   where they stand with LEFT and RIGHT, RADIOS to CAPS, THE MIND saying where each region runs; on every board.
 4. **HANDS on the uConsole** (C-462): the repertoire above, the SUMMON key, typed intents sent to the hub's mind first.
 5. **The low road on the body** (C-530): llama.cpp's small model for the typed questions and the short self, whisper,
    piper; offline talk; the cerebellum's timings.

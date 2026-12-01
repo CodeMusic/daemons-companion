@@ -86,6 +86,12 @@ FILES = pcmanfm
 EOF
 chown "$user:" "$rooms"; }
 
+# C-650: THE SANCTUM's SCREEN row sets the backlight: the video group (the user is in it) may write its brightness
+cat > /etc/udev/rules.d/90-daemons-backlight.rules <<'EOF'
+SUBSYSTEM=="backlight", ACTION=="add", RUN+="/bin/chgrp video /sys/class/backlight/%k/brightness", RUN+="/bin/chmod g+w /sys/class/backlight/%k/brightness"
+EOF
+udevadm control --reload-rules 2>/dev/null; udevadm trigger --subsystem-match=backlight --action=add 2>/dev/null || true
+
 # A login session for the kiosk, as cage's own service does it: its own PAM entry, the seventh console
 cat > /etc/pam.d/daemons-grimoire <<'EOF'
 auth     required pam_unix.so nullok

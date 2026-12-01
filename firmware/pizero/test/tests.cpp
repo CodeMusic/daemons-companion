@@ -20,6 +20,7 @@
 #include "caps/sx1262.h"
 #include "caps/sdr.h"
 #include "rooms.h"
+#include "levels.h"
 
 // patch: 576 bytes; target sha1 571603f8103cd9791fc11f5957a81c1d6944eaac, size 8692
 static const uint8_t PATCH[] = {
@@ -93,6 +94,12 @@ int main() {
     // C-649: ROOMS's file, one "NAME = command" a line
     auto rs = rooms::parse("# the user's rooms\nTHE LITANY = foot --title \"THE LITANY\"\n\n  Files=pcmanfm  \nno equals here\n = nothing\n");
     CHECK("rooms: two rooms read", rs.size() == 2);
+    // C-650: SOUND, as PipeWire's wpctl and ALSA's amixer print it
+    levels::Level w = levels::fromWpctl("Volume: 0.45\n"), m = levels::fromWpctl("Volume: 0.30 [MUTED]\n");
+    CHECK("levels: wpctl's volume", w.percent == 45 && !w.muted && m.percent == 30 && m.muted);
+    levels::Level a = levels::fromAmixer("Simple mixer control 'Master',0\n  Mono: Playback 39 [61%] [-12.75dB] [on]\n");
+    CHECK("levels: amixer's volume", a.percent == 61 && !a.muted);
+    CHECK("levels: nothing read is not known", levels::fromWpctl("").percent == -1 && levels::fromAmixer("x").percent == -1);
     CHECK("rooms: a name and its command", rs.size() == 2 && rs[0].name == "THE LITANY" && rs[0].command == "foot --title \"THE LITANY\"" && rs[1].name == "Files" && rs[1].command == "pcmanfm");
   }
   {  // C-512: touch as keys -- a tap ENTER, a hold ESC, a swipe an arrow; and a screen's calibration line

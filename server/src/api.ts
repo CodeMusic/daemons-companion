@@ -30,8 +30,9 @@
 //                                what to celebrate (C-50); POST /api/device/untick {step} undoes one (C-49)
 //   GET  /api/goal               C-46: the one goal; POST /api/goal {title, replace?}, /api/goal/step {text, milestone?},
 //                                /api/goal/milestone {title}, /api/goal/remove {step | milestone}; /api/steps/:id/undo
-//   POST /api/device/interact    C-13: {kind, detail?} -- the device was used (a ROUTINE run); kept as tending the daemon
+//   POST /api/device/interact    C-13: {kind, detail?, meal? (C-635)} -- the device was used (a ROUTINE run); kept as tending the daemon
 //   GET/POST /api/settings       C-29: the save path (this machine only, like everything but the device's endpoints)
+import { fits as fitsMeal, foodOf } from "./damagotchi/meals.js";   // C-635: a board's meal
 import { parseLoraRadio, loraApart } from "./devices/lorabands.js";
 import { cardOp, companionId, keepNote, noteWritten, validUid, type CardOp } from "./devices/cards.js";
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from "node:http";
@@ -4423,6 +4424,12 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         // C-293: a daemon put to bed on another device (the phone, the widget) and woken from this one has had its night too
         const woke = WAKING_KINDS.includes(kind) ? appNight(hostOf(ecfg), store, deviceId, new Date(), undefined) : null;
         if (woke) tellDream(ecfg, woke, deviceId);
+        // C-635: a board's FEED or DRINK with a meal chosen from the day's three -- kept just before the care, as the app's.
+        // `meal`, or in the detail as "device meal:<id>" (how a handheld's outbox, card and cable carry it unchanged)
+        const mealId = typeof b.meal === "string" ? b.meal : typeof b.detail === "string" ? /(?:^|\s)meal:([a-z0-9_-]{1,40})/.exec(b.detail)?.[1] : undefined;
+        const meal = mealId ? foodOf(mealId) : null;
+        if (meal && fitsMeal(kind, meal))
+          store.logInteraction("meal", meal.id, new Date(Date.now() - 1), core.careOwner(hostOf(ecfg), store, kind, deviceId));
         store.logInteraction(kind, typeof b.detail === "string" ? b.detail.slice(0, 80) : null, new Date(),
                              core.careOwner(hostOf(ecfg), store, kind, deviceId));   // C-415: the daemon it was for
         core.careGiven(hostOf(ecfg), store, kind, deviceId);                // C-185: a care given is the bond's

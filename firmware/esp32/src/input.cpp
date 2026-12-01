@@ -42,7 +42,9 @@ uint8_t keysHeld = 0;                     // C-121: the three buttons down right
 static const char *CARE_KIND[] = { "feed", "water", "train", "sleep", "wake" },
                   *CARE_SAID[] = { "Eaten.", "Drank.", "Trained.", "Asleep.", "Awake." };   // DRAFT
 const int CARE_ORDER[4] = { 1, 0, 2, 3 };       // the CARE list's rows, top down: DRINK, FEED, TRAIN, SLEEP
-void careDo(int kind) {
+void careGive(int kind, const String &detail);
+void careDo(int kind) { careGive(kind, "device"); }
+void careGive(int kind, const String &detail) {
   if (!st.carrying) { say("No daemon here"); soundBack(); return; }           // DRAFT
   // C-118: seen and heard at once -- the server's answer (and the expression it brings) follows the report.
   // C-121 (the user, 2026-10-15: "presume the happy path show the screen feedback and then send to the server"): it is
@@ -57,7 +59,7 @@ void careDo(int kind) {
   draw();
   if (kind == 4) soundWake(); else soundCare(kind);   // from its task -- or, without PSRAM, played here (sound.cpp)
   if (kind != 3) { hopUntil = millis() + 480; dirty = true; }   // after it, so where the tune is played here the hop still shows
-  report(CARE_KIND[kind], "device");
+  report(CARE_KIND[kind], detail);                // C-635: "device", or "device meal:<id>" (meals.cpp)
   if (kind == 3) nightTuck(); else if (kind == 4) nightWake();   // C-200: tucked in, the night begins; woken, it ends
 }
 
@@ -211,7 +213,8 @@ void turn(int step) {
   else if (screen == PARTY && partyRows()) partyAt = partyAtRow((partyRowOf(partyAt) + partyRows() + step) % partyRows());   // C-68
   else if (screen == MOVES && st.party[partyAt].n) moveAt = (moveAt + st.party[partyAt].n + step) % st.party[partyAt].n;
   else if (screen == CARE && gridLists()) {}                       // C-325: four tiles, one page
-  else if (screen == CARE) careAt = (careAt + 5 + step) % 5;        // C-114: FEED WATER TRAIN SLEEP, its INDEX entry
+  else if (screen == CARE) careAt = (careAt + 7 + step) % 7;        // C-114: FEED WATER TRAIN SLEEP, its INDEX entry; C-635: a meal, a drink
+  else if (screen == MEALS) mealsStep(step);
   else if (screen == INDEX_ENTRY) entryTop = max(0, entryTop + step);   // C-99: the entry scrolls (the draw keeps it in)
   else if (screen == PICK_REMOTE && flareCount()) remoteAt = (remoteAt + flareCount() + step) % flareCount();
   else if (screen == PICK_NET && netCount) netAt = (netAt + netCount + step) % netCount;
@@ -280,6 +283,7 @@ void press() {
     else if (!strcmp(types[typeAt].name, "CASINO") || !strcmp(types[typeAt].name, "BOOKS") || (types[typeAt].count == 1 && !strcmp(types[typeAt].radio, "Wi-Fi")) || !strcmp(types[typeAt].name, "TV")) { routineAt = 0; runRoutine(); }   // C-149: its one routine, at once (C-208 BOOKS, C-256 the TV remote too)
     else { screen = LIST; routineAt = 0; }
   }
+  else if (screen == MEALS) mealsPress();                         // C-635: that one given
   else if (screen == CARE_KEYS) { careDo(0); goHome(); }          // C-149: the cable's KEY PRESS is B, which feeds
   else if (screen == CARE_GRID) { careDo(careGridKind(gridAt)); goHome(); }   // C-163: the tile chosen, then home
   else if (screen == LAUNCH) {                                    // C-172: the page tapped -- ROUTINES straight to its types
@@ -340,6 +344,7 @@ void press() {
   }
   else if (screen == CARE) {
     if (careAt == 4) { screen = INDEX_ENTRY; entryTop = 0; }
+    else if (careAt >= 5) mealsOpen(careAt - 5);                // C-635: CHOOSE A MEAL, CHOOSE A DRINK
     else {
       careDo(CARE_ORDER[careAt]);                                // C-114; C-117: DRINK first, as the buttons are
       screen = HOME; page = DAEMON;
@@ -377,6 +382,7 @@ void back() {
   else if (screen == CARE_KEYS) goHome();                                    // C-149: nothing done
   else if (screen == CARE_GRID) goHome();                                    // C-163: nothing done
   else if (screen == CARE) { screen = HOME; page = DAEMON; }
+  else if (screen == MEALS) { screen = CARE; }                                // C-635: nothing given
   else if (screen == TYPE_PASS) { if (typed.length()) typed.remove(typed.length() - 1); else screen = PICK_NET; }
   else if (screen == PICK_NET || screen == PICK_REMOTE) screen = LIST;
   else if (screen == RUN) screen = !strcmp(types[typeAt].name, "CASINO") ? TYPES : LIST;   // C-149: the CASINO has no list

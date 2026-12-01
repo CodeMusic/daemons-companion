@@ -175,7 +175,8 @@ Page homePage();                          // where waking lands: the watch's fac
 enum Screen { HOME, TYPES, LIST, RUN, INDEX_ENTRY, PICK_NET, TYPE_PASS, CARE, PICK_REMOTE, PARTY, MOVES, TALK, COMPOSE,   // TALK: C-66; COMPOSE: C-123
               CARE_KEYS,                  // C-149: the three-button boards' CARE -- a button each, then home
               CARE_GRID,                  // C-163: the watch's CARE -- four tiles, a double tap on the face
-              LAUNCH };                   // C-172: the watch's pages as tiles -- a swipe from the face
+              LAUNCH,                     // C-172: the watch's pages as tiles -- a swipe from the face
+              MEALS };                    // C-635: the day's three, from the CARE list (meals.cpp)
 extern String composing;                  // C-123: the message being typed, to everyone nearby
 void keyboardIn(int c);                   // one key from the T-Deck's keyboard (or the cable's KEY TYPE)
 extern Page page;
@@ -183,6 +184,10 @@ extern Screen screen;
 extern int careAt, remoteAt, typeAt, routineAt, partyAt, moveAt;
 extern uint32_t hopUntil;
 extern bool menuOpen;                     // C-117: three-button boards -- A and C together open it
+void mealsOpen(int kind);                 // C-635 (meals.cpp): 0 a meal, 1 a drink -- the day's three, asked of the hub
+int mealsCount(); String mealsTitle(); String mealsRow(int i); String mealsSaid();
+void mealsStep(int step); void mealsPress();
+extern int mealAt;
 bool quickScreen();                       // C-149: a screen the three buttons opened from home (CARE, INDEX): home after
 extern uint8_t keysHeld;                  // C-121: the three buttons down right now (bit 0 A, 1 B, 2 C), lit on the screen
 void keyForce(int k, bool held);          // C-121: KEY DOWN|UP A|B|C from the computer (0 A, 1 B, 2 C)

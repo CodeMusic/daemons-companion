@@ -69,7 +69,7 @@ static String hint(String s) {
 // features"): on the watch the daemon's screen is tiles -- CARE (the care grid), INDEX (its entry), TALK, its DREAM;
 // the social ones (C-327 TOGETHER and TRADE, C-328 BATTLE, C-329 a dialogue) join as they are built
 const int DAEMON_TILES = 8;   // C-328 BATTLE   // C-327: TOGETHER (APART while in a space) and SWAP; C-329 IN DIALOGUE
-static const char *CARE_ITEMS[] = { "DRINK", "FEED", "TRAIN", "SLEEP", "ITS INDEX ENTRY" };   // C-114: SLEEP; C-117: DRINK first, as the buttons (input.cpp CARE_ORDER), DRAFT
+static const char *CARE_ITEMS[] = { "DRINK", "FEED", "TRAIN", "SLEEP", "ITS INDEX ENTRY", "CHOOSE A MEAL", "CHOOSE A DRINK" };   // C-635: the last two   // C-114: SLEEP; C-117: DRINK first, as the buttons (input.cpp CARE_ORDER), DRAFT
 // ("\x01" "abc...", two literals: "\x01abcdef" in one is a single hex escape that eats a-f -- seen with SHOT)
 const char WHEEL[] = "\x01" "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 !@#$%^&*()-_=+.,?/:;'\"<>[]{}|\\~`";
 const int WHEEL_N = sizeof(WHEEL) - 1;
@@ -787,10 +787,21 @@ void draw() {
     canvas.setTextFont(2); canvas.setTextColor(readable(day)); canvas.setTextDatum(TL_DATUM);
     canvas.drawString("CARE FOR " + st.daemon.nickname, 10, 32);
     int fit = listRowsFit(), from = max(0, careAt - (fit - 1));   // C-161: as many as fit (four on the watch), scrolled
-    for (int i = from; i < 5 && i < from + fit; i++) listRow(i - from, careAt - from, CARE_ITEMS[i], day, ink, W - 90);   // clear of its sprite
+    for (int i = from; i < 7 && i < from + fit; i++) listRow(i - from, careAt - from, CARE_ITEMS[i], day, ink, W - 90);   // clear of its sprite
     drawArt(W - 70, 34, 1);
     canvas.setTextFont(1); canvas.setTextColor(QUIET); canvas.setTextDatum(BL_DATUM);
     footer(hint("turn: choose    press: do it    top button: back"));
+  } else if (screen == MEALS) {                                // C-635: the day's three, DESSERT after a meal's (meals.cpp)
+    canvas.setTextFont(2); canvas.setTextColor(readable(day)); canvas.setTextDatum(TL_DATUM);
+    canvas.drawString(mealsTitle(), 10, 32);
+    int n = mealsCount(), fit = max(1, listRowsFit() - 1), from = max(0, mealAt - (fit - 1));
+    for (int i = from; i < n && i < from + fit; i++) listRow(i - from, mealAt - from, mealsRow(i), day, ink, W - 12);
+    canvas.setTextFont(1); canvas.setTextColor(readable(day)); canvas.setTextDatum(TL_DATUM);
+    String said = mealsSaid(); int cut = said.indexOf("; ");     // its gift, and its price under it when they do not fit
+    if (canvas.textWidth(said) > W - 20 && cut > 0) { canvas.drawString(said.substring(0, cut), 10, H - 40); canvas.drawString(said.substring(cut + 2), 10, H - 30); }
+    else canvas.drawString(said, 10, H - 30);
+    canvas.setTextColor(QUIET); canvas.setTextDatum(BL_DATUM);
+    footer(hint(n ? "turn: choose    press: give it    top button: back" : "top button: back"));   // DRAFT
   } else if (screen == CARE_GRID) {                           // C-163: the watch's CARE, four tiles
     drawCareGrid(day, ink);
   } else if (screen == CARE_KEYS) {                           // C-149: CARE from home -- a button each, then home

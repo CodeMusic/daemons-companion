@@ -81,13 +81,14 @@ export function songTimes(parts: SongPart[]): { starts: number[]; notes: number[
   }
   return { starts, notes, ms: Math.max(0, t - PART_GAP_MS) };
 }
-/** The song as a sound: each part at its share in `shares` (1, whole, where one is missing) -- null until the instrument has loaded. */
-export function songUri(parts: SongPart[], shares: number[], level = 1): string | null {
+/** The song as a sound: each part at its share in `shares` (1, whole, where one is missing) -- null until the instrument
+ *  has loaded. `pan` (C-487): -1 to 1, where it is heard; a battle's end leans its own daemon's song with its player. */
+export function songUri(parts: SongPart[], shares: number[], level = 1, pan = 0): string | null {
   const v = voiceNow();
   if (!v || !parts.length) return null;
   const notes: Voicing[] = [], { starts } = songTimes(parts);
   parts.forEach((p, i) => voicePart(p, shares[i] ?? 1, starts[i], notes));
-  const bytes = mixWav(notes, [], v.pcm, v.ins, level);
+  const bytes = mixWav(notes, [], v.pcm, v.ins, level, pan);
   const id = parts.map((p, i) => `${p.name}${Math.round((shares[i] ?? 1) * 1000)}`).join("-");
-  return asUri(bytes, `song-${v.name}-${id}-${Math.round(level * 100)}`);
+  return asUri(bytes, `song-${v.name}-${id}-${Math.round(level * 100)}${pan ? `-p${Math.round(pan * 100)}` : ""}`);
 }

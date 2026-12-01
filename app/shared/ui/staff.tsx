@@ -261,13 +261,14 @@ export function useSinging() {
     }, 60);
     return () => clearInterval(t);
   }, [on]);
-  const sing = (key: string, verses: SongPart[], verseShares: number[]) => {
+  // C-487: `pan`, -1 to 1, where it is heard (a battle's end: its own daemon's song leaning with its player)
+  const sing = (key: string, verses: SongPart[], verseShares: number[], pan = 0) => {
     const { parts, shares } = withChorus(verses, verseShares);   // T-613: as SongStaves draws it, so `at` lines up
     setFailed(""); setMs(-1);
     setOn({ key, phase: "making", t0: 0, times: songTimes(parts) });
     setTimeout(async () => {                                // let the spinner show while it is mixed
       try {
-        const uri = songUri(parts, shares);
+        const uri = songUri(parts, shares, 1, pan);
         if (!uri) { setFailed("The instrument is still being tuned. Try again in a moment."); setOn(null); return; }   // DRAFT
         if (ON_PHONE) await setAudioModeAsync({ playsInSilentMode: true });
         player.replace({ uri }); player.play();

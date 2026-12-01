@@ -65,7 +65,9 @@ function render(tune: [number, number][], root: number, pcm: Int16Array, ins: In
 // candidate notes at once over a hiss (server/src/damagotchi/ownsong.ts) -- each at its own start, mixed, then the hiss laid in
 export interface Voicing { midi: number; at: number; ms: number; vel: number }
 export interface Hiss { at: number; ms: number; level: number }
-export function mixWav(notes: Voicing[], hiss: Hiss[], pcm: Int16Array, ins: Instrument, level = 1): Uint8Array {
+// C-487: `pan`, -1 (all left) to 1 (all right), as a stereo balance knob turns it -- the far side quieter, the near side
+// whole, so 0 is the mono sound exactly (and is still made as one)
+export function mixWav(notes: Voicing[], hiss: Hiss[], pcm: Int16Array, ins: Instrument, level = 1, pan = 0): Uint8Array {
   const end = Math.max(0, ...notes.map((n) => n.at + n.ms + ins.release_ms), ...hiss.map((h) => h.at + h.ms));
   const mix = new Float32Array(Math.round((RATE * end) / 1000) + 1);
   for (const n of notes) {
@@ -81,7 +83,12 @@ export function mixWav(notes: Voicing[], hiss: Hiss[], pcm: Int16Array, ins: Ins
       mix[a + i] += low * h.level * Math.min(1, i / edge, (n - i) / edge);
     }
   }
-  return pcmWav(normal(mix, level), RATE);
+  const mono = normal(mix, level);
+  if (!pan) return pcmWav(mono, RATE);
+  const p = Math.max(-1, Math.min(1, pan)), left = Math.min(1, 1 - p), right = Math.min(1, 1 + p);
+  const both = new Float32Array(mono.length * 2);
+  for (let i = 0; i < mono.length; i++) { both[2 * i] = mono[i] * left; both[2 * i + 1] = mono[i] * right; }
+  return pcmWav(both, RATE, 2);
 }
 
 // The samples of a mono 16-bit WAV file (its "data" chunk)

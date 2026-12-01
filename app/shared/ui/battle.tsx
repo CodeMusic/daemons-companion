@@ -11,6 +11,9 @@ import { Text, XStack, YStack } from "tamagui";
 import { Art } from "./ui";
 import { useSinging } from "./staff";
 import { learnedOf, songOf } from "../../../server/src/damagotchi/ownsong";
+import { balanceOf, leanPan } from "../../../server/src/psyche/lean";
+import { useApi } from "../../platform/useApi";
+import type { Profile } from "../../state/types";
 import { act, arena, listen, replayDue, untilSaid, whereSaid, type Arena, type Fight, type Line } from "../../platform/battle";
 
 const INK = "#1d2029", PAPER = "#fbfaf6", RULE = "#2b2f3a", FIELD = "#e8efe2", GOOD = "#3fae5a", MID = "#e0b13a", LOW = "#d4483b";
@@ -251,8 +254,15 @@ function Fought({ f, onClose }: { f: Fight; onClose: () => void }) {
 // C-423 (the user, 2026-11-18, by multiple choice: "hear what it learned"): after the EXP line, each side's song sings
 // the bars it knows -- this side's first, then the other's -- the static a little thinner for what this battle added
 // (the experience it gave, where it counted). A far side's song is heard at what its level says. Every word DRAFT.
+// C-487 (DAEMONS vision 0.7, T-609): this side's song leans with its player -- panned toward REASON's side or INSTINCT's
+// as far as the MARKS and the understandings are apart (leanPan; mirrored in CONTEXT), in the middle in balance. Only
+// heard, never shown. The other side's song is heard in the middle: its player's balance is theirs. DRAFT.
 function BattleSongs({ f, me }: { f: Fight; me: 0 | 1 }) {
   const { singing, phase, sing } = useSinging();
+  const [profile, , profileFailed] = useApi<Profile>("/api/profile");
+  const known = !!profile || !!profileFailed;              // the end waits for it, so its first song already leans
+  const pan = profile?.marks && profile.roots
+    ? leanPan(balanceOf(profile), profile.edition === "CONTEXT" ? "CONTEXT" : "CONTENT") : 0;
   const order = [me, (1 - me) as 0 | 1];
   const songs = order.map((i) => {
     const d = f.sides[i].daemon;
@@ -265,14 +275,15 @@ function BattleSongs({ f, me }: { f: Fight; me: 0 | 1 }) {
   }).filter(Boolean) as { i: 0 | 1; key: string; nickname: string; parts: ReturnType<typeof songOf>; after: number[]; now: number; added: number }[];
   // sung once, in order, as the end is shown; SING again on either
   const next = useRef(0), started = useRef(false);
+  const panOf = (i: 0 | 1) => (i === me ? pan : 0);
   useEffect(() => {
     if (singing) { started.current = true; return; }
-    if (next.current >= songs.length) return;
+    if (!known || next.current >= songs.length) return;
     if (next.current > 0 && !started.current) return;
     const s = songs[next.current++];
     started.current = false;
-    sing(s.key, s.parts, s.after);
-  }, [singing, songs.length]);
+    sing(s.key, s.parts, s.after, panOf(s.i));
+  }, [singing, songs.length, known]);
   if (!songs.length) return null;
   return (
     <YStack gap={4} width="100%">
@@ -282,7 +293,7 @@ function BattleSongs({ f, me }: { f: Fight; me: 0 | 1 }) {
             {`${s.i === me ? "" : `${f.sides[s.i].label}'s `}${s.nickname}'s song: ${s.now}% of its part learned${s.added > 0 ? `, ${s.added}% of it in this battle` : ""}.  DRAFT`}
           </Text>
           <Text fontFamily="$mono" fontSize={12} fontWeight="700" color={singing === s.key ? MID : INK} cursor="pointer" role="button"
-                aria-label={`Hear ${s.nickname}'s song`} onPress={() => { next.current = songs.length; sing(s.key, s.parts, s.after); }}>
+                aria-label={`Hear ${s.nickname}'s song`} onPress={() => { next.current = songs.length; sing(s.key, s.parts, s.after, panOf(s.i)); }}>
             {singing === s.key ? (phase === "making" ? "…" : "SINGING") : "SING"}
           </Text>
         </XStack>

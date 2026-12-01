@@ -7,7 +7,7 @@
 // him is already both. 0 is in balance; more MARKS lean toward REASON (left, red), more understandings toward INSTINCT
 // (right, blue), and the difference says how far. Which pairs are held does not move it.
 // NEVER A NUMBER (0.7's rule 2): no screen shows the lean, a meter or a count -- it is only heard and seen, a battle's
-// end song tilting its way (C-487), a dream's integrated part named by it (C-486). Whether it is ever shown is T-616.
+// end song tilting its way (C-487: leanPan, its own daemon's song panned toward its side), a dream's integrated part named by it (C-486). Whether it is ever shown is T-616.
 // THE INTEGRATED VIEW: HARMONIA in balance; out of balance the title's choice names it -- TECHNE for REASON, SOPHROSYNE
 // for INSTINCT (the user's names, from Plato's words beside PRAXIS, ARETE and EUDAIMONIA).
 // THE EDITION mirrors the sides, never the meaning: in CONTEXT, REASON is drawn and panned on the right, as the southern
@@ -56,6 +56,18 @@ export function balanceOf(p: { marks: boolean[]; roots: boolean[]; choice: Side 
 /** Where a side is drawn and panned: REASON on the left in CONTENT, on the right in CONTEXT; INSTINCT opposite. */
 export const sideOn = (side: Side, edition: Edition): "left" | "right" =>
   (side === "REASON") === (edition !== "CONTEXT") ? "left" : "right";
+
+/** C-487 (DRAFT): how a battle's end song leans with its player -- where a stereo balance knob would sit, -1 (all
+ *  left) to 1 (all right), 0 in balance. Its way is the side's, mirrored by the edition (sideOn); how far is the lean:
+ *  one step off is just heard (0.15), all seven most of the way (0.8), never wholly to one ear. The title's choice is
+ *  not heard here: it names the integrated view, and the lean alone says how far and which way the song tilts. */
+export const LEAN_PAN = { least: 0.15, most: 0.8 } as const;
+export function leanPan(b: Pick<Balance, "lean" | "side">, edition: Edition): number {
+  if (!b.side || !b.lean) return 0;
+  const far = Math.min(7, Math.abs(b.lean));
+  const k = LEAN_PAN.least + ((LEAN_PAN.most - LEAN_PAN.least) * (far - 1)) / 6;
+  return sideOn(b.side, edition) === "left" ? -k : k;
+}
 
 /** A daemon's side, by its first type (null for a type with none, or none at all). */
 export const typeSide = (types: readonly string[]): Side | null => TYPE_SIDE[types[0] ?? ""] ?? null;

@@ -11,6 +11,8 @@ import { useApi } from "../../platform/useApi";
 import { OwnVoiceOverlay, ShimmerArt, useOwnVoice } from "./OwnVoice";   // C-303: the daemon tells of itself
 import { songOf } from "../../../server/src/damagotchi/ownsong";
 import { SongStaves, useSinging } from "../ui/staff";   // C-419: SONG for CRY -- the INDEX sings
+import { useDev } from "../../state/dev";
+import { PaletteIcon, PaletteWindow, paletteFor } from "./PaletteWindow";   // C-490: DEVELOPER MODE's palette
 export function useIndexReader() {
   const player = useAudioPlayer(null);
   const status = useAudioPlayerStatus(player);
@@ -97,6 +99,8 @@ export function IndexScreen({ ink }: { ink: string }) {
   // C-419 (DAEMONS T-595; the user, 2026-11-18: "in the index you can still look at a past form (in app or game) and hear
   // its song"): SONG -- its line's parts, a past form's whole and its own as the one carried (else the first held) knows it
   const sung = useSinging();                               // it stops as the page goes: its player is released (C-440)
+  const dev = useDev();                                    // C-490: DEVELOPER MODE shows each opened entry's palette
+  const [paletteOf, setPaletteOf] = useState<number | null>(null);
   const busy = voice.reading !== null || own.told !== null || sung.singing !== null;
   if (error) return <Small>{error}</Small>;
   if (!ix) return <Small>Loading…</Small>;
@@ -128,6 +132,10 @@ export function IndexScreen({ ink }: { ink: string }) {
               {e.bound ? <Small>{`${e.category} · ${(e.types ?? []).join(" / ")}`}</Small> : <Small>Seen</Small>}
             </YStack>
             {e.margin ? <Text fontFamily="$mono" fontSize={11} color="$color9">MARGIN</Text> : null}
+            {dev.on && e.bound && open === e.national && paletteFor(e.national, e.types, ix.hemisphere) ? (
+              <PaletteIcon rows={paletteFor(e.national, e.types, ix.hemisphere)!} label={`${e.name}'s palette`}
+                           onPress={() => setPaletteOf(e.national)} />
+            ) : null}
           </XStack>
           {open === e.national ? (
             <YStack gap={8} marginTop={8}>
@@ -161,6 +169,10 @@ export function IndexScreen({ ink }: { ink: string }) {
                 </YStack>
               ) : null}
             </YStack>
+          ) : null}
+          {paletteOf === e.national && paletteFor(e.national, e.types, ix.hemisphere) ? (
+            <PaletteWindow name={e.name} national={e.national} rows={paletteFor(e.national, e.types, ix.hemisphere)!}
+                           onClose={() => setPaletteOf(null)} />
           ) : null}
           {own.told?.species === e.species && e.art ? (
             <OwnVoiceOverlay species={e.species} art={e.art} name={e.name} mouth={e.mouth} phase={own.told.phase}

@@ -152,7 +152,8 @@ export type IndexEntry = { national: number; species: number; name: string; boun
   song?: number;                                           // C-419: how much of its own part the INDEX sings, 1 whole
   shiny?: boolean };                                       // C-482: the one it sings is a shiny (T-602)
 
-export type Index = { held: boolean; seen: number; bound: number; opus: boolean; entries: IndexEntry[] };
+export type Index = { held: boolean; seen: number; bound: number; opus: boolean; entries: IndexEntry[];
+                      hemisphere?: "north" | "south" };   // C-490: the months' seasons in a palette
 
 // C-85: any INDEX entry read aloud, one at a time (the user, 2026-10-08). The voice takes a moment to make, so LISTEN
 // turns into a spinner with a stop in it, and then into HUSH while it speaks. While one is being read the other cards

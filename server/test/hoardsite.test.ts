@@ -161,6 +161,8 @@ describe("THE HOARD's site (C-648)", () => {
   it("signs out: that browser's key no longer opens anything", async () => {
     expect((await out("POST", "/api/hoard-signin/out", {}, token)).status).toBe(200);
     expect((await out("GET", "/api/hoard", undefined, token)).status).toBe(401);
+    const k = `k${createHash("sha256").update(token).digest("hex").slice(0, 12)}`;
+    expect(Object.keys(JSON.parse(store.getSetting("hoard.people") ?? "{}"))).not.toContain(k);   // its line in the people goes too
   });
   it("too many wrong codes from one visitor, then a pause -- counted by the visitor, not the proxy", async () => {
     const other = { ...OUT, "x-forwarded-for": "198.51.100.7" };

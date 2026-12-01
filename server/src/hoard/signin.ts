@@ -33,7 +33,7 @@ export function siteOf(host: string, secure: boolean): { rpId: string; origin: s
 export class SignIn {
   private asked = new Map<string, Asked>();
   private tries = new Map<string, number[]>();
-  constructor(private store: Settings, private hoard: Pick<Hoard, "setPerson">, private now = () => Date.now()) {}
+  constructor(private store: Settings, private hoard: Pick<Hoard, "setPerson" | "prunePeople">, private now = () => Date.now()) {}
 
   // ---- the members, kept as one setting ----
   members(): Member[] { try { return JSON.parse(this.store.getSetting("hoard.members") ?? "[]"); } catch { return []; } }
@@ -78,6 +78,7 @@ export class SignIn {
     for (const w of m.webs) this.store.forgetPhone(w);
     this.save(all.filter((x) => x !== m));
     this.saveInvites(this.invites().filter((i) => i.member !== id));
+    this.hoard.prunePeople();
   }
   /** the member a person is, if any (the site's "who am I") */
   memberOf(person: string | null | undefined): Member | null { return person ? this.members().find((m) => m.person === person) ?? null : null; }
@@ -172,5 +173,6 @@ export class SignIn {
     const all = this.members();
     for (const m of all) m.webs = m.webs.filter((w) => w !== label);
     this.save(all);
+    this.hoard.prunePeople();
   }
 }

@@ -146,6 +146,15 @@ export class Hoard {
     else { if (!/^k[0-9a-f]{12}$/.test(person)) throw new HoardError(400, "name the person's first key"); all[key] = { person, ...(name ? { name: name.slice(0, 60) } : {}) }; }
     this.set("people", Object.keys(all).length ? JSON.stringify(all) : null);
   }
+  /** C-648: a key that was forgotten (a browser signed out of THE HOARD's site, a member taken away) is no one any more:
+   *  its line in the people is dropped, so they do not pile up with every sign-out. A person's own first key is kept as
+   *  the person others point at, whether or not its own device is still paired. */
+  prunePeople() {
+    const all = this.people(), paired = new Set((this.store.db.prepare("SELECT token FROM phones").all() as { token: string }[]).map((r) => Hoard.keyOf(r.token)));
+    let changed = false;
+    for (const k of Object.keys(all)) if (!paired.has(k)) { delete all[k]; changed = true; }
+    if (changed) this.set("people", Object.keys(all).length ? JSON.stringify(all) : null);
+  }
   /** every paired key, for THE ENGINE ROOM: its name, the person it is, and whether that person keeps THE HOARD */
   keys(): { key: string; name: string; person: string; keeper: boolean }[] {
     const people = this.people(), keepers = this.keepers();

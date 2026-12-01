@@ -2208,6 +2208,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // ---- C-434: THE BACKUP -- every HOME and SHARED space, sealed, at THE VAULT (backup.ts). Turned on here or from a
       // paired ENGINE ROOM, never through the relay (LOCAL_ONLY); the recovery code is in the answer to turning it on, once.
       if (req.method === "GET" && path === "/api/settings/backup") return send(res, 200, backup.status());
+      // C-693: TODAY's notice -- what went wrong with the backup, or null; to any device that shows TODAY (no address or key)
+      if (req.method === "GET" && path === "/api/backup/notice") return send(res, 200, { notice: backup.notice() });
       if (req.method === "POST" && path === "/api/settings/backup/now") return send(res, 200, await backup.run());
       if (req.method === "POST" && path === "/api/settings/backup/prove") {   // C-662: PROVE NOW
         if (!backup.on) return send(res, 409, { error: "the backup is off", ...backup.status() });   // DRAFT

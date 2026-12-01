@@ -48,6 +48,14 @@ export interface Proof {
 }
 /** a proof's age before the next is due */
 export const PROVE_EVERY_MS = 7 * 24 * 3600_000;
+/** C-693: how long the hub may go without reaching the vault before TODAY says so */
+export const QUIET_MS = 24 * 3600_000;
+const LAST_OK = "backup.last";        // the last good exchange, kept across restarts (written at most every ten minutes)
+/** C-693: what TODAY is told while the backup is on and something is wrong -- the last proof did not open everything, or
+ *  the hub has not reached the vault for a day. No address, token or key: any device that shows TODAY may read it. */
+export type BackupNotice =
+  | { kind: "proof"; at: string; wrong: string[] }
+  | { kind: "quiet"; since: string; error: string | null };
 const PROOFS = "backup.proofs", KEEP_PROOFS = 12;
 
 /** the reaches a backup keeps */
@@ -111,6 +119,18 @@ export class Backup {
   proofs(): Proof[] {
     try { return JSON.parse(this.store.getSetting(PROOFS) ?? "[]") as Proof[]; } catch { return []; }
   }
+  /** C-693: what TODAY shows, or null when all is well (or the backup is off: that is the household's choice) */
+  notice(): BackupNotice | null {
+    const k = this.kept;
+    if (!k) return null;
+    const p = this.proofs()[0];
+    if (p && !p.ok) return { kind: "proof", at: p.at, wrong: p.wrong };
+    const ok = [this.store.getSetting(LAST_OK), this.last.last, k.since].map((x) => Date.parse(x ?? "")).filter(Number.isFinite);
+    const since = Math.max(...ok);
+    return this.store.now() - since >= QUIET_MS
+      ? { kind: "quiet", since: new Date(since).toISOString(), error: this.last.error ?? null } : null;
+  }
+
   /** whether a proof is due: the backup is on and none has been made this week */
   get due(): boolean {
     const p = this.proofs()[0];
@@ -183,6 +203,8 @@ export class Backup {
       if (finished.length) this.arrived!(finished);
       this.last = { last: new Date(this.store.now()).toISOString(), sent: r.toB, taken: r.toA, unread: r.unread,
                     blobs: r.blobsToB + r.blobsToA };
+      const was = Date.parse(this.store.getSetting(LAST_OK) ?? "");                 // C-693: kept for the notice
+      if (!(this.store.now() - was < 10 * 60_000)) this.store.setSetting(LAST_OK, this.last.last!);
     } catch (e) {
       this.last = { ...this.last, error: String((e as Error)?.message ?? e) };
     } finally {

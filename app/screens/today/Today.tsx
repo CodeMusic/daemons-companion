@@ -3,14 +3,14 @@ import { useCallback, useEffect, useState } from "react";
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
 import { Text, Theme, XStack, YStack } from "tamagui";
 import { castLine, playerId } from "../../state/data";
-import { api, ON_PHONE } from "../../platform/net";
+import { api, ON_PHONE, SITE_HOME } from "../../platform/net";
 import { hearSettings, soundLevel } from "../../sound/tuneSound";
 import { Cast, Notebook, PlayerState, Profile, TABS, Today } from "../../state/types";
 import { Action, Art, Card, careSound, Eyebrow, Small } from "../../shared/ui/ui";
 import { Under } from "../../shared/pages/Reads";   // C-204
 import { useWitching } from "../../shared/pages/Witching";   // C-237
 import { EMERALD, hourLine } from "../../../server/src/psyche/witching";
-import { useFresh } from "../../platform/useApi";   // C-344
+import { useApi, useFresh } from "../../platform/useApi";   // C-344; C-693
 import { TendingCard } from "../../lifemanagement/Tending";   // C-357 (3)
 import { WeekBalanceCard } from "../../lifemanagement/Balance";   // C-432
 import { useDay } from "../../shared/ui/ui";
@@ -62,6 +62,7 @@ export function TodayScreen({ today, reload, ink, goTo }: { today: Today; reload
       {/* C-349: back to the paper (reset leaves the accent), then the day's own theme */}
       {day.theme ? <Theme reset><Theme name={day.theme as any}>{card}<SingingBowl bowl={bowl} onClose={() => setBowl(null)} /></Theme></Theme>
         : <>{card}<SingingBowl bowl={bowl} onClose={() => setBowl(null)} /></>}
+      <VaultNoticeCard ink={ink} />{/* C-693: the backup, only when something is wrong with it */}
       <SpellCheckCard onOpen={() => goTo("library")} />{/* C-488: the day's SPELL CHECK, beside the day's word */}
       <TendingCard />
       <WeekBalanceCard />{/* C-432: THE WEEK'S BALANCE, under the day's centre */}
@@ -80,6 +81,38 @@ export function TodayScreen({ today, reload, ink, goTo }: { today: Today; reload
       </Card>
       <TodayMore goTo={goTo} ink={ink} note={today.day.note} />
     </YStack>
+  );
+}
+
+// C-693 (the user, 2026-11-30, by multiple choice: "Yes, on TODAY"): THE VAULT's notice -- while the backup is on, a
+// proof that did not open everything, or a day without reaching the vault, is told here at the top, where it is seen,
+// and goes by itself once a proof or an exchange succeeds. Nothing while all is well or the backup is off. Every word DRAFT.
+type VaultNotice = { kind: "proof"; at: string; wrong: string[] } | { kind: "quiet"; since: string; error: string | null };
+function VaultNoticeCard({ ink }: { ink: string }) {
+  const [v, setV] = useApi<{ notice: VaultNotice | null }>("/api/backup/notice");
+  const [proving, setProving] = useState(false);
+  const n = v?.notice;
+  if (!n) return null;
+  const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const prove = async () => {
+    setProving(true);
+    try { await api("/api/settings/backup/prove", {}); setV(await api<{ notice: VaultNotice | null }>("/api/backup/notice")); }
+    catch { /* the card stays as it was */ }
+    finally { setProving(false); }
+  };
+  return (
+    <Card borderLeftWidth={6} borderLeftColor="#d4483b">
+      <Eyebrow>THE VAULT</Eyebrow>
+      {n.kind === "proof"
+        ? <Text fontSize={16} color="$color12">{`When the hub last proved your backup (${when(n.at)}), not everything came back from THE VAULT: ${n.wrong.join("; ")}.  DRAFT`}</Text>
+        : <Text fontSize={16} color="$color12">{`Your backup has not reached THE VAULT since ${when(n.since)}${n.error ? ` (${n.error})` : ""}. The hub keeps trying every minute.  DRAFT`}</Text>}
+      {SITE_HOME
+        ? <XStack gap={8} alignItems="center" flexWrap="wrap">
+            {n.kind === "proof" ? <Action label={proving ? "Proving..." : "Prove again"} ink={ink} onPress={prove} /> : null}
+            <Small>More in SETTINGS, SYSTEM, BACKUP.  DRAFT</Small>
+          </XStack>
+        : <Small>More on the hub's site at home: SETTINGS, SYSTEM, BACKUP.  DRAFT</Small>}
+    </Card>
   );
 }
 

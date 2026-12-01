@@ -16,7 +16,8 @@ requests a phone hosting on its own answers the same way (C-111) -- marked *alon
   machine's own, and a board reaches only the device routes, with the key it was given down its cable. Pairing is
   refused.
 - **This machine's own**, never through the relay: `/api/pair/code`, `/api/pair/phones`, `/api/pair/forget`,
-  `/api/settings/network`, `/api/settings/pick`, `/api/settings/reveal`, `/api/settings/relay`, `/api/settings/home`.
+  `/api/settings/network`, `/api/settings/pick`, `/api/settings/reveal`, `/api/settings/relay`, `/api/settings/home`,
+  and THE BACKUP's `/api/settings/backup...` (below).
 - **Home Assistant's door**, `/ollama/<key>/...`, answers only the key in its address, and never through the relay
   ([below](#home-assistants-conversation-agent)).
 - **A meeting or a voice note** (`/api/device/meeting/...`, `/api/device/voicenote`) is taken only from a board with
@@ -279,6 +280,12 @@ SETTINGS, Home Assistant card; see [Home Assistant and the BOX-3](Home-Assistant
 | `GET`/`POST /api/settings/network` | whether the server is open to your network (takes effect at the next start), and the computer's address, its own name (`<name>.local`) and the port |
 | `GET`/`POST /api/settings/relay` | the relay's address and secret |
 | `GET /api/settings/away` | the relay's address, for a paired phone to keep |
+| `GET /api/settings/backup` | C-434: THE BACKUP to THE VAULT -- on or off, its vault, since when, how many spaces, the last exchange; `proved`, the last proof (C-662); `fresh` while off, when nothing of the household's is here yet (C-672) -- this machine only |
+| `POST /api/settings/backup/vault` | `{url, token}` -- the vault's address and the household's token there, before the backup is on -- this machine only |
+| `POST /api/settings/backup/on` | turn it on: answers once with the recovery code, kept nowhere -- this machine only |
+| `POST /api/settings/backup/now`, `POST /api/settings/backup/prove` | an exchange with the vault now; PROVE NOW, everything taken back into memory and opened (C-662) -- this machine only |
+| `POST /api/settings/backup/restore` | `{code}` -- C-672: on a `fresh` hub, everything back from the vault beside its database; the server starts again to take it -- this machine only |
+| `GET /api/backup/notice` | C-693: TODAY's notice while the backup is on -- `{notice: null}`, or `{kind: "proof", at, wrong}` when the last proof did not open everything, or `{kind: "quiet", since, error}` after a day without reaching the vault |
 | `POST /api/pair/code` | a six-digit pairing code, good once for ten minutes |
 | `POST /api/pair` | `{code, name}` -- pair a phone: answers with its key and the relay's address |
 | `GET /api/pair/phones`, `POST /api/pair/forget` | the paired phones, and forgetting one |

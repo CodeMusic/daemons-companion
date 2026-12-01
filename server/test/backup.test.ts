@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fromBase64, keyringName, sealedName } from "@daemons/praxis";
-import { Backup, backupFile, freshHub, PROVE_EVERY_MS, restore, restoreBeside, restoredDir, takeRestored } from "../src/backup.js";
+import { Backup, backupFile, freshHub, PROVE_EVERY_MS, QUIET_MS, restore, restoreBeside, restoredDir, takeRestored } from "../src/backup.js";
 import { blobsBeside } from "../src/shared/blobstore.js";
 import { Store } from "../src/shared/db.js";
 import { LIFE } from "../src/lifemanagement/goals.js";
@@ -250,6 +250,39 @@ describe("C-662: the backup proved", () => {
     writeFileSync(ring, r);
     expect((await backup.prove()).ok).toBe(true);
     expect(backup.proofs()).toHaveLength(7);
+    shut(hub);
+  }, SLOW);
+
+  it("C-693: tells TODAY when the last proof did not open everything, and when the hub has not reached the vault for a day", async () => {
+    const hub = new Store(proveDb, { now: () => t });
+    const backup = new Backup(hub, blobsBeside(proveDb), backupFile(proveDb), { url, token: TOKEN2 });
+    expect((await backup.prove()).ok).toBe(true);
+    expect(backup.notice()).toBeNull();
+    // a proof that did not open: told, with what did not, until a proof opens again
+    const kept = JSON.parse(readFileSync(backupFile(proveDb)!, "utf8"));
+    const ring = atVault(keyringName(fromBase64(kept.wrapping)!, kept.generation)), r = readFileSync(ring);
+    writeFileSync(ring, Buffer.from(r).fill(0, 20, 30));
+    await backup.prove();
+    expect(backup.notice()).toMatchObject({ kind: "proof", wrong: ["the keyring at the vault does not open"] });
+    writeFileSync(ring, r);
+    await backup.prove();
+    expect(backup.notice()).toBeNull();
+    // the vault out of reach: quiet for a day is told, from the last good exchange, kept across a restart
+    const cut = new Backup(hub, blobsBeside(proveDb), backupFile(proveDb), { url, token: TOKEN2 },
+                           (() => Promise.reject(new Error("fetch failed"))) as unknown as typeof fetch);
+    const good = t;
+    t += QUIET_MS - 60_000;
+    await cut.run();
+    expect(cut.notice()).toBeNull();                            // not a day yet
+    t += 120_000;
+    await cut.run();
+    expect(cut.notice()).toEqual({ kind: "quiet", since: new Date(good).toISOString(), error: "fetch failed" });
+    expect(JSON.stringify(cut.notice())).not.toContain(url);    // no address on TODAY
+    // reached again: the notice goes by itself
+    await backup.run();
+    expect(backup.notice()).toBeNull();
+    // and off, nothing is ever told
+    expect(new Backup(new Store(":memory:"), blobsBeside(":memory:"), null, null).notice()).toBeNull();
     shut(hub);
   }, SLOW);
 

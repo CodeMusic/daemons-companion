@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { request } from "node:http";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeServer, publicHoardHost } from "../src/api.js";
@@ -16,7 +16,8 @@ const store = new Store(":memory:");
 const server = makeServer({ ...DEFAULTS, database: ":memory:", savePath: null }, store);
 let port = 0;
 beforeAll(async () => { await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r())); port = (server.address() as AddressInfo).port; });
-afterAll(() => server.close());
+const rooms: string[] = [];
+afterAll(() => { server.close(); for (const r of rooms) rmSync(r, { recursive: true, force: true }); });   // C-673: no folder left behind
 
 const HOST = "aether.daemons.codemusic.ca", ORIGIN = `https://${HOST}`;
 const OUT = { host: HOST, "x-forwarded-for": "203.0.113.9", origin: ORIGIN };
@@ -128,6 +129,7 @@ describe("THE HOARD's site (C-648)", () => {
   });
   it("the gallery: a file put in from the site shows with a door that hands it over, and its spells are listed", async () => {
     const room = mkdtempSync(join(tmpdir(), "hoard-site-"));                          // the hub offers a little room
+    rooms.push(room);
     expect((await home("POST", "/api/engine/hoard/offer", { dir: room, gb: 0.01, kind: "extend" })).status).toBe(200);
     const png = Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), Buffer.alloc(64, 7)]);
     const up = await ask("POST", `/api/hoard/upload?${new URLSearchParams({ name: "fox.png", mime: "image/png", share: "household" })}`,

@@ -1010,7 +1010,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // C-541: THE SHELF -- the Pi program built by the household's volunteers when its source is "volunteers" (pibuilds.ts)
   // C-596: THE HOARD -- the ledger of the household's files and the nodes that hold them, beside the database (hoard/)
   const hoardDir = join(dirname(cfg.database === ":memory:" ? join(mkdtempSync(join(tmpdir(), "hoard-")), "x") : cfg.database), "hoard");
-  if (cfg.database === ":memory:") process.once("exit", () => { try { rmSync(dirname(hoardDir), { recursive: true, force: true }); } catch { /* gone already */ } });   // a test's: nothing left behind
+  // a test's: nothing left behind -- when its server closes (C-673: a test runner's worker is often ended without "exit",
+  // and thousands of these filled the disk), and at exit as before
+  const forgetHoard = () => { try { rmSync(dirname(hoardDir), { recursive: true, force: true }); } catch { /* gone already */ } };
+  if (cfg.database === ":memory:") process.once("exit", forgetHoard);
   const HOARD = new Hoard(store, hoardDir);
   const SIGNIN = new SignIn(store, HOARD);   // C-648: its site's members and their passkeys
   const FRIENDS = new Friends(store);        // C-644: THE AETHER's FRIENDS -- a file shared with NAMED FRIENDS asks it who they are
@@ -1890,7 +1893,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     const before = kind === "feed" ? l.fed.today : kind === "water" ? l.watered.today : 0;
     return writtenLine(kind, l.mood, day, before);
   }
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
       const path = url.pathname;
@@ -4570,4 +4573,6 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       send(res, status === 413 || status === 400 ? status : 500, { error: (e as Error).message });
     }
   });
+  if (cfg.database === ":memory:") server.once("close", forgetHoard);   // C-673: a test's hoard folder goes with its server
+  return server;
 }

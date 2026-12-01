@@ -102,7 +102,8 @@ the house's own machines and the tailnet (the hub, roverbyteseer, the Tiiny, the
 `home` at most, and the thalamus refuses to route it further. It is C-307's "only at home" ring and MIND.md's "what
 leaves the house", made one field.
 
-**Each host says what it runs: its connectome entry.** `GET /brain/connectome` (or the board's HELLO) answers with the
+**Each host says what it runs: its connectome entry.** `GET /api/brain/connectome` (built on night 7, `brain/connectome.ts`: the hub's
+map of the house, a paired phone or the hub itself only, names only -- never an address, a key or a model's path), or the board's HELLO, answers with the
 regions it serves, each with its verbs, its POWER and its ring. THE MESH's nodes (C-360, `procmesh.ts`) already say
 their CAPS, cores, speed and load: a connectome entry is that, named by region. The hub's thalamus keeps them all.
 
@@ -408,6 +409,14 @@ signal**: every write-up in the house is a `cortex.language` signal, each mind a
 -- rest, quick or long, paid last. Tests written against the router first pin that nothing a write-up or THE MIND AT
 WORK sees has changed. Each model keeps its own history; talk stays "the Tiiny first" (C-249). A hedge bug the review
 found is kept and filed (C-647), and fixed on 2026-11-30.
+
+**Night 7, approved and run 2026-11-30**: b3's first half (C-533; BRAIN-MAPPING.md 12). **The connectome**: `GET
+/api/brain/connectome` answers a paired phone or the hub itself with every machine and its minds (the Tiiny's thinker,
+quick, hearing and voice; each endpoint; each phone lending; the house's module), their regions, power, ring and what
+the cerebellum has learned -- a name that is an address hidden, a model named by the last part of its id. **The ring
+holds with choosing off**: a write asked for at home (`WriteJob.ring`) reaches home minds only, choosing on or off; the
+door that will ask for it (POST /api/brain/signal) is the next night's. The review's further finds are C-669 (an endpoint
+at home that forwards to the cloud) and C-670 (a person's own write-ups home with choosing off: the user's question).
 
 **How the user answers**: each night's plan is put as a question on its ticket (`tickets.py ask`, *Approve* or
 *Defer*), which EUDAIMONIA's dashboard draws as buttons. A pass runs only on an *Approve* given for that night.

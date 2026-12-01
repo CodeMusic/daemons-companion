@@ -84,7 +84,7 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
     if (!minds.length) throw new Error("too long for the house's module, and no other mind answered");   // DRAFT
     // C-480: the daemon chooses -- and, when no mind fits now, the job waits for one (LATER), saying so, then goes on
     if (choosing()) {
-      const want = { quick: !!job?.quick, size: system.length + user.length, private: !!job?.private };
+      const want = { quick: !!job?.quick, size: system.length + user.length, private: !!job?.private || job?.ring === "home" };
       let chosen = choose(minds, holds, want), said = false;
       for (const until = Date.now() + WAIT_MOST_MS; !chosen.length; chosen = choose(minds, holds, want)) {
         if (job?.signal?.aborted) throw new Error(STOPPED);
@@ -97,7 +97,7 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
         minds = mindsFor(system, user, maxTokens, job);
       }
       minds = chosen;
-    } else minds = order(minds, holds);
+    } else minds = order(job?.ring === "home" ? minds.filter((m) => m.home !== false) : minds, holds);   // a second wall
     try {
       return (await think(minds, {
         hedgeMs: job?.quick ? HEDGE_QUICK_MS : undefined,
@@ -123,7 +123,8 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
     // C-360: a write-up's big thinker may be away (the Tiiny answered 404 for it, 2026-11-14) -- its quick one is a mind too
     if (t && !job?.quick && t.quick && t.quick !== t.model)
       minds.push({ name: "the Tiiny (quick)", power: MIND_POWER.tiiny - 5, ask: () => tiinyChat(t.at, t.quick!, system, [], user, fetch, 120_000, maxTokens, false, false, job) });
-    for (const n of others(false))                             // C-280 (1): no thinking budget asked of a stranger's model
+    // C-518 night 7: a write asked for at home (job.ring) reaches home minds only, the house's choosing on or off
+    for (const n of others(job?.ring === "home"))             // C-280 (1): no thinking budget asked of a stranger's model
       minds.push({ name: n.e.name, power: MIND_POWER.endpoint, home: n.home, paid: !n.home,
                    ask: () => chatOn(n.e, n.model, system, [], user, fetch, 120_000, maxTokens, false, job) });
     if (system.length + user.length <= PHONE_WRITE_MOST)     // a phone's on-device model holds about this much

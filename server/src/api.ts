@@ -79,6 +79,8 @@ import { cardOf, dayFacts, personaOf, speciesFacts, systemOf, type PersonaFacts 
 import { recover as recoverDialogues, setDialogueThinker } from "./damagotchi/dialogue.js";   // C-329: DAEMONS IN DIALOGUE
 import { playerContextOf } from "./psyche/playervoice.js";        // C-323: the player's, from their save
 import { preferTiiny } from "./machine/tiinyfirst.js";   // C-249: the Tiiny first, for all the house's AI
+import { connectome } from "./machine/brain/connectome.js";   // C-533, C-518 night 7
+import { cerebellum } from "./machine/thoughtroute.js";   // the router's cerebellum, which the connectome reads
 import { chatOn, checkEndpoints, plainChat, endpointsIn, endpointsNow, endpointsView, forgetEndpoint, keepEndpoint, moveEndpoint, type EndpointHealth } from "./machine/endpoints.js";   // C-280 (1)
 import { bondTrend, feelingsSaid, keepBondDay, selfOf, SELF_INSTRUCTIONS, type SelfFacts, type SelfLength } from "./damagotchi/self.js";   // C-252
 import { readProfile } from "./game/save/profile.js";
@@ -2498,6 +2500,16 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // C-252: the daemon's self, exactly as a model is given it (the mind portal's SELF, C-254) -- this machine's own
       // C-307: THE MIND remembers how it thought -- each talk's trace (where heard, thought and said, how long), shared by
       // every phone and the site, and each mind's recent speed for the phone's hedge (ai/mindlog.ts)
+      // C-533, C-518 night 7: THE BRAIN's connectome -- every machine's minds, their regions and record, names only (no
+      // address, URL, key or model path: brain/connectome.ts); behind the gate /api/mind is (a paired phone or this machine)
+      if (req.method === "GET" && path === "/api/brain/connectome") {
+        const t = tiinyNow();
+        return send(res, 200, { at: new Date().toISOString(), machines: connectome({
+          module: modulesIn((k) => store.getSetting(k)).length > 0, cerebellum,   // the house's own module, not house.any (which counts the Tiiny)
+          tiiny: t ? { model: t.model, quick: t.quick, asr: t.at.asr || undefined, tts: t.at.tts || undefined } : null,
+          endpoints: endpointsNowAll(false).map((n) => ({ name: n.e.name, model: n.model, home: n.home })),
+          phones: MESH.thinkers().map((p) => ({ name: p.name })) }) });
+      }
       if (req.method === "GET" && path === "/api/mind") {
         const ts = traces((k) => store.getSetting(k));
         return send(res, 200, { traces: ts.slice(0, 20), speeds: speeds(ts) });

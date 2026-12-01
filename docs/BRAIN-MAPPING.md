@@ -418,3 +418,28 @@ is the user's decision). **Found and filed**: C-647 -- a hedged write whose firs
 moves on at once and loses the second's later answer (which the cerebellum still learns). *Fixed 2026-11-30: the
 first's failure now waits for the second, and the next is asked only if it fails too.*
 
+## 12. Night 7 (2026-11-30): b3's first half, reviewed cold, GO WITH CHANGES, split
+
+The review split b3: **7a** tonight, the connectome and the ring fix it needs; **7b** next, `POST /api/brain/signal`
+with its own key check (never the keyless device door; loopback not proxied), a board's signal capped at `home`, the
+sender's name taken from its key (never its own `from`), at most two live signals a sender and a cap for the hub (429),
+the signal's deadline honoured (about 120 s at most), a dropped client aborting its work, and a ledger kind `signal`.
+
+**The connectome** (`server/src/machine/brain/connectome.ts`, `connectome`): one entry a machine, each listing its
+minds (the router's hosts, night 6) with their regions, verbs served, power, ring and the cerebellum's `ms` and `p`.
+The Tiiny's ASR and TTS are minds of their own (`cortex.auditory`, `cortex.motor`). Gate: `/api/mind`'s (a paired
+phone, or this machine); a relayed request without a key and the keyless home network are refused (tested).
+- *What it must not leak* (the review): an unnamed endpoint is named for its host (`keepEndpoint`), so a name that is a
+  URL, a path, an IP, a host:port, a `*.ts.net` or a host name is replaced ("an endpoint at home (1)"); a model id can
+  be a file on someone's disk, so only its last part is shown; nothing of `TALK_HEALTH`'s reasons. A test holds the
+  JSON to no `://`, `/`, dotted IP, `.ts.net` or host name.
+- The house's module is counted from `ai.modules`, not `house.any` (which also counts the Tiiny and the endpoints).
+
+**The ring** (`WriteJob.ring`, `tiiny.ts`): a write asked for at `home` takes its endpoints with `others(true)` at the
+source (both paths and the LATER wait), sets `private` for the choosing path, and keeps a second wall in the `order`
+path. Tested both ways, and shown to fail without the fix. Nothing sets it yet: 7b's door will.
+
+**Not done here, by design**: a person's own write-ups (journal, dream, ...) keep C-480's rule, home only while
+choosing is on; whether they should always stay home is the user's (C-670). An endpoint at home that forwards to the
+cloud (roverbyteseer's LiteLLM) still counts as home (C-669).
+

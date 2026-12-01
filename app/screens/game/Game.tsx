@@ -47,7 +47,13 @@ const keepThere = (b64: string) => api("/api/saves/keep", { b64, label: "This de
 // true when the companion now holds this save as its mirror (C-261: then it may SYNC it)
 async function mirrorOut(b64: string, refused?: (b64: string, why: string) => void): Promise<boolean> {
   if (!paired()) return false;
-  try { agree((await api<{ sha1: string }>("/api/save/mirror", { b64, base: agreed() || undefined })).sha1); return true; }
+  try {
+    // C-364 (2026-11-30): only a companion naming the save it now holds took it -- an answer without one (a relay
+    // answering for a companion it could not reach) said "Sent" while the hub never saw the save
+    const got = (await api<{ sha1?: unknown }>("/api/save/mirror", { b64, base: agreed() || undefined }))?.sha1;
+    if (typeof got !== "string" || !/^[0-9a-f]{40}$/.test(got)) return false;
+    agree(got); return true;
+  }
   catch (e) {                                             // the companion away, or its copy moved on (base: never undo a SYNC's writes): the next look settles it
     const why = (e as Error).message;
     if (!/another game/.test(why)) return false;

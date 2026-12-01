@@ -5,8 +5,8 @@
 // else's says whose it is, and is never offered to be removed. Every word DRAFT.
 import { useState } from "react";
 import { Text, TextArea, XStack, YStack } from "tamagui";
-import { looksOf, sizeSaid } from "../../../server/src/hoard/rules";
-import { changeFile, make, notYet, onceOnly, removeFile, saveOriginal, type Held, type Making, type Voice } from "../../platform/hoard";
+import { looksOf, sizeSaid, type Place } from "../../../server/src/hoard/rules";
+import { carryFile, changeFile, make, notYet, onceOnly, removeFile, saveOriginal, type Held, type Making, type Voice } from "../../platform/hoard";
 import { ON_PHONE } from "../../platform/net";
 import { Action, Card, Choice, Eyebrow, Small, whenSaid } from "../../shared/ui/ui";
 import { AskIt } from "./HoardAsk";
@@ -88,6 +88,36 @@ function SpeakCard({ f, ink, onJobs }: { f: Held; ink: string; onJobs: () => voi
   );
 }
 
+// C-639: whose hoard it is in, and COPY or MOVE it to the other -- your own to the household's (its owner), the
+// household's into your own (any member). A copy costs no room: the bytes are kept once.
+function CarryCard({ f, ink, onChanged, onCarried }: { f: Held; ink: string; onChanged: (f: Held) => void; onCarried: (f: Held) => void }) {
+  const [busy, setBusy] = useState(""), [said, setSaid] = useState("");
+  const home = f.place === "household";
+  if (!home && !f.mine) return null;                 // someone else's own, shared with you: not yours to carry
+  const to: Place = home ? "own" : "household";
+  const go = async (how: "copy" | "move") => {
+    if (busy) return;
+    setBusy(how); setSaid("");
+    try {
+      const r = await carryFile(f.id, to, how);
+      if (how === "move") onChanged(r); else { setSaid(home ? "A copy is in your own hoard now." : "A copy is in the household's hoard now."); onCarried(r); }
+    } catch (e) { setSaid(notYet(e) ? "This hub cannot do that yet. Update it (the hub's deploy), then come back." : (e as Error).message); }
+    finally { setBusy(""); }
+  };
+  return (
+    <Card>
+      <Eyebrow>{home ? "IN THE HOUSEHOLD'S HOARD" : "IN YOUR OWN HOARD"}</Eyebrow>
+      <Small color="$color10">{home ? "Every member of the household can open it. Take it into your own hoard: a copy, or the file itself, which then leaves the household's."
+        : "Send it to the household's hoard, where every member can open it: a copy, or the file itself, which then leaves yours."}</Small>
+      <XStack gap={8} flexWrap="wrap">
+        <Action label={busy === "copy" ? "COPYING…" : home ? "COPY INTO MINE" : "COPY TO THE HOUSEHOLD'S"} ink={ink} onPress={() => go("copy")} />
+        <Action label={busy === "move" ? "MOVING…" : home ? "MOVE INTO MINE" : "MOVE TO THE HOUSEHOLD'S"} ink={ink} onPress={() => go("move")} />
+      </XStack>
+      {said ? <Small color="$color12">{said}</Small> : null}
+    </Card>
+  );
+}
+
 // its owner's: who it is shared with and until when, PROTECTED, and REMOVE behind a second tap
 function OwnerCard({ f, ink, onChanged, onRemoved }: { f: Held; ink: string; onChanged: (f: Held) => void; onRemoved: () => void }) {
   const [editing, setEditing] = useState<Sharing | null>(null), [link, setLink] = useState<string | null>(null);
@@ -109,7 +139,7 @@ function OwnerCard({ f, ink, onChanged, onRemoved }: { f: Held; ink: string; onC
       <Eyebrow>IT IS YOURS</Eyebrow>
       <Small color="$color12">{`Shared with: ${sharedSaid(f)}`}</Small>
       <Small color="$color10">{f.how === "move" ? "It was moved here, so THE HOARD's may be the only copy." : "It was copied here: a backup."}</Small>
-      {editing ? (<>
+      {f.place === "household" ? null : editing ? (<>
         <ShareEditor value={editing} onChange={setEditing} ink={ink} />
         <XStack gap={8} flexWrap="wrap">
           <Action label="KEEP IT SO" ink={ink} onPress={keep} />
@@ -161,6 +191,7 @@ export function FileView({ f, all, ink, onBack, onChanged, onRemoved, onJobs, on
       {looks === "text" && !made ? <ReadAloudCard f={f} ink={ink} onJobs={onJobs} /> : null}
       {looks === "image" ? <SpeakCard f={f} ink={ink} onJobs={onJobs} /> : null}
       {looks === "image" || looks === "audio" || looks === "text" || made ? <AskIt f={f} answers={all.filter((x) => x.kind === "answer" && x.of === f.id)} ink={ink} onAnswered={() => onChanged(f)} /> : null}
+      <CarryCard f={f} ink={ink} onChanged={onChanged} onCarried={() => onChanged(f)} />
       {f.mine ? <OwnerCard f={f} ink={ink} onChanged={onChanged} onRemoved={onRemoved} /> : (
         <Card>
           <Eyebrow>{`IT IS ${f.ownerName.toUpperCase()}'S`}</Eyebrow>

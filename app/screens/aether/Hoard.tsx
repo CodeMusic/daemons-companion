@@ -75,7 +75,12 @@ function FileRow({ f, onPress }: { f: Held; onPress: () => void }) {
 }
 
 type Seg = "files" | "jobs" | "creations";
-type Scope = "mine" | "shared";
+const EMPTY: Record<"mine" | "household" | "shared", string> = {
+  mine: "Nothing of yours is in your own hoard yet. PUT A FILE IN, above.",
+  household: "Nothing is in the household's hoard yet. PUT A FILE IN it, or send one of your own there from its page.",
+  shared: "Nobody in the household has shared a file of their own with you yet.",
+};
+type Scope = "mine" | "household" | "shared";   // C-639: your own hoard, the household's, and what others share with you
 const MADE: [string, string][] = [["spoken", "TEXTS READ ALOUD"], ["magic", "PHOTOS THAT SPEAK"], ["video", "MAGIC VIDEOS"], ["answer", "ANSWERS"]];
 
 export function HoardScreen({ ink, onClose }: { ink: string; onClose: () => void }) {
@@ -112,7 +117,7 @@ export function HoardScreen({ ink, onClose }: { ink: string; onClose: () => void
   if (page === "video") return <MakeVideo files={all} ink={ink} onBack={() => setPage("")} onQueued={() => { setPage(""); setSeg("jobs"); }} />;
 
   const plain = all.filter((f) => f.kind === "file"), made = all.filter((f) => f.kind !== "file");
-  const listed = plain.filter((f) => (scope === "mine") === f.mine);
+  const listed = plain.filter((f) => (scope === "household" ? f.place === "household" : f.place !== "household" && (scope === "mine") === f.mine));
   const inHand = jobs.jobs.filter(live).length;
   return (
     <YStack gap={14}>
@@ -130,10 +135,10 @@ export function HoardScreen({ ink, onClose }: { ink: string; onClose: () => void
         <Action label="PUT A FILE IN" ink={ink} onPress={() => setPage("put")} />
         <WaitingList ink={ink} onSent={load} />
         <Card>
-          <Choice<Scope> value={scope} ink={ink} onPick={setScope} options={[["mine", "MINE"], ["shared", "SHARED WITH ME"]]} />
+          <Choice<Scope> value={scope} ink={ink} onPick={setScope} options={[["mine", "MINE"], ["household", "THE HOUSEHOLD'S"], ["shared", "SHARED WITH ME"]]} />
           {!files ? <Small color="$color8">{error ? "" : "…"}</Small>
             : listed.length ? listed.map((f) => <FileRow key={f.id} f={f} onPress={() => setOpen(f.id)} />)
-            : <Small>{scope === "mine" ? "Nothing of yours is in THE HOARD yet. PUT A FILE IN, above." : "Nobody in the household has shared a file with you yet."}</Small>}
+            : <Small>{EMPTY[scope]}</Small>}
         </Card>
       </>) : null}
       {seg === "jobs" ? <JobsList now={jobs} ink={ink} onOpen={(id) => { load(); setOpen(id); }} /> : null}

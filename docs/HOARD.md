@@ -76,6 +76,14 @@ says who it is shared with and for how long:
 | the household | always; a limited time (days, hours, minutes); or only until someone else has downloaded it |
 | a friend outside the household (a link that opens that one file) | the same |
 
+**Your own hoard and the household's** (C-639, the user, 2026-11-30, by multiple choice): every member has their own
+hoard beside the household's. A file in your own is yours, shared as you say (above); a file in the household's is every
+member's to open. Anything is **copied or moved either way, back and forth** (`POST /api/hoard/files/<id>/carry`,
+`{to: "own"|"household", how: "copy"|"move"}`): a copy is a second row over the same bytes, so it takes no more room; a
+move changes which hoard the one file is in. You send a file of your own to the household's; any member takes one from
+the household's into their own (taken as the file itself, it leaves the household's and is theirs). A file shared with you
+stays its owner's: it is not yours to copy (DRAFT). A file can also be put straight into the household's (`place=household`).
+
 The hub alone decides who may read what (`server/src/hoard/rules.ts`, tested against a real server in
 `server/test/hoard.test.ts`):
 
@@ -153,9 +161,10 @@ what it liked best about being a fox, it answered aloud in that voice.
 | | |
 |---|---|
 | `GET /api/hoard` | how much is used, the nodes, who is asking |
-| `GET /api/hoard/files?scope=mine\|shared\|all` | the files the caller may read |
-| `POST /api/hoard/upload?name=&share=&friend=&minutes=&once=1&how=copy\|move` | a file put in (its bytes as the body) |
+| `GET /api/hoard/files?scope=mine\|household\|shared\|all` | the files the caller may read: your own, the household's (C-639), shared with you |
+| `POST /api/hoard/upload?name=&share=&friend=&minutes=&once=1&how=copy\|move&place=own\|household` | a file put in (its bytes as the body) |
 | `GET /api/hoard/files/<id>`, `POST` (name, share, how, protected), `POST .../remove` | one file; its owner's changes |
+| `POST /api/hoard/files/<id>/carry` (`{to, how}`) | C-639: copied or moved between your own hoard and the household's |
 | `GET /api/hoard/files/<id>/sources`, `POST .../fetched` | where from, and how the download went |
 | `GET /api/hoard/files/<id>/text` | a text file's words |
 | `POST /api/hoard/make`, `GET /api/hoard/jobs`, `POST /api/hoard/jobs/<id>/stop\|again` | makings |

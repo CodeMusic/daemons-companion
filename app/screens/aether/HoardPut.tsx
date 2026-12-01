@@ -6,7 +6,7 @@
 import * as DocumentPicker from "expo-document-picker";
 import { useEffect, useState } from "react";
 import { Text, XStack, YStack } from "tamagui";
-import { mimeOf, sizeSaid } from "../../../server/src/hoard/rules";
+import { mimeOf, sizeSaid, type Place } from "../../../server/src/hoard/rules";
 import { forgetWaiting, onWaiting, putIn, sendWaiting, waiting, type Moved, type Put, type Putting, type Waiting } from "../../platform/hoard";
 import { ON_PHONE } from "../../platform/net";
 import { hoardKept } from "../../state/hoard";
@@ -41,9 +41,16 @@ function Done({ name, how, put, moved, ink }: { name: string; how: Putting["how"
   );
 }
 
+// C-639: whose hoard it goes into
+const INTO: Record<Place, string> = {
+  own: "Your own hoard: yours, shared only as you say.",
+  household: "The household's hoard: every member can open it, and take a copy into their own.",
+};
+
 export function PutIn({ ink, onBack, onPut }: { ink: string; onBack: () => void; onPut: () => void }) {
   const [picked, setPicked] = useState<Pick<Putting, "uri" | "name" | "mime" | "size" | "blob"> | null>(null);
   const [how, setHow] = useState<Putting["how"]>("copy");
+  const [into, setInto] = useState<Place>("own");                  // C-639: your own hoard, or the household's
   const [sharing, setSharing] = useState<Sharing>(() => sharingOf(hoardKept().share));
   const [busy, setBusy] = useState(false), [said, setSaid] = useState("");
   const [done, setDone] = useState<{ name: string; how: Putting["how"]; put: Put; moved: Moved } | null>(null);
@@ -60,11 +67,11 @@ export function PutIn({ ink, onBack, onPut }: { ink: string; onBack: () => void;
   };
   const send = async () => {
     if (!picked || busy) return;
-    const lacks = sharingLacks(sharing);
+    const lacks = into === "household" ? "" : sharingLacks(sharing);
     if (lacks) { setSaid(lacks); return; }
     setBusy(true); setSaid("");
     try {
-      const r = await putIn({ ...picked, how, ...sharingAsked(sharing) });
+      const r = await putIn({ ...picked, how, ...(into === "household" ? { share: "household" as const, place: "household" as const } : sharingAsked(sharing)) });
       if ("waiting" in r) setHeld(r.waiting); else { setDone({ name: picked.name, how, put: r.put, moved: r.moved }); onPut(); }
       setPicked(null);
     } catch (e) { setSaid((e as Error).message); } finally { setBusy(false); }
@@ -83,7 +90,10 @@ export function PutIn({ ink, onBack, onPut }: { ink: string; onBack: () => void;
           <Label>COPY IT, OR MOVE IT</Label>
           <Choice<Putting["how"]> value={how} ink={ink} onPick={setHow} options={[["copy", "COPY"], ["move", "MOVE"]]} />
           <Small color="$color10">{HOW[how]}</Small>
-          <ShareEditor value={sharing} onChange={setSharing} ink={ink} />
+          <Label>INTO WHOSE HOARD</Label>
+          <Choice<Place> value={into} ink={ink} onPick={setInto} options={[["own", "YOUR OWN"], ["household", "THE HOUSEHOLD'S"]]} />
+          <Small color="$color10">{INTO[into]}</Small>
+          {into === "own" ? <ShareEditor value={sharing} onChange={setSharing} ink={ink} /> : null}
           <Action label={busy ? "SENDING…" : "PUT IT IN THE HOARD"} ink={ink} onPress={send} />
           {busy ? <Small color="$color10">{ON_PHONE ? "It carries on if the phone is locked. A long file takes a while." : "Keep this page open until it is in."}</Small> : null}
         </>) : null}

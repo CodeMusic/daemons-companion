@@ -47,6 +47,7 @@ const LASTS: Record<Lasts, string> = {
 const day = (ms: number) => whenSaid(new Date(ms).toISOString());
 /** how a file is shared now, in a sentence */
 export function sharedSaid(f: Held): string {
+  if (f.place === "household") return "The household: it is in the household's hoard, every member's to open.";   // C-639
   if (f.ended) return `Only ${f.mine ? "you" : f.ownerName} now: its share ${f.once && f.taken ? `ended when it was downloaded, ${day(f.taken)}` : "has run out"}.`;
   if (f.shareNow === "me") return f.mine ? "Only you." : `Only ${f.ownerName}.`;
   const lasts = [f.until ? `until ${day(f.until)}` : "", f.once ? "until it has been downloaded once" : ""].filter(Boolean).join(", or ");
@@ -54,7 +55,7 @@ export function sharedSaid(f: Held): string {
 }
 
 /** the same, in a few words, for a row in a list */
-export const sharedShort = (f: Held) => (f.ended ? "its share has ended" : f.shareNow === "me" ? "only you" : f.shareNow === "household" ? "the household" : `with ${f.friend ?? "a friend"}`);
+export const sharedShort = (f: Held) => (f.place === "household" ? "the household's" : f.ended ? "its share has ended" : f.shareNow === "me" ? "only you" : f.shareNow === "household" ? "the household" : `with ${f.friend ?? "a friend"}`);
 
 const Count = ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => (
   <XStack alignItems="center" gap={6}>

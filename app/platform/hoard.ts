@@ -16,7 +16,7 @@
 import { Directory, File, Paths } from "expo-file-system";
 import { FileSystemUploadType, uploadAsync } from "expo-file-system/legacy";
 import { Platform } from "react-native";
-import { endsShare, SCENES_MOST, type FullPolicy, type HoardFile, type Kind, type OfferKind, type Share, type Stage } from "../../server/src/hoard/rules";
+import { endsShare, SCENES_MOST, type FullPolicy, type HoardFile, type Kind, type OfferKind, type Place, type Share, type Stage } from "../../server/src/hoard/rules";
 import { hostOf, isPrivate, isTailnet, rank, type Link, type Near, type Source } from "../../server/src/hoard/route";
 import { hoardKept, wantsPlugged, wantsWifi } from "../state/hoard";
 import { ALONE, apiLive, asThisDevice, homeBase, isAway, ON_PHONE, SERVER, TAILNET, TOKEN } from "./net";
@@ -26,7 +26,7 @@ import { ALONE, apiLive, asThisDevice, homeBase, isAway, ON_PHONE, SERVER, TAILN
 export type Held = HoardFile & { shareNow: Share; ended: boolean; mine: boolean };
 export type Machine = { id: string; name: string; kind: OfferKind; fresh: boolean; state: "on" | "retiring" | "gone"; link: Link; rests: string };
 export type HoardNow = { capacity: number; used: number; free: number; files: number; policy: FullPolicy; me: { key: string; name: string }; nodes: Machine[] };
-export type Scope = "mine" | "shared" | "all";
+export type Scope = "mine" | "shared" | "household" | "all";   // C-639: the household's hoard
 export type Change = { name?: string; share?: Share; friend?: string; minutes?: number | null; once?: boolean; protected?: boolean };
 export type Job = { id: string; kind: Kind | string; title: string; state: "waiting" | "making" | "done" | "failed" | "stopped"; step: string; stage?: Stage; progress: number;
                     at: number; started: number | null; ended: number | null; error: string | null; by: string; mine: boolean; result: string | null };
@@ -46,6 +46,8 @@ export const hoardNow = () => apiLive<HoardNow>("/api/hoard");
 export const filesOf = (scope: Scope = "all") => apiLive<{ files: Held[] }>(`/api/hoard/files?scope=${scope}`).then((r) => r.files);
 export const fileOf = (id: string) => apiLive<{ file: Held }>(`/api/hoard/files/${id16(id)}`).then((r) => r.file);
 export const changeFile = (id: string, c: Change) => apiLive<{ file: Held; link?: string }>(`/api/hoard/files/${id16(id)}`, c);
+/** C-639: COPY or MOVE a file between your own hoard and the household's */
+export const carryFile = (id: string, to: Place, how: "copy" | "move") => apiLive<{ file: Held }>(`/api/hoard/files/${id16(id)}/carry`, { to, how }).then((r) => r.file);
 export const removeFile = (id: string) => apiLive<{ ok: boolean }>(`/api/hoard/files/${id16(id)}/remove`, {});
 export const textOf = (id: string) => apiLive<{ text: string; whole: boolean }>(`/api/hoard/files/${id16(id)}/text`);
 /** a friend's link, whole: the hub's address as this device was paired with it, and the path the hub gave once */
@@ -226,7 +228,8 @@ export async function saveOriginal(f: Held, local?: string | null): Promise<void
 // ---- a file put in (C-576) ----
 export type Putting = { uri: string; name: string; mime: string; size: number | null;
                         blob?: Blob;                         // the site: the browser's own File
-                        how: "copy" | "move"; share: Share; friend?: string; minutes?: number | null; once?: boolean };
+                        how: "copy" | "move"; share: Share; friend?: string; minutes?: number | null; once?: boolean;
+                        place?: Place };                     // C-639: into your own hoard (the default), or the household's
 export type Put = { file: Held; md5: string; link?: string };
 /** the hub did answer, and said no (no room, not allowed): that is not a reason to wait and try again */
 export class Refused extends Error { name = "Refused"; }
@@ -259,7 +262,7 @@ async function sendBytes<T>(url: string, from: { uri: string; blob?: Blob }, mim
  *  not be reached. */
 export async function upload(p: Putting): Promise<Put> {
   const url = await direct(`/api/hoard/upload?${q({ name: p.name, mime: p.mime, share: p.share, friend: p.share === "friend" ? p.friend : undefined,
-    minutes: p.share === "me" ? undefined : p.minutes, once: p.share !== "me" && p.once ? 1 : undefined, how: p.how })}`);
+    minutes: p.share === "me" ? undefined : p.minutes, once: p.share !== "me" && p.once ? 1 : undefined, how: p.how, place: p.place === "household" ? "household" : undefined })}`);
   const put = await sendBytes<Put>(url, p);
   if (!put.file) throw new Refused("the hub did not say it kept it");
   return put;

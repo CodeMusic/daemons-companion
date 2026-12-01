@@ -24,9 +24,9 @@ import { Readable } from "node:stream";
 import type { Store } from "../shared/store.js";
 import { Nodes, marked, reliability, type NetNode } from "../shared/nodes.js";
 import { DiskStore, HASH, HOARD_FRESH_MS, TICKET_S, doorPath, linkKind, type Beat, type BeatReply } from "./node.js";
-import { canChange, canProtect, canRead, canRemove, canSee, capacityOf, cleanName, cleanUpFor, endsShare, lastingOf, mimeOf, plan, shareEnded, shareNow,
-         KINDS, OFFER_KINDS, POLICIES, SHARES,
-         type Blob, type Copy, type FullPolicy, type Holder, type HoardFile, type Kind, type OfferKind, type Share, type Who } from "./rules.js";
+import { canCarry, canChange, canProtect, canRead, canRemove, canSee, capacityOf, cleanName, cleanUpFor, endsShare, lastingOf, mimeOf, plan, shareEnded, shareNow,
+         KINDS, OFFER_KINDS, PLACES, POLICIES, SHARES,
+         type Blob, type Place, type Copy, type FullPolicy, type Holder, type HoardFile, type Kind, type OfferKind, type Share, type Who } from "./rules.js";
 import { LINKS, doorFor, isPrivate, isTailnet, learn, rank, type Link, type Near, type Source } from "./route.js";
 
 export type StoreNode = NetNode & {
@@ -36,7 +36,8 @@ export type StoreNode = NetNode & {
   state: "on" | "retiring" | "gone"; secret: string; owner: string; added: number;
 };
 type Row = HoardFile & { link: string | null };
-export type Ask = { name?: unknown; mime?: unknown; share?: unknown; friend?: unknown; minutes?: unknown; once?: unknown; how?: unknown;
+export type Scope = "mine" | "shared" | "household" | "all";
+export type Ask = { place?: unknown; name?: unknown; mime?: unknown; share?: unknown; friend?: unknown; minutes?: unknown; once?: unknown; how?: unknown;
                     kind?: unknown; of?: unknown; meta?: unknown; protected?: unknown; sha?: unknown; size?: unknown };
 export class HoardError extends Error { status: number; constructor(status: number, message: string) { super(message); this.status = status; } }
 const TEXT_MOST = 400 * 1024;
@@ -73,6 +74,9 @@ export class Hoard {
       CREATE TABLE IF NOT EXISTS hoard_nodes (id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL, offer INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0,
         state TEXT NOT NULL, secret TEXT NOT NULL, owner TEXT NOT NULL, doors TEXT NOT NULL DEFAULT '[]', link TEXT NOT NULL DEFAULT 'other', up REAL,
         learned TEXT NOT NULL DEFAULT '{}', history TEXT NOT NULL DEFAULT '[]', seen INTEGER NOT NULL DEFAULT 0, added INTEGER NOT NULL);`);
+    // C-639: whose hoard a file is in -- its owner's own, or the household's (a ledger from before it is all its owners' own)
+    const cols = store.db.prepare("PRAGMA table_info(hoard_files)").all() as { name: string }[];
+    if (!cols.some((c) => c.name === "place")) store.db.exec("ALTER TABLE hoard_files ADD COLUMN place TEXT NOT NULL DEFAULT 'own'");
     for (const r of store.db.prepare("SELECT * FROM hoard_nodes").all() as any[]) {
       if (r.id === HUB) continue;                // the hub's own node is made from its setting, below
       this.nodes.set(r.id, { id: r.id, name: r.name, caps: ["store"], seen: r.seen, holds: 0, history: json(r.history, []), kind: r.kind, offer: r.offer,
@@ -196,7 +200,8 @@ export class Hoard {
   private rowOf(r: any): Row {
     return { id: r.id, sha: r.sha, size: r.size, name: r.name, mime: r.mime, owner: r.owner, ownerName: r.owner_name, added: r.added, share: r.share,
              friend: r.friend ?? null, link: r.link ?? null, until: r.until ?? null, once: !!r.once, taken: r.taken ?? null, protected: !!r.protected,
-             how: r.how === "move" ? "move" : "copy", kind: r.kind, of: r.of ?? null, meta: json(r.meta, {}) };
+             how: r.how === "move" ? "move" : "copy", kind: r.kind, of: r.of ?? null, meta: json(r.meta, {}),
+             place: r.place === "household" ? "household" : "own" };
   }
   private rows(): Row[] { return (this.store.db.prepare("SELECT * FROM hoard_files ORDER BY added DESC, id").all() as any[]).map((r) => this.rowOf(r)); }
   private row(id: string): Row | null { const r = this.store.db.prepare("SELECT * FROM hoard_files WHERE id = ?").get(String(id)); return r ? this.rowOf(r) : null; }
@@ -317,27 +322,48 @@ export class Hoard {
   }
   /** a file's row for bytes THE HOARD already has in hand (take() staged them; a making wrote them there) */
   add(ask: Ask & { sha: string; size: number }, who: Who): { file: ReturnType<Hoard["shown"]>; link?: string } {
-    const now = this.now(), name = cleanName(ask.name), share: Share = SHARES.includes(ask.share as Share) ? (ask.share as Share) : "me";
+    const now = this.now(), name = cleanName(ask.name), place: Place = ask.place === "household" ? "household" : "own";
+    const share: Share = place === "household" ? "household" : SHARES.includes(ask.share as Share) ? (ask.share as Share) : "me";
     const { until, once } = share === "me" ? { until: null, once: false } : lastingOf({ minutes: ask.minutes as number, once: ask.once === true || ask.once === "1" }, now);
     const token = share === "friend" ? randomBytes(18).toString("base64url") : null;
     const id = randomBytes(8).toString("hex");
     const kind: Kind = KINDS.includes(ask.kind as Kind) ? (ask.kind as Kind) : "file";
     const meta = ask.meta && typeof ask.meta === "object" ? JSON.stringify(ask.meta).slice(0, 8000) : "{}";
-    this.store.db.prepare(`INSERT INTO hoard_files (id, sha, size, name, mime, owner, owner_name, added, share, friend, link, until, once, taken, protected, how, kind, of, meta)
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)`)
+    this.store.db.prepare(`INSERT INTO hoard_files (id, sha, size, name, mime, owner, owner_name, added, share, friend, link, until, once, taken, protected, how, kind, of, meta, place)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)`)
       .run(id, ask.sha, ask.size, name, mimeOf(name, ask.mime), who.key, who.name.slice(0, 60), now, share,
            share === "friend" ? String(ask.friend ?? "").trim().slice(0, 60) || "a friend" : null, token ? sha256(token) : null, until, once ? 1 : 0,
-           ask.protected === true ? 1 : 0, ask.how === "move" ? "move" : "copy", kind, typeof ask.of === "string" ? ask.of.slice(0, 40) : null, meta);
+           ask.protected === true ? 1 : 0, ask.how === "move" ? "move" : "copy", kind, typeof ask.of === "string" ? ask.of.slice(0, 40) : null, meta, place);
     this.replan();
     return { file: this.shown(this.row(id)!, who), ...(token ? { link: `/hoard/s/${token}` } : {}) };
   }
 
   // ---- reading the ledger ----
   /** the files a caller may read; a keeper, in THE ENGINE ROOM, sees that every file is there */
-  list(who: Who, scope: "mine" | "shared" | "all" = "all") {
+  list(who: Who, scope: Scope = "all") {
     const now = this.now();
-    return this.rows().filter((f) => (who.keeper ? canSee(f, who, now) : canRead(f, who, now)))
-      .filter((f) => scope === "all" || (scope === "mine") === (f.owner === who.key)).map((f) => this.shown(f, who));
+    const inScope = (f: Row) => scope === "all" || (scope === "household" ? f.place === "household"
+      : f.place !== "household" && (scope === "mine") === (f.owner === who.key));            // C-639: your own, the household's, shared with you
+    return this.rows().filter((f) => (who.keeper ? canSee(f, who, now) : canRead(f, who, now))).filter(inScope).map((f) => this.shown(f, who));
+  }
+  /** C-639: a file COPIED or MOVED between a member's own hoard and the household's. A copy is a new row over the same
+   *  bytes (a blob is kept once); a move is the one row changing hoards. From the household's it becomes the taker's own,
+   *  kept to themselves until they share it; into the household's it is every member's. */
+  carry(id: string, to: unknown, how: unknown, who: Who): { file: ReturnType<Hoard["shown"]> } {
+    if (!PLACES.includes(to as Place)) throw new HoardError(400, "your own hoard, or the household's");   // DRAFT
+    const f = this.row(id);
+    if (!f) throw new HoardError(404, "no such file");
+    const place = to as Place;
+    if (!canRead(f, who, this.now()) || !canCarry(f, who, place))
+      throw new HoardError(403, place === "household" ? "only its owner puts their file in the household's hoard" : "only a file in the household's hoard is taken into your own");   // DRAFT
+    if (how === "move") {
+      if (place === "household") this.store.db.prepare("UPDATE hoard_files SET place = 'household', share = 'household', friend = NULL, link = NULL, until = NULL, once = 0, taken = NULL WHERE id = ?").run(f.id);
+      else this.store.db.prepare("UPDATE hoard_files SET place = 'own', owner = ?, owner_name = ?, share = 'me', friend = NULL, link = NULL, until = NULL, once = 0, taken = NULL WHERE id = ?")
+        .run(who.key, who.name.slice(0, 60), f.id);
+      return { file: this.shown(this.row(f.id)!, who) };
+    }
+    if (how !== "copy") throw new HoardError(400, "copy it, or move it");   // DRAFT
+    return this.add({ name: f.name, mime: f.mime, sha: f.sha, size: f.size, kind: f.kind, of: f.of, meta: f.meta, place, how: "copy" }, who);
   }
   /** C-648: the hub's own door for a file, for the gallery to show it in place -- a ticket, as sources() gives, or null
    *  where the hub cannot hand it over now. Never for a once-only file to anyone but its owner: showing it would end it */
@@ -385,6 +411,7 @@ export class Hoard {
       // C-576: how it came is put right once the device has checked -- a MOVE whose local copy was kept after all is a COPY
       if (b.how === "copy" || b.how === "move") this.store.db.prepare("UPDATE hoard_files SET how = ? WHERE id = ?").run(b.how, f.id);
       if (b.name !== undefined) this.store.db.prepare("UPDATE hoard_files SET name = ? WHERE id = ?").run(cleanName(b.name), f.id);
+      if (b.share !== undefined && f.place === "household") throw new HoardError(409, "a file in the household's hoard is the household's: take it into your own to share it otherwise");   // DRAFT
       if (b.share !== undefined) {
         if (!SHARES.includes(b.share as Share)) throw new HoardError(400, "yourself, the household or a friend");
         const share = b.share as Share, now = this.now();

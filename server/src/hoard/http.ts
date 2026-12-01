@@ -157,14 +157,14 @@ export async function hoardApi(H: Hoard, req: IncomingMessage, res: ServerRespon
     if (method === "GET" && path === "/api/hoard/spells") { send(res, 200, { spells: H.spells().filter((x) => !x.off) }); return true; }   // C-648
     if (method === "GET" && path === "/api/hoard/files") {
       const scope = c.url.searchParams.get("scope");
-      const files = H.list(who, scope === "mine" || scope === "shared" ? scope : "all");
+      const files = H.list(who, scope === "mine" || scope === "shared" || scope === "household" ? scope : "all");   // C-639: the household's
       if (c.url.searchParams.get("doors") !== "1") { send(res, 200, { files }); return true; }
       send(res, 200, { files: files.map((f) => { let door: string | null = null; try { door = H.hubDoor(f.id, who); } catch { door = null; } return { ...f, door }; }) });   // C-648: the gallery's
       return true;
     }
     if (method === "POST" && path === "/api/hoard/upload") {
       if (c.relayed) { send(res, 403, { error: "a file is put in THE HOARD on the home network or the tailnet" }); return true; }
-      const q = c.url.searchParams, ask = Object.fromEntries(["name", "mime", "share", "friend", "minutes", "how", "sha"].map((k) => [k, q.get(k) ?? undefined]));
+      const q = c.url.searchParams, ask = Object.fromEntries(["name", "mime", "share", "friend", "minutes", "how", "sha", "place"].map((k) => [k, q.get(k) ?? undefined]));
       const r = await H.take(req, { ...ask, once: q.get("once") === "1", protected: q.get("protected") === "1" ? true : undefined,
                                     size: req.headers["content-length"] ? Number(req.headers["content-length"]) : undefined }, who);
       send(res, 200, linked(req, r)); return true;
@@ -175,7 +175,7 @@ export async function hoardApi(H: Hoard, req: IncomingMessage, res: ServerRespon
     if (M && method === "GET" && path === "/api/hoard/jobs") { send(res, 200, M.list(who)); return true; }
     const job = /^\/api\/hoard\/jobs\/([0-9a-f]{16})\/(stop|again)$/.exec(path);
     if (M && job && method === "POST") { send(res, 200, job[2] === "stop" ? { ok: M.stop(job[1], who) } : { job: jobShown(M.again(job[1], who)) }); return true; }
-    const f = /^\/api\/hoard\/files\/([0-9a-f]{16})(?:\/(remove|sources|fetched|text|ask))?$/.exec(path);
+    const f = /^\/api\/hoard\/files\/([0-9a-f]{16})(?:\/(remove|sources|fetched|text|ask|carry))?$/.exec(path);
     if (f) {
       const id = f[1], act = f[2];
       if (M && method === "POST" && act === "ask") {            // C-606: ASK A FILE, typed -- or spoken, the recording as the request's body
@@ -189,6 +189,7 @@ export async function hoardApi(H: Hoard, req: IncomingMessage, res: ServerRespon
       }
       if (method === "GET" && !act) { send(res, 200, { file: H.shown(H.file(id, who), who) }); return true; }
       if (method === "POST" && !act) { send(res, 200, linked(req, H.change(id, await c.body(req), who))); return true; }
+      if (method === "POST" && act === "carry") { const b = await c.body(req); send(res, 200, H.carry(id, b.to, b.how, who)); return true; }   // C-639: between your own hoard and the household's
       if (method === "POST" && act === "remove") { const gone = H.remove(id, who); send(res, 200, { ok: true, removed: gone.id }); return true; }
       if (method === "GET" && act === "sources") { send(res, 200, H.sources(id, who, c.asker)); return true; }
       if (method === "POST" && act === "fetched") { H.file(id, who); H.fetched(await c.body(req)); send(res, 200, { ok: true }); return true; }

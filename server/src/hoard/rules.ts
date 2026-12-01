@@ -13,12 +13,20 @@
 //   WHERE IT IS KEPT one copy on an EXTEND node (the one with the most room), and one on every REPLICA node. EXTEND
 //                  adds capacity; REPLICA adds none and holds a copy of everything, so a file is still reachable when
 //                  one source is offline.
+//   WHOSE HOARD   (C-639) every member has their own hoard beside the household's. A file in a member's own hoard is
+//                  theirs, shared as they say; a file in the household's hoard is every member's to read. Anything is
+//                  COPIED or MOVED either way: a copy is a second row over the same bytes (a blob is kept once, so a copy
+//                  costs no room), a move changes where the one row is. Only a file's owner sends it from their own
+//                  hoard to the household's; any member takes one from the household's into their own (DRAFT).
 // Every word a person reads is DRAFT.
 
 export type Share = "me" | "household" | "friend";
 export const SHARES: Share[] = ["me", "household", "friend"];
 export type Kind = "file" | "spoken" | "magic" | "video" | "answer";       // what it is: a file put here, or a creation
 export const KINDS: Kind[] = ["file", "spoken", "magic", "video", "answer"];
+/** C-639: whose hoard a file is in -- its owner's own, or the household's */
+export type Place = "own" | "household";
+export const PLACES: Place[] = ["own", "household"];
 
 export type HoardFile = {
   id: string; sha: string; size: number; name: string; mime: string;
@@ -31,6 +39,7 @@ export type HoardFile = {
   how: "copy" | "move";                     // a backup (the device kept its own), or moved here (the device let go)
   kind: Kind; of: string | null;            // a creation, and the file it was made of
   meta: Record<string, unknown>;
+  place?: Place;                            // C-639: its owner's own hoard (the default), or the household's
 };
 
 /** who is asking: a person (their key, or the keys set together as one), a keeper in THE ENGINE ROOM, a friend's link */
@@ -51,13 +60,17 @@ export const minutesOf = (days = 0, hours = 0, minutes = 0) => Math.max(0, Math.
 export const shareEnded = (f: Pick<HoardFile, "until" | "once" | "taken">, now: number) =>
   (f.until !== null && now >= f.until) || (f.once && f.taken !== null);
 /** how it is shared now: what was asked for, until that ends; then its owner's alone */
-export const shareNow = (f: Pick<HoardFile, "share" | "until" | "once" | "taken">, now: number): Share => (shareEnded(f, now) ? "me" : f.share);
+export const shareNow = (f: Pick<HoardFile, "share" | "until" | "once" | "taken"> & { place?: Place }, now: number): Share =>
+  (f.place === "household" ? "household" : shareEnded(f, now) ? "me" : f.share);   // C-639: the household's hoard is the household's
+/** C-639: in the household's hoard */
+export const inHousehold = (f: { place?: Place }) => f.place === "household";
 
 // ---- who may do what ----
 export const isOwner = (f: Pick<HoardFile, "owner">, who: Who) => !!who.key && who.key === f.owner;
 /** may this caller read it now. `linkOf` is the hash the file keeps of its friend's link; a link opens only its own file */
 export function canRead(f: HoardFile & { link?: string | null }, who: Who, now: number): boolean {
   if (isOwner(f, who)) return true;
+  if (inHousehold(f)) return !!who.key;                     // C-639: the household's hoard: every member
   const s = shareNow(f, now);
   if (s === "household") return !!who.key;                  // anyone of the household (a paired key)
   if (s === "friend") return !!who.link && !!f.link && who.link === f.link;
@@ -70,8 +83,15 @@ export const canRemove = (f: Pick<HoardFile, "owner">, who: Who) => isOwner(f, w
 /** its share, name and PROTECTED: the owner's; PROTECTED also a keeper's */
 export const canChange = (f: Pick<HoardFile, "owner">, who: Who) => isOwner(f, who);
 export const canProtect = (f: Pick<HoardFile, "owner">, who: Who) => isOwner(f, who) || who.keeper === true;
+/** C-639: may this caller COPY or MOVE a file into `to` -- from their own hoard to the household's, its owner; from the
+ *  household's into their own, any member. A file someone shared with you stays theirs: it is not yours to copy */
+export function canCarry(f: Pick<HoardFile, "owner"> & { place?: Place }, who: Who, to: Place): boolean {
+  if (!who.key || who.link) return false;
+  if (to === "household") return !inHousehold(f) && isOwner(f, who);
+  return inHousehold(f);
+}
 /** does this download end the share: someone other than its owner took a once-only file whole */
-export const endsShare = (f: HoardFile, who: Who, now: number) => f.once && f.taken === null && !isOwner(f, who) && !shareEnded(f, now);
+export const endsShare = (f: HoardFile, who: Who, now: number) => !inHousehold(f) && f.once && f.taken === null && !isOwner(f, who) && !shareEnded(f, now);
 
 // ---- when it is full ----
 export type FullPolicy = "manual" | "oldest";

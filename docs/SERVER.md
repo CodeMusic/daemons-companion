@@ -77,6 +77,18 @@ and nothing else (`procmesh.ts`'s `safeArgs`, kept); a build worker runs a recip
 `mesh_worker_main.ts` already keeps, after roverbyteseer's swap filled on 2026-11-14); when the machine is hot; and
 when the owner presses PAUSE, from the tray or the dashboard, for an hour, until tomorrow, or until turned back on.
 
+**Sharing by load** (C-627; the user, 2026-11-28): beside the mode, the host measures its **owner's own use**, the
+mesh's work taken out (its jobs' processes, a build's container, a thought's model server): the most loaded of CPU,
+memory pressure, GPU, heat, battery and someone at the keyboard, over one minute. Under **30%** it takes new work
+(again only under **25%**, so it does not flap at the line); **30-70%** it finishes what it holds; **70-80%** it takes
+nothing; **over 80%** it stops the job straining it most and hands it back to the hub (`handedBack` on
+`/api/mesh/done`), which gives it to another able node, the hub last, and does not count it against the node's
+reliability. The mesh's own share is capped (50% of the CPU, DRAFT). Every job today is **retry-only** -- a build, an
+ffmpeg job, a thought -- so a handed-back job starts again elsewhere; a job that can checkpoint (encoding, renders cut
+into pieces) would pause and resume instead, and is not built yet. *Seen 2026-11-30 on roverbyteseer:* a build handed
+back at 86% of its owner's use, its container killed, the other build finished; with no other builder, that board kept
+its older entry on THE SHELF.
+
 ### 3.3 Which networks
 
 Household work travels over the house's own network and the tailnet, as THE MESH's does now. THE COMMONS's work goes
@@ -238,3 +250,4 @@ the same day:
 | C-546 | the sandbox, per job and per system |
 | C-547 | the tray, packaging and signed updates |
 | C-548 | the name |
+| C-627 | sharing by load: the owner's own use, its bands, and a straining job handed back |

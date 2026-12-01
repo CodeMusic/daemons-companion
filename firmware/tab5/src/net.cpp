@@ -362,6 +362,36 @@ static bool fetchKeep(const char *path, const char *name) {
   return true;
 }
 
+// C-633: the STORYBOOK's pictures -- each told page of the story watched, a small copy (/api/art?story=, 256px, 64
+// colours) kept as story_<id>_<page>; only the story on screen keeps its pictures, the rest let go, so the flash holds
+// one story's at most. True when a picture came.
+static bool fetchStoryArt(const String &body) {
+  JsonDocument d = newDoc();
+  if (deserializeJson(d, body)) return false;
+  JsonObject s = d["story"].as<JsonObject>();      // ?brief=1's newest, or /api/stories/<id>'s
+  if (s.isNull()) return false;
+  String id = (const char *)(s["id"] | "");
+  if (id.length() != 16) return false;
+  forgetArtStartingBut("story_", "story_" + id + "_");
+  bool any = false; int n = 0;
+  for (JsonObject pg : s["pages"].as<JsonArray>()) {
+    String key = "story_" + id + "_" + String(n);
+    if (String((const char *)(pg["state"] | "")) == "done" && !hasArt(key)) {
+      int code; String got = request("GET", "/api/art?story=" + id + "&page=" + String(n), "", code);
+      JsonDocument a = newDoc();
+      if (code == 200 && !deserializeJson(a, got)) {
+        const char *b64 = a["png"] | "";
+        size_t cap = strlen(b64) * 3 / 4 + 4, out = 0;
+        uint8_t *png = (uint8_t *)heap_caps_malloc(cap, MALLOC_CAP_SPIRAM);
+        if (png && !mbedtls_base64_decode(png, cap, &out, (const unsigned char *)b64, strlen(b64))) { keepArt(key, png, out); any = true; }
+        if (png) heap_caps_free(png);
+      }
+    }
+    n++;
+  }
+  return any;
+}
+
 // C-158, C-160: what the open overlay watches, asked now; held only if it is still the path watched, and whole
 static void fetchWatch() {
   xSemaphoreTake(watchLock, portMAX_DELAY); String p = watchPath; xSemaphoreGive(watchLock);
@@ -373,6 +403,7 @@ static void fetchWatch() {
   xSemaphoreTake(watchLock, portMAX_DELAY);
   if (p == watchPath && got != watchBody) { watchBody = got; moved = true; }
   xSemaphoreGive(watchLock);
+  if (p.startsWith("/api/stories") && fetchStoryArt(got)) moved = true;   // C-633: drawn again once its picture is kept
   if (moved) watchRev++;
 }
 

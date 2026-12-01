@@ -80,6 +80,19 @@ bool keepArt(const String &key, const uint8_t *png, size_t n) { Locked l; return
 
 bool hasArt(const String &key) { Locked l; return LittleFS.exists("/art/" + key + ".png"); }
 
+// C-633: every kept picture whose key starts with `prefix`, except those starting with `keep`, let go
+void forgetArtStartingBut(const String &prefix, const String &keep) {
+  Locked l;
+  File d = LittleFS.open("/art");
+  std::vector<String> names;
+  for (File f = d.openNextFile(); f; f = d.openNextFile()) {
+    String n = f.name();
+    if (n.startsWith(prefix) && !n.startsWith(keep)) names.push_back("/art/" + n);
+  }
+  d.close();
+  for (const String &n : names) LittleFS.remove(n);
+}
+
 uint8_t *loadArt(const String &key, size_t &n) {
   Locked l;
   File f = LittleFS.open("/art/" + key + ".png", "r");

@@ -743,7 +743,8 @@ static void drawDaemon(lv_obj_t *p) {
   if (netMessage().length()) label(right, netMessage(), &lv_font_montserrat_20, DAY, LV_PCT(100));
   lv_obj_t *rc = card(right);                       // C-155: ROUTINES -- THE CASINO
   label(rc, "ROUTINES", &lv_font_montserrat_20, QUIET);
-  { lv_obj_t *rr = row(rc); button(rr, "THE CASINO", tapCasino); button(rr, "THE HOUSE", tapHouse, nullptr, false); }   // C-158
+  { lv_obj_t *rr = row(rc); button(rr, "THE CASINO", tapCasino); button(rr, "THE HOUSE", tapHouse, nullptr, false);
+    button(rr, "STORYBOOK", tapStorybook, nullptr, false); }   // C-158; C-633, DRAFT
   drawNearby(right);
 }
 

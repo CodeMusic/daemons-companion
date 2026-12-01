@@ -56,11 +56,13 @@ static const Routine BOOKS_ROUTINES[]      = { { "READ", runBooks } };   // C-20
 static const Routine NIGHT_ROUTINES[]      = { { "SLEEP SOUNDS", runSleepSounds } };   // C-334, DRAFT
 static const Routine TV_ROUTINES[]         = { { "REMOTE", runTv } };   // C-256, DRAFT
 static const Routine CASINO_ROUTINES[]     = { { "SLOTS", runSlots } };   // C-149, DRAFT
+String runStorybook();   // storybook.cpp
+static const Routine STORY_ROUTINES[]      = { { "TELL ME ONE", runStorybook } };   // C-633, DRAFT
 static const Routine UPLINK_ROUTINES[]     = { { "NETWORKS IN RANGE", runNetworksInRange }, { "TEACH A NETWORK", runJoinNetwork },
                                                { "WI-FI MOTION", runWifiMotion } };   // C-70, DRAFT
 
 // C-67: the types this board can run -- the CC1101's radios only where they are; Bluetooth and Wi-Fi everywhere.
-RoutineType types[16];
+RoutineType types[20];   // C-633: room for STORYBOOK beside a watch's many
 int typeCount = 0;
 // C-236: THE HOUR -- from 3 to 4 in the morning, first: one routine named for the carried daemon's type (intuition.cpp)
 static char hourName[16] = "THIN SEAM";
@@ -73,6 +75,7 @@ void routinesBegin() {
   if (board.ir)     types[typeCount++] = board.irRx >= 0 ? RoutineType{ "FLARE", "IR", FLARE_ROUTINES, 7 }
                                                          : RoutineType{ "FLARE", "IR out", FLARE_SEND_ROUTINES, 5 };   // C-150
   types[typeCount++] =                     { "CHORUS",     "every way", CHORUS_ROUTINES,     2 };   // C-134: every board, DRAFT
+  types[typeCount++] =                     { "STORYBOOK",  "told by your daemon", STORY_ROUTINES, 1 };   // C-633: every board, DRAFT
   if (isWatch()) types[typeCount++] = { "BOOKS", "the books the save holds", BOOKS_ROUTINES, 1 };   // C-208, DRAFT
   if (board.kind == BoardKind::TWatchUltra) types[typeCount++] = { "NIGHT", "sounds for sleep, from the card", NIGHT_ROUTINES, 1 };   // C-334, DRAFT
   // C-256: the TV remote over Wi-Fi -- FLARE on a watch with no IR light, as on the boards that have one (the user,

@@ -29,6 +29,7 @@ void keptAtNow(const String &when);
 // The pictures: "s<species>" or "p<slot>"
 bool keepArt(const String &key, const uint8_t *png, size_t n);
 bool hasArt(const String &key);
+void forgetArtStartingBut(const String &prefix, const String &keep);   // C-633: the STORYBOOK keeps one story's pictures
 uint8_t *loadArt(const String &key, size_t &n);           // PSRAM; the caller frees it (heap_caps_free); null if none
 // The writes made while nothing answered, in order (C-87)
 void outboxAdd(const char *method, const String &path, const String &body);

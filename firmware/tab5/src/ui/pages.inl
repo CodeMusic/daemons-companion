@@ -121,6 +121,7 @@ static void drawDaemonPage(lv_obj_t *p) {
     lv_obj_t *rr = row(c);
     button(rr, "THE CASINO", tapCasino);
     button(rr, "THE HOUSE", tapHouse, nullptr, false);   // C-158
+    button(rr, "STORYBOOK", tapStorybook, nullptr, false);   // C-633, DRAFT
     return;
   }
   drawDaemon(p);

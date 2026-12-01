@@ -19,6 +19,7 @@
 
 // ---- the pages, each in its part (C-157: ui.cpp split by sections, included in order, one translation unit) --
 #include "ui/kit.inl"
+#include "ui/storybook.inl"                        // C-633: STORYBOOK, under the DAEMON's ROUTINES
 #include "ui/today.inl"
 #include "ui/daemon.inl"
 #include "ui/index.inl"

@@ -141,7 +141,7 @@ describe("THE BRAIN's header lines", () => {
       return [...(placed ? [] : [`${f}:${i + 1}: not where a header begins`]), ...(why ? [`${f}:${i + 1}: ${why}`] : [])];
     });
     expect(faults, "fix these BRAIN lines (docs/BRAIN.md 8)").toEqual([]);
-  });
+  }, 30_000);   // it reads every code file: seven seconds on a busy machine
 
   it("gives every MACHINE file a line, and no MIND file one", () => {
     const row = (side: string) => [...(MAP.split("\n").find((l) => l.startsWith(`| **${side}** |`)) ?? "")

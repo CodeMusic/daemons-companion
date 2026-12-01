@@ -5,7 +5,7 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/opt/daemons-companion/hub/image.sh
+ExecStart=/usr/local/sbin/daemons-hearth-image
 Nice=19
 IOSchedulingClass=idle
 TimeoutStartSec=4h

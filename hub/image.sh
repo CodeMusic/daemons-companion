@@ -1,7 +1,7 @@
 #!/bin/bash
 # C-618: the hub writes an image of its own card to the household's backup drive, weekly (daemons-hearth-image.timer).
 #
-#   sudo /opt/daemons-companion/hub/image.sh            (what the timer runs; by hand it does the same, now)
+#   sudo /usr/local/sbin/daemons-hearth-image      (what the timer runs: image-setup.sh's root-owned copy of this file)
 #
 # The whole card (/dev/mmcblk0), read with dd, compressed with zstd, streamed over ssh with the hub's own key
 # (/root/.ssh/hearth_image) to roverbyteseer, where that key can do nothing but hub/image-receive.sh: it lands as a

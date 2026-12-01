@@ -315,7 +315,8 @@ no microphone.** (The *Lite* is the same board without LoRa or GPS; the older *H
 
 **Its own build** (`env:t5-epaper`, `BOARD_T5EPAPER`): the screens are drawn into the same LovyanGFX canvas as every
 other board, at **480x270**, and shown **twice as large** -- at 960x540 the companion's fonts would be 2 mm high.
-`src/paper.cpp` turns the canvas into the panel's greys through **FastEPD 2.2.0** (bitbank2), as LilyGO's own FastEPD
+`src/paper.cpp` turns the canvas into the panel's greys -- **turned over, pale paper and dark ink** (the user, 2026-11-30: the
+companion's dark screens would otherwise be a black slab; a daemon's art comes out as its negative) -- through **FastEPD 2.2.0** (bitbank2), as LilyGO's own FastEPD
 examples drive this board (`BB_PANEL_EPDIY_V7` at 26.67 MHz, 960x540 -- **not** FastEPD's `BB_PANEL_LILYGO_T5PRO`,
 which is the older shift-register T5). It runs at 2 bits a pixel, each canvas pixel a 2x2 block dithered between the
 four greys (seven in all), because FastEPD's **partial update** -- only the changed pixels, a few hundred

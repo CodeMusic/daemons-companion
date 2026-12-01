@@ -113,7 +113,8 @@ only on its top button, so a pocket cannot wake it.
   glass goes home -- and three buttons on its side, which work as the M5GO's A, B and C (below): the left (BOOT) is A,
   the lower right B, the upper right C. At home its footer says what they do: **A care, B routines, C index**, and
   **A+C: menu**. Asleep, any of the three wakes it. No microphone or speaker.
-- **T5 E-Paper S3 Pro**: a touch screen on 4.7" e-ink -- swipe to choose, tap to open; BOOT taps to press and, held,
+- **T5 E-Paper S3 Pro**: a touch screen on 4.7" e-ink, drawn as pale paper and dark ink (the companion's colours
+  turned over) -- swipe to choose, tap to open; BOOT taps to press and, held,
   goes back. E-ink is slow by nature: a change shows in about half a second, a moving daemon becomes a few frames a
   second, and now and then the page flashes black and white once to wipe its ghosts. It hears and sends LoRa. No
   microphone or speaker; its second button, GPS and front light are not used yet.

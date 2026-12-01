@@ -44,11 +44,13 @@ void paperBegin() {
   Serial.printf("boot: e-ink %s (%d)\n", up ? "up" : "not found", rc);
 }
 
-// The canvas's colours to the panel's greys. Its brightness (Rec. 601), stretched a little -- the companion's darkest
-// INK and its palest PAPER are not quite black and white, and e-ink's own range is narrow -- then 0..12, a grey (0..3)
-// and a remainder that the 2x2 ordered dither spends.
+// The canvas's colours to the panel's greys. Its brightness (Rec. 601) TURNED OVER -- pale paper and dark ink (the user,
+// 2026-11-30): the companion's dark screens drawn as they are would be a black slab of e-ink, so its dark ground comes
+// out pale and its light letters dark (and a daemon's art as its negative, which the user chose knowing). Then
+// stretched a little -- the companion's darkest INK and its palest PAPER are not quite black and white, and e-ink's own
+// range is narrow -- then 0..12, a grey (0..3) and a remainder that the 2x2 ordered dither spends.
 static inline uint8_t level(lgfx::swap565_t c) {
-  int y = (c.R8() * 77 + c.G8() * 150 + c.B8() * 29) >> 8;
+  int y = 255 - ((c.R8() * 77 + c.G8() * 150 + c.B8() * 29) >> 8);
   y = (y - 24) * 255 / (232 - 24);
   if (y < 0) y = 0; else if (y > 255) y = 255;
   return (uint8_t)(y * 12 / 255);

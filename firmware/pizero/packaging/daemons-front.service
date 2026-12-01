@@ -1,0 +1,19 @@
+# C-707 (the user, 2026-12-01: "the cardputer should boot into the launcher (but u can exit if needed)"): THE THRESHOLD
+# as the Cardputer Zero's front, started at boot when THE SANCTUM's BOOT INTO says so (--front-wants answers). DEPART
+# starts APPLaunch once everything is kept. If DAEMONS fails, APPLaunch takes the screen: the board is never left dark.
+[Unit]
+Description=DAEMONS: THE THRESHOLD, the board's front
+After=pipewire-pulse.service
+Wants=pipewire-pulse.service
+OnFailure=APPLaunch.service
+
+[Service]
+Environment=DAEMONS_FRONT=service
+ExecCondition=/usr/share/APPLaunch/bin/daemons-zero --front-wants threshold
+ExecStart=/usr/share/APPLaunch/bin/daemons-zero
+ExecStopPost=/bin/sh -c '[ "$SERVICE_RESULT" = success ] || touch "$XDG_RUNTIME_DIR/daemons-departed"'
+WorkingDirectory=/usr/share/APPLaunch
+Restart=no
+
+[Install]
+WantedBy=default.target

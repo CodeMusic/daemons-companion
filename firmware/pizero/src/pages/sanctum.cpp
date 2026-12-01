@@ -26,6 +26,7 @@
 #include "wifi.h"
 #include "caps/cap.h"
 #include "levels.h"
+#include "front.h"
 
 std::string builtWords() {   // "27 NOV 2026 22:55  8E3AB66D24FB": when this program was built and from what
   char when[32] = "";
@@ -41,7 +42,7 @@ const uint16_t SOFT = 0xC639, DIM = 0x8432;
 struct Sanctum : Page {
   // the rows and where each leads: fixed for the board, so a key that arrives before the page is first drawn has a row
   // to open. C-650: SOUND and THE SCREEN change with LEFT and RIGHT where they are; RADIOS where the board has any
-  enum Row { Network, Hub, Program, Power, Sound, Screen, Radios, Mind };
+  enum Row { Network, Hub, Program, Power, Sound, Screen, Radios, Mind, BootInto, AfterApp };   // C-707: the last two where the board has a launcher
   std::vector<Row> rows;
   int sel = 0;
   std::future<wifi::Seen> asking;
@@ -53,9 +54,10 @@ struct Sanctum : Page {
     rows = { Network, Hub, Program, Power, Sound, Screen };
     if (board::CAP_HEADER || board::RADIOS) rows.push_back(Radios);
     rows.push_back(Mind);
+    if (front::launcher()) { rows.push_back(BootInto); rows.push_back(AfterApp); }   // C-707
   }
   static const char *nameOf(Row r) {
-    static const char *const n[] = { "NETWORK", "HUB", "PROGRAM", "POWER", "SOUND", "THE SCREEN", "RADIOS", "THE MIND" };   // DRAFT
+    static const char *const n[] = { "NETWORK", "HUB", "PROGRAM", "POWER", "SOUND", "THE SCREEN", "RADIOS", "THE MIND", "BOOT INTO", "AFTER AN APP" };   // DRAFT
     return n[r];
   }
   static std::string words(const levels::Level &l) {
@@ -85,6 +87,13 @@ struct Sanctum : Page {
     const int n = (int)rows.size();
     const Dir d = dirOf(e.key);
     const Row r = rows[sel];
+    if ((r == BootInto || r == AfterApp) && (d == Dir::Left || d == Dir::Right || e.key == Key::Enter)) {   // C-707: either way, the other
+      front::Settings s = front::read();
+      if (r == BootInto) s.bootThreshold = !s.bootThreshold;
+      else s.afterThreshold = !s.afterThreshold;
+      front::write(s);
+      return;
+    }
     if ((d == Dir::Left || d == Dir::Right) && (r == Sound || r == Screen)) {   // a step of a tenth, where it stands
       const int by = d == Dir::Right ? 10 : -10;
       if (r == Sound && !asking_sound.valid()) asking_sound = std::async(std::launch::async, [by] { return levels::changeVolume(by); });
@@ -118,6 +127,8 @@ struct Sanctum : Page {
       case Screen: return screen + "   < >: DIMMER, BRIGHTER";
       case Radios: { const caps::Found &f = caps::found(); return f.kind == caps::Kind::None ? "NONE FOUND" : f.name; }
       case Mind: return v.reached ? "HERE, AND THE HUB'S WHEN IN REACH" : "HERE ONLY: THE HUB IS NOT IN REACH";
+      case BootInto: return std::string(front::read().bootThreshold ? "THE THRESHOLD" : front::launcher()) + "   < >: THE OTHER";   // DRAFT
+      case AfterApp: return std::string(front::read().afterThreshold ? "BACK TO THE THRESHOLD" : std::string("OUT TO ") + front::launcher()) + "   < >";   // DRAFT
     }
     return "";
   }
@@ -143,8 +154,9 @@ struct Sanctum : Page {
       canvas.setCursor(12, y + 5);
       canvas.print(nameOf(rows[i]));
       canvas.setTextColor(i == sel ? TFT_WHITE : SOFT);
-      canvas.setCursor(78, y + 5);
-      canvas.print(upper(stateOf(rows[i], v)).substr(0, (hal::W - 78 - 12) / 6).c_str());
+      const int at = front::launcher() ? 90 : 78;   // C-707: AFTER AN APP is the longest name
+      canvas.setCursor(at, y + 5);
+      canvas.print(upper(stateOf(rows[i], v)).substr(0, (hal::W - at - 12) / 6).c_str());
     }
     if (first > 0 || first + fit < n) {   // more above or below: said at the hint's end
       canvas.setTextColor(SOFT);

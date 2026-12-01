@@ -34,11 +34,12 @@ void leaveApp();                                 // out of the app: to the front
 const AppDef &gameDoor(bool made);               // EVOCATION: the game (made: one is kept here; else the page that makes it)
 const AppDef &sanctumDoor();                     // THE SANCTUM
 const AppDef &roomsDoor();                       // C-649: ROOMS, where rooms::here()
+const AppDef &litanyDoor();                      // C-566, C-707: THE LITANY, the terminal, where the board has letters
 
 // What follows once the program has stopped and kept everything (main.cpp): nothing, DAEMONS started again (an update
 // taken runs from then), the board restarted, or the board turned off. bySudo: the board lets this user do that only
 // through sudo (pages/power.cpp finds out which before it offers either).
-enum class After { Nothing, Again, Restart, Off };
+enum class After { Nothing, Again, Restart, Off, Launcher };   // C-707: Launcher -- out to the board's own (DEPART)
 void leaveTo(After a, bool bySudo = false);
 After leavingTo();
 bool leavingBySudo();

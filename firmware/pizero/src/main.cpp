@@ -64,6 +64,7 @@
 
 #include "app.h"
 #include "apps.h"
+#include "front.h"
 #include "update.h"
 #include "board.h"
 #include "canvas.h"
@@ -104,6 +105,7 @@ Page *accountPage();
 Page *thresholdPage();   // C-628
 Page *sanctumPage();
 Page *roomsPage();
+Page *litanyPage();   // C-566, C-707
 Page *mindPage();
 Page *summonPage();
 void summonFrom(PageId p);
@@ -140,6 +142,7 @@ Page *pageFor(PageId id) {
     case PageId::Threshold: return thresholdPage();
     case PageId::Sanctum: return sanctumPage();
     case PageId::Rooms: return roomsPage();
+    case PageId::Litany: return litanyPage();
     case PageId::Mind: return mindPage();
     case PageId::Summon: return summonPage();
     case PageId::Network: return networkPage();
@@ -249,6 +252,7 @@ int main(int argc, char **argv) {
     auto val = [&]() -> std::string { if (i + 1 >= argc) { fprintf(stderr, "%s needs a value\n", a.c_str()); exit(2); } return argv[++i]; };
     if (a == "--scale") scale = atoi(val().c_str());
     else if (a == "--headless") headless = true;
+    else if (a == "--front-wants") return front::wants(val());   // C-707: a service's ExecCondition at boot
     else if (a == "--frames") frames = atoi(val().c_str());
     else if (a == "--shot") shot = val();
     else if (a == "--every") every = atoi(val().c_str());
@@ -608,7 +612,7 @@ int main(int argc, char **argv) {
   const std::map<std::string, PageId> pages{ { "home", PageId::Home }, { "play", PageId::Play }, { "make", PageId::Make }, { "games", PageId::Make }, { "link", PageId::Pair },
                                            { "care", PageId::Care }, { "step", PageId::Step }, { "party", PageId::Party }, { "say", PageId::Say }, { "story", PageId::Story },
                                            { "caps", PageId::Caps }, { "rollcall", PageId::RollCall }, { "mesh", PageId::Mesh }, { "talk", PageId::Talk }, { "kit", PageId::Kit }, { "engine", PageId::Engine }, { "dashboard", PageId::Dashboard }, { "account", PageId::Account },
-                                           { "threshold", PageId::Threshold }, { "sanctum", PageId::Sanctum }, { "rooms", PageId::Rooms }, { "mind", PageId::Mind }, { "summon", PageId::Summon }, { "network", PageId::Network },
+                                           { "threshold", PageId::Threshold }, { "sanctum", PageId::Sanctum }, { "rooms", PageId::Rooms }, { "litany", PageId::Litany }, { "mind", PageId::Mind }, { "summon", PageId::Summon }, { "network", PageId::Network },
                                            { "program", PageId::Program }, { "power", PageId::Power } };
   // C-628: THE THRESHOLD is the front of a board that starts in DAEMONS (board::THRESHOLD), unless this run is one app
   // (--app, a launcher's icon); the way back from every door then ends there. `--page threshold` shows it on any board.
@@ -693,7 +697,13 @@ int main(int argc, char **argv) {
   // C-628: what POWER and PROGRAM asked for, now that everything is kept and the screen and keys are let go of
   const After after = leavingTo();
   if (after == After::Nothing) return 0;
-  if (headless) { printf("after: %s\n", after == After::Again ? "DAEMONS again" : after == After::Restart ? "the board restarted" : "the board turned off"); return 0; }
+  if (headless) { printf("after: %s\n", after == After::Again ? "DAEMONS again" : after == After::Restart ? "the board restarted" : after == After::Launcher ? "the launcher" : "the board turned off"); return 0; }
+  if (after == After::Launcher) {   // C-707: DEPART, everything kept: the board's own launcher, whose service stops this one
+    std::string why;
+    if (front::depart(why)) return 0;
+    fprintf(stderr, "the launcher did not start: %s\n", why.c_str());
+    return 1;
+  }
   if (after == After::Again) {   // this same program, started afresh: its hop() then runs the newest kept copy (update.h)
     unsetenv("DAEMONS_HOPPED");
     execv("/proc/self/exe", argv);

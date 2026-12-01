@@ -1,6 +1,7 @@
 // C-509: the apps one program is (apps.h). Adding one is a row here, its page, and nothing else: tools/make_deb.sh makes
 // a launcher entry for every row (`daemons-zero --apps --desktop`).
 #include "apps.h"
+#include "front.h"
 
 namespace {
 const std::vector<AppDef> kApps = {
@@ -17,8 +18,9 @@ const AppDef *running = &kApps[0];
 AppDef game = { "game", "EVOCATION", PageId::Play, "The game", false };
 // C-649: the board's other programs, full screen (rooms.h); a door only where there is a compositor to open them in
 const AppDef roomsDef = { "rooms", "ROOMS", PageId::Rooms, "The board's other programs, each the whole screen: SUPER + ESC comes back", false };   // DRAFT
+const AppDef litanyDef = { "litany", "THE LITANY", PageId::Litany, "The terminal: each line an INCANTATION, the shell kept while you are away", false };   // DRAFT, C-566
 const AppDef sanctum = { "sanctum", "THE SANCTUM", PageId::Sanctum, "This board's own: its network, its hub, its program and its power", false };
-bool front = false;
+bool hasFront = false;
 After after = After::Nothing;
 bool afterBySudo = false;
 }  // namespace
@@ -38,16 +40,19 @@ void goHome() {
 }
 
 // C-628
-bool atFront() { return front; }
-void useFront(bool on) { front = on; }
+bool atFront() { return hasFront; }
+void useFront(bool on) { hasFront = on; }
 void leaveApp() {
-  if (!front) { quitting = true; return; }
+  if (!hasFront) { quitting = true; return; }
+  // C-707: AFTER AN APP (THE SANCTUM) may say out to the board's own launcher, where this run is the front's service
+  if (front::launcher() && front::asService() && !front::read().afterThreshold) { leaveTo(After::Launcher); return; }
   running = &kApps[0];
   go(PageId::Threshold);
 }
 const AppDef &gameDoor(bool made) { game.home = made ? PageId::Play : PageId::Make; return game; }
 const AppDef &sanctumDoor() { return sanctum; }
 const AppDef &roomsDoor() { return roomsDef; }
+const AppDef &litanyDoor() { return litanyDef; }
 void leaveTo(After a, bool bySudo) { after = a; afterBySudo = bySudo; quitting = true; }
 After leavingTo() { return after; }
 bool leavingBySudo() { return afterBySudo; }

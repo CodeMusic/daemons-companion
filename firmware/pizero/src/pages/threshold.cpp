@@ -13,6 +13,7 @@
 #include "app.h"
 #include "apps.h"
 #include "rooms.h"
+#include "front.h"
 #include "board.h"
 #include "canvas.h"
 #include "game/rom.h"
@@ -45,8 +46,10 @@ struct Threshold : Page {
       doors.push_back({ a.name, a.about, &a });
     }
     if (rooms::here()) doors.push_back({ roomsDoor().name, roomsDoor().about, &roomsDoor() });   // C-649
+    if (board::KEYBOARD) doors.push_back({ litanyDoor().name, litanyDoor().about, &litanyDoor() });   // C-707
     doors.push_back({ sanctumDoor().name, sanctumDoor().about, &sanctumDoor() });
-    if (board::KEYBOARD) doors.push_back({ "DEPART", "Out of DAEMONS, to this board's own desktop or console", nullptr });
+    if (board::KEYBOARD) doors.push_back({ "DEPART", front::launcher() ? std::string("Out of DAEMONS, to ") + front::launcher() + ", the board's own launcher"   // DRAFT, C-707
+                                                                      : "Out of DAEMONS, to this board's own desktop or console", nullptr });
     sel = 0;
     for (size_t i = 0; i < doors.size(); i++) if (doors[i].name == was) sel = (int)i;
   }
@@ -73,7 +76,8 @@ struct Threshold : Page {
     const Door &door = doors[sel];
     if (!door.app) {
       if (!sure) { sure = true; return; }
-      quitting = true;
+      if (front::launcher() && front::asService()) leaveTo(After::Launcher);   // C-707: out to the board's own launcher
+      else quitting = true;                                                    // a launcher's icon: back to it as it ends
       return;
     }
     useApp(*door.app);

@@ -21,6 +21,7 @@
 #include "caps/sx1262.h"
 #include "caps/sdr.h"
 #include "rooms.h"
+#include "front.h"
 #include "levels.h"
 #include "hands.h"
 
@@ -96,6 +97,18 @@ int main() {
     // C-649: ROOMS's file, one "NAME = command" a line
     auto rs = rooms::parse("# the user's rooms\nTHE LITANY = foot --title \"THE LITANY\"\n\n  Files=pcmanfm  \nno equals here\n = nothing\n");
     CHECK("rooms: two rooms read", rs.size() == 2);
+    // C-707: the launcher's own entries as rooms that wait -- a program of the screen's, never ours or a terminal's
+    rooms::Room dr;
+    CHECK("rooms: a launcher's entry", rooms::parseDesktop("[Desktop Entry]\nName=Files\nExec=/usr/share/APPLaunch/bin/M5CardputerZero-Files\nTerminal=false\nType=Application\n", "files.desktop", dr) &&
+                                         dr.name == "Files" && dr.waits && dr.dir == "/usr/share/APPLaunch");
+    CHECK("rooms: ours are doors already", !rooms::parseDesktop("[Desktop Entry]\nName=DAEMONS\nExec=/x\n", "daemons-talk.desktop", dr));
+    CHECK("rooms: a terminal's entry is not one", !rooms::parseDesktop("[Desktop Entry]\nName=Vim\nExec=vim\nTerminal=true\n", "vim.desktop", dr));
+    CHECK("rooms: a template is not one", !rooms::parseDesktop("[Desktop Entry]\nName=Vim\nExec=vim\n", "vim.desktop.temple", dr));
+    // C-707: BOOT INTO and AFTER AN APP, as THE SANCTUM writes them; nothing kept is THE THRESHOLD both ways
+    front::Settings fs = front::parse("boot = launcher\nafter = threshold\n");
+    CHECK("front: the settings read", !fs.bootThreshold && fs.afterThreshold);
+    CHECK("front: nothing kept is the front", front::parse("").bootThreshold && front::parse("").afterThreshold);
+    CHECK("front: written as read", front::parse(front::text(fs)).bootThreshold == fs.bootThreshold && !front::parse(front::text(fs)).bootThreshold);
     // C-650: SOUND, as PipeWire's wpctl and ALSA's amixer print it
     levels::Level w = levels::fromWpctl("Volume: 0.45\n"), m = levels::fromWpctl("Volume: 0.30 [MUTED]\n");
     CHECK("levels: wpctl's volume", w.percent == 45 && !w.muted && m.percent == 30 && m.muted);

@@ -9,7 +9,7 @@ const int SCREEN_W = 320, SCREEN_H = 170;
 const int CANVAS_W = 320, CANVAS_H = 170;
 const bool KEYBOARD = true;
 const bool TOUCH = false;
-const bool THRESHOLD = false;   // C-628: APPLaunch is its front, with an icon for each app
+const bool THRESHOLD = true;    // C-707 (the user, 2026-12-01: "the cardputer should boot into the launcher"): THE THRESHOLD; APPLaunch is a DEPART away
 // M5Stack's launcher reads the TCA8418 here; failing it, the search finds the first device with letter keys
 const char *const INPUTS[] = { "/dev/input/by-path/platform-3f804000.i2c-event", nullptr };
 

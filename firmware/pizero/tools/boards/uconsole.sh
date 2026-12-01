@@ -30,7 +30,15 @@ if grep -q 'console=serial0,115200' "$cmd"; then
   sed -i 's/console=serial0,115200 *//' "$cmd"
   echo "kernel: the serial console taken off the GPS's UART ($cmd; the old one kept)"
 fi
-usermod -aG spi,i2c,gpio,dialout "$user" 2>/dev/null || true
+usermod -aG spi,i2c,gpio,dialout,plugdev "$user" 2>/dev/null || true
+# The SDR's LISTEN (receive only) reads one sweep with rtl-sdr's rtl_power; its package keeps the TV driver off the stick
+dpkg -s rtl-sdr >/dev/null 2>&1 || apt-get install -y -qq rtl-sdr
+# The AIO v2 starts its modules off. DAEMONS powers the LoRa module (GPIO16) only once this says so; a v1 has no such
+# line. Written off; the user turns it on by editing it after checking which AIO this is (docs/CAPS.md).
+conf=/home/$user/.config/daemons/aio.conf
+[[ -f $conf ]] || { install -d -o "$user" -g "$user" "$(dirname "$conf")"
+  printf '# C-514: the HackerGadgets AIO -- "power = on" lets DAEMONS power its LoRa module (a v2 only)\npower = off\n' > "$conf"
+  chown "$user:" "$conf"; }
 
 # The screen's turn, for the service (and for running daemons-zero by hand: ZERO_ROTATE=1 daemons-zero)
 install -d /etc/systemd/system/daemons@.service.d

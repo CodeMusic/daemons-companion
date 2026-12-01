@@ -88,6 +88,36 @@ bool Lines::set(unsigned offset, int value) {
   errno = 0;
   return fail("gpio " + std::to_string(offset) + " not held");
 }
+bool Lines::requestInputs(const std::string &chip, const std::vector<unsigned> &ins, const char *who) {
+  close();
+  errno = 0;
+  int c = ::open(chip.c_str(), O_RDWR | O_CLOEXEC);
+  if (c < 0) return fail(chip);
+  gpio_v2_line_request r;
+  memset(&r, 0, sizeof r);
+  for (size_t i = 0; i < ins.size() && i < GPIO_V2_LINES_MAX; i++) r.offsets[i] = ins[i];
+  r.num_lines = (uint32_t)ins.size();
+  r.config.flags = GPIO_V2_LINE_FLAG_INPUT;
+  strncpy(r.consumer, who, sizeof r.consumer - 1);
+  int rc = ioctl(c, GPIO_V2_GET_LINE_IOCTL, &r);
+  ::close(c);
+  if (rc < 0) return fail(chip + " lines");
+  fd = r.fd;
+  offsets = ins;
+  return true;
+}
+int Lines::get(unsigned offset) {
+  for (size_t i = 0; i < offsets.size(); i++) {
+    if (offsets[i] != offset) continue;
+    gpio_v2_line_values v;
+    memset(&v, 0, sizeof v);
+    v.mask = 1ull << i;
+    errno = 0;
+    if (ioctl(fd, GPIO_V2_LINE_GET_VALUES_IOCTL, &v) < 0) { fail("gpio get"); return -1; }
+    return (v.bits >> i) & 1;
+  }
+  return -1;
+}
 void Lines::close() { if (fd >= 0) ::close(fd); fd = -1; offsets.clear(); }
 
 bool i2cHere(const std::string &dev, uint8_t addr) {
@@ -107,6 +137,8 @@ bool Spi::transfer(const uint8_t *, uint8_t *, size_t) { errno = 0; return fail(
 void Spi::close() { fd = -1; }
 bool Lines::request(const std::string &chip, const std::vector<unsigned> &, const std::vector<int> &, const char *) { errno = 0; return fail(chip + ": no GPIO on this side"); }
 bool Lines::set(unsigned, int) { errno = 0; return fail("no GPIO on this side"); }
+bool Lines::requestInputs(const std::string &chip, const std::vector<unsigned> &, const char *) { errno = 0; return fail(chip + ": no GPIO on this side"); }
+int Lines::get(unsigned) { return -1; }
 void Lines::close() { fd = -1; offsets.clear(); }
 bool i2cHere(const std::string &, uint8_t) { return false; }
 #endif

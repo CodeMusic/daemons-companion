@@ -34,6 +34,9 @@
 //   daemons-zero --rollcall all        a ROLL CALL on the cap's band: one:ID, some:ID,ID, all or once (C-447, docs/CAPS.md)
 //   daemons-zero --answer 60           answer roll calls heard for that many seconds; --antenna 433|915|none, --power DBM
 //   daemons-zero --caps                say which cap is fitted and what it offers, and stop (C-444, docs/CAPS.md)
+//   daemons-zero --mesh-listen 60      the uConsole AIO's SX1262 on 915, LISTENING only, for that many seconds: how many
+//                                      DAEMONS frames of each kind, how loud, and how much else was on the air (C-514)
+//   daemons-zero --sdr-listen          an RTL-SDR's one sweep of 433 and of 902-928: how loud each is, nothing decoded (C-514)
 //   daemons-zero --band 315|433|915    set the CC1101's band, read the switch back, listen two seconds, and stop
 //   daemons-zero --kit                 the LLM630 Kit on the back: its link, agent, units and models; and stop (C-453)
 //   daemons-zero --kit-at HOST:PORT    the Kit to ask (else ~/.config/daemons/kit, else 10.77.0.2:10001; "off")
@@ -60,6 +63,8 @@
 #include "canvas.h"
 #include "caps/cap.h"
 #include "caps/longwave.h"
+#include "caps/sx1262.h"
+#include "caps/sdr.h"
 #include "common/rollcall.h"
 #include "game/rom.h"
 #include "hal/hal.h"
@@ -204,6 +209,8 @@ int main(int argc, char **argv) {
   int scale = 3, frames = -1, benchFrames = 0, every = 0;
   std::string start = "home", shot, makeFrom, makeTestingOf, gameKey, romFrom, hubArg, pairCode, canvasArg;
   bool listGames = false, listCaps = false, kitStatus = false, listApps = false;
+  bool sdrListen = false;   // C-514: an RTL-SDR's sweep, receive only
+  int meshListen = 0;   // C-514: seconds to listen to THE MESH with a board's own SX1262
   bool pageSaid = false, appSaid = false;   // C-628: neither said, a board with the front starts on it
   std::string updateWhat;   // C-515: check, take or back
   std::string desktopDir;
@@ -253,6 +260,8 @@ int main(int argc, char **argv) {
     else if (a == "--keep-there") keepThere = true;
     else if (a == "--cap") caps::pretend(val());
     else if (a == "--caps") listCaps = true;
+    else if (a == "--mesh-listen") meshListen = atoi(val().c_str());
+    else if (a == "--sdr-listen") sdrListen = true;
     else if (a == "--band") bandArg = val();
     else if (a == "--antenna") antennaArg = val();
     else if (a == "--power") powerArg = val();
@@ -343,6 +352,38 @@ int main(int argc, char **argv) {
     for (auto &a : r.answers)
       printf("  %-8s %04X slot %d: here %d dBm, there %d dBm, heard %d of %d\n", a.name.c_str(), a.id, a.slot, a.here, a.there, a.heard, a.of);
     printf("  %zu answered; noise %d, other households %d, broken %d\n", r.answers.size(), r.noise, r.strangers, r.broken);
+    return 0;
+  }
+  if (sdrListen) {   // C-514: how loud the user's two bands are -- the SDR receives only and decodes nothing
+    for (auto [lo, hi] : { std::pair<int, int>{ 433, 435 }, std::pair<int, int>{ 902, 928 } }) {
+      sdr::Loudness l = sdr::sweep(lo, hi);
+      if (!l.ok) { printf("%d-%d MHz: %s\n", lo, hi, l.why.c_str()); continue; }
+      printf("%d-%d MHz: loudest %.1f dB, mean %.1f dB over %d bins\n", lo, hi, l.peakDb, l.meanDb, l.bins);
+    }
+    return 0;
+  }
+  if (meshListen > 0) {   // C-514: THE MESH heard, never answered -- nothing here transmits (docs/CAPS.md)
+    if (std::string(board::ID) != "uconsole") { fprintf(stderr, "--mesh-listen: no LoRa wiring known for %s yet (C-446)\n", board::ID); return 2; }
+    sx1262::Chip chip;
+    std::string name;
+    if (!chip.find(sx1262::UCONSOLE_AIO, name, sx1262::aioPowerAllowed())) { fprintf(stderr, "LoRa: %s\n", chip.why.c_str()); return 1; }
+    if (!chip.listen(915.0)) { fprintf(stderr, "LoRa (%s): %s\n", name.c_str(), chip.why.c_str()); return 1; }
+    printf("%s listening on 915.000 MHz (SF9, 125 kHz, sync 0x12) for %d s -- receive only\n", name.c_str(), meshListen);
+    int kinds[256] = {}, other = 0, broken = 0, loudest = -200;
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(meshListen);
+    while (std::chrono::steady_clock::now() < until) {
+      sx1262::Heard h;
+      if (chip.heard(h)) {
+        if (!h.crcOk) broken++;
+        else if (h.kind) { kinds[h.kind & 0xFF]++; loudest = std::max(loudest, h.rssi); printf("  a DAEMONS frame, kind %d, %d dBm, SNR %d\n", h.kind, h.rssi, h.snr); }
+        else other++;   // not ours: counted, never read
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    int ours = 0;
+    for (int k : kinds) ours += k;
+    printf("heard %d DAEMONS frames (loudest %d dBm); %d others on the air, unread; %d broken\n", ours, ours ? loudest : 0, other, broken);
+    chip.close();
     return 0;
   }
   if (listCaps || !bandArg.empty()) {   // C-444: the cap, from the command line (over SSH, for checks)

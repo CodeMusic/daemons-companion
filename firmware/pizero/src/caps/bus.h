@@ -23,6 +23,9 @@ struct Lines {
   std::vector<unsigned> offsets;
   bool request(const std::string &chip, const std::vector<unsigned> &outs, const std::vector<int> &values, const char *who);
   bool set(unsigned offset, int value);
+  // C-514: lines only read (a chip's BUSY), never driven; get() is 0 or 1, or -1 when it could not be read
+  bool requestInputs(const std::string &chip, const std::vector<unsigned> &ins, const char *who);
+  int get(unsigned offset);
   void close();
   ~Lines() { close(); }
 };

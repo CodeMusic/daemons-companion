@@ -2,6 +2,7 @@
 // written by DAEMONS' own encoder (tools/bps.py create, 2026-11-15): one with SourceRead, SourceCopy and TargetRead,
 // and one TargetCopy made by hand (bps.py never writes one, but the format has it and a patch could). Each of the
 // three CRCs is shown to refuse. `ctest` runs it; it prints what failed and returns non-zero.
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -15,6 +16,8 @@
 #include "touch.h"
 #include "wifi.h"
 #include "common/rollcall.h"
+#include "caps/sx1262.h"
+#include "caps/sdr.h"
 
 // patch: 576 bytes; target sha1 571603f8103cd9791fc11f5957a81c1d6944eaac, size 8692
 static const uint8_t PATCH[] = {
@@ -68,6 +71,24 @@ static Bytes xorshift(size_t n, uint32_t x) {   // the same bytes make_vectors d
 template <typename F> static bool refuses(F f) { try { f(); } catch (const PatchError &) { return true; } return false; }
 
 int main() {
+  {  // C-514: the SX1262's numbers for THE MESH, listening only
+    CHECK("sx1262: 915 MHz is RadioLib's word", sx1262::freqWord(915.0) == 0x39300000u);
+    uint8_t s[2];
+    sx1262::syncBytes(0x12, s);
+    CHECK("sx1262: sync word 0x12 is 0x14 0x24", s[0] == 0x14 && s[1] == 0x24);
+    uint8_t im[2];
+    CHECK("sx1262: 915 has an image calibration", sx1262::imageBand(915.0, im) && im[0] == 0xE1 && im[1] == 0xE9);
+    CHECK("sx1262: 868 is never tuned", !sx1262::imageBand(868.0, im));
+    uint8_t frame[26] = { 'D', 'A', 3, 2 }, other[26] = { 'M', 'T', 3 };
+    CHECK("sx1262: a DAEMONS frame's kind is read", sx1262::daemonsKind(frame, 26) == 3);
+    CHECK("sx1262: anything else is not read", sx1262::daemonsKind(other, 26) == 0 && sx1262::daemonsKind(frame, 10) == 0);
+    // rtl_power's own lines: two rows of bins, read as one band's loudness
+    sdr::Loudness l = sdr::parseSweep("2026-11-30, 12:00:00, 902000000, 915000000, 100000.00, 8, -40.5, -38.0, -12.25\n"
+                                      "2026-11-30, 12:00:00, 915000000, 928000000, 100000.00, 8, -41.0, nan, -39.0\n");
+    CHECK("sdr: a sweep's loudest bin", l.ok && l.bins == 5 && l.peakDb == -12.25);
+    CHECK("sdr: a sweep's mean", l.ok && std::abs(l.meanDb - (-40.5 - 38.0 - 12.25 - 41.0 - 39.0) / 5) < 1e-9);
+    CHECK("sdr: nothing read is not a sweep", !sdr::parseSweep("").ok);
+  }
   {  // C-512: touch as keys -- a tap ENTER, a hold ESC, a swipe an arrow; and a screen's calibration line
     auto keys = [](touch::Gestures &g) { std::vector<Key> k; KeyEvent e; while (g.next(e)) if (e.down) k.push_back(e.key); return k; };
     auto one = [](Key k) { return std::vector<Key>{k}; };

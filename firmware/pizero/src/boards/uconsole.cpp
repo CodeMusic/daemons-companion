@@ -23,6 +23,7 @@ enum { BTN_TRIGGER = 0x120, BTN_THUMB, BTN_THUMB2, BTN_TOP, BTN_BASE3 = 0x128, B
 #include "board.h"
 #include "boards/pad.h"
 #include "caps/cap.h"
+#include "caps/sx1262.h"
 #include "paths.h"
 
 namespace board {
@@ -106,13 +107,22 @@ void builtInRadios(caps::Found &f) {
   const bool lora = exists("/dev/spidev1.0");                               // SPI1 CE0, from spi1-1cs
   const bool gps = lora && exists("/dev/ttyS0");                            // the AIO's UART, beside its LoRa
   const bool modem = usbHere("1e0e", nullptr) || usbHere("2c7c", nullptr);  // SIMCom (the 4G board) or Quectel
-  if (sdr) f.offers.push_back({ "LISTEN", "SDR, receive only", "to come" });                  // DRAFT
-  if (lora) f.offers.push_back({ "MESH", "LoRa 915", "to come" });                            // DRAFT (C-446)
+  if (sdr) f.offers.push_back({ "LISTEN", "SDR, receive only", exists("/usr/bin/rtl_power") ? "listens" : "to come" });   // DRAFT
+  // The LoRa chip asked its name (a register read; its power line only if aio.conf allows it): --mesh-listen hears
+  // THE MESH with it, receive only. Nothing transmits until its antenna is said to be on (docs/CAPS.md).
+  std::string chipName;
+  bool named = false;
+  if (lora) {
+    sx1262::Chip chip;
+    named = chip.find(sx1262::UCONSOLE_AIO, chipName, sx1262::aioPowerAllowed());
+    if (!named && f.why.empty()) f.why = "LoRa: " + chip.why;
+  }
+  if (lora) f.offers.push_back({ "MESH", "LoRa 915", named ? "listens" : "to come" });        // DRAFT (C-446)
   if (gps) f.offers.push_back({ "WHERE", "GPS", "to come" });                                 // DRAFT (C-174)
   if (modem) f.offers.push_back({ "ONLINE", "cellular", "to come" });                         // DRAFT
   if (f.kind != caps::Kind::None || f.offers.empty()) return;
   f.kind = caps::Kind::BuiltIn;
   f.name = lora || sdr ? "HackerGadgets AIO" : "a cellular modem";                            // DRAFT
-  f.detail = std::string(sdr ? "SDR " : "") + (lora ? "LoRa " : "") + (gps ? "GPS " : "") + (modem ? "modem" : "");
+  f.detail = std::string(sdr ? "SDR " : "") + (lora ? (named ? chipName.substr(0, 6) + " " : std::string("LoRa ")) : std::string()) + (gps ? "GPS " : "") + (modem ? "modem" : "");
 }
 }  // namespace board

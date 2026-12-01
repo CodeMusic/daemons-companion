@@ -13,7 +13,8 @@ mkdir -p "$here/build"
 
 if [[ ${2:-} == probe ]]; then
   out="$here/build/probe-${host#*@}.txt"
-  ssh "$host" 'bash -s' < "$here/tools/probe.sh" > "$out"
+  # C-514: a board's own probe after the common one (tools/boards/<board>-probe.sh), when it has one
+  cat "$here/tools/probe.sh" ${BOARD:+$(ls "$here/tools/boards/$BOARD-probe.sh" 2>/dev/null)} | ssh "$host" 'bash -s' > "$out"
   echo "probe: $out"
   exit 0
 fi

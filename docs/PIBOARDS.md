@@ -177,8 +177,13 @@ and cells already work under its desktop, so `tools/boards/uconsole.sh` adds onl
   C-530 (brainstem, cerebellum, HANDS, its own thalamus when the hub is away, a small CPU cortex where it fits).
 - **Seen on the device: not yet** (DRAFT).
 
+**Its probe**: `BOARD=uconsole tools/install.sh <user>@<its name> probe` runs `tools/probe.sh` and then
+`tools/boards/uconsole-probe.sh` (a board's own `<board>-probe.sh` follows the common one), reading only: the core and
+which image, the desktop holding the screen, the keyboard's devices, the AIO's USB ids, SPI1, UART and power lines
+(`pinctrl get`), the modem, sound and the cells.
+
 **Setting one up**: put it on Tailscale, then `BOARD=uconsole tools/install.sh <user>@<its name>`, the lines it prints,
-and a reboot. `tools/install.sh <user>@<its name> probe` first, to read what it has.
+and a reboot -- the probe first, to read what it has.
 
 ### The DAEMICOM (C-512)
 

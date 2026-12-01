@@ -147,7 +147,20 @@ found without asking a chip (USB ids and device nodes); CAPS shows on a board wi
 | **RTC** | PCF85063A at I2C 0x51 | `i2c-rtc,pcf85063a` | the time, kept with no network | -- |
 | **cellular** | the modem with the SIM (ClockworkPi's 4G board's SIM7600G-H, if that is the one) | USB: AT on `/dev/ttyUSB2` | **a way online** for the companion, as Wi-Fi is | the carrier's network, through the modem's own stack |
 
-**The AIO v2 starts with every module off.** DAEMONS powers a module only while a routine uses it, and lets it go after.
+**The AIO v2 starts with every module off.** DAEMONS powers a module only while a routine uses it, and lets it go after,
+and the LoRa module's line (GPIO16) only once `~/.config/daemons/aio.conf` says `power = on` -- written `off` by
+`tools/boards/uconsole.sh`, since a v1 has no such line and GPIO16 is then the uConsole's own.
+
+**What is built (C-514, DRAFT, not yet run on the device):**
+
+- **The SX1262 heard, never sent** (`src/caps/sx1262.cpp`, the chip C-446 will share): found by reading its own name
+  back (register 0x0320, "SX1262...") before any line is driven; then reset and tuned to THE MESH's settings on 915
+  (125 kHz, SF9, 4/5, sync word 0x12, a preamble of 12, its CRC) and listening. **There is no function in it that
+  transmits.** A frame heard is read only as far as the DAEMONS mark and its kind; anything else is counted, unread.
+  `daemons-zero --mesh-listen 60` listens for a minute and says what it heard; CAPS says MESH *listens* once the chip
+  has named itself.
+- **The SDR's LISTEN** (`src/caps/sdr.cpp`): one sweep of rtl-sdr's `rtl_power` over 433-435 and 902-928 MHz, read as
+  the loudest and the mean level -- nothing demodulated, decoded or recorded. `daemons-zero --sdr-listen`.
 
 **An antenna loose is no antenna.** The user's longest antenna came unsoldered (2026-11-24). Until it is repaired,
 the radio it belongs to is set to *antenna: none* and transmits nothing (`mayTransmit` is false). Listening with it is

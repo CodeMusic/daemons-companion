@@ -256,7 +256,7 @@ function Fought({ f, onClose }: { f: Fight; onClose: () => void }) {
 // (the experience it gave, where it counted). A far side's song is heard at what its level says. Every word DRAFT.
 // C-487 (DAEMONS vision 0.7, T-609): this side's song leans with its player -- panned toward REASON's side or INSTINCT's
 // as far as the MARKS and the understandings are apart (leanPan; mirrored in CONTEXT), in the middle in balance. Only
-// heard, never shown. The other side's song is heard in the middle: its player's balance is theirs. DRAFT.
+// heard, never shown. The other side's song leans with its own player's balance, below. DRAFT.
 function BattleSongs({ f, me }: { f: Fight; me: 0 | 1 }) {
   const { singing, phase, sing } = useSinging();
   const [profile, , profileFailed] = useApi<Profile>("/api/profile");
@@ -275,7 +275,13 @@ function BattleSongs({ f, me }: { f: Fight; me: 0 | 1 }) {
   }).filter(Boolean) as { i: 0 | 1; key: string; nickname: string; parts: ReturnType<typeof songOf>; after: number[]; now: number; added: number }[];
   // sung once, in order, as the end is shown; SING again on either
   const next = useRef(0), started = useRef(false);
-  const panOf = (i: 0 | 1) => (i === me ? pan : 0);
+  // C-487 (the user, 2026-11-30, by multiple choice: "each by its own player"): the other side's song leans with ITS player,
+  // their lean carried on their daemon's battle card (across THE COMMONS too), heard in this companion's mirror; a far
+  // side whose home sends none stays in the middle
+  const edition = profile?.edition === "CONTEXT" ? "CONTEXT" : "CONTENT";
+  const theirs = (lean: number | undefined) =>
+    typeof lean === "number" && lean ? leanPan({ lean, side: lean > 0 ? "REASON" : "INSTINCT" }, edition) : 0;
+  const panOf = (i: 0 | 1) => (i === me ? pan : theirs(f.sides[i].daemon?.lean));
   useEffect(() => {
     if (singing) { started.current = true; return; }
     if (!known || next.current >= songs.length) return;

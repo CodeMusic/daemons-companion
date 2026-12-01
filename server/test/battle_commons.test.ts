@@ -98,6 +98,8 @@ describe("BATTLES across homes, through THE COMMONS (C-422)", () => {
     expect(live[0].result).toMatch(/outscored/);
     const seenA = (await ask(0, "/api/battle")).fights.find((f: any) => f.id === asked.id);
     const seenB = (await ask(1, "/api/battle")).fights.find((f: any) => f.id === asked.id);
+    // C-487: each side carries its own player's lean across the commons (neither save holds a MARK: in balance)
+    for (const v of [seenA, seenB]) expect(v.sides.map((x: any) => x.daemon.lean)).toEqual([0, 0]);
     expect(seenA.counted[0]).toBe(true);                               // each home gave its own daemon its experience
     expect(seenB.counted[1]).toBe(true);
     expect(seenA.counted[1]).toBeNull();                               // and not the other home's

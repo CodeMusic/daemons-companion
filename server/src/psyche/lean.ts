@@ -7,7 +7,7 @@
 // him is already both. 0 is in balance; more MARKS lean toward REASON (left, red), more understandings toward INSTINCT
 // (right, blue), and the difference says how far. Which pairs are held does not move it.
 // NEVER A NUMBER (0.7's rule 2): no screen shows the lean, a meter or a count -- it is only heard and seen, a battle's
-// end song tilting its way (C-487: leanPan, its own daemon's song panned toward its side), a dream's integrated part named by it (C-486). Whether it is ever shown is T-616.
+// end song tilting its way (C-487: leanPan, each side's song panned toward its own player's side), a dream's integrated part named by it (C-486). Whether it is ever shown is T-616.
 // THE INTEGRATED VIEW: HARMONIA in balance; out of balance the title's choice names it -- TECHNE for REASON, SOPHROSYNE
 // for INSTINCT (the user's names, from Plato's words beside PRAXIS, ARETE and EUDAIMONIA).
 // THE EDITION mirrors the sides, never the meaning: in CONTEXT, REASON is drawn and panned on the right, as the southern

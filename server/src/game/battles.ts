@@ -212,6 +212,7 @@ export function view(f: Fight, seat: string, now = new Date()) {
                               status: fi?.status ?? "none",
                               growth: growthOf(card.species), exp: card.exp ?? expFor(growthOf(card.species), card.level),
                               ...(card.shiny ? { shiny: true } : {}),   // C-482: its song is a shiny's
+                              ...(typeof card.lean === "number" ? { lean: card.lean } : {}),   // C-487: how its end song tilts
                               moves: i === me ? card.moves.map((m, k) => {
                                 const r = moveRow(m.id);
                                 return { slot: k, id: m.id, name: moveName(m.id), type: r ? TYPE_NAMES[r.type] : null, power: r?.power ?? 0,

@@ -19,6 +19,8 @@ import type { Link } from "./tradelink.js";
 import * as A from "./battles.js";
 import type { Card } from "./battle.js";
 import { battleCard, cardOfRecord } from "./save/battler.js";
+import { readProfile } from "./save/profile.js";   // C-487
+import { balanceOf } from "../psyche/lean.js";   // C-487: the player's lean
 import { tradeRecord, toB64, fromB64 } from "./save/trade.js";
 import { readAway } from "./save/reader.js";
 import { levelFromExp } from "./save/growth.js";
@@ -59,7 +61,8 @@ function cardOf(store: Store, save: Uint8Array | null, personality: number): Car
   const exp = d.exp + pendingExp(store, d.personality).exp;
   const level = Math.max(d.level, levelFromExp(SPECIES[String(d.species)]?.growth ?? 0, exp));
   const c = battleCard(save, d.personality, level);
-  return typeof c === "string" ? c : { ...c, exp };                  // C-423: its song as it went in, for the end
+  // C-423: its song as it went in, for the end; C-487: its player's lean, which way and how far that song tilts
+  return typeof c === "string" ? c : { ...c, exp, lean: balanceOf(readProfile(save)).lean };
 }
 const seatLabel = (b: BoardSeen) => b.kind.toUpperCase();
 
@@ -116,7 +119,7 @@ export async function battleRoute(h: BattleHost, store: Store, method: string, p
   const keepRemote = () => store.setSetting(REMOTE, JSON.stringify(remote));
   const me = h.link ? await h.link.me().catch(() => null) : null;
   // to the exchange a daemon goes as its record and its level: the hub works its card out itself
-  const sent = (c: Card) => { const t = tradeRecord(h.save!, c.personality); return { record: typeof t === "string" ? "" : toB64(t.record), level: c.level }; };
+  const sent = (c: Card) => { const t = tradeRecord(h.save!, c.personality); return { record: typeof t === "string" ? "" : toB64(t.record), level: c.level, ...(typeof c.lean === "number" ? { lean: c.lean } : {}) }; };   // C-487
   const myCard = () => (mine ? cardOf(store, h.save, mine.personality) : "choose a daemon to fight with");   // DRAFT
 
   // ---- the household's arena, and what it owes: both sides' experience, both daemons being this save's ----
@@ -273,7 +276,10 @@ export function exchangeBattle(store: Store, player: { id: string; name: string;
   const mayTake = (f: A.Fight) => reach(player.id, f.from.seat.slice("player:".length));
   const card = (): Card | string => {
     const rec = fromB64(String(b.record ?? ""));
-    return rec ? cardOfRecord(rec, Number(b.level) || null) : "that daemon's record is damaged";   // DRAFT
+    if (!rec) return "that daemon's record is damaged";   // DRAFT
+    const c = cardOfRecord(rec, Number(b.level) || null), lean = Number(b.lean);
+    // C-487: its player's lean as their home sent it, kept only when it is one a save can give
+    return typeof c === "string" || !Number.isInteger(lean) || Math.abs(lean) > 7 ? c : { ...c, lean };
   };
   switch (name) {
     case "battle": {

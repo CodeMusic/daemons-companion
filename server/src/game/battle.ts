@@ -35,6 +35,7 @@ export interface Card {
   art?: string | null;                                       // its front picture's name (the app and boards draw it)
   exp?: number;                                              // C-423: its experience as it went in, where its companion knows it
   shiny?: boolean;                                           // C-482: a shiny, so its song is a shiny's (T-602)
+  lean?: number;                                             // C-487: its player's lean (T-609), -7..+7: how its end song tilts -- never shown
 }
 
 // ---- the battle as it stands ----

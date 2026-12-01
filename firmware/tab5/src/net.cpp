@@ -396,7 +396,14 @@ static bool fetchStoryArt(const String &body) {
 static void fetchWatch() {
   xSemaphoreTake(watchLock, portMAX_DELAY); String p = watchPath; xSemaphoreGive(watchLock);
   if (!p.length()) return;
-  int code; String got = request("GET", p, "", code);
+  int code; String got;
+  if (p.startsWith("https://")) {                   // C-708: a public site's own API (*.daemons.codemusic.ca: the relay's chain)
+    NetworkClientSecure tls; tls.setCACert(RELAY_CA);
+    HTTPClient h; h.setTimeout(15000);
+    code = h.begin(tls, p) ? h.GET() : -1;
+    got = code == 200 ? h.getString() : "";
+    h.end();
+  } else got = request("GET", p, "", code);
   if (code != 200) return;
   { JsonDocument whole = newDoc(); if (deserializeJson(whole, got)) return; }
   bool moved = false;

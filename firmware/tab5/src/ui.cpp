@@ -27,6 +27,7 @@
 #include "ui/settings.inl"
 #include "ui/you.inl"
 #include "ui/library.inl"
+#include "ui/sites.inl"                            // C-708: THE SITES, on PLACES
 #include "ui/play.inl"                             // T-426: PLAY, the save's instrument by touch
 #include "ui/pages.inl"
 // ---- the frame: a status bar and the tabs down the side --------------------------------------------------------------

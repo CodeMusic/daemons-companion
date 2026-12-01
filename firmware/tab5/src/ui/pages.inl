@@ -127,7 +127,7 @@ static void drawDaemonPage(lv_obj_t *p) {
   drawDaemon(p);
 }
 // PLACES: the boards and the home together
-static void drawPlaces(lv_obj_t *p) { drawDevices(p); drawHome(p); }
+static void drawPlaces(lv_obj_t *p) { drawSites(p); drawDevices(p); drawHome(p); }   // C-708: THE SITES first
 // the LIBRARY's SONGBOOK: each learned song opens its staff, and PLAY plays it on the speaker (frames, 60 a second)
 static void tapSong(lv_event_t *e) {
   long v = (long)lv_event_get_user_data(e);

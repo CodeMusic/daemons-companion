@@ -4,7 +4,7 @@
 daemons-companion's main at 8b56cf1 with its tests -- `docs/drafts/companion-texting.patch` beside this file, applied with `git am`.
 This note belongs at `companion/docs/TEXTING.md` (the patch puts it there); it waits here because the session that
 wrote it could read that repository but not push to it. **The night reading the texts BUILT 2026-12-01** (3.3), as the
-patch's second commit. **Not built**: the Hermes side (4.4) and the house board's fallback when the Tiiny is away
+patch's second commit; **each daemon its own memory BUILT 2026-12-01** (ticket 5, 3.2), as its third. **Not built**: the Hermes side (4.4) and the house board's fallback when the Tiiny is away
 (3.5). Tickets to file are named at the end.*
 
 *The user, 2026-11-29: an agent already answers text messages on this machine, but it was set up before the Tiiny and
@@ -120,9 +120,17 @@ Generalise `selfFacts(ecfg, store, deviceId)` to **`selfFactsFor(ecfg, store, wh
 today) or a daemon's **personality** (its id that survives a rename). The device path becomes the personality path
 after `carriedFor` picks the daemon; nothing a device sees changes.
 
-- **The carried daemon's memory** (`self.yesterday`, `self.month`, `self.kept`) is given only to the daemon it belongs
-  to. *Today these are single settings; they should become per personality (`self.yesterday.<personality>`) so two
-  daemons away never share a yesterday -- a ticket of its own (C-253's), not texting's, but texting is what exposes it.*
+- **Each daemon its own memory -- BUILT 2026-12-01** (ticket 5; the user: "build per-daemon memory"). YESTERDAY, THE
+  MONTH, KEPT, the day last made and the game as it stood are kept by personality (`psyche/memory.ts` `memoryKey`:
+  `self.yesterday.<personality>`, ...). **The memory made before is adopted, once, by the trainer's own daemon**
+  (`adoptMemory`; `memory.adopted` names it), the old settings left untouched. **The night makes each its own**, one
+  after another on the quick thinker: the trainer's own first (as before, now with its own cares through `caresFor`),
+  then **every other daemon away**, from its own cares, feelings, dream (by `personality`), working memory and texts --
+  **a quiet day, with no model asked, when nothing of its own happened** -- then **any daemon in the party or a box that
+  was texted**, from its texts and the game's day alone (`heldDayMaterial`). The mind portal and FORGET read and forget
+  the memory of the daemon the device carries. A daemon in the party or a box is now given its own YESTERDAY and MONTH
+  in a text (`heldFacts`): they are made from its texts, so nothing is invented. Tested: `memory_daemons.test.ts`, the
+  pieces and the hub's own night over three daemons away (one quiet) and one texted in a box.
 - **Working memory** is read as it is (`spaceKey(personality)`), and a text can **write** it: an open thread in a text
   ("remind me tomorrow…") is held exactly as a talk's is (`OPEN_THREAD`, the `talk:` kind). So a promise made by text
   is remembered on the watch.
@@ -147,8 +155,7 @@ this person in this chat, and never what was said to DAEMONS or to PING.
   texts are counted, never quoted** (*"Someone who is not your trainer wrote to you twice."*), so a stranger's words
   never become a daemon's memory. `shared/texts.ts` `day(daemon, from, to)` and `guests(...)` read one day; the night
   reads **the daemon whose memory it is making** (the trainer's own, `carriedDaemon(..., "")`), every chat it was in.
-  *Until ticket 5 gives each daemon its own YESTERDAY, a daemon texted but not the trainer's own has its texts kept and
-  not yet remembered.* Tested end to end: the hub made as it runs, a stand-in Tiiny, the night's first run called, and
+  *With ticket 5 built (below), every daemon texted remembers its own texts.* Tested end to end: the hub made as it runs, a stand-in Tiiny, the night's first run called, and
   what it was handed read (`texting_night.test.ts`); the test fails with the wiring taken out.
 - **Forget**: `POST /api/text/forget {persona, sender?}`, the same shape as `/api/self/forget`.
 
@@ -301,7 +308,7 @@ there.
 | 2 | ops | **The plus-address test**: a bot Apple Account, one `+name` address added; does Apple take it, and does the Mac record which address was texted? Decides 4.3 |
 | 3 | hub | ***BUILT 2026-12-01 as a patch (`companion-texting.patch`)*** **the texting door and the switchboard** (sections 3, 4.1-4.2); was: `selfFactsFor`, the party self, the filtered history, the refusal, the sender list, the tests |
 | 4 | ops | **The switchboard** (section 4): A if Hermes's plugin API allows it, else B; the thread switch first, the address second |
-| 5 | hub | **YESTERDAY, THE MONTH and KEPT per daemon** (3.2): today they are one setting each, so two daemons away would share a memory |
+| 5 | hub | ***BUILT 2026-12-01 (the patch's third commit)*** **YESTERDAY, THE MONTH and KEPT per daemon** (3.2): today they are one setting each, so two daemons away would share a memory |
 
 **Order**: 1 (an hour, and it may fix most of what was wrong), then 2 and 3 together, then 4 once 2 and Hermes's
 plugin API are known. 5 can go any time and is not texting's to block on.

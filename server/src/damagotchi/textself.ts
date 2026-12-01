@@ -66,10 +66,12 @@ export const NOT_HELD = "No daemon by that name is with you.";
 // A guest who names no daemon -- DRAFT
 export const GUEST_HELLO = "Hello. The daemons here talk to friends of the house: write one's name to talk with it.";
 
-/** the facts a daemon not AWAY has: who it is from the save and the INDEX, and the day -- nothing the companion keeps */
+/** the facts a daemon not AWAY has: who it is from the save and the INDEX, the day, and its own memory (made at night
+ *  from its texts alone, per-daemon memory) -- none of the cares, feelings or dreams the companion keeps for the away */
 export function heldFacts(f: SelfFacts): SelfFacts {
   return { nickname: f.nickname, name: f.name, types: f.types, category: f.category, entry: f.entry, level: f.level, gender: f.gender,
-           said: f.said, trainer: f.trainer, box: f.box, friendship: f.friendship, day: f.day, season: f.season };
+           said: f.said, trainer: f.trainer, box: f.box, friendship: f.friendship, day: f.day, season: f.season,
+           yesterday: f.yesterday, month: f.month, kept: f.kept };
 }
 
 /** a guest's facts: the short self's own, with nothing of the trainer's -- no name, goal, memory, dream or day of theirs */

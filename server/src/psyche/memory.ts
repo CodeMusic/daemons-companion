@@ -58,6 +58,7 @@ export function gameDay(was: GameNow | null, now: GameNow | null): string {
 }
 
 export type Extra = { nickname?: string; feelings?: string | null; dream?: string | null; paintings?: string[]; dayName?: string | null; game?: string;
+  who?: number | null;   // per-daemon memory: whose cares are read (core.ts caresFor) -- null, the household's, everything
   held?: string[];   // C-469: what it had in mind (WORKING MEMORY), folded in tonight and then let go
   texts?: { said: string; answer: string }[]; guestTexts?: number };   // TEXTING (docs/TEXTING.md 3.3): the day's texts
 
@@ -79,7 +80,7 @@ export function textsSaid(texts: { said: string; answer: string }[] = [], guests
 
 // What the day left behind, in words (the mind's material; never shown)
 export function dayMaterial(store: Store, from: Date, to: Date, extra: Extra = {}): string {
-  const seen = store.interactionsSince(from).filter((e) => Date.parse(e.at) < to.getTime());
+  const seen = store.interactionsSince(from, extra.who ?? null).filter((e) => Date.parse(e.at) < to.getTime());
   const counts = DAY_WORDS.map(([kinds, one, many]) => { const k = seen.filter((e) => kinds.includes(e.kind)).length;
     return k === 0 ? "" : k === 1 ? one : `${k} ${many}`; }).filter(Boolean);
   const { steps, goals } = store.goalsDoneBetween(from, to);   // C-430: from PRAXIS's LIFE space
@@ -137,6 +138,61 @@ export async function consolidate(material: string, had: { month: string | null;
                                    `THE NEW DAY (${day}):\n${y.yesterday}`, 600);
   const month = clip(String(m ?? ""), 2400);
   return { yesterday: y.yesterday, month: month || had.month || y.yesterday, kept: keepMoments(had.kept, y.keep, day) };
+}
+
+// ---- each daemon its own memory (docs/TEXTING.md ticket 5; the user, 2026-12-01: "build per-daemon memory") ----------
+// YESTERDAY, THE MONTH, KEPT, the day last made and the game as it stood were one setting each, so every daemon away
+// would have shared one yesterday. Each is now kept by the daemon's personality. The memory made before is ADOPTED, once,
+// by the daemon it was made for -- the trainer's own at the time -- and the old settings are left as they were.
+export type MemoryPart = "yesterday" | "month" | "kept" | "for" | "game";
+const PART_KEY: Record<MemoryPart, string> = { yesterday: "self.yesterday", month: "self.month", kept: "self.kept", for: "self.memoryFor", game: "memory.game" };
+export const memoryKey = (part: MemoryPart, daemon: number) => `${PART_KEY[part]}.${daemon >>> 0}`;
+export type Remembered = { yesterday: string | null; month: string | null; kept: string[]; day: string | null };
+type Get = (k: string) => string | null;
+type Put = (k: string, v: string | null) => void;
+export const ADOPTED = "memory.adopted";
+
+/** the memory made before memory was kept apart, given once to `daemon`; true when it was given now */
+export function adoptMemory(get: Get, set: Put, daemon: number): boolean {
+  if (get(ADOPTED) !== null) return false;
+  set(ADOPTED, String(daemon >>> 0));
+  let any = false;
+  for (const part of Object.keys(PART_KEY) as MemoryPart[]) {
+    const old = get(PART_KEY[part]);
+    if (old !== null && get(memoryKey(part, daemon)) === null) { set(memoryKey(part, daemon), old); any = true; }
+  }
+  return any;
+}
+
+/** what a daemon remembers */
+export function rememberedOf(get: Get, daemon: number): Remembered {
+  return { yesterday: get(memoryKey("yesterday", daemon)) || null, month: get(memoryKey("month", daemon)) || null,
+           kept: readKept(get(memoryKey("kept", daemon))), day: get(memoryKey("for", daemon)) };
+}
+
+/** a night's memory kept for its daemon; `game` the save as it stood, when read */
+export function keepRemembered(set: Put, daemon: number, m: Memory, day: string, game?: string | null) {
+  set(memoryKey("yesterday", daemon), m.yesterday); set(memoryKey("month", daemon), m.month);
+  set(memoryKey("kept", daemon), JSON.stringify(m.kept)); set(memoryKey("for", daemon), day);
+  if (game) set(memoryKey("game", daemon), game);
+}
+
+/** a quiet day for a daemon with nothing to remember: no yesterday to tell, the month and the shelf kept as they are */
+export function quietDay(set: Put, daemon: number, day: string) {
+  set(memoryKey("yesterday", daemon), null); set(memoryKey("for", daemon), day);
+}
+
+/** FORGET (C-254), for one daemon: a kept moment, or its yesterday or month */
+export function forgetRemembered(get: Get, set: Put, daemon: number, f: { kept?: string; what?: "yesterday" | "month" }) {
+  if (f.kept !== undefined) set(memoryKey("kept", daemon), JSON.stringify(readKept(get(memoryKey("kept", daemon))).filter((k) => k !== f.kept)));
+  else if (f.what) set(memoryKey(f.what, daemon), "");
+}
+
+// A daemon held in the game and not carried has no cares or dreams of the companion's: its day is its texts, and the
+// game's own day, nothing more (TEXTING)
+export function heldDayMaterial(extra: Extra = {}): string {
+  return [extra.dayName ? `The day was a ${extra.dayName}.` : "", extra.game ?? "", textsSaid(extra.texts, extra.guestTexts)]
+    .filter(Boolean).join("\n");
 }
 
 export const readKept = (raw: string | null | undefined): string[] => {

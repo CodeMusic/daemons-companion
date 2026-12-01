@@ -56,11 +56,13 @@ describe("the self for a text", () => {
     expect(t).toContain("We walked to the lake.");
     expect(t).toContain("text message");
   });
-  it("gives a daemon in the party or a box no days of the companion's, and says where it is", () => {
+  it("gives a daemon in the party or a box no days of the companion's, only its own memory, and says where it is", () => {
     for (const d of [party, boxed]) {
       const t = textSelf(FACTS(d), d.kind);
-      expect(t).not.toContain("lake");
-      expect(t).not.toContain("Run a 5K");
+      expect(t).not.toContain("a long lake");        // no dream of the companion's
+      expect(t).not.toContain("Run a 5K");           // no goal
+      expect(t).not.toContain("GLAD");               // no feelings
+      expect(t).toContain("We walked to the lake.");  // its own yesterday, made at night from its texts
       expect(t).toContain(WHERE_LINE[d.kind as "party" | "boxed"]);
       expect(t).toContain("Asks one question.");
     }

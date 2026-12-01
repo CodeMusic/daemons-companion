@@ -162,7 +162,7 @@ import { DEFAULT_MODEL, OLLAMA_VERSION, QUIET, chatReply, heard, modelOf, ollama
 import { kindOf } from "./devices/deviceid.js";
 import { casinoAdmin, casinoForCable, houseTake } from "./game/casino.js";          // C-158, C-167
 import { weatherNow, weatherToday } from "./psyche/context.js";
-import { consolidate, dayMaterial, gameDay, gameNow, memoryDue, readGame, readKept, RETRY_MIN, type GameNow } from "./psyche/memory.js";   // C-253
+import { adoptMemory, ADOPTED, consolidate, dayMaterial, forgetRemembered, gameDay, gameNow, heldDayMaterial, keepRemembered, memoryDue, memoryKey, quietDay, readGame, rememberedOf, RETRY_MIN, type GameNow, type Remembered } from "./psyche/memory.js";   // C-253
 import { buildPersona, personaFresh, readPersona, signatureOf, skyLine, todayOf, TODAY_SYSTEM, withToday, type DayPersonaFacts, type Persona } from "./psyche/persona.js";   // C-338
 import { imagePromptOf, paintAsk, paintStyle, PAINT_SYSTEM, readPainting } from "./psyche/easel.js";   // C-338
 import { comfyPaint, EASEL_HOST } from "./machine/comfy.js";   // C-387: the image door the painter is rendered through
@@ -383,10 +383,22 @@ function selfFacts(ecfg: Config, store: Store, deviceId: string, now = new Date(
            friendship: d && typeof d.friendship === "number" ? d.friendship : null, bondTrend: trend,
            life: d?.life ?? null, feelings: d ? core.daemonFeelings(store, now) : null,
            dream: (w.daemon as { dream?: string }).dream ?? null,
-           yesterday: store.getSetting("self.yesterday"), month: store.getSetting("self.month"), kept: readKept(store.getSetting("self.kept")),
+           ...(carried ? (({ yesterday, month, kept }) => ({ yesterday, month, kept }))(memoryOf(ecfg, store, carried.personality)) : {}),   // its own
            day: w.day, season: w.season, goal: w.goal, sky: skyLine(weatherToday(store, now)) || null, today,
            spirits: d ? spiritsSaid(carried?.spirits?.class ?? null, spiritTotalsNow(store, now)) : null };
 }
+// Per-daemon memory (docs/TEXTING.md ticket 5): what a daemon remembers, by its personality -- the memory made before it
+// was kept apart adopted, once, by the trainer's own daemon (memory.ts adoptMemory)
+function adoptOnce(ecfg: Config, store: Store) {
+  if (store.getSetting(ADOPTED) !== null) return;
+  const y = carriedDaemon(ecfg, store, "");
+  if (y) adoptMemory((k) => store.getSetting(k), (k, v) => store.setSetting(k, v), y.personality);
+}
+function memoryOf(ecfg: Config, store: Store, daemon: number): Remembered {
+  adoptOnce(ecfg, store);
+  return rememberedOf((k) => store.getSetting(k), daemon);
+}
+const NO_MEMORY: Remembered = { yesterday: null, month: null, kept: [], day: null };
 // C-296: the four running totals, from four weeks of the companion's own log
 const spiritTotalsNow = (store: Store, now = new Date()) => spiritTotals(store.interactionsSince(new Date(now.getTime() - (SPIRIT_DAYS + 1) * 86400000)), now);
 const TEXT_TOKENS = 160;  // TEXTING: a text or two
@@ -1318,45 +1330,75 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   setInterval(wakePersonas, 10 * 60_000).unref();
 
   // C-253: MEMORY MADE AT NIGHT (memory.ts) -- once a day after the wake, what the day before it left behind written as
-  // YESTERDAY, folded into THE MONTH, and any moment worth keeping put on the shelf (self.yesterday, self.month,
-  // self.kept, read by selfFacts). Background work, on the quick thinker. With no mind, or one that
-  // failed, the day waits RETRY_MIN and is tried again; self.memoryFor names the day last made.
+  // YESTERDAY, folded into THE MONTH, and any moment worth keeping put on the shelf. Background work, on the quick thinker.
+  // With no mind, or one that failed, the night waits RETRY_MIN and is tried again.
+  // EACH DAEMON ITS OWN (docs/TEXTING.md ticket 5): the trainer's own daemon first, then every other daemon AWAY, each
+  // from its own cares (core.ts caresFor), feelings, dream, working memory and texts, then any daemon held in the game
+  // that was texted, from its texts and the game's day; each keeps its own memory (memory.ts memoryKey). An away daemon
+  // with nothing of its own in the day has a quiet day, written without a model.
   const texts = new Texts(store);   // TEXTING: the texts kept (shared/texts.ts) -- the door's, and the night's to read
   let remembering = false, memoryFailedAt = 0;
+  const get = (k: string) => store.getSetting(k), put = (k: string, v: string | null) => store.setSetting(k, v);
+  const ownCares = (p: number, from: Date, to: Date) => Number((store.db.prepare("SELECT COUNT(*) AS n FROM interactions WHERE daemon = ? AND at >= ? AND at < ?")
+    .get(String(p >>> 0), from.toISOString(), to.toISOString()) as { n: number } | undefined)?.n ?? 0);
+  type Rememberer = { p: number; nickname: string; kind: "yours" | "away" | "held" };
   const rememberDay = () => {
     try {
-      const now = new Date(), due = memoryDue(store.getSetting("self.memoryFor"), now);
-      if (!due || remembering || !writerNow() || now.getTime() - memoryFailedAt < RETRY_MIN * 60_000) return;
-      const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) }, f = selfFacts(ecfg, store, "", now);
-      const dream = dreamsOf(store).find((d) => { const e = Date.parse(d.to); return e >= due.from.getTime() && e <= due.to.getTime() + 6 * 3600_000; });
-      const painted = paintings().filter((p) => p.state === "done" && Date.parse(p.at) >= due.from.getTime() && Date.parse(p.at) < due.to.getTime()).map((p) => p.title);
-      let game: GameNow | null = null;                         // the save now, beside the last memory's (memory.game)
+      const now = new Date(), win = memoryDue(null, now);
+      if (!win || remembering || !writerNow() || now.getTime() - memoryFailedAt < RETRY_MIN * 60_000) return;
+      const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
+      adoptOnce(ecfg, store);
+      const yours = carriedDaemon(ecfg, store, ""), away = awayNow(ecfg), seen = new Set<number>();
+      const who: Rememberer[] = [];
+      const add = (p: number, nickname: string, kind: Rememberer["kind"]) => { if (!seen.has(p >>> 0)) { seen.add(p >>> 0); who.push({ p: p >>> 0, nickname, kind }); } };
+      if (yours) add(yours.personality, yours.nickname, "yours");
+      for (const d of away) add(d.personality, d.nickname, "away");
+      for (const d of textHeld(ecfg).held)
+        if (texts.day(d.personality, win.from, win.to).length || texts.guests(d.personality, win.from, win.to)) add(d.personality, d.nickname, "held");
+      const queue = who.filter((r) => memoryDue(get(memoryKey("for", r.p)), now));
+      if (!queue.length) return;
+      let game: GameNow | null = null;                         // the save now, beside each daemon's last memory of it
       try { const bytes = hostOf(ecfg).save.read(); game = bytes ? gameNow(readProfile(bytes)) : null; } catch { /* no save */ }
-      // C-469: what the daemon has in mind (WORKING MEMORY), read again from the day, given to the night, then let go
-      const mind = workingMind(ecfg, store, ""), held = mind?.held() ?? [];
-      // TEXTING (docs/TEXTING.md 3.3): the day's texts with the daemon whose memory this is -- its trainer's read, a guest's counted
-      const whose = carriedDaemon(ecfg, store, "")?.personality;
-      const texted = whose === undefined ? [] : texts.day(whose, due.from, due.to), guestTexts = whose === undefined ? 0 : texts.guests(whose, due.from, due.to);
-      const material = dayMaterial(store, due.from, due.to, { nickname: f.nickname, feelings: f.feelings ? feelingsSaid(f.feelings) : null,
-        dream: dream?.text ?? null, paintings: painted, dayName: due.from.toLocaleDateString("en-CA", { weekday: "long" }),
-        game: gameDay(readGame(store.getSetting("memory.game")), game), held: held.map((h) => h.words),
-        texts: texted.map(({ said, answer }) => ({ said, answer })), guestTexts });
       remembering = true;
-      // the quick thinker: two short summaries need no long reasoning, and a long write is what a restart kills (the first,
-      // thinking on, wrote 4468 tokens before the hub was deployed under it)
-      const w = ledgered({ kind: "memory", title: `${f.nickname || "the daemon"} remembers ${due.day}`, quick: true });   // DRAFT
-      consolidate(material, { month: store.getSetting("self.month"), kept: readKept(store.getSetting("self.kept")) }, due.day, persp(w, "memory"),   // C-588
-                  f.nickname || "the daemon")
-        .then((m) => {
-          store.setSetting("self.yesterday", m.yesterday); store.setSetting("self.month", m.month);
-          store.setSetting("self.kept", JSON.stringify(m.kept)); store.setSetting("self.memoryFor", due.day);
-          if (game) store.setSetting("memory.game", JSON.stringify(game));
-          try { mind?.clear(held.map((h) => h.id)); } catch { /* kept until the next night */ }   // C-469
-          w.end("done");
-        }, (e) => { memoryFailedAt = Date.now(); w.end("failed", { error: (e as Error)?.message?.slice(0, 120) }); })
-        .finally(() => { remembering = false; });
+      (async () => {
+        for (const r of queue) await rememberOne(ecfg, r, win, game, now);
+      })().catch(() => { memoryFailedAt = Date.now(); }).finally(() => { remembering = false; });
     } catch { /* next time */ }
   };
+  async function rememberOne(ecfg: Config, r: Rememberer, due: { day: string; from: Date; to: Date }, game: GameNow | null, now: Date) {
+    const texted = texts.day(r.p, due.from, due.to).map(({ said, answer }) => ({ said, answer })), guestTexts = texts.guests(r.p, due.from, due.to);
+    const dayName = due.from.toLocaleDateString("en-CA", { weekday: "long" });
+    const gameLine = gameDay(readGame(get(memoryKey("game", r.p))), game), had = rememberedOf(get, r.p);
+    let material: string, mind: ReturnType<typeof store.workingMemory> | null = null, held: { id: string; words: string }[] = [];
+    if (r.kind === "held") material = heldDayMaterial({ dayName, game: gameLine, texts: texted, guestTexts });
+    else {
+      const whose = core.caresFor(store, r.p);
+      // C-469: what it has in mind (WORKING MEMORY) -- the trainer's own read again from the day -- given to the night, then let go
+      mind = r.kind === "yours" ? workingMind(ecfg, store, "") : store.workingMemory(r.p);
+      held = mind?.held() ?? [];
+      // its dream: one it dreamt (by its personality), or, for the trainer's own, one from before dreams were told apart
+      const dream = dreamsOf(store).find((d) => { const e = Date.parse(d.to);
+        return e >= due.from.getTime() && e <= due.to.getTime() + 6 * 3600_000 && (d.personality === r.p || (d.personality == null && r.kind === "yours")); });
+      if (r.kind === "away" && !ownCares(r.p, due.from, due.to) && !texted.length && !guestTexts && !held.length && !dream) {
+        quietDay(put, r.p, due.day);                            // nothing of its own: no model asked
+        if (game) put(memoryKey("game", r.p), JSON.stringify(game));
+        return;
+      }
+      const painted = r.kind !== "yours" ? [] : paintings().filter((p) => p.state === "done" && Date.parse(p.at) >= due.from.getTime() && Date.parse(p.at) < due.to.getTime()).map((p) => p.title);
+      const feelings = core.daemonFeelings(store, now, null, whose);
+      material = dayMaterial(store, due.from, due.to, { who: whose, nickname: r.nickname, feelings: feelings ? feelingsSaid(feelings) : null,
+        dream: dream?.text ?? null, paintings: painted, dayName, game: gameLine, held: held.map((h) => h.words), texts: texted, guestTexts });
+    }
+    // the quick thinker: two short summaries need no long reasoning, and a long write is what a restart kills (the first,
+    // thinking on, wrote 4468 tokens before the hub was deployed under it)
+    const w = ledgered({ kind: "memory", title: `${r.nickname || "the daemon"} remembers ${due.day}`, quick: true });   // DRAFT
+    try {
+      const m = await consolidate(material, { month: had.month, kept: had.kept }, due.day, persp(w, "memory"), r.nickname || "the daemon");   // C-588
+      keepRemembered(put, r.p, m, due.day, game ? JSON.stringify(game) : null);
+      try { mind?.clear(held.map((h) => h.id)); } catch { /* kept until the next night */ }   // C-469
+      w.end("done");
+    } catch (e) { w.end("failed", { error: (e as Error)?.message?.slice(0, 120) }); throw e; }
+  }
   setTimeout(rememberDay, 4 * 60_000).unref();
   setInterval(rememberDay, 30 * 60_000).unref();
 
@@ -1892,7 +1934,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     const row = SPECIES[String(d.species)], base = selfFacts(cfg, store, "");
     return { nickname: d.nickname, name: rec?.name, types: (row?.types ?? []).join("/"), category: row?.category,
              entry: row?.entry?.[cfg.edition] ?? undefined, said: row?.said || undefined, level: d.level,
-             friendship: rec?.friendship ?? null, trainer: base.trainer, box: base.box, day: base.day, season: base.season };
+             friendship: rec?.friendship ?? null, trainer: base.trainer, box: base.box, day: base.day, season: base.season,
+             ...(({ yesterday, month, kept }) => ({ yesterday, month, kept }))(memoryOf(cfg, store, d.personality)) };   // its own memory: its texts
   };
   // the one hot model: the Tiiny's quick thinker, through LiteLLM or straight -- a text waits for no other
   const textThink = async (system: string, history: { said: string; answer: string }[], said: string) => {
@@ -2729,18 +2772,20 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           now: mindNow(core.daemonFeelings(store, now)),
           held: workingMind(ecfg, store, deviceId, now)?.held() ?? [],                                            // C-469: what it has in mind
           dream: last ? { title: titleOf(last), text: last.text, at: last.to, quality: last.quality } : null, game,
-          remembered: { yesterday: store.getSetting("self.yesterday"), month: store.getSetting("self.month"),
-                        kept: readKept(store.getSetting("self.kept")), day: store.getSetting("self.memoryFor") },   // C-253, C-254 KEPT
+          remembered: (() => { const c = carriedDaemon(ecfg, store, deviceId); return c ? memoryOf(ecfg, store, c.personality) : NO_MEMORY; })(),   // C-253, C-254 KEPT: its own
           voice: voiceFor(ecfg, store, deviceId, now), self: selfText(ecfg, store, deviceId, "full"),
           spirits: spiritsPortal(carriedDaemon(ecfg, store, deviceId)?.spirits ?? null, spiritTotalsNow(store, now)) });
       }
       // C-254: FORGET -- a kept moment ({kept: its line}), or yesterday or the month ({what}); what the daemon is told forgets it too
       if (req.method === "POST" && path === "/api/mind/forget") {
-        const b = await body(req);
-        if (typeof b.kept === "string") store.setSetting("self.kept", JSON.stringify(readKept(store.getSetting("self.kept")).filter((k) => k !== b.kept)));
-        else if (b.what === "yesterday" || b.what === "month") store.setSetting(`self.${b.what}`, "");
-        else return send(res, 400, { error: "forget {kept} or {what: yesterday | month}" });
-        return send(res, 200, { yesterday: store.getSetting("self.yesterday"), month: store.getSetting("self.month"), kept: readKept(store.getSetting("self.kept")) });
+        const b = await body(req), c = carriedDaemon(ecfg, store, deviceId);   // the daemon this device carries: its own memory
+        if (!(typeof b.kept === "string" || b.what === "yesterday" || b.what === "month")) return send(res, 400, { error: "forget {kept} or {what: yesterday | month}" });
+        if (!c) return send(res, 200, NO_MEMORY);
+        adoptOnce(ecfg, store);
+        forgetRemembered((k) => store.getSetting(k), (k, v) => store.setSetting(k, v), c.personality,
+                         typeof b.kept === "string" ? { kept: b.kept } : { what: b.what });
+        const { yesterday, month, kept } = memoryOf(ecfg, store, c.personality);
+        return send(res, 200, { yesterday, month, kept });
       }
       // TEXTING's settings, for THE ENGINE ROOM: the door's address, and who is the trainer or blocked (each kept only as
       // a hash: a handle given here is never read back). At home and on the tailnet only.

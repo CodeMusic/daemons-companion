@@ -13,7 +13,7 @@ import { Brand, Carried, DeviceRow, DeviceSettings, Link, type Yours } from "../
 import { Action, Art, Card, Choice, Eyebrow, Pending, Result, Small } from "../../shared/ui/ui";
 import { useApi } from "../../platform/useApi";
 import { HubCard, TalkFirstRow } from "./Hub";   // C-190; C-211
-import { HoardCard, HoardScreen } from "./Hoard";   // C-596
+import { HoardCard, HoardScreen } from "../aether/Hoard";   // C-596
 import { usePlace } from "../../state/place";
 import { GlassCard } from "./Glass";   // C-262
 import { HomeScreen } from "./Home";

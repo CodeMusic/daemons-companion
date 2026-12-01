@@ -1,0 +1,84 @@
+# THE AETHER: the household's own cloud
+
+*DRAFT, 2026-11-30 (C-673). The user named it that day, by multiple choice: in old thought daemons lived in the aether,
+between earth and sky, so it is a cloud by an older name. Every word a person reads in it is a draft.*
+
+THE AETHER holds three things, each its own page in the app's **AETHER** tab (C-673) and its own part of the hub:
+
+| | what it is | where |
+|---|---|---|
+| **THE HOARD** | the household's files, kept on its own machines; your own hoard beside the household's (C-639); daemons put in it (C-641) | `docs/HOARD.md`, `server/src/hoard/` |
+| **FIND MY DAEMON** | where each of your daemons is now; PLAY A SOUND and LOST (C-642, C-675) | `server/src/aether/findmy.ts`, `server/src/where.ts` |
+| **SHARED** | what others have shared with you, and what you have shared | the app (`app/screens/aether/`) over THE HOARD's own requests |
+| **FRIENDS** | friends by invite code, to share with by name (C-644) | `server/src/aether/friends.ts` |
+
+Its own site is THE HOARD's gallery (C-648, `server/hoard-site/`), at aether.daemons.codemusic.ca. Its requests are
+`/api/hoard/...` (`docs/HOARD.md` 8) and `/api/aether/...` (below), asked by a paired device: a member of the household.
+
+## 1. FRIENDS (C-644)
+
+A member MAKES A CODE: eight letters with no 0/O or 1/I, good for one person and a week. Whoever ENTERS it once is their
+friend, until either of them REVOKES it. A member of the household enters it as themselves; someone from outside gives a
+name and is handed a lasting key of their own, kept on the hub only as its hash. A file of your own can be shared with
+**named friends** (THE HOARD's share is yourself, the household, a friend's link, or named friends): each reads it while
+named and still a friend. Who else a file is shared with is its owner's to know. **How a friend from outside reaches what
+is shared with them is C-613**, still the user's to decide: the hub knows who they are (`Friends.byKey`) and answers them
+nothing yet.
+
+## 2. FIND MY DAEMON (C-642)
+
+Like Find My: each daemon AWAY, and where it is now, worked out from what the hub already knows.
+
+- **Which device**: the one that carries it (`damagotchi/carry.ts`: the watch, the phone's widget, a handheld), or none, when
+  it is at the hub.
+- **Where**: the newest fix a carrying device told (C-174's `where`, the GNSS the walks read, C-333), or home -- the hub's
+  place, once a keeper of THE HOARD says where that is. A device with no GNSS is shown by when it was last heard.
+- **Whose**: a member CLAIMS a daemon. Its place is its owner's alone unless they choose to **SHOW THE HOUSEHOLD**; never a
+  friend's, never a link's, never public. One no one has claimed is listed to members with no place at all, to be claimed;
+  someone else's that is not shown is not listed at all.
+- **The map** is sketched -- dots in a box, north up -- and fetches no map tiles, so no one else's servers learn where anyone
+  is (as the walk's trail does, C-174). OPEN IN MAPS hands one place to the phone's Maps when asked.
+
+## 3. PLAY A SOUND and LOST (C-675)
+
+- **PLAY A SOUND** asks FIND (C-174, `where.ts askFind`) of every device that carries the daemon: the device sounds the next
+  time it checks in, for ten minutes or until it is stopped. Anyone who may see where the daemon is may ask it.
+- **LOST** is its owner's alone. Each carrying device is marked; its own state carries `lost` -- a message and a way home,
+  for its screen -- until FOUND IT. The page says whether the device has been heard from since, and its next fix puts it on
+  the map.
+- **No firmware was changed** (nothing flashed). Today only a board built with a GNSS (the T-Watch Ultra) sounds for FIND
+  (`firmware/esp32/src/gps.cpp`); every other board ignores `find` and `lost` until its firmware learns them (C-608).
+
+## 4. On every surface (C-643)
+
+What each device can do with THE AETHER, as its hardware allows, and what is **built today** (bold). *small*: small files
+only (a text, a short sound, a small picture). The same table is `server/src/aether/abilities.ts`, and the hub reports each
+device it has heard with its row at `GET /api/aether/abilities`.
+
+| surface | list | fetch | upload from its Files | play | its place | sound | LOST on its screen | ticket |
+|---|---|---|---|---|---|---|---|---|
+| the app on a phone | **yes** | **yes** | **yes** | **yes** | yes | yes | yes | C-596 |
+| the app on an iPad or a Mac | **yes** | **yes** | **yes** | **yes** | -- | -- | -- | C-596 |
+| the site in a browser (THE AETHER's gallery) | **yes** | **yes** | **yes** | **yes** | -- | -- | -- | C-648 |
+| a watch with a GNSS (T-Watch Ultra) | small | small | -- | small | **yes** | **yes** | yes | C-608 |
+| a watch without one (T-Watch S3) | small | small | -- | small | -- | yes | yes | C-608 |
+| a handheld with a keyboard (Cardputer, T-Deck, T-Embed) | small | small | -- | small | -- | yes | yes | C-608 |
+| a small handheld or dial (M5StickS3, CoreS3, Fire, M5GO, Dial, T-Display, Kode Dot) | small | small | -- | small | -- | yes | yes | C-608 |
+| a tablet board (M5Stack Tab5) | yes | yes | -- | yes | -- | yes | yes | C-608 |
+| a Linux board (Cardputer Zero, GamePi20, Game HAT) | yes | yes | small | yes | -- | yes | yes | C-607 |
+| the ESP32-S3-BOX-3 (Home Assistant) | -- | -- | -- | small | -- | yes | -- | C-643 |
+
+The phone's own place is not told to the hub yet (the app has no location module), so a daemon carried only on the
+phone's widget is shown by when the phone last checked in.
+
+## 5. The requests
+
+| | |
+|---|---|
+| `GET /api/aether` | who is asking, their friends and their codes waiting |
+| `GET /api/aether/friends`, `POST .../invite`, `.../enter` (`{code}`), `.../revoke` (`{id}`) | C-644 |
+| `GET /api/aether/find` | C-642: the daemons the asker may know of, and where those they may see are |
+| `POST /api/aether/find/claim\|letgo` (`{personality}`), `.../show` (`{personality, household}`), `.../home` (`{lat, lon}` or `{clear}`, a keeper's) | C-642 |
+| `POST /api/aether/find/sound` (`{personality, stop?}`), `.../lost` (`{personality, on, message, home}`) | C-675 |
+| `GET /api/aether/abilities` | C-643: the table, and each device heard with its row |
+| `POST /api/trade/hoard/put\|take\|calloff` | C-641: a daemon into the household's hoard and out (`docs/TRADING.md`) |

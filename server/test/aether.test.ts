@@ -222,3 +222,26 @@ describe("FIND MY DAEMON: PLAY A SOUND and LOST (C-675)", () => {
     expect(lostOf(s, "t-watch-ultra-aaaaaa")).toBeNull();
   });
 });
+
+// ---------------------------------------------------------------- C-643: what each device can do with THE AETHER
+import { ABILITIES, SURFACES, surfaceOf } from "../src/aether/abilities.js";
+import { readFileSync } from "node:fs";
+describe("THE AETHER on every surface (C-643)", () => {
+  it("the hub reports each device it has heard with its row; nothing is BUILT that its hardware cannot do", async () => {
+    const r = await ask({ friends: null as never, store: new Store(":memory:"), find: fakeIn, keeper: () => false }, "GET", "/api/aether/abilities", ada);
+    expect(r.body.devices.map((d: any) => [d.kind, d.surface])).toEqual([["t-watch-ultra", "watch-gnss"], ["iphone-widget", "app-phone"]]);
+    expect(r.body.devices[0].built).toEqual(["place", "sound"]);
+    for (const s of SURFACES) for (const a of s.built) expect(s.can[a], `${s.id} ${a}`).not.toBe("no");
+    expect(surfaceOf("no-such-board")).toBeNull();
+  });
+  it("is the table docs/AETHER.md shows", () => {
+    const doc = readFileSync(new URL("../../docs/AETHER.md", import.meta.url), "utf8");
+    for (const s of SURFACES) {
+      const head = s.name.split(" (")[0].toLowerCase();
+      const row = doc.split("\n").find((l) => l.startsWith("| ") && l.slice(2).toLowerCase().startsWith(head));
+      expect(row, s.name).toBeTruthy();
+      const cells = row!.split("|").slice(2, 2 + ABILITIES.length).map((c) => c.trim());
+      expect(cells, s.name).toEqual(ABILITIES.map((a) => { const c = s.can[a]; const w = c === "no" ? "--" : c; return s.built.includes(a) ? `**${w}**` : w; }));
+    }
+  });
+});

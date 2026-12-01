@@ -1,5 +1,7 @@
 # THE HOARD: the household's own local cloud storage
 
+*Part of THE AETHER, the household's own cloud (C-673): FIND MY DAEMON, FRIENDS and what each device can do with it are in [`AETHER.md`](AETHER.md).*
+
 *DRAFT, 2026-11-27 (C-596). The user described all of it that day and asked for it built; this file says what was
 built, how it works, and what is still to come. Every word a person reads in it is a draft.*
 

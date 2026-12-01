@@ -8,12 +8,14 @@
 //   /api/aether/find/...            C-642: FIND MY DAEMON -- where each daemon is; a daemon claimed, let go, shown to the
 //                                   household; where home is (a keeper's); C-675: PLAY A SOUND on the devices carrying
 //                                   it (FIND's chirp, where.ts) and LOST, a message and a way home on their screens
+//   /api/aether/abilities           C-643: what each kind of device can do with THE AETHER, and each device heard with its row
 //
 // Every word a person reads is DRAFT.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Ctx } from "../hoard/http.js";
 import type { Store } from "../shared/store.js";
 import { askFind, findAsked, lostOf, markFound, markLost, type Fix, type Lost } from "../where.js";
+import { abilitiesOf, SURFACES } from "./abilities.js";
 import { claim, findMy, homeSaid, letGo, setHome, showHousehold, owningOf, type Daemonish, type DeviceSeen } from "./findmy.js";
 import type { Friends } from "./friends.js";
 
@@ -41,6 +43,9 @@ export async function aetherApi(A: Aether, req: IncomingMessage, res: ServerResp
       return { daemons: findMy({ ...i, owning: owningOf(A.store), who, home: homeSaid(A.store), lost, sounding, now: new Date() }),
                home: homeSaid(A.store), keeper: A.keeper(who) };
     };
+    if (method === "GET" && path === "/api/aether/abilities") {           // C-643
+      send(res, 200, { surfaces: SURFACES, devices: A.find().devices.map(abilitiesOf) }); return true;
+    }
     if (method === "GET" && path === "/api/aether/find") { send(res, 200, found()); return true; }
     if (method === "GET" && path === "/api/aether/friends") { send(res, 200, { friends: A.friends.of(who), waiting: A.friends.waiting(who) }); return true; }
     if (method === "POST") {

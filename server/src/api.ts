@@ -48,7 +48,10 @@ import { asWav, Conversations, joinVoices, mp3Into, phoneAudio, streamParts, toD
 const WHOLE_MOST = 8000;   // a whole piece's voice: about ten minutes of it, at most
 import type { Config } from "./shared/config.js";
 import { Store } from "./shared/db.js";
-import { readAway, readSave } from "./game/save/reader.js";
+import { readAway, readBoxes, readSave, type PartyDaemon } from "./game/save/reader.js";
+import { textables, type Textable } from "./damagotchi/textself.js";   // TEXTING (docs/TEXTING.md)
+import { switchboard } from "./damagotchi/texting.js";
+import { Texts } from "./shared/texts.js";
 import { sha1 } from "./game/hash.js";
 import { deviceArt, headOf, repaint, streakColours } from "./art.js";
 import { prunable } from "./backups.js";
@@ -57,7 +60,7 @@ import { fixesOf, walkedSince } from "./where.js";   // C-569: the night's place
 import { denyOf, keepWireSettings, lineAsk, lineFor, runNight, wireQueue, wireSettings, type DayShapes } from "./game/wire.js";   // C-569: THE WIRE
 import { aim, DeviceHub, type Via } from "./devices/device.js";
 import { Devices, validDeviceId } from "./devices/devices.js";
-import { assign, carryView, setYours, yoursOf } from "./damagotchi/carry.js";
+import { assign, carrying, carryView, setYours, yoursOf } from "./damagotchi/carry.js";
 import { SharedNetworks } from "./devices/networks.js";
 import { SharedRemotes } from "./devices/remotes.js";
 import { hostname, networkInterfaces } from "node:os";
@@ -386,6 +389,7 @@ function selfFacts(ecfg: Config, store: Store, deviceId: string, now = new Date(
 }
 // C-296: the four running totals, from four weeks of the companion's own log
 const spiritTotalsNow = (store: Store, now = new Date()) => spiritTotals(store.interactionsSince(new Date(now.getTime() - (SPIRIT_DAYS + 1) * 86400000)), now);
+const TEXT_TOKENS = 160;  // TEXTING: a text or two
 const TALK_TOKENS = 90;   // C-249: a talk's answer through the Tiiny -- two or three sentences
 const selfText = (ecfg: Config, store: Store, deviceId: string, length: SelfLength) =>
   selfOf(selfFacts(ecfg, store, deviceId), length, store.getSetting("self.instructions") || SELF_INSTRUCTIONS);
@@ -1855,6 +1859,65 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     const carried = box ? carryView(store, away).byDevice[box.id] : null;
     return { byName, fallback: carried ? byName[away.indexOf(carried)] : byName[0] ?? null };
   };
+  // TEXTING (docs/TEXTING.md): a daemon you can text. The agent that carries the messages (Hermes, over iMessage) calls
+  // /text/<key>/message for every message in and sends back what it is told, word for word; /text/<key>/who answers
+  // who can be texted. The key is in the address, as Home Assistant's is, and the door never answers through the relay.
+  const texts = new Texts(store);
+  const textKey = (renew = false) => {
+    let k = renew ? null : store.getSetting("text.key");
+    if (!k) { k = randomBytes(18).toString("base64url"); store.setSetting("text.key", k); }
+    return k;
+  };
+  // who can be texted -- the party and the boxes, from the save copy -- each with the save's own record of it
+  const textHeld = (cfg: Config) => {
+    const bytes = hostOf(cfg).save.read();
+    if (!bytes) return { held: [] as Textable[], rec: new Map<number, PartyDaemon>() };
+    let party: PartyDaemon[] = [], boxed: (PartyDaemon & { box: number })[] = [];
+    try { party = readSave(bytes).party; } catch { /* no party read */ }
+    try { boxed = readBoxes(bytes); } catch { /* no boxes read */ }
+    return { held: textables(party, boxed), rec: new Map([...party, ...boxed].map((d) => [d.personality >>> 0, d])) };
+  };
+  // the facts a daemon is given for a text: AWAY, its whole self as the device carrying it has it (the trainer's own
+  // daemon when no device does); otherwise who it is from the save and the INDEX, on the day as it is (textself.ts)
+  const textFacts = (cfg: Config, d: Textable, rec: PartyDaemon | undefined): SelfFacts => {
+    if (d.kind === "away") {
+      const dev = Object.entries(carrying(store)).find(([, p]) => (p >>> 0) === d.personality)?.[0];
+      const f = selfFacts(cfg, store, dev ?? "");
+      if (dev || carriedDaemon(cfg, store, "")?.personality === d.personality) return f;
+    }
+    const row = SPECIES[String(d.species)], base = selfFacts(cfg, store, "");
+    return { nickname: d.nickname, name: rec?.name, types: (row?.types ?? []).join("/"), category: row?.category,
+             entry: row?.entry?.[cfg.edition] ?? undefined, said: row?.said || undefined, level: d.level,
+             friendship: rec?.friendship ?? null, trainer: base.trainer, box: base.box, day: base.day, season: base.season };
+  };
+  // the one hot model: the Tiiny's quick thinker, through LiteLLM or straight -- a text waits for no other
+  const textThink = async (system: string, history: { said: string; answer: string }[], said: string) => {
+    const at = tiinyIn((k) => store.getSetting(k));
+    if (!at) throw new Error("no Tiiny");
+    return tiinyChat(at, pickQuick(at, TALK_HEALTH.tiiny?.models ?? []), system, history, said, fetch, 45_000, TEXT_TOKENS);
+  };
+  async function answerText(req: IncomingMessage, res: ServerResponse, sub: string, cfg: Config) {
+    const { held, rec } = textHeld(cfg);
+    if (req.method === "GET" && sub === "/who")
+      return send(res, 200, { daemons: held.map(({ name, nickname, species, level, kind, box }) => ({ name, nickname, species, level, kind, ...(box !== undefined ? { box } : {}) })) });
+    if (req.method === "POST" && sub === "/message") {
+      const b = await body(req);
+      if (typeof b.from !== "string" || typeof b.text !== "string" || !b.from.trim() || !b.text.trim())
+        return send(res, 400, { error: "a message needs {from, text}" });
+      try {
+        return send(res, 200, await switchboard({ texts, held, think: textThink, instructions: store.getSetting("self.instructions") || undefined,
+                                                  factsOf: (d) => textFacts(cfg, d, rec.get(d.personality)) },
+                                                { from: b.from, chat: typeof b.chat === "string" && b.chat ? b.chat : undefined,
+                                                  text: String(b.text).slice(0, 2000), group: b.group === true }));
+      } catch { return send(res, 503, { error: "no mind is answering a text right now" }); }   // DRAFT
+    }
+    if (req.method === "POST" && sub === "/forget") {
+      const b = await body(req), d = held.find((x) => x.name === b.daemon);
+      if (!d) return send(res, 404, { error: "no daemon by that name" });   // DRAFT
+      return send(res, 200, { forgot: texts.forget(d.personality, typeof b.from === "string" ? b.from : undefined) });
+    }
+    return send(res, 404, { error: "not found" });
+  }
   // C-142: Ollama's API, as much of it as Home Assistant's integration asks for (ollama.ts)
   async function answerOllama(req: IncomingMessage, res: ServerResponse, sub: string, cfg: Config) {
     const method = req.method ?? "GET";
@@ -1968,6 +2031,12 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (ol) {
         if (req.headers[RELAY_HEADER] !== undefined || !same(ol[1], agentKey())) return send(res, 404, { error: "not found" });
         return await answerOllama(req, res, ol[2] ?? "/", ecfg);
+      }
+      // ---- TEXTING: the agent that carries the messages, by the key in its address (never through the relay) ----
+      const tx = path.match(/^\/text\/([A-Za-z0-9_-]{16,64})(\/.*)?$/);
+      if (tx) {
+        if (req.headers[RELAY_HEADER] !== undefined || outside || !same(tx[1], textKey())) return send(res, 404, { error: "not found" });
+        return await answerText(req, res, tx[2] ?? "/", ecfg);
       }
       // With "host": "0.0.0.0" the server is on the local network for a device -- and only the device's own door
       // answers it there. Settings, SYNC, the save and the goals stay this machine's, so nothing else on the network
@@ -2668,6 +2737,19 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         else if (b.what === "yesterday" || b.what === "month") store.setSetting(`self.${b.what}`, "");
         else return send(res, 400, { error: "forget {kept} or {what: yesterday | month}" });
         return send(res, 200, { yesterday: store.getSetting("self.yesterday"), month: store.getSetting("self.month"), kept: readKept(store.getSetting("self.kept")) });
+      }
+      // TEXTING's settings, for THE ENGINE ROOM: the door's address, and who is the trainer or blocked (each kept only as
+      // a hash: a handle given here is never read back). At home and on the tailnet only.
+      if (path === "/api/text/settings") {
+        if (req.headers[RELAY_HEADER] !== undefined || outside) return send(res, 403, { error: "texting is set at home" });   // DRAFT
+        if (req.method === "POST") {
+          const b = await body(req);
+          if (b.renew === true) textKey(true);
+          if (typeof b.trainer === "string" && b.trainer.trim()) texts.trust(b.trainer, b.remove !== true);
+          if (typeof b.block === "string" && b.block.trim()) texts.block(b.block, b.remove !== true);
+        }
+        const n = (k: string) => { try { return (JSON.parse(store.getSetting(k) ?? "[]") as unknown[]).length; } catch { return 0; } };
+        return send(res, 200, { path: `/text/${textKey()}`, trainers: n("text.senders"), blocked: n("text.blocked") });
       }
       if (req.method === "GET" && path === "/api/self") {
         const length = (["short", "day", "full"] as const).find((l) => l === url.searchParams.get("length")) ?? "day";

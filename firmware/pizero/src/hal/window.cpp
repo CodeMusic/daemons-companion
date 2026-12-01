@@ -23,7 +23,6 @@ bool begin(int scale, bool headless) {
 #if ZERO_DEVICE
   // the compositor finds this window by this name (labwc's way back to it, tools/boards/uconsole.sh)
   SDL_SetHint("SDL_VIDEO_WAYLAND_WMCLASS", "daemons");
-  SDL_SetHint(SDL_HINT_VIDEO_X11_WMCLASS, "daemons");
   const Uint32 parts = SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_JOYSTICK;
 #else
   const Uint32 parts = SDL_INIT_VIDEO | SDL_INIT_EVENTS;

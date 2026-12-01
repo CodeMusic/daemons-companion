@@ -83,7 +83,7 @@ Identifiers, User Content -- "not linked, not used for tracking").*
 |---|---|---|
 | Health, read (`NSHealthShareUsageDescription`) | "Your steps today count toward your walking goal, and your daemon is glad of the walk." | keep |
 | Health, write | not asked | -- |
-| Bluetooth (`NSBluetoothAlwaysUsageDescription`) | "To carry your handheld's link: its goal, its daemon and its routines, at home or away." | ***add the meeting***: "To carry your handheld's link, and to meet other companions nearby." *-- the app also advertises and listens for C-15's beacon, and App Review reads this line against what the app does.* |
+| Bluetooth (`NSBluetoothAlwaysUsageDescription`) | "To carry your handheld's link (its goal, its daemon and its routines, at home or away), to reach a PULSETTO or a NOVA for DRIFT DOWN, and to hear a meeting through an Omi you wear." *(C-697 added the Omi)* | ***add the meeting***: "To carry your handheld's link, and to meet other companions nearby." *-- the app also advertises and listens for C-15's beacon, and App Review reads this line against what the app does.* |
 | Local network (`NSLocalNetworkUsageDescription`) | "To reach your DAEMONS companion on your computer, at home." | keep |
 
 **Privacy policy URL** -- **required** for an app that reads Health: **https://github.com/CodeMusic/daemons-companion/blob/main/PRIVACY.md** (published 2026-10-31, C-210; it supersedes the first draft below):

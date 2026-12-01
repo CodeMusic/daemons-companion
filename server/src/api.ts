@@ -177,7 +177,8 @@ import { inventoryList, readDreamSigns, signsOfDream, symbolAgain } from "./psyc
 import { readRecipePage } from "./lifemanagement/recipes.js";   // C-433
 import { formToShare, mineView, takeForm } from "./lifemanagement/myforms.js";   // C-433
 import { learningView, LESSON_ASK, lessonOf, lessonWriting, lessonWritten, MARK_ASK, markAsk, markQuiz, newCourse, proposeSyllabus, quizQuestions, readMarks, readSyllabus, SYLLABUS_ASK, tutorState, type Mark } from "./lifemanagement/learning.js";   // C-433
-import { actionDone, allHeard, audioGone, endMeeting, forgetMeeting, meetingForWatch, meetingOf, meetingsOf, beganAt, partHeard, partsOfPcm, setState, startMeeting, writeUp } from "./lifemanagement/meetings.js";   // C-212
+import { actionDone, allHeard, audioGone, endMeeting, forgetMeeting, markSame, meetingForWatch, meetingOf, meetingsOf, beganAt, partHeard, partsOfPcm, setState, startMeeting, writeUp } from "./lifemanagement/meetings.js";   // C-212
+import { isCapture, mediaOfCapture } from "./shared/omi.js";   // C-697: an Omi pendant's capture, as audio ffmpeg reads
 import { readGuide } from "./game/save/guide.js";
 import { Tasks, tasksView, usersOf, TASK_KINDS, type TaskKind } from "./machine/tasks.js";
 import { perspectiveOf, perspectiveWrite, twoWays, type PerspectiveTask } from "./machine/perspective.js";   // C-588   // C-319; C-400: the kinds
@@ -3738,6 +3739,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (req.method === "POST" && path === "/api/device/meeting/end") {
         const b = await body(req), id = Number(b.id);
         if (!endMeeting(store, id, Number(b.parts) || 0, new Date(), Array.isArray(b.lost) ? b.lost.map(Number) : [])) return send(res, 404, { error: "no such meeting" });
+        markSame(store, id);                                  // C-697: the phone or an Omi heard it too
         meetWriteIfReady(id).catch((e) => setState(store, id, "failed", (e as Error).message));
         return send(res, 200, { ok: true });
       }
@@ -3774,15 +3776,22 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         meetEnded.delete(id);
         if (ended) beganAt(store, id, new Date(ended.getTime() - ms));
         endMeeting(store, id, parts.length, ended ?? new Date(new Date(m.startedAt).getTime() + ms));
+        markSame(store, id);                                  // C-697: the watch or another phone heard it too
         meetTidy();
         for (let n = 0; n < parts.length && meetingOf(store, id)?.state === "hearing"; n++) await meetHear(id, n);   // stopped by a failure, TRY AGAIN goes on
       };
       if (req.method === "POST" && path === "/api/meeting/import") {
-        const from = url.searchParams.get("from") === "memo" ? "memo" : "phone";
+        const asked = url.searchParams.get("from"), from = asked === "memo" || asked === "omi" ? asked : "phone";
         const when = (k: string) => { const t = Number(url.searchParams.get(k)); return Number.isFinite(t) && t > 0 && t <= Date.now() + 60_000 ? new Date(t) : null; };
         const ended = when("ended"), began = when("at") ?? ended ?? new Date();
-        const audio = await rawBody(req, 300 * 1024 ** 2);
+        let audio = await rawBody(req, 300 * 1024 ** 2);
         if (!audio || audio.length < 1000) return send(res, 413, { error: "a recording is up to 300 MB" });   // DRAFT
+        // C-697: an Omi's capture (its frames as the pendant sent them) made a WAV or an Ogg Opus stream first
+        if (isCapture(audio)) {
+          const media = mediaOfCapture(audio);
+          if (!media) return send(res, 422, { error: "That Omi recording could not be read: no audio in a codec it should send." });   // DRAFT
+          audio = Buffer.from(media.data);
+        }
         const m = startMeeting(store, validDeviceId(deviceId) ? deviceId : "here", meetWho(deviceId).nickname, began, from,
                                (url.searchParams.get("name") ?? "").replace(/\.[a-z0-9]{2,4}$/i, ""));
         mkdirSync(meetDir(m.id), { recursive: true });

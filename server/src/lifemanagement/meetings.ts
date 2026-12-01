@@ -21,7 +21,8 @@ export type Meeting = {
   summary: string; takeaways: string[]; actions: string[]; daydream: string;
   daemon: string;                                            // who dreamt it (its nickname)
   audio: boolean;                                            // its recording is still kept
-  from?: "watch" | "phone" | "memo";                         // C-316: recorded on the watch (unset), on the phone, or a voice memo given
+  from?: "watch" | "phone" | "memo" | "omi";                 // C-316: recorded on the watch (unset), on the phone, or a voice memo given; C-697: an Omi pendant
+  sameAs?: number;                                           // C-697: another device heard the same stretch -- that meeting's id
   actionItems?: { id: number; text: string; done: boolean }[];   // C-432: each action an item, finished when done
 };
 // C-432 (PRAXIS 5): every meeting is an item in the MEETINGS space, numbered as its id always was (MEETING-3), its state
@@ -30,13 +31,13 @@ export type Meeting = {
 // read in once, each meeting at its own time, and left as it was. Every call below keeps the shape it always had.
 const LONG = { type: "long" as const }, TEXT = { type: "text" as const };
 export const MEETINGS: Form = {
-  name: "meetings", version: 1,
+  name: "meetings", version: 2,                     // 2: C-697's sameAs
   kinds: {
     meeting: { title: "Meeting", prefix: "MEETING",
       states: [{ name: "recording", phase: "doing" }, { name: "hearing", phase: "doing" }, { name: "writing", phase: "doing" },
                { name: "done", phase: "done" }, { name: "failed", phase: "aside" }],
       fields: { device: TEXT, startedAt: TEXT, endedAt: TEXT, parts: LONG, error: TEXT, summary: LONG, takeaways: LONG,
-                daydream: LONG, daemon: TEXT, audio: TEXT, from: TEXT } },
+                daydream: LONG, daemon: TEXT, audio: TEXT, from: TEXT, sameAs: TEXT } },
     action: { title: "Action item", prefix: "ACTION", states: [{ name: "open", phase: "open" }, { name: "done", phase: "done" }] },
   },
   views: [{ name: "feed" }],
@@ -47,7 +48,7 @@ const json = <T,>(v: unknown, d: T): T => { try { const x = JSON.parse(String(v 
 function fieldsOf(m: Meeting): Record<string, unknown> {
   return { device: m.device, startedAt: m.startedAt, endedAt: m.endedAt ?? "", parts: JSON.stringify(m.parts), error: m.error ?? "",
            summary: m.summary, takeaways: JSON.stringify(m.takeaways), daydream: m.daydream, daemon: m.daemon,
-           audio: m.audio ? "1" : "0", from: m.from ?? "" };
+           audio: m.audio ? "1" : "0", from: m.from ?? "", sameAs: m.sameAs ? String(m.sameAs) : "" };
 }
 function meetingsSpace(store: Store): string {
   const had = SPACES.get(store);
@@ -79,6 +80,7 @@ function asMeeting(px: Praxis, it: Item): Meeting {
     actions: kids.map((k) => k.title), daydream: String(f.daydream ?? ""), daemon: String(f.daemon ?? ""), audio: f.audio !== "0" };
   if (f.error) m.error = String(f.error);
   if (f.from) m.from = f.from as Meeting["from"];
+  if (Number(f.sameAs) > 0) m.sameAs = Number(f.sameAs);
   m.actionItems = kids.map((k) => ({ id: k.number as number, text: k.title, done: k.phase === "done" }));
   return m;
 }
@@ -127,7 +129,7 @@ export function actionDone(store: Store, meeting: number, action: number, done: 
 }
 
 export function startMeeting(store: Store, device: string, daemon: string, now = new Date(),
-                             from?: "phone" | "memo", title?: string): Meeting {
+                             from?: "phone" | "memo" | "omi", title?: string): Meeting {
   const m: Meeting = { id: 0, device, startedAt: now.toISOString(), endedAt: null,
     title: title?.trim().slice(0, 60) || `MEETING ${now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,   // DRAFT, until the write-up names it
     parts: [], state: "recording", summary: "", takeaways: [], actions: [], daydream: "", daemon, audio: true, ...(from ? { from } : {}) };
@@ -161,6 +163,28 @@ export function setState(store: Store, id: number, state: MeetingState, error?: 
 // C-316: a voice memo knows when it ended (its file's date), not when it began -- set once its length is known
 export function beganAt(store: Store, id: number, at: Date) { return update(store, id, (m) => { m.startedAt = at.toISOString(); }); }
 export function audioGone(store: Store, id: number) { return update(store, id, (m) => { m.audio = false; }); }
+// C-697 (THE EARS): "one meeting when two devices heard the same hour" -- a meeting heard by another device too (the watch
+// and an Omi, the phone and a memo of it) is marked the same as the one begun first, when they share at least half of the
+// shorter. Both are still heard and written up (each microphone hears its own side of the room); the list shows the first
+// and the other folded under it. A meeting already marked, or one that failed, is never the one matched.
+export const overlapOf = (a: { startedAt: string; endedAt: string | null }, b: { startedAt: string; endedAt: string | null }) => {
+  const s = (m: typeof a) => Date.parse(m.startedAt), e = (m: typeof a) => (m.endedAt ? Date.parse(m.endedAt) : NaN);
+  const shorter = Math.min(e(a) - s(a), e(b) - s(b)), shared = Math.min(e(a), e(b)) - Math.max(s(a), s(b));
+  return Number.isFinite(shorter) && shorter > 0 && Number.isFinite(shared) ? Math.max(0, shared) / shorter : 0;
+};
+export function markSame(store: Store, id: number): Meeting | null {
+  const m = meetingOf(store, id);
+  if (!m || !m.endedAt || m.sameAs) return m;
+  const other = meetingsOf(store)
+    .filter((x) => x.id !== id && !x.sameAs && x.state !== "failed" && x.endedAt && (x.device !== m.device || (x.from ?? "watch") !== (m.from ?? "watch")))
+    .filter((x) => overlapOf(m, x) >= 0.5)
+    .sort((x, y) => Date.parse(x.startedAt) - Date.parse(y.startedAt) || x.id - y.id)[0];
+  if (!other) return m;
+  const [first, then] = Date.parse(other.startedAt) < Date.parse(m.startedAt) || (other.startedAt === m.startedAt && other.id < m.id) ? [other, m] : [m, other];
+  update(store, then.id, (x) => { x.sameAs = first.id; });
+  for (const x of meetingsOf(store)) if (x.sameAs === then.id) update(store, x.id, (y) => { y.sameAs = first.id; });   // its own, moved with it
+  return meetingOf(store, id);
+}
 export function forgetMeeting(store: Store, id: number) { const it = itemOf(store, id); if (it) store.life.px.archive(it.id); }   // archived, the log keeps it
 
 // ---- the write-up -----------------------------------------------------------------------------------------------------

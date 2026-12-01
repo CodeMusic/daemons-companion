@@ -15,7 +15,7 @@ export const MEETING_RECORDING: RecordingOptions = {
   web: { mimeType: "audio/webm", bitsPerSecond: 32000 },
 };
 
-export type Sending = { uri: string; from: "phone" | "memo"; at: number; ended?: number; name?: string };   // at 0: not known (a memo, by its end)
+export type Sending = { uri: string; from: "phone" | "memo" | "omi"; at: number; ended?: number; name?: string };   // at 0: not known (a memo, by its end)
 export type Waiting = Sending & { id: string; why: string };
 
 const path = (s: Sending) => `/api/meeting/import?from=${s.from}${s.at ? `&at=${s.at}` : ""}${s.ended ? `&ended=${s.ended}` : ""}${s.name ? `&name=${encodeURIComponent(s.name)}` : ""}`;

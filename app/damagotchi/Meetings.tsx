@@ -8,13 +8,18 @@ import { requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, 
 import * as DocumentPicker from "expo-document-picker";
 import { api, ALONE, ON_PHONE } from "../platform/net";
 import { forgetWaiting, MEETING_RECORDING, sendOrKeep, sendWaiting, waiting, type Waiting } from "../platform/meetings";
+import type { OmiNow } from "../platform/omi";
 import { ReadAloud } from "../shared/ui/readAloud";
 import { Action, Card, Eyebrow, Small } from "../shared/ui/ui";
 
 type Meeting = { id: number; startedAt: string; endedAt: string | null; title: string; parts: (string | null)[];
                  state: "recording" | "hearing" | "writing" | "done" | "failed"; error?: string;
                  summary: string; takeaways: string[]; actions: string[]; daydream: string; daemon: string; audio: boolean;
-                 from?: "phone" | "memo"; actionItems?: { id: number; text: string; done: boolean }[] };   // C-432: each action an item
+                 from?: "phone" | "memo" | "omi"; actionItems?: { id: number; text: string; done: boolean }[];   // C-432: each action an item
+                 sameAs?: number };                         // C-697: another device heard the same stretch -- the first one's id
+// C-697: an Omi links in the phone app only -- loaded lazily, so the site's build never pulls in the Bluetooth library
+const OMI: typeof import("../platform/omi").omi | null = ON_PHONE ? require("../platform/omi").omi : null;
+const FROM = { memo: " · a voice memo", phone: " · on the phone", omi: " · on an Omi" } as const;   // DRAFT
 const STATE = { recording: "Recording…", hearing: "Listening to it…", writing: "Writing it up…", done: "", failed: "Not written up" };   // DRAFT
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -24,7 +29,7 @@ function Bullets({ items }: { items: string[] }) {
   return <YStack gap={2}>{items.map((t, i) => <Text key={i} fontSize={15} lineHeight={22} color="$color12">{`•  ${t}`}</Text>)}</YStack>;
 }
 
-function MeetingCard({ m, ink, reload }: { m: Meeting; ink?: string; reload: () => void }) {
+function MeetingCard({ m, ink, reload, also = [] }: { m: Meeting; ink?: string; reload: () => void; also?: Meeting[] }) {
   const [open, setOpen] = useState(false), [words, setWords] = useState(false);
   const transcript = m.parts.filter(Boolean).join(" ");
   return (
@@ -32,7 +37,7 @@ function MeetingCard({ m, ink, reload }: { m: Meeting; ink?: string; reload: () 
       <XStack onPress={() => setOpen((o) => !o)} cursor="pointer" justifyContent="space-between" alignItems="center" gap={10}>
         <YStack flex={1}>
           <Text fontFamily="$mono" fontSize={15} fontWeight="700" letterSpacing={1} color="$color12">{m.title}</Text>
-          <Small>{`${timeOf(m.startedAt)}${minutes(m) ? ` · ${minutes(m)} min` : ""}${m.from === "memo" ? " · a voice memo" : m.from === "phone" ? " · on the phone" : ""}${STATE[m.state] ? ` · ${STATE[m.state]}` : ""}`}</Small>
+          <Small>{`${timeOf(m.startedAt)}${minutes(m) ? ` · ${minutes(m)} min` : ""}${m.from ? FROM[m.from] ?? "" : ""}${also.length ? ` · heard ${also.length + 1} ways` : ""}${STATE[m.state] ? ` · ${STATE[m.state]}` : ""}`}</Small>
         </YStack>
         <Text fontSize={18} color="$color10">{open ? "−" : "+"}</Text>
       </XStack>
@@ -73,6 +78,10 @@ function MeetingCard({ m, ink, reload }: { m: Meeting; ink?: string; reload: () 
             {m.state === "failed" && m.audio ? <Action label="TRY AGAIN" ink={ink} onPress={async () => { await api("/api/meeting/retry", { id: m.id }); reload(); }} /> : null}
             <Action label="FORGET IT" ink={ink} onPress={async () => { await api("/api/meeting/forget", { id: m.id }); reload(); }} />
           </XStack>
+          {also.length ? (<YStack gap={6}>               {/* C-697: the same meeting as another device heard it */}
+            <Eyebrow>ALSO HEARD</Eyebrow>
+            {also.map((x) => <MeetingCard key={x.id} m={x} ink={ink} reload={reload} />)}
+          </YStack>) : null}
         </YStack>
       )}
     </Card>
@@ -106,6 +115,55 @@ function VoiceNotes({ ink }: { ink?: string }) {
         </YStack>
       ))}
     </Card>
+  );
+}
+
+// C-697 (THE EARS): an Omi pendant linked over Bluetooth, and a meeting kept from what it hears -- sent to the companion
+// whole when it ends, as the phone's own recording is. Phone only. Every word DRAFT.
+function OmiMeeting({ ink, sent }: { ink?: string; sent: () => void }) {
+  const [o, setO] = useState<OmiNow | null>(OMI?.now ?? null), [said, setSaid] = useState(""), [busy, setBusy] = useState(false);
+  const [ran, setRan] = useState(0);                         // how long it has recorded, kept by the clock below
+  useEffect(() => OMI?.watch(setO), []);
+  useEffect(() => {
+    if (!o?.recording) return;
+    const since = o.since, t = setInterval(() => setRan(Date.now() - since), 1000);
+    return () => { clearInterval(t); setRan(0); };
+  }, [o?.recording, o?.since]);
+  if (!OMI || !o) return null;
+  const stop = async (keep: boolean) => {
+    setBusy(true);
+    try {
+      const r = await OMI.stop(keep);
+      setSaid(!keep ? "Not kept." : !r ? "" : r.id !== null ? "Sent. It is being heard now, and its write-up will be here." : `Kept on this phone to send later: ${r.why}`);
+      sent();
+    } catch (e) { setSaid((e as Error).message); } finally { setBusy(false); }
+  };
+  return (
+    <YStack gap={8} borderTopWidth={1} borderColor="$color5" paddingTop={8}>
+      <Eyebrow>AN OMI</Eyebrow>
+      {o.recording ? (<YStack gap={8}>
+        <XStack gap={8} alignItems="center">
+          <YStack width={12} height={12} borderRadius={6} backgroundColor="#e5534b" />
+          <Text fontFamily="$mono" fontSize={16} fontWeight="700" letterSpacing={1} color="#e5534b">{`RECORDING ON THE OMI  ${clock(ran)}`}</Text>
+        </XStack>
+        <Small>{o.phase === "linked" ? "It keeps listening with the screen locked. Stop it when the meeting ends." : o.note}</Small>
+        <XStack gap={8} flexWrap="wrap">
+          <Action label={busy ? "SENDING…" : "STOP AND WRITE IT UP"} ink={ink} onPress={() => stop(true)} />
+          <Action label="STOP, DON'T KEEP IT" ink={ink} onPress={() => stop(false)} />
+        </XStack>
+      </YStack>) : o.phase === "linked" ? (<YStack gap={8}>
+        <Small>{`${o.name} is linked${o.battery !== null ? ` · its battery ${o.battery}%` : ""}. What it hears goes to your companion, never to Omi's cloud.`}</Small>
+        <XStack gap={8} flexWrap="wrap">
+          <Action label="RECORD ON THE OMI" ink={ink} onPress={() => { setSaid(""); OMI.record(); }} />
+          <Action label="UNLINK IT" ink={ink} onPress={() => OMI.unlink()} />
+        </XStack>
+      </YStack>) : (<YStack gap={8}>
+        <Small>{"Wear an Omi to a meeting: link it here, and what it hears is written up as the watch's is."}</Small>
+        <Action label={o.phase === "looking" ? "LOOKING…" : "LINK AN OMI"} ink={ink} onPress={() => OMI.link()} />
+      </YStack>)}
+      {o.note && !o.recording ? <Small color="$color10">{o.note}</Small> : null}
+      {said ? <Small color="$color10">{said}</Small> : null}
+    </YStack>
   );
 }
 
@@ -180,6 +238,7 @@ function NewMeeting({ ink, sent }: { ink?: string; sent: () => void }) {
         </XStack>
         {ON_PHONE ? <Small color="$color10">{"A voice memo: in Voice Memos, ••• → Save to Files, then choose it here."}</Small> : null}
       </YStack>)}
+      <OmiMeeting ink={ink} sent={() => { setHeld(waiting()); sent(); }} />
       {held.length ? (<YStack gap={6} borderTopWidth={1} borderColor="$color5" paddingTop={8}>
         <Small>{`${held.length} waiting on this phone to be sent:`}</Small>
         {held.map((w) => (<XStack key={w.id} gap={8} alignItems="center" flexWrap="wrap">
@@ -207,8 +266,10 @@ export function MeetingsScreen({ ink }: { ink?: string }) {
   if (!list) return null;
   if (!list.length) return (<YStack gap={14}><NewMeeting ink={ink} sent={reload} /><VoiceNotes ink={ink} />
     <Card><Small>{"No meetings yet. Record one above, give it a voice memo, or on the Ultra, HOURS → RECORD A MEETING; its write-up is here afterwards.  DRAFT"}</Small></Card></YStack>);
+  // C-697: a meeting another device heard too is folded under the first, while the first is still here
+  const held = new Set(list.map((m) => m.id)), also = (id: number) => list.filter((x) => x.sameAs === id);
   const days: [string, Meeting[]][] = [];
-  for (const m of list) { const d = dayOf(m.startedAt); const at = days.find(([x]) => x === d); if (at) at[1].push(m); else days.push([d, [m]]); }
+  for (const m of list.filter((x) => !x.sameAs || !held.has(x.sameAs))) { const d = dayOf(m.startedAt); const at = days.find(([x]) => x === d); if (at) at[1].push(m); else days.push([d, [m]]); }
   return (
     <YStack gap={14}>
       <NewMeeting ink={ink} sent={reload} />
@@ -216,7 +277,7 @@ export function MeetingsScreen({ ink }: { ink?: string }) {
       {days.map(([day, ms]) => (
         <YStack key={day} gap={8}>
           <Text fontFamily="$mono" fontSize={12} letterSpacing={2} color="$color10">{day.toUpperCase()}</Text>
-          {ms.map((m) => <MeetingCard key={m.id} m={m} ink={ink} reload={reload} />)}
+          {ms.map((m) => <MeetingCard key={m.id} m={m} ink={ink} reload={reload} also={also(m.id)} />)}
         </YStack>
       ))}
     </YStack>

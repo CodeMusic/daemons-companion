@@ -403,6 +403,11 @@ static void fetchWatch() {
     code = h.begin(tls, p) ? h.GET() : -1;
     got = code == 200 ? h.getString() : "";
     h.end();
+    if (code != 200) {                              // said on the page, not waited on forever: the site's answer, or why none came
+      String why = code > 0 ? "the site answered " + String(code) : "no answer: " + HTTPClient::errorToString(code);
+      char tlsWhy[96] = ""; if (code < 0) { tls.lastError(tlsWhy, sizeof tlsWhy); if (*tlsWhy) why += String(" (") + tlsWhy + ")"; }
+      got = "{\"error\":\"" + why + "\"}"; code = 200;
+    }
   } else got = request("GET", p, "", code);
   if (code != 200) return;
   { JsonDocument whole = newDoc(); if (deserializeJson(whole, got)) return; }

@@ -2439,6 +2439,16 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       // C-226: ACCOUNTS -- passed to the linked commons, the device's tokens with it (accountslink.ts)
       if (req.method === "POST" && path.startsWith("/api/accounts/")) { const r = await accountsRelay(store, path, await body(req)); return send(res, r.status, r.body); }
+      // C-708: EUDAIMONIA's public board, for a device that cannot reach the site itself -- the Tab5 at home, where the house's
+      // router does not loop *.daemons.codemusic.ca back in. Asked of the site where the hub reaches it (the tailnet's
+      // roverbyteseer:4741, or the setting eudaimonia.url); read only, the same JSON anyone may read from the site
+      if (req.method === "GET" && path === "/api/sites/board") {
+        const at = (process.env.DAEMONS_EUDAIMONIA_URL ?? store.getSetting("eudaimonia.url") ?? "http://roverbyteseer:4741").replace(/\/+$/, "");
+        try {
+          const r = await fetch(`${at}/api/board`, { signal: AbortSignal.timeout(10000) });
+          return send(res, r.ok ? 200 : 502, r.ok ? await r.json() : { error: `EUDAIMONIA answered ${r.status}` });   // DRAFT
+        } catch (e) { return send(res, 502, { error: `EUDAIMONIA did not answer: ${(e as Error).message}` }); }   // DRAFT
+      }
       if (req.method === "GET" && path === "/api/manual")   // C-233: the manual as words, for a device; C-581: ?book=textbook; C-137: any book on the app's shelves
         return send(res, 200, await fetchManualText(store, fetch, Date.now(), manualBookOf(url.searchParams.get("book"))));
       // C-328: BATTLE -- a request to any device online here (or a player on the exchange), turns, a winner (battleroute.ts)

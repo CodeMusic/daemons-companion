@@ -1,7 +1,7 @@
 // Part of ui.cpp (C-708): THE SITES, on PLACES. Included by ui.cpp in order -- not a file of its own.
 // The user, 2026-12-01: "all the public sites (applicable ones) should be accessible from the tab5 ... or simply use the
 // api". The Tab5 has no browser, so each public site is a card: OPEN HERE where the Tab5 can show it itself (the front
-// door's books are the LIBRARY; EUDAIMONIA's board is read from its own public /api/board), and its QR code to open the
+// door's books are the LIBRARY; EUDAIMONIA's public board through the hub, /api/sites/board), and its QR code to open the
 // whole site on a phone. Sites that need a passkey or the house's password (THE AETHER, the playground, THE ENGINE ROOM)
 // are QR only. The tailnet's and this Mac's pages, n8n's webhooks and the private claude.ai pages are not here. Every
 // word DRAFT.
@@ -29,7 +29,8 @@ static void tapSiteQr(lv_event_t *e) {
 // EUDAIMONIA's board, as the site's front page has it: each project's counts, what waits on you, and each lane at work
 static void drawBoard(lv_obj_t *box, JsonDocument &d) {
   JsonObject b = d["board"];
-  if (b.isNull()) { label(box, "EUDAIMONIA did not answer with its board.", &lv_font_montserrat_20, QUIET, LV_PCT(100)); return; }
+  if (b.isNull()) { label(box, String("EUDAIMONIA did not answer with its board") + (d["error"].isNull() ? "." : String(": ") + (const char *)d["error"]),
+                          &lv_font_montserrat_20, QUIET, LV_PCT(100)); return; }   // DRAFT
   lv_obj_t *c = card(box);
   label(c, "THE PROJECTS", &lv_font_montserrat_20, QUIET);
   for (JsonObject p : b["projects"].as<JsonArray>())
@@ -58,7 +59,7 @@ static void drawBoard(lv_obj_t *box, JsonDocument &d) {
 static void tapSiteHere(lv_event_t *e) {
   const Site &s = SITES[(int)(long)lv_event_get_user_data(e)];
   if (s.here == 1) { closeOverlay(); lv_tabview_set_active(tabs, P_LIBRARY, LV_ANIM_OFF); lv_obj_send_event(tabs, LV_EVENT_VALUE_CHANGED, nullptr); return; }
-  if (s.here == 2) openWatched("EUDAIMONIA", "https://dashboard.daemons.codemusic.ca/api/board", drawBoard);
+  if (s.here == 2) openWatched("EUDAIMONIA", "/api/sites/board", drawBoard);   // through the hub: at home the house does not loop the public name back in
 }
 static void drawSites(lv_obj_t *p) {
   lv_obj_t *c = card(p);

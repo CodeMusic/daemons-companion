@@ -69,5 +69,9 @@ describe("THE ENGINE ROOM from outside (C-499)", () => {
     const games = await ask("GET", "/api/games", { ...OUT, authorization: `Bearer ${token}` });
     expect(games.status).toBe(200);
     expect(JSON.parse(games.text)).toHaveProperty("playing");
+    // the way THE ENGINE ROOM sends it: its own header, the door's Basic password left in Authorization
+    const behind = await ask("GET", "/api/games", { ...OUT, authorization: "Basic dXNlcjpwYXNz", "x-daemons-key": token });
+    expect(behind.status).toBe(200);
+    expect((await ask("GET", "/api/games", { ...OUT, authorization: "Basic dXNlcjpwYXNz", "x-daemons-key": "not-a-key" })).status).toBe(401);
   });
 });

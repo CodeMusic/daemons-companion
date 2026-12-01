@@ -25,15 +25,17 @@ class Refused extends Error {}
 class Away extends Error {}
 async function api(path, body) {
   const headers = { "content-type": "application/json" }, k = keyNow();
-  if (k) headers.authorization = `Bearer ${k}`;
+  if (k) headers["x-daemons-key"] = k;   // never Authorization: the outside door's password rides there (C-499)
   let r;
   try { r = await fetch(path, body === undefined ? { headers } : { method: "POST", headers, body: JSON.stringify(body) }); }
   catch { throw new Away("the hub is not answering"); }
   if (r.status === 502 || r.status === 503 || r.status === 504) throw new Away(`the hub said ${r.status}`);
-  const j = await r.json().catch(() => ({}));
-  if (r.status === 401 || (r.status === 403 && /pair this phone/.test(j.error ?? ""))) throw new Refused(j.error ?? "not paired");
-  if (!r.ok) throw new Error(j.error ?? `the hub said ${r.status}`);
-  return j;
+  const j = await r.json().catch(() => null);
+  // only the hub's own refusal forgets the key: a 401 that is not the hub's JSON is the outside door's password asked
+  if (!j && r.status === 401) throw new Error("the door's password was not taken -- open this page again and sign in");   // DRAFT
+  if (r.status === 401 || (r.status === 403 && /pair this phone/.test(j?.error ?? ""))) throw new Refused(j?.error ?? "not paired");
+  if (!r.ok) throw new Error(j?.error ?? `the hub said ${r.status}`);
+  return j ?? {};
 }
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -739,7 +741,7 @@ async function frameUrl(g) {
   const had = frames.get(g.id);
   if (had && had.at === g.frame.at) return had.url;
   const headers = {}, k = keyNow();
-  if (k) headers.authorization = `Bearer ${k}`;
+  if (k) headers["x-daemons-key"] = k;   // never Authorization: the outside door's password rides there (C-499)
   try {
     const r = await fetch(`/api/games/${encodeURIComponent(g.id)}/frame`, { headers });
     if (!r.ok) return had?.url ?? null;

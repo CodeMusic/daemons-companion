@@ -1972,7 +1972,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // With "host": "0.0.0.0" the server is on the local network for a device -- and only the device's own door
       // answers it there. Settings, SYNC, the save and the goals stay this machine's, so nothing else on the network
       // can change the save path, write the save, or open a dialog on the Mac.
-      const bearer = /^Bearer (.+)$/.exec(String(req.headers.authorization ?? ""))?.[1];
+      // C-499: THE ENGINE ROOM sends its key as x-daemons-key -- behind the outside door's password (Apache's Basic), an
+      // Authorization of its own would replace the password the browser sends, and the gate would ask for it forever
+      const bearer = /^Bearer (.+)$/.exec(String(req.headers.authorization ?? ""))?.[1] ?? (String(req.headers["x-daemons-key"] ?? "") || undefined);
       const phone = bearer ? store.phoneFor(bearer) : null;              // C-53: a paired phone has the whole API
       const board = !phone && bearer ? devices.deviceFor(bearer) : null;  // C-82: a board's own key: its own door only
       if (outside) {                                                     // C-499: the outside world -- a paired key, or nothing
@@ -2160,7 +2162,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       if (req.method === "OPTIONS") {
         res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST",
-                             "access-control-allow-headers": "content-type, authorization" });
+                             "access-control-allow-headers": "content-type, authorization, x-daemons-key" });
         return res.end();
       }
       // ---- C-53: pairing ----

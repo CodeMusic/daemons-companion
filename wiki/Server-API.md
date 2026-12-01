@@ -217,6 +217,7 @@ Every device's state carries the last ten minutes' broadcasts as `casts`.
 | `POST /api/ai/talk` | `{text}` or `{audioBase64, audioMime}` -- the phone's push to talk: the answer, what was heard, and the voice as mp3 |
 | `POST /api/ai/speak` | `{species}` or `{text}` -- an INDEX entry or a line in the INDEX voice, as mp3; with `{stream: true}` (C-317), a `{stream}` link as soon as the first part is made |
 | `GET /api/ai/voice/<id>` | C-317: that streamed voice, as mp3, played as it arrives (an id nobody can guess, kept ten minutes) |
+| `POST /api/ai/say` | E-29: `{species, nickname?, how, about?, ask?, tokens?}` -- any daemon's words in its own persona (its species' telling and record, `personaOf`), told how to answer and what it knows; thought by the house's own thinkers only (the Tiiny, then the hub's board), never n8n, never kept in a talk. EUDAIMONIA's dashboard asks it, then voices the words with `/api/ai/speak` `{voice: "daemon:<species>"}` |
 | `GET`/`POST /api/talk/settings` | who answers: the provider (`tiiny`, `module`, `auto`, `local` or `openrouter`), who answers first, THE TIINY, the AI boards' addresses, THE HUB'S ENDPOINTS (C-280; a key is never sent back) and DREAMS' ring (C-307) |
 | `GET /api/mind` | C-307: THE MIND's RECENT THOUGHTS -- where each talk was heard, thought and said, and how long each took -- and each mind's recent speed |
 | `POST /api/mind/trace` | a phone's talk, reported to RECENT THOUGHTS and THE MIND AT WORK |

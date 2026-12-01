@@ -34,6 +34,10 @@ export class SignIn {
   private asked = new Map<string, Asked>();
   private tries = new Map<string, number[]>();
   constructor(private store: Settings, private hoard: Pick<Hoard, "setPerson" | "prunePeople">, private now = () => Date.now()) {}
+  /** C-613: a passkey that is not a member's may be a friend's from outside (aether/friendsite.ts), signed in there:
+   *  the same SIGN IN, the same question, and never a paired key for them. null: it is no one's */
+  outsider: ((credential: { credentialId?: unknown } & Record<string, unknown>, asked: { challenge: string; origin: string; rpId: string }) =>
+             { token: string; name: string; friend: true } | null) | null = null;
 
   // ---- the members, kept as one setting ----
   members(): Member[] { try { return JSON.parse(this.store.getSetting("hoard.members") ?? "[]"); } catch { return []; } }
@@ -143,12 +147,18 @@ export class SignIn {
     return { challenge: this.question({ purpose: "in", ...site }), rpId: site.rpId };
   }
   /** a passkey's answer: the member it belongs to, signed in */
-  in(challenge: unknown, credential: { credentialId?: unknown } & Record<string, unknown>, from: string): { token: string; name: string } {
+  in(challenge: unknown, credential: { credentialId?: unknown } & Record<string, unknown>, from: string): { token: string; name: string; friend?: true } {
     this.guard(from);
     const a = this.answer(challenge, "in");
     const all = this.members(), id = typeof credential?.credentialId === "string" ? credential.credentialId : "";
     const m = all.find((x) => x.passkeys.some((k) => k.id === id)), k = m?.passkeys.find((x) => x.id === id);
-    if (!m || !k) { this.tried(from, false); throw new HoardError(403, "that passkey is not one of this household's"); }   // DRAFT
+    if (!m || !k) {
+      let friend: { token: string; name: string; friend: true } | null = null;
+      try { friend = this.outsider?.(credential, { challenge: String(challenge), origin: a.origin, rpId: a.rpId }) ?? null; }
+      catch (e) { this.tried(from, false); throw e; }
+      if (friend) { this.tried(from, true); return friend; }                                       // C-613: a friend's
+      this.tried(from, false); throw new HoardError(403, "that passkey is not one of this household's");   // DRAFT
+    }
     const r = check(credential as never, k, { challenge: String(challenge), origins: [a.origin], rpId: a.rpId });
     this.tried(from, typeof r !== "string");
     if (typeof r === "string") throw new HoardError(403, `not signed in: ${r}`);   // DRAFT

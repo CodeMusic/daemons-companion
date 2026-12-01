@@ -5,12 +5,17 @@
 //   ONE THING    looked at whole; the versions made of it as tabs, swiped through; the SPELLS that can be cast on it,
 //                each a name with what it does on hover (or after its dash on a narrow screen); download; delete.
 //   WEAVE        several pictures picked, cast as one.
+//   A FRIEND     (C-613) someone from outside the household, invited with a member's invite code: they type it once with
+//                their name and make a passkey; signed in, they see only what is shared with them and download it.
 // The page holds nothing of anyone's: it asks the hub, with this browser's own key. Every word DRAFT.
 const NAME = "THE AETHER";           // the containing site (the user's choice, 2026-11-30): THE HOARD, FIND MY DAEMON, FRIENDS
 const PART = "THE HOARD";            // this part of it: the household's files
 const KEY = "hoard.key";
 const keyNow = () => { try { return localStorage.getItem(KEY) || localStorage.getItem("engine-room.key"); } catch { return null; } };
 const keep = (k) => { try { k ? localStorage.setItem(KEY, k) : localStorage.removeItem(KEY); } catch { /* a private window */ } };
+const FKEY = "aether.friend";        // C-613: a friend's own sign-in -- never a paired key
+const friendNow = () => { try { return localStorage.getItem(FKEY); } catch { return null; } };
+const keepFriend = (k) => { try { k ? localStorage.setItem(FKEY, k) : localStorage.removeItem(FKEY); } catch { /* a private window */ } };
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -57,7 +62,12 @@ function drawGate(why = "") {
       <p class="dim" style="margin:0 0 10px;font-size:13px">Type the code a keeper of the household gave you. You'll make a passkey for this device (Face ID, Touch ID or a security key), and that's how you sign in after.</p>
       <form class="row" id="codeform"><input class="text mono" id="code" autocomplete="one-time-code" autocapitalize="characters"
         placeholder="EIGHT LETTERS" aria-label="your code" required><button class="btn">GO</button></form>
-      <div class="note" id="codenote"></div></div>` : `
+      <div class="note" id="codenote"></div></div>
+    <div class="card"><h2>INVITED BY A FRIEND?</h2>
+      <p class="dim" style="margin:0 0 10px;font-size:13px">Type the invite code your friend gave you and your name as they'll see it. You'll make a passkey for this device, and that's how you sign in after -- with the SIGN IN above.</p>
+      <form class="row" id="friendform"><input class="text mono" id="fcode" autocomplete="one-time-code" autocapitalize="characters"
+        placeholder="THE INVITE CODE" aria-label="the invite code" required><input class="text" id="fname" maxlength="40" placeholder="your name" aria-label="your name" required><button class="btn">GO</button></form>
+      <div class="note" id="friendnote"></div></div>` : `
     <div class="card"><h2>PAIR THIS BROWSER</h2>
       <p class="dim" style="margin:0 0 10px;font-size:13px">This address isn't secure, so a passkey can't be made here. Use the household's own address to sign in with a passkey, or pair with a code from THE ENGINE ROOM or a paired phone.</p>
       <form class="row" id="pairform"><input class="text mono" id="pcode" inputmode="numeric" autocomplete="one-time-code" placeholder="the pairing code" aria-label="pairing code" required><button class="btn">PAIR</button></form>
@@ -66,6 +76,7 @@ function drawGate(why = "") {
   if (passkeys) {
     $("inkey").onclick = () => signIn().catch((e) => { $("innote").textContent = e.name === "NotAllowedError" ? "No passkey was chosen." : e.message; });
     $("codeform").onsubmit = (ev) => { ev.preventDefault(); firstTime($("code").value).catch((e) => { $("codenote").textContent = e.name === "NotAllowedError" ? "No passkey was made." : e.message; }); };
+    $("friendform").onsubmit = (ev) => { ev.preventDefault(); friendFirst($("fcode").value, $("fname").value).catch((e) => { $("friendnote").textContent = e.name === "NotAllowedError" ? "No passkey was made." : e.message; }); };
   } else {
     $("pairform").onsubmit = async (ev) => {
       ev.preventDefault();
@@ -84,7 +95,8 @@ async function signIn() {
   const r = c.response;
   const j = await api("/api/hoard-signin/in", { challenge: q.challenge, credential: { credentialId: b64(c.rawId), clientDataJSON: b64(r.clientDataJSON),
     authenticatorData: b64(r.authenticatorData), signature: b64(r.signature) } });
-  keep(j.token); start();
+  if (j.friend) { keep(null); keepFriend(j.token); } else { keepFriend(null); keep(j.token); }   // C-613: a friend's passkey
+  start();
 }
 async function firstTime(code) {
   const q = await api("/api/hoard-signin/code", { code });
@@ -96,6 +108,61 @@ async function firstTime(code) {
   const j = await api("/api/hoard-signin/made", { challenge: q.challenge, credential: { clientDataJSON: b64(c.response.clientDataJSON), attestationObject: b64(c.response.attestationObject) } });
   keep(j.token); toast(`Welcome, ${j.name}. This device signs you in now.`); start();
 }
+// ---- C-613: a friend from outside ----
+async function friendApi(path, body) {
+  const headers = { "content-type": "application/json" }, k = friendNow();
+  if (k) headers["x-aether-friend"] = k;
+  let r;
+  try { r = await fetch(path, body === undefined ? { headers } : { method: "POST", headers, body: JSON.stringify(body) }); }
+  catch { throw new Error("the hub is not answering"); }
+  if (body === undefined && r.ok && !/json/.test(r.headers.get("content-type") ?? "")) return r;   // a file
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) throw new Out(j.error ?? "sign in");
+  if (!r.ok) throw new Error(j.error ?? `the hub said ${r.status}`);
+  return j;
+}
+async function friendFirst(code, name) {
+  const q = await friendApi("/api/aether-friend/code", { code, name });
+  const c = await navigator.credentials.create({ publicKey: {
+    challenge: unb64(q.challenge), rp: q.rp, user: { id: unb64(q.user.id), name: q.user.name, displayName: q.user.name },
+    pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+    authenticatorSelection: { residentKey: "required", userVerification: "preferred" }, attestation: "none", timeout: 120000 } });
+  const j = await friendApi("/api/aether-friend/made", { challenge: q.challenge, credential: { clientDataJSON: b64(c.response.clientDataJSON), attestationObject: b64(c.response.attestationObject) } });
+  keep(null); keepFriend(j.token); toast(`Welcome, ${j.name}. You're ${q.of}'s friend here now.`); start();
+}
+async function friendStart() {
+  try {
+    const me = await friendApi("/api/aether-friend");
+    if (!me.signedIn) { keepFriend(null); return drawGate("That sign-in has ended."); }
+    $("who").innerHTML = `<span>${esc(me.name)}</span><button class="btn small" id="out">SIGN OUT</button>`;
+    $("out").onclick = async () => { try { await friendApi("/api/aether-friend/out", {}); } catch { /* */ } keepFriend(null); drawGate("Signed out."); };
+    const { files } = await friendApi("/api/aether-friend/files");
+    const row = (f) => `<div class="job"><div class="what"><b>${esc(f.name)}</b>
+        <div class="step">from ${esc(f.ownerName)} · ${f.sealed ? `a time capsule: it opens ${when(f.opensAt)}` : `${size(f.size)}${f.once ? " · it can be downloaded once" : ""}${f.until ? ` · shared until ${when(f.until)}` : ""}`}</div></div>
+      ${f.sealed ? "" : `<button class="btn small gold" data-get="${f.id}">DOWNLOAD</button>`}</div>`;
+    $("main").innerHTML = `<div class="bar"><div class="tabs"><span class="tab on">SHARED WITH YOU<span class="n">${files.length}</span></span></div><span class="grow"></span>
+      <button class="btn small bad" id="leave" title="End this friendship: nothing shared opens for you after">END THE FRIENDSHIP</button></div>
+      ${files.length ? `<div class="queue">${files.map(row).join("")}</div>` : `<div class="empty">Nothing is shared with you yet. When ${esc(me.of)} shares something, it appears here.</div>`}`;
+    document.querySelectorAll("[data-get]").forEach((b) => b.onclick = async () => {
+      const f = files.find((x) => x.id === b.dataset.get);
+      try {
+        const r = await friendApi(`/api/aether-friend/files/${f.id}/file`), url = URL.createObjectURL(await r.blob());
+        const a = document.createElement("a"); a.href = url; a.download = f.name; document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        if (f.once) setTimeout(friendStart, 500);
+      } catch (e) { toast(e.message); }
+    });
+    $("leave").onclick = async () => {
+      if (!confirm(`End your friendship with ${me.of}? Nothing they share opens for you after, and your passkey signs you in no more.`)) return;
+      try { await friendApi("/api/aether-friend/leave", {}); } catch (e) { return toast(e.message); }
+      keepFriend(null); drawGate("The friendship has ended.");
+    };
+  } catch (e) {
+    if (e instanceof Out) { keepFriend(null); return drawGate(); }
+    $("main").innerHTML = `<p class="pad dim">${esc(e.message)}</p>`;
+  }
+}
+
 async function signOut() {
   try { await api("/api/hoard-signin/out", {}); } catch { /* forgotten here either way */ }
   keep(null); try { localStorage.removeItem("engine-room.key"); } catch { /* */ }
@@ -298,6 +365,7 @@ function tick() {
 }
 async function start() {
   document.title = `${PART} · ${NAME}`; $("title").textContent = NAME; $("part").textContent = PART;
+  if (!keyNow() && friendNow()) return friendStart();   // C-613: a friend from outside
   if (!keyNow()) return drawGate();
   try {
     const [me, sp] = await Promise.all([api("/api/hoard-signin"), api("/api/hoard/spells")]);

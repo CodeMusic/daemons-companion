@@ -107,11 +107,11 @@ until either of them REVOKES it (`.../revoke`). A member of the household enters
 gives a name and is handed a lasting key of their own, kept on the hub only as its hash. A file of your own can then be
 shared with **named friends** (`share=friends&friends=<id>,<id>`): each friend reads it while it is shared with them and
 while they are still friends; a revoked friendship opens nothing. Who else a file is shared with is its owner's to know.
-How a friend from outside reaches what is shared with them is C-613, still to be decided (`server/src/aether/friends.ts`
-says who they are; nothing answers them yet).
+A friend from outside reaches what is shared with them on THE AETHER's site (C-613, the user, 2026-12-01): they redeem
+the invite code there with a new passkey, sign in with it after, and see and download only what is shared with them --
+section 9 and `docs/AETHER.md` 1.
 
-A friend's link works wherever the hub can be reached (the home network and the tailnet today). How a friend with
-neither reaches it is C-613, asked of the user.
+A friend's link works wherever the hub can be reached (the home network, the tailnet, and the site's public name).
 
 ## 4. Where a file comes from (C-574)
 
@@ -223,6 +223,13 @@ The containing site is **THE AETHER** (the user's choice by multiple choice, 202
 in the aether, between earth and sky, so it is a cloud by an older name. It holds THE HOARD (the files), FIND MY DAEMON
 (C-642) and FRIENDS (C-644); its name is `NAME` in `hoard.js`, and ether.daemons.codemusic.ca redirects to it at the proxy.
 
+**A friend from outside** (C-613, the user, 2026-12-01, by multiple choice) signs in here too. The gate's *INVITED BY A
+FRIEND?* takes a member's invite code and a name, and makes a passkey bound to the friendship the code makes
+(`src/aether/friendsite.ts`); the SIGN IN button signs in a member or a friend, whichever the passkey is. A friend is
+handed a token of their own, never a key in the phones table, so THE HOARD's requests (`/api/hoard/...`) stay closed to
+them: they see SHARED WITH YOU (what `canRead` opens for their friendship, a time capsule shut until its day) and
+DOWNLOAD, at `/api/aether-friend/...`. A revoked friendship ends their passkey and every sign-in with it (DRAFT).
+
 ## 10. Not yet
 
 - **On a phone**: the app's pages have been used on the site, not yet on a phone (the next TestFlight build).
@@ -230,7 +237,8 @@ in the aether, between earth and sky, so it is a cloud by an older name. It hold
   with a keyboard or a microphone. The hub needs nothing new for them.
 - **The standalone server's reward** (C-609), its install from inside the app (C-610), and a phone or tablet version
   (C-611, the user's decision).
-- **A friend with neither the home network nor the tailnet** (C-613, the user's decision); gamified sharing (C-502).
+- **A friend's gallery is a list**: what is shared with a friend is downloaded, not yet shown in place as a member's is
+  (C-613's first piece); gamified sharing (C-502).
 - **Other paths** for a transfer -- Bluetooth, radio, LoRa (C-574's remainder).
 - **Cloud providers** as another kind of offer (C-612): later.
 - **A real photograph's mouth**: tried on a drawing. A face read by a face model would place a mouth more surely than

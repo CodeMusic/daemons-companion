@@ -26,9 +26,22 @@ A member MAKES A CODE: eight letters with no 0/O or 1/I, good for one person and
 friend, until either of them REVOKES it. A member of the household enters it as themselves; someone from outside gives a
 name and is handed a lasting key of their own, kept on the hub only as its hash. A file of your own can be shared with
 **named friends** (THE HOARD's share is yourself, the household, a friend's link, or named friends): each reads it while
-named and still a friend. Who else a file is shared with is its owner's to know. **How a friend from outside reaches what
-is shared with them is C-613**, still the user's to decide: the hub knows who they are (`Friends.byKey`) and answers them
-nothing yet.
+named and still a friend. Who else a file is shared with is its owner's to know.
+
+**A friend from outside, on THE AETHER's site** (C-613; *the user, 2026-12-01, by multiple choice*: they sign in at
+aether.daemons.codemusic.ca with a passkey made from their invite, and the share opens there). On the gate, *INVITED BY
+A FRIEND?* takes the invite code and the name they want their friend to see; the browser makes a **passkey**, and only
+when it is made is the code ENTERED (once -- a second browser racing it is refused): the friend is made and the passkey
+is bound to that friendship (`server/src/aether/friendsite.ts`, the passkeys and sign-ins kept by `friends.ts`). Every
+sign-in after is the passkey alone, on the same SIGN IN a member uses: a passkey that is not a member's is handed to the
+friends' side (`SignIn.outsider`). A friend's browser is **never handed a paired key**: its token (`x-aether-friend`)
+opens their own requests and nothing of THE HOARD's or THE AETHER's. Signed in, they see **SHARED WITH YOU**: only what
+`rules.ts` `canRead` opens for their friendship (named friends naming it; never the household's, never their friend's
+own); a **time capsule** (C-677) by its name, who it is from and the day it opens, and nothing else until then. Each is
+shown by its name, who it is from, its size and how long it lasts -- never its owner's key, its hash or who else it is
+for -- and DOWNLOAD hands it over (a once-only file ends its share as a link's does). **Revoked** by either side -- the
+member in FRIENDS, or the friend with END THE FRIENDSHIP -- the friendship's passkeys and every sign-in go with it: the
+token opens nothing and the passkey signs no one in. Every word DRAFT.
 
 ## 2. FIND MY DAEMON (C-642)
 
@@ -159,6 +172,8 @@ it the hub still finds the same bytes when they arrive. The site has no switch: 
 |---|---|
 | `GET /api/aether` | who is asking, their friends and their codes waiting |
 | `GET /api/aether/friends`, `POST .../invite`, `.../enter` (`{code}`), `.../revoke` (`{id}`) | C-644 |
+| `POST /api/aether-friend/code` (`{code, name}`), `.../made` (`{challenge, credential}`) | C-613: a friend from outside redeems an invite with a new passkey (no key: the code is the leave) |
+| `GET /api/aether-friend`, `.../files`, `.../files/<id>/file`; `POST .../out`, `.../leave` | C-613: a friend signed in (`x-aether-friend`): who, what is shared with them, one downloaded, signed out, the friendship ended |
 | `GET /api/aether/find` | C-642: the daemons the asker may know of, and where those they may see are |
 | `POST /api/aether/find/claim\|letgo` (`{personality}`), `.../show` (`{personality, household}`), `.../home` (`{lat, lon}` or `{clear}`, a keeper's) | C-642 |
 | `POST /api/aether/find/sound` (`{personality, stop?}`), `.../lost` (`{personality, on, message, home}`) | C-675 |

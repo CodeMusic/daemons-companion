@@ -105,11 +105,12 @@ import { Hoard, HoardError } from "./hoard/hoard.js";            // C-596: THE H
 import { Readable } from "node:stream";
 import { noteFile, notesOf, setHoardFile } from "./lifemanagement/notes.js";   // C-631: a note kept in THE HOARD
 import { hoardApi, hoardDoor, hoardEngine, isHoardApi, isHoardDoor, isHoardEngine } from "./hoard/http.js";
-import { SignIn } from "./hoard/signin.js";
+import { SignIn, siteOf } from "./hoard/signin.js";
 import { hoardSignIn, isHoardSignIn, isHoardSitePath, serveHoardSite } from "./hoard/site.js";   // C-648: THE HOARD's own site
 import { Makings, type Makers } from "./hoard/makings.js";   // C-605: THE HOARD's makings, one at a time
 import { Friends } from "./aether/friends.js";                // C-644: THE AETHER's FRIENDS, by invite code
 import { aetherApi, isAetherApi } from "./aether/http.js";     // C-673: THE AETHER's requests
+import { FRIEND_HEADER, FriendSignIn, friendSiteApi, isAetherFriend } from "./aether/friendsite.js";   // C-613: a friend from outside, on THE AETHER's site
 import { pickSeer, seeImage } from "./machine/seeing.js";    // C-577: a picture shown to the house's own model
 import { musicPiece } from "./machine/musicdoor.js";         // C-604: one piece from the music door
 import { SEE_SCHEMA } from "./psyche/photovoice.js";
@@ -1037,6 +1038,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const SIGNIN = new SignIn(store, HOARD);   // C-648: its site's members and their passkeys
   const FRIENDS = new Friends(store);        // C-644: THE AETHER's FRIENDS -- a file shared with NAMED FRIENDS asks it who they are
   HOARD.friendsOf = (person) => FRIENDS.idsOf(person);
+  const FRIENDSIGNIN = new FriendSignIn(FRIENDS);   // C-613: a friend from outside signs into THE AETHER's site with a passkey
+  SIGNIN.outsider = (cred, asked) => FRIENDSIGNIN.in(cred, asked);
   // C-680: ROOM -- the hub's own disk, free and whole, read here (the machine is api.ts's to ask)
   HOARD.hubDisk = () => { try { const f = statfsSync(hoardDir); return { free: Number(f.bavail) * Number(f.bsize), total: Number(f.blocks) * Number(f.bsize) }; } catch { return null; } };
   // C-679: THE SWEEP -- a file removed or replaced more than thirty days ago is let go, and so is a daemon deleted from
@@ -2033,7 +2036,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (!ourHost(String(req.headers.host ?? "")) && !outside) return send(res, 403, { error: "not an address of the companion's" });
       // C-499: the public name is THE ENGINE ROOM's alone -- its page, its API and its pictures; the bare address and
       // anything else (the companion's own site) go to /admin/ (the user, 2026-11-24: "it seems to bring me to the main app")
-      if (hoardHost && !(isHoardSitePath(path) || isHoardDoor(path) || isHoardApi(path) || isHoardSignIn(path) || path.startsWith("/art/"))) {
+      if (hoardHost && !(isHoardSitePath(path) || isHoardDoor(path) || isHoardApi(path) || isHoardSignIn(path) || isAetherFriend(path) || path.startsWith("/art/"))) {
         res.writeHead(302, { location: "/hoard/" });                     // C-648: THE HOARD's name is its site's alone
         return res.end();
       }
@@ -2110,7 +2113,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       const board = !phone && bearer ? devices.deviceFor(bearer) : null;  // C-82: a board's own key: its own door only
       if (outside) {                                                     // C-499: the outside world -- a paired key, or nothing
         if (board) return send(res, 403, { error: "a board's key works at home, not from outside" });   // DRAFT
-        const open = (req.method === "POST" && path === "/api/pair") || (req.method === "GET" && path.startsWith("/art/")) || isHoardSignIn(path);
+        const open = (req.method === "POST" && path === "/api/pair") || (req.method === "GET" && path.startsWith("/art/")) || isHoardSignIn(path)
+          || (hoardHost && isAetherFriend(path));                        // C-613: a friend's own sign-in, by its own token
         if (!phone && !open) return send(res, 401, { error: "from outside, THE ENGINE ROOM asks for a paired key -- pair this browser first" });   // DRAFT
       }
       const relayed = req.headers[RELAY_HEADER] !== undefined;
@@ -2265,6 +2269,14 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         // through the proxy every visitor comes from its address: the tries are counted by the one it says it was asked by
         const from = proxied ? String(req.headers["x-forwarded-for"]).split(",")[0].trim() : (req.socket.remoteAddress ?? "").replace(/^::ffff:/, "");
         await hoardSignIn(SIGNIN, req, res, { ...hoardCtx(), asker: from, bearer: phone ? bearer ?? null : null, phoneName: phone?.name ?? null, host: String(req.headers.host ?? ""), secure });
+        return;
+      }
+      if (isAetherFriend(path)) {                                       // C-613: a friend from outside, on THE AETHER's site
+        const secure = hoardHost || String(req.headers["x-forwarded-proto"] ?? "") === "https";
+        const from = proxied ? String(req.headers["x-forwarded-for"]).split(",")[0].trim() : (req.socket.remoteAddress ?? "").replace(/^::ffff:/, "");
+        const token = String(req.headers[FRIEND_HEADER] ?? "") || null;
+        await friendSiteApi(FRIENDS, FRIENDSIGNIN, HOARD, req, res, { method: req.method ?? "", path, send, body, relayed, token, asker: from,
+                                                                     site: siteOf(String(req.headers.host ?? ""), secure) });
         return;
       }
       if (isHoardEngine(path)) { await hoardEngine(HOARD, req, res, hoardCtx(), SIGNIN); return; }   // C-600: THE ENGINE ROOM's HOARD

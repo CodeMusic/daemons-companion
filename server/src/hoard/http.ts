@@ -66,6 +66,18 @@ async function hand(H: Hoard, req: IncomingMessage, res: ServerResponse, sha: st
   } finally { free(); }
 }
 
+/** a file handed over whole to one who may read it (a friend's link, C-613's friend signed in): a once-only file one
+ *  download at a time, its share ended by the first that finishes */
+export async function handFile(H: Hoard, req: IncomingMessage, res: ServerResponse, file: { id: string; sha: string; mime: string; name: string; once: boolean },
+                               who: Who, send: Ctx["send"]) {
+  if (file.once) {
+    if (once.has(file.id)) { send(res, 409, { error: "it is being downloaded now" }); return; }
+    once.add(file.id);
+    res.on("close", () => once.delete(file.id));
+  }
+  await hand(H, req, res, file.sha, { mime: file.mime, name: file.name, whole: file.once, done: () => { H.delivered(file.id, who); } });
+}
+
 /** THE DOOR on the hub. true: answered */
 export async function hoardDoor(H: Hoard, req: IncomingMessage, res: ServerResponse, c: Pick<Ctx, "method" | "path" | "url" | "relayed" | "send">): Promise<boolean> {
   if (!isHoardDoor(c.path)) return false;
@@ -115,12 +127,7 @@ export async function hoardDoor(H: Hoard, req: IncomingMessage, res: ServerRespo
 <p><a href="/hoard/s/${s[1]}/file" download="${esc(file.name)}" style="color:#14121c;background:#d9c7f0;padding:.6em 1.1em;border-radius:.4em;text-decoration:none">Download</a></p>`);
         return true;
       }
-      if (file.once) {
-        if (once.has(file.id)) { c.send(res, 409, { error: "it is being downloaded now" }); return true; }
-        once.add(file.id);
-        res.on("close", () => once.delete(file.id));
-      }
-      await hand(H, req, res, file.sha, { mime: file.mime, name: file.name, whole: file.once, done: () => { H.delivered(file.id, who); } });
+      await handFile(H, req, res, file, who, c.send);
       return true;
     }
     c.send(res, 404, { error: "not found" });

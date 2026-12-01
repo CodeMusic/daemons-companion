@@ -5,8 +5,9 @@
 // name (rules.ts: a share is yourself, the household, a friend's link, or NAMED FRIENDS). A friendship is one row, and
 // both its sides are parties to it: the one who made the code (`of`) and the one who entered it -- a member of this
 // household (`member`, their paired key's person), or someone from outside, who is handed a lasting key of their own
-// (kept here only as its hash). How someone from outside reaches what is shared with them is C-613's, not this file's:
-// it only says who they are (`byKey`).
+// (kept here only as its hash). How someone from outside reaches what is shared with them is C-613's (friendsite.ts): here
+// are only who they are (`byKey`), the passkeys they make on THE AETHER's site and the sign-ins those open, each bound to
+// the friendship -- so revoking it ends every one of them.
 //
 //   A CODE      eight letters, no 0/O or 1/I to misread, good for seven days and for ONE entry (DRAFT)
 //   A FRIEND    lasting: no expiry. Revoked by either side; then nothing named for that friendship opens for either
@@ -38,7 +39,9 @@ export class Friends {
     store.db.exec(`
       CREATE TABLE IF NOT EXISTS aether_invites (code TEXT PRIMARY KEY, by TEXT NOT NULL, by_name TEXT NOT NULL, made INTEGER NOT NULL, until INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS aether_friends (id TEXT PRIMARY KEY, of TEXT NOT NULL, of_name TEXT NOT NULL, member TEXT, name TEXT NOT NULL,
-        key TEXT, since INTEGER NOT NULL);`);
+        key TEXT, since INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS aether_friend_passkeys (id TEXT PRIMARY KEY, friend TEXT NOT NULL, key TEXT NOT NULL, added INTEGER NOT NULL, used INTEGER);
+      CREATE TABLE IF NOT EXISTS aether_friend_signins (token TEXT PRIMARY KEY, friend TEXT NOT NULL, made INTEGER NOT NULL, used INTEGER NOT NULL);`);
   }
 
   /** a new code of this member's: eight letters, a week, one entry. Their older codes stay good until they run out */
@@ -106,11 +109,64 @@ export class Friends {
     const r = this.store.db.prepare("SELECT id, name FROM aether_friends WHERE key = ?").get(sha256(String(key))) as { id: string; name: string } | undefined;
     return r ? { name: r.name, friends: [r.id] } : null;
   }
-  /** either side ends it; nothing named for it opens for either any more */
+  /** either side ends it; nothing named for it opens for either any more -- and C-613, a friend from outside's passkeys
+   *  and every browser they signed in with are let go with it */
   revoke(id: string, who: Asker): boolean {
     const f = this.row(String(id));
     if (!f || (f.of !== who.key && f.member !== who.key)) throw new FriendError(404, "no such friend of yours");   // DRAFT
-    this.store.db.prepare("DELETE FROM aether_friends WHERE id = ?").run(f.id);
+    this.end(f.id);
     return true;
   }
+  private end(id: string) {
+    this.store.together(() => {
+      this.store.db.prepare("DELETE FROM aether_friends WHERE id = ?").run(id);
+      this.store.db.prepare("DELETE FROM aether_friend_passkeys WHERE friend = ?").run(id);
+      this.store.db.prepare("DELETE FROM aether_friend_signins WHERE friend = ?").run(id);
+    });
+  }
+
+  // ---- C-613: a friend from outside, on THE AETHER's site ----
+  /** a code still to be entered: whose it is (it is not used up by asking) */
+  peek(code: unknown): { byName: string } {
+    const c = cleanCode(code);
+    const inv = /^[A-Z0-9]{8}$/.test(c) ? this.store.db.prepare("SELECT by_name, until FROM aether_invites WHERE code = ?").get(sha256(c)) as { by_name: string; until: number } | undefined : undefined;
+    if (!inv || inv.until <= this.now()) throw new FriendError(404, "that code opens nothing: it was used, or it has run out");   // DRAFT
+    return { byName: inv.by_name };
+  }
+  /** the name of an outside friendship, and whose friend they are; null for one gone, or one of the household's */
+  outsider(id: string): { id: string; name: string; ofName: string } | null {
+    const r = this.store.db.prepare("SELECT id, name, of_name, member FROM aether_friends WHERE id = ?").get(id) as { id: string; name: string; of_name: string; member: string | null } | undefined;
+    return r && r.member === null ? { id: r.id, name: r.name, ofName: r.of_name } : null;
+  }
+  /** a passkey kept for an outside friendship (C-613: made with the invite code, on THE AETHER's site) */
+  addPasskey(friend: string, key: { id: string } & Record<string, unknown>) {
+    if (!this.outsider(friend)) throw new FriendError(404, "no such friend");   // DRAFT
+    this.store.db.prepare("INSERT OR REPLACE INTO aether_friend_passkeys (id, friend, key, added, used) VALUES (?, ?, ?, ?, NULL)").run(key.id, friend, JSON.stringify(key), this.now());
+  }
+  /** a passkey by its credential id, and the friendship it opens -- none once that friendship is revoked */
+  passkey<K>(id: string): { friend: string; key: K } | null {
+    const r = this.store.db.prepare("SELECT friend, key FROM aether_friend_passkeys WHERE id = ?").get(String(id)) as { friend: string; key: string } | undefined;
+    return r && this.outsider(r.friend) ? { friend: r.friend, key: JSON.parse(r.key) as K } : null;
+  }
+  usedPasskey(id: string, key: unknown) {
+    this.store.db.prepare("UPDATE aether_friend_passkeys SET key = ?, used = ? WHERE id = ?").run(JSON.stringify(key), this.now(), id);
+  }
+  /** a browser signed in as an outside friend: a token of its own, kept only as its hash; never a paired key */
+  signIn(friend: string): string {
+    if (!this.outsider(friend)) throw new FriendError(404, "no such friend");   // DRAFT
+    const token = randomBytes(24).toString("base64url"), now = this.now();
+    this.store.db.prepare("INSERT INTO aether_friend_signins (token, friend, made, used) VALUES (?, ?, ?, ?)").run(sha256(token), friend, now, now);
+    return token;
+  }
+  /** who a signed-in browser is: their friendship, while it lasts */
+  bySignIn(token: string | null | undefined): { id: string; name: string; ofName: string } | null {
+    if (!token) return null;
+    const r = this.store.db.prepare("SELECT friend FROM aether_friend_signins WHERE token = ?").get(sha256(String(token))) as { friend: string } | undefined;
+    const f = r ? this.outsider(r.friend) : null;
+    if (f) this.store.db.prepare("UPDATE aether_friend_signins SET used = ? WHERE token = ?").run(this.now(), sha256(String(token)));
+    return f;
+  }
+  signOut(token: string) { this.store.db.prepare("DELETE FROM aether_friend_signins WHERE token = ?").run(sha256(String(token))); }
+  /** the friend from outside ends it themselves (either side may): as a revoke */
+  leave(friend: string) { if (this.outsider(friend)) this.end(friend); }
 }

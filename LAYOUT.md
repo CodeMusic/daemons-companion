@@ -112,6 +112,7 @@ is added here in the same commit; when one file starts to hold both, split it (t
 |---|---|
 | `esp32/` | the one firmware for the ESP32-S3 handhelds, watches and dials (PlatformIO; `FLASHING.md`) |
 | `tab5/` | the M5Stack Tab5's own firmware |
+| `xiao/` | the Seeed XIAO ESP32-S3 Sense's own firmware (C-698): no screen -- a button, a light and a microphone, a meeting recorded as the watch's are and the beacon every board sends (`README.md`) |
 | `kodedot/` | the Kode Dot's app (C-424): C on Kode's SDK, run from Kode's own launcher, built and simulated on roverbyteseer by `seer.sh`; **GPL-3.0-or-later**, this folder only, because the SDK it links is (`docs/KODEDOT.md`) |
 | `box3/` | the ESP32-S3-BOX-3, through ESPHome and Home Assistant |
 | `llm630/` | the **LLM630 Compute Kit** on the Cardputer Zero's back (C-453): what runs on the Kit -- `setup.sh` (StackFlow updated, the talk set's models), `gadget.sh` (its OTG port as the cable's network), `kitd.py` (its cell, heat and hotspot), `install.sh` from a computer (its `README.md`; docs/ZEROKIT.md, docs/LLM630.md). The Zero's half is `pizero/src/kit/` |

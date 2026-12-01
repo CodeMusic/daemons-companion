@@ -416,6 +416,15 @@ figures, not yet seen on the device: `firmware/pizero/tools/probe.sh` checks the
 *Sources: docs.m5stack.com/en/CardputerZero (the pin map and I2C addresses), /compute/cardputerzero/usage and /image;
 github.com/CardputerZero (AppBuilder, Template, launcher).*
 
+## The Seeed XIAO ESP32-S3 Sense (C-698)
+
+The board Omi's own DevKit is built on, made a DAEMONS board: an ESP32-S3 with 8 MB of flash and 8 MB of octal PSRAM, and
+the Sense board's PDM microphone (clock GPIO 42, data 41). No screen: its one button is BOOT (GPIO 0) and its one light the
+user LED (GPIO 21, lit LOW). **Its own firmware** (`firmware/xiao/`, `README.md` there), not a build of `firmware/esp32/`,
+which draws a screen at every step. It carries a daemon, sends the meeting beacon (C-15), and records a meeting in the
+watch's half-minute parts -- the light on the whole time -- linked by its cable at home as every board is. The Sense
+board's SD card shares GPIO 21 with the light, so the card is not used; nor is a battery read (there is no gauge).
+
 ## The M5Stack Tab5 (C-77)
 
 **ESP32-P4** (RISC-V, 360 MHz, 32 MB PSRAM, 16 MB flash) with an **ESP32-C6** beside it for Wi-Fi 6 and Bluetooth 5,

@@ -537,6 +537,7 @@ static void keepEverything(bool withArt) {
     fetchKeep(netPreview() ? "/api/shadow?preview=1" : "/api/shadow", "shadow");         // C-137: THE SPELL LEFT RUNNING (C-474), once the save holds it
     fetchKeep("/api/dreambooks?only=authors", "dreams");   // C-137: DAEMON DREAMS, a book a daemon (C-483), with signs (C-484)
     fetchKeep("/api/manual", "manual");               // C-233: THE PLAYER'S MANUAL, as words
+    fetchKeep("/api/perspective", "perspective");     // C-588: PERSPECTIVE THINKING, one for the household
     fetchKeep("/api/manual?book=textbook", "textbook");   // C-581: PRINCIPLES OF MIND, CALLOW SCHOOL's TEXTBOOK in full
     fetchKeep("/api/marks", "marks");                 // each MARK's and understanding's words and colours
     fetchKeep("/api/regions", "regions");             // the two regions' maps, lit from the profile's visited (C-127)

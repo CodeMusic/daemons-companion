@@ -168,7 +168,8 @@ import { formToShare, mineView, takeForm } from "./lifemanagement/myforms.js";  
 import { learningView, LESSON_ASK, lessonOf, lessonWriting, lessonWritten, MARK_ASK, markAsk, markQuiz, newCourse, proposeSyllabus, quizQuestions, readMarks, readSyllabus, SYLLABUS_ASK, tutorState, type Mark } from "./lifemanagement/learning.js";   // C-433
 import { actionDone, allHeard, audioGone, endMeeting, forgetMeeting, meetingForWatch, meetingOf, meetingsOf, beganAt, partHeard, partsOfPcm, setState, startMeeting, writeUp } from "./lifemanagement/meetings.js";   // C-212
 import { readGuide } from "./game/save/guide.js";
-import { Tasks, tasksView, usersOf, TASK_KINDS, type TaskKind } from "./machine/tasks.js";   // C-319; C-400: the kinds
+import { Tasks, tasksView, usersOf, TASK_KINDS, type TaskKind } from "./machine/tasks.js";
+import { perspectiveOf, perspectiveWrite, twoWays, type PerspectiveTask } from "./machine/perspective.js";   // C-588   // C-319; C-400: the kinds
 import { cadenceOk, cadenceSaid, fallsOn, isDue, keepPlan, nextDue, plans, planTask, weekSpan } from "./machine/schedule.js";   // C-319 later; C-455: cadence
 import { SPAN, SPANS, writeMention, type Span } from "./psyche/mentions.js";   // C-455: MENTIONS FROM YOUR DAEMON
 import { DIGEST_SYSTEM, NOTES, digestAsk, digests, forgetDigest, keepDigest, readDigest, spanOf, type Digest } from "./site/whatsnew.js";   // C-318
@@ -1064,6 +1065,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     };
     return { task, write, part, end, live, signal: ctl.signal, abort: () => { ctl.abort(); RUNNING.delete(task.id); } };
   };
+  // C-588: PERSPECTIVE THINKING -- a task's writer, told in order, all at once and whole when its switch is on (machine/perspective.ts)
+  const persp = (w: { write: (s: string, u: string, m?: number) => Promise<string | null>; part: (t: string) => (s: string, u: string, m?: number) => Promise<string | null> },
+                 task: PerspectiveTask) => perspectiveWrite(w.write, twoWays(perspectiveOf(store), task), w.part);
   // C-318: a span of WHAT'S NEW told by the hub's mind, in the background -- a task in the ledger, a digest when it lands
   const tellSpan = (from: number, to: number, by: string, device: string, again?: string, plan?: string) => {
     const builds = spanOf(NOTES, from, to), mind = writerNow();
@@ -1294,7 +1298,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // the quick thinker: two short summaries need no long reasoning, and a long write is what a restart kills (the first,
       // thinking on, wrote 4468 tokens before the hub was deployed under it)
       const w = ledgered({ kind: "memory", title: `${f.nickname || "the daemon"} remembers ${due.day}`, quick: true });   // DRAFT
-      consolidate(material, { month: store.getSetting("self.month"), kept: readKept(store.getSetting("self.kept")) }, due.day, w.write,
+      consolidate(material, { month: store.getSetting("self.month"), kept: readKept(store.getSetting("self.kept")) }, due.day, persp(w, "memory"),   // C-588
                   f.nickname || "the daemon")
         .then((m) => {
           store.setSetting("self.yesterday", m.yesterday); store.setSetting("self.month", m.month);
@@ -1575,7 +1579,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     paging.add(chapter);
     if (!house.any) { writeChapter(store, chapter, null).catch(() => {}).finally(() => { paging.delete(chapter); then?.(); }); return; }
     const w = ledgered({ kind: "journal", title: "a journal chapter written as a page" });   // C-319 next, DRAFT
-    writeChapter(store, chapter, w.write)
+    writeChapter(store, chapter, persp(w, "journal"))   // C-588
       .then(() => w.end("done"), (e) => w.end("failed", { error: (e as Error)?.message?.slice(0, 120) }))
       .finally(() => { paging.delete(chapter); then?.(); });
   };
@@ -1587,7 +1591,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     signing.add(id);
     if (!house.any) { writeSigns(store, id, null).catch(() => {}).finally(() => signing.delete(id)); return; }
     const w = ledgered({ kind: "signs", title: "the signs in a journal read", quick: true });   // DRAFT
-    writeSigns(store, id, w.write)
+    writeSigns(store, id, persp(w, "symbolism"))   // C-588
       .then(() => w.end("done"), (e) => w.end("failed", { error: (e as Error)?.message?.slice(0, 120) }))
       .finally(() => signing.delete(id));
   };
@@ -1612,7 +1616,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     if (!d || !house.any || dreamSigning.has(id) || d.signs?.by === "thinker") return;
     dreamSigning.add(id);
     const w = ledgered({ kind: "dream", title: `the signs in a dream read (${d.nickname || "a daemon"})` });   // DRAFT
-    readDreamSigns(store, d.text, w.write)
+    readDreamSigns(store, d.text, persp(w, "signs"))   // C-588
       .then((r) => { if (r) keepDreamSigns(store, id, r); w.end(r ? "done" : "failed", r ? {} : { error: "no reading came back" }); },
             (e) => w.end("failed", { error: (e as Error)?.message?.slice(0, 120) }))
       .finally(() => dreamSigning.delete(id));
@@ -1640,7 +1644,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     (async () => {
       // C-308: with a thinker in the house, the night told twice at once and made whole, with its title -- the old single
       // telling below only when that does not come
-      if (house.any) {
+      if (house.any && twoWays(perspectiveOf(store), "dreaming")) {   // C-588: DREAMING off -- told once, plainly
         // C-319 later: its three writes are its parts -- the left telling, the right, and the two made whole (in the order asked)
         const parts = ["the left hemisphere's telling", "the right hemisphere's telling", "the two made whole"];   // DRAFT
         let n = 0;
@@ -3410,8 +3414,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (!m || !allHeard(m) || m.state !== "hearing") return;
         const w = ledgered({ kind: "meeting", title: "a meeting written up", device: m.device });   // C-319 next, DRAFT
         try {
+          const told = persp(w, "meetings");   // C-588: each side heard, then the whole
           await writeUp(store, id, async (system, user, most) => {
-            const t = await w.write(system, user, most);
+            const t = await told(system, user, most);
             if (t === null) throw new Error("No module can write: the hub's module is needed.");   // DRAFT
             return t;
           }, meetWho(m.device));

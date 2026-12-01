@@ -16,6 +16,7 @@ import { muteAway, setMuteAway } from "../../state/away";
 import { DevModeCard } from "../../shared/ui/devpanel";
 import { MindCard } from "./Mind";   // C-307 (was C-280's PhoneMind)
 import { MindAtWork } from "./MindMap";   // C-319
+import { PerspectiveCard } from "./Perspective";   // C-588
 import { HoardSettingsCard } from "./Hoard";   // C-601
 import { HomeAssistantCard } from "../places/Home";
 import { ThemeSettings } from "./Theme";   // C-349, C-350
@@ -47,6 +48,7 @@ export function SettingsScreen({ ink }: { ink: string }) {
           {ALONE ? null : <TalkSettingsCard ink={ink} />}
           <MindCard ink={ink} />{/* C-307 */}
           <MindAtWork ink={ink} />{/* C-319 */}
+          {ALONE ? null : <PerspectiveCard ink={ink} />}{/* C-588: the hub thinks, so the hub keeps it */}
           {ALONE ? null : <HoardSettingsCard ink={ink} />}{/* C-601: THE HOARD, the storage twin of THE MIND */}
         </YStack>
       ) : (

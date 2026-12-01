@@ -92,6 +92,20 @@ static void lookAgain() {                                          // the whole 
   buildFrame();
   lv_tabview_set_active(tabs, at, LV_ANIM_OFF);
 }
+// C-588: PERSPECTIVE THINKING -- the hub's switches, shown and changed here as on the phone (kept by the hub, one for
+// the household): TASKS for the group, then each task. Taken at once in the kept copy, then sent. Every word DRAFT.
+static const char *PERSPECTIVE_KEYS[] = { "tasks", "dreaming", "symbolism", "signs", "memory", "meetings", "journal" };
+static void tapPerspective(lv_event_t *e) {
+  long v = (long)lv_event_get_user_data(e);
+  int k = (int)(v >> 1); bool on = v & 1;
+  if (k < 0 || k > 6) return;
+  JsonDocument d = newDoc();
+  if (kept("perspective", d)) { d[PERSPECTIVE_KEYS[k]] = on; String j; serializeJson(d, j); keep("perspective", j); }
+  JsonDocument b; b[PERSPECTIVE_KEYS[k]] = on;
+  String body; serializeJson(b, body);
+  netSend("POST", "/api/perspective", body);
+  drawnAt[P_SETTINGS] = 0;
+}
 static void tapPreview(lv_event_t *e) { netSetPreview((long)lv_event_get_user_data(e) != 0); drawnAt[P_SETTINGS] = 0; }
 static void tapLook(lv_event_t *e) {
   look = (int)(long)lv_event_get_user_data(e); saveLook();

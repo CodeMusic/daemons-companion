@@ -18,6 +18,23 @@ static void drawSettings(lv_obj_t *p) {
   button(br, "PREVIEW ON", tapPreview, (void *)1L, netPreview());
   label(bk, netPreview() ? "Books your save has not found yet are on the shelf, marked PREVIEW. Nothing counts as found."
                          : "A book is on the shelf once your save has found it.", &lv_font_montserrat_20, QUIET, LV_PCT(100));   // DRAFT
+  JsonDocument pv = newDoc();                      // C-588: PERSPECTIVE THINKING
+  if (kept("perspective", pv)) {
+    lv_obj_t *pc = card(p);
+    label(pc, "PERSPECTIVE THINKING", &lv_font_montserrat_20, QUIET);
+    label(pc, "Each task is told in order, then all at once, then the two made whole. Off, it is still done, told once plainly. "
+              "For the whole household.", &lv_font_montserrat_16, QUIET, LV_PCT(100));   // DRAFT
+    bool group = pv["tasks"] | true;
+    for (int k = 0; k < 7; k++) {
+      const char *key = PERSPECTIVE_KEYS[k];
+      bool on = pv[key] | true;
+      lv_obj_t *r = row(pc);
+      label(r, k == 0 ? String("TASKS") : String((const char *)(pv["about"][key]["name"] | key)), &lv_font_montserrat_20, (k == 0 || group) ? INK : QUIET);
+      button(r, "ON", tapPerspective, (void *)(long)(k * 2 + 1), on);
+      button(r, "OFF", tapPerspective, (void *)(long)(k * 2), !on);
+      if (k > 0) label(pc, pv["about"][key]["note"] | "", &lv_font_montserrat_16, QUIET, LV_PCT(100));
+    }
+  }
   lv_obj_t *w = card(p);
   label(w, "WI-FI", &lv_font_montserrat_20, QUIET);
   label(w, net.wifi ? "Joined " + netNetworkName() : "Not on a network", &lv_font_montserrat_28, INK);

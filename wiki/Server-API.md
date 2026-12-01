@@ -69,6 +69,9 @@ of at most 4 MB: a bigger one is refused with 413, and one that is not JSON with
 | `GET /api/dreams` | C-200: the dream journal, the newest first (*alone too*) |
 | `GET /api/journals`, `GET`/`POST /api/journal` | C-298: the JOURNALs; POST `{title, kind}` starts one, `kind` `standard` or `dream` (C-356) (*alone too*) |
 | `POST /api/journal/entry`, `/entry/remove`, `/rename`, `/remove` | an entry written or removed, a journal renamed or removed (*alone too*) |
+| `GET`/`POST /api/notes` | C-631: your own NOTES and lists, apart from the game's NOTEBOOK; POST `{id?, title?, body, sort: note\|list, tongue: words\|emoji, pinned?, inHoard?}` keeps one, only the fields sent changing (*alone too*) |
+| `POST /api/notes/tick`, `/remove`, `/import` | a list's line ticked (`{id, line}`), a note let go, or notes brought in from the phone (`{notes: [{name, text, tongue?}], inHoard?}`); on the hub a note marked `inHoard` is kept in THE HOARD as a file of its own (*alone too*) |
+| `GET /api/progression` | C-622: JOURNEY PROGRESSION -- the level and rank from ARETE, the streak, the main quests (the goals, each milestone a chapter), the side quests and the latest awards (*alone too*) |
 | `POST /api/journal/summarize`, `/again`, `/plain` | a chapter written by the house's mind (a dream journal's told as dreams, with `signing` for its signs, C-356), tried again, or laid out as written |
 | `POST /api/journal/signs` | C-356: READ THE SIGNS -- `{journal, entry}` or `{journal, chapter}`; the four books' lexicon read by the quick thinker, or alone the lexicon's own readings |
 | `GET /api/soundings` | C-195: each daemon away, when it was last heard and how it was doing (*alone too*) |
@@ -290,6 +293,28 @@ SETTINGS, Home Assistant card; see [Home Assistant and the BOX-3](Home-Assistant
 | `GET`/`POST /api/save/mirror` | C-188: the one app's save -- the companion's mirror, and the device's sent to it (`{b64, base}`, `base` the copy the device last agreed with). 409 when it is another game's, or when the mirror has moved on since `base` |
 | `GET /api/hub` | C-190: what this companion adds beyond a phone alone -- the save it mirrors, its AI boards and whether each answers, its LoRa boards and when one was last heard |
 | `GET /api/game/debug`, `/api/game/debug/file?file=` | C-216: the testing builds' patches this companion keeps, if any, for this machine or a paired phone at home |
+
+## THE HOARD (C-596)
+
+The household's own storage. The hub's only, never on a phone alone; a paired key, and the hub's rules decide who may read
+or change each file. [THE HOARD](The-HOARD) says what each does for a person.
+
+| route | what it does |
+|---|---|
+| `GET /api/hoard` | its room (capacity, used, free), how many files this person may read, WHEN IT IS FULL, who is asking, and each machine and whether it is here |
+| `GET /api/hoard/files` | the files this person may read; `?scope=mine` or `shared` for MINE or SHARED WITH ME |
+| `POST /api/hoard/upload` | a file put in, its bytes as the body; `name`, `mime`, `sha`, `how` (COPY or MOVE), `share`, `friend`, `minutes`, `once=1` and `protected=1` in the query; home network or tailnet only, never through the relay |
+| `GET`/`POST /api/hoard/files/:id` | one file; POST changes its share or PROTECTED (its owner only), and answers a friend's new link |
+| `POST /api/hoard/files/:id/remove` | removed from every machine that holds it (its owner only) |
+| `GET /api/hoard/files/:id/sources` | every machine that holds it and can be reached from the asker, soonest first, each an address with a signed ticket |
+| `POST /api/hoard/files/:id/fetched` | how a download went, so the machine's speed and reliability are measured |
+| `GET /api/hoard/files/:id/text` | a text file's words, for READ IT ALOUD |
+| `POST /api/hoard/files/:id/ask` | ASK A FILE: a question typed, or a recording as the body |
+| `POST /api/hoard/make` | a making asked for: SPOKEN, MAGIC, VIDEO or ANSWER |
+| `GET /api/hoard/jobs`, `POST /api/hoard/jobs/:id/stop`, `/again` | JOBS: what is being made and waits, stopped or asked again |
+| `POST /api/hoard/beat`, `GET`/`POST /api/hoard/blob/:sha` | a machine's beat (what it offers and holds, answered with what to fetch, drop or hand back), and a file fetched from or handed back to the hub |
+| `/hoard/ping`, `/hoard/d/...`, `/hoard/s/...` | THE DOOR: a file for a signed ticket, a ping, a friend's link -- no paired key; never through the relay |
+| `/api/engine/hoard` and `/offer`, `/policy`, `/protect`, `/delete`, `/cleanup`, `/node`, `/person`, `/keepers` | THE ENGINE ROOM's: the hub's own offer, WHEN IT IS FULL, PROTECT and delete, the machines, whose devices are one person's, and the keepers |
 
 ## Trading
 

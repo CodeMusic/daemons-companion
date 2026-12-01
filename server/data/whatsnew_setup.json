@@ -324,6 +324,24 @@
    "wiki": "Nights-and-dreams",
    "book": "companion",
    "draft": true
+  },
+  "C-596": {
+   "title": "OFFERING A DRIVE TO THE HOARD",
+   "where": "THE ENGINE ROOM › THE HOARD, or DAEMONS Server's THE HOARD card",
+   "needs": [
+    "the hub",
+    "a drive plugged into the hub, or a computer with room to spare",
+    "the home network or the tailnet"
+   ],
+   "steps": [
+    "On the hub: open {hub}/admin/#hoard (THE ENGINE ROOM), and under THE HUB'S OWN OFFER choose a folder on a drive plugged into the hub, the most it may use, and EXTEND (adds its room) or REPLICA (keeps a copy of everything).",
+    "On any other computer: install DAEMONS Server, open its dashboard (http://127.0.0.1:4770/) and pair it from CIRCLES with a code from THE ENGINE ROOM.",
+    "On its THE HOARD card choose the drive or folder, the most to share, EXTEND or REPLICA, and its WHEN (any time, only on Wi-Fi, only while plugged in). If the computer's firewall asks whether node may accept incoming connections, allow it: that is THE HOARD's door, on port 4772.",
+    "Back in THE ENGINE ROOM, THE HOARD lists the machine, its room and whether every file is held twice. In the app, PLACES › THE HOARD › PUT A FILE IN."
+   ],
+   "wiki": "The-HOARD#offering-a-drive",
+   "book": "companion",
+   "draft": true
   }
  }
 }

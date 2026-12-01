@@ -130,6 +130,7 @@ relay, neither its files nor its requests. It pairs once, with a code from the h
 | **DEVICES** | every device heard, what it carries, and forgetting one |
 | **EXCHANGE** | the exchange's players, and a code to invite a new one |
 | **THE COMMONS** | this home's link to the commons, and its keeper's commands |
+| **THE HOARD** | the household's storage: its machines and their offers, the hub's own, what goes when it is full, every file, its keepers ([THE HOARD](The-HOARD)) |
 
 Where the app used to hold one of these, it now says so, with **Open THE ENGINE ROOM ›**; each player's own things
 stay in the app. Every word is DRAFT.

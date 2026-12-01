@@ -161,6 +161,17 @@ board's controls, pages, quirks and which ones run today:
   a server the project runs, on the tailnet for now
   ([Trading](https://github.com/CodeMusic/daemons-companion/wiki/Trading)).
 
+## THE HOARD: the household's own storage
+
+A cloud of your own, kept on your own machines (DRAFT). The hub and any computer running
+[DAEMONS Server](https://github.com/CodeMusic/daemons-server) offer a drive or a folder -- as an **EXTEND**, which adds
+its room, or a **REPLICA**, which keeps a copy of everything -- and the app's PLACES holds what is in it: files put in
+from a phone or a computer, each shared with **only you**, **the household** or **a friend's link**, for always, a while,
+or until it is downloaded. A file comes from whichever machine would bring it soonest, and only its owner changes who
+may read it. The house's own mind reads a text aloud, makes a picture speak, answers a file asked a question, and makes
+**MAGIC VIDEOS** -- one at a time, kept as CREATIONS. Nothing leaves the house's machines
+([THE HOARD](https://github.com/CodeMusic/daemons-companion/wiki/The-HOARD), [docs/HOARD.md](docs/HOARD.md)).
+
 ## Your game, in your pocket
 
 The companion reads your save, so it can show you what you have done in there -- on the app, the site and the Tab5:
@@ -225,6 +236,7 @@ When something does not answer: **[Troubleshooting](https://github.com/CodeMusic
 - [**CONTEXT.md**](CONTEXT.md) -- what this project is and who it is for.
 - [**docs/vision.md**](docs/vision.md) and [**docs/PLAN.md**](docs/PLAN.md) -- what it is for, and how each piece is built.
 - [**docs/ONEAPP.md**](docs/ONEAPP.md) and [**docs/HUB.md**](docs/HUB.md) -- the one app, and the hub with its AI.
+- [**docs/HOARD.md**](docs/HOARD.md) -- THE HOARD, the household's own storage: its machines, who may read a file, where one comes from.
 - [**docs/TRADING.md**](docs/TRADING.md) -- trading between players: the exchange, loans, and what keeps it fair.
 - [**docs/DEVICES.md**](docs/DEVICES.md), [**docs/HARDWARE.md**](docs/HARDWARE.md), [**docs/REMOTE.md**](docs/REMOTE.md),
   [**docs/LORA.md**](docs/LORA.md), [**docs/BROADCAST.md**](docs/BROADCAST.md), [**docs/TAB5.md**](docs/TAB5.md),

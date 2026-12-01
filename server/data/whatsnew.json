@@ -3,7 +3,7 @@
  "builds": [
   {
    "build": 1000,
-   "commit": "643ae158",
+   "commit": "2762e73",
    "date": "2026-11-30",
    "sections": [
     {
@@ -37,14 +37,14 @@
     },
     {
      "ticket": "C-629",
-     "title": "C-629",
+     "title": "Two languages in the journal and NOTES: words, and emoji alone",
      "lines": [
       "Two tongues in the journal — WORDS, or EMOJI ALONE (the user, 2026-11-30)"
      ]
     },
     {
      "ticket": "C-631",
-     "title": "C-631",
+     "title": "NOTES on JOURNEY, beside the journals",
      "lines": [
       "NOTES beside the journals, and C-622 JOURNEY PROGRESSION shown like a game (the user, 2026-11-29)"
      ]
@@ -261,14 +261,14 @@
     },
     {
      "ticket": "C-597",
-     "title": "C-597",
+     "title": "THE NODES: one node code for THE MIND and THE HOARD",
      "lines": [
       "THE HOARD's foundation on the hub (C-596) — THE NODES, one node code for THE MIND and THE HOARD (shared/nodes.ts: a node, FRESH, RELIABLE, the score potential x reliability x free; THE MESH moved onto it, its 32 tests unchanged); the rules (hoard/rules.ts: a file's owner, its share — yourself, the household, a friend — for always, a limited time or until it has been downloaded; only the owner removes it, a keeper any; OLDEST FIRST never takes a PROTECTED file; EXTEND adds capacity, REPLICA holds a copy of everything); the route (hoard/route.ts: the node that would deliver a file soonest, by how near it is, Ethernet or Wi-Fi, its upload, its traffic, its ping, and what its deliveries measured); a node whole in one file that needs only Node (hoard/node.ts: the folder, the door and its tickets, the beat, the WHEN); the hub's ledger and its requests (hoard/hoard.ts, hoard/http.ts: /api/hoard, /api/engine/hoard, /hoard/d and a friend's /hoard/s link). 38 tests against a real server with two more nodes. Every word DRAFT"
      ]
     },
     {
      "ticket": "C-600",
-     "title": "C-600",
+     "title": "THE ENGINE ROOM's HOARD: every stored file, the nodes and their offers, what happens when it is full, PROTECTED",
      "lines": [
       "THE HOARD in THE ENGINE ROOM, and its MAKINGS (C-596) — THE ENGINE ROOM's HOARD page (admin/hoard.js, its own file): the measure, each node (EXTEND or REPLICA, here or away, its link, its ping, what it holds), the hub's own offer (a drive or folder and the most it shares), WHEN IT IS FULL (by hand, or the oldest first, never a PROTECTED file; a dry run before any removal), every file with PROTECT and delete, and its keepers (until some are named, anyone with a paired key: the hub has no separate admin sign-in). MAKINGS (hoard/makings.ts): queued, built one at a time, each a job with its step and progress, each finished one a creation that is its asker's alone — a text read aloud (a voice cast from the file, a picked daemon, or the device's daemon), a picture that speaks (psyche/photovoice.ts asks, machine/seeing.ts shows it to the house's own model only, hoard/render.ts moves its mouth by arithmetic and ffmpeg: five stills, the voice's loudness, streamselect), a magic video (each picture by magic, in your words or as a daemon; music under them or a song that carries the words, machine/musicdoor.ts), and a file asked a question, typed or spoken. A node gets a real leaving state (it holds on until its files are held elsewhere), a rest hook and a cached list; a file is kept whole on one node, so room is checked per node as well as in all. 61 tests of THE HOARD in all, one rendering a real video where ffmpeg is found. Every word DRAFT"
      ]
@@ -282,24 +282,42 @@
     },
     {
      "ticket": "C-599",
-     "title": "C-599",
+     "title": "THE HOARD's offers: the hub's own drive or folder with a maximum size, each offer EXTEND or REPLICA",
      "lines": [
       "A node of THE HOARD is known by its paired key (C-596) — whatever a node says its id or name is, the hub keeps it under its key (as THE MESH knows a phone), so no key speaks for another's node and a renamed computer is still the node it was (seen on the rig: a rename had left a phantom node holding a copy). The hub's own folder now fetches what it is asked to keep from a node that holds it, so a node that takes its offer back is really emptied (seen: the standalone server's nine files re-homed to the hub, its folder empty, every file still held). What a making asks for goes in the system message, so a writer that reads only the start of a long message still reads the whole of the asking"
      ]
     },
     {
      "ticket": "C-605",
-     "title": "C-605",
+     "title": "THE HOARD's JOBS and CREATIONS: every making queued and built one at a time, its progress shown, the finished ones kept",
      "lines": [
       "The app's JOBS page looks again now and then with nothing in hand, so a making asked for on another device (a handheld, the hub's own site) shows too (C-596; seen on the rig: three asked from outside the page had not appeared)"
      ]
     },
     {
      "ticket": "C-596",
-     "title": "C-596",
+     "title": "THE HOARD: the household's own local cloud storage, the storage twin of THE MIND",
      "lines": [
       "Docs/HOARD.md — what THE HOARD is, how it works and what is not yet (the nodes shared with THE MIND, offers, shares, where a file comes from, THE ENGINE ROOM's page, the app, makings, the requests); and a making's short writes go to the quick thinker (seen on the hub with the household's own models, 2026-11-27: a test picture looked at, given a line and a voice, its mouth placed and moved; asked a question, it answered aloud — the answer took three and a half minutes at the writer's full depth, which is what this changes)"
-     ]
+     ],
+     "setup": {
+      "title": "OFFERING A DRIVE TO THE HOARD",
+      "where": "THE ENGINE ROOM › THE HOARD, or DAEMONS Server's THE HOARD card",
+      "needs": [
+       "the hub",
+       "a drive plugged into the hub, or a computer with room to spare",
+       "the home network or the tailnet"
+      ],
+      "steps": [
+       "On the hub: open {hub}/admin/#hoard (THE ENGINE ROOM), and under THE HUB'S OWN OFFER choose a folder on a drive plugged into the hub, the most it may use, and EXTEND (adds its room) or REPLICA (keeps a copy of everything).",
+       "On any other computer: install DAEMONS Server, open its dashboard (http://127.0.0.1:4770/) and pair it from CIRCLES with a code from THE ENGINE ROOM.",
+       "On its THE HOARD card choose the drive or folder, the most to share, EXTEND or REPLICA, and its WHEN (any time, only on Wi-Fi, only while plugged in). If the computer's firewall asks whether node may accept incoming connections, allow it: that is THE HOARD's door, on port 4772.",
+       "Back in THE ENGINE ROOM, THE HOARD lists the machine, its room and whether every file is held twice. In the app, PLACES › THE HOARD › PUT A FILE IN."
+      ],
+      "wiki": "The-HOARD#offering-a-drive",
+      "book": "companion",
+      "draft": true
+     }
     },
     {
      "ticket": null,

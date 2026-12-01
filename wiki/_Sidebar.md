@@ -11,6 +11,7 @@
 - [Boards](Boards)
 - [The T-Watch Ultra](The-T-Watch-Ultra)
 - [The hub and its AI](The-hub-and-its-AI)
+- [THE HOARD](The-HOARD)
 - [Flashing and linking](Flashing-and-linking)
 - [Home Assistant and the BOX-3](Home-Assistant-and-the-BOX-3)
 

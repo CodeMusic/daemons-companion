@@ -167,7 +167,7 @@ and cells already work under its desktop, so `tools/boards/uconsole.sh` adds onl
   display manager is started, unless the uConsole is shutting down). On the desktop, the **DAEMONS** launcher starts the
   service again, which closes the desktop (a polkit rule lets this user start that one service, nothing else).
   `uconsole.sh <user> desktop` keeps the desktop first instead. The whole operating system it is to become -- the
-  BRAIN's regions on it (C-530), and what an OS needs beyond the doors -- is C-646.
+  BRAIN's regions on it (C-530), and what an OS needs beyond the doors -- is C-646, designed in `docs/OS.md`.
 - **The keys**: one USB HID from the keyboard's own chip -- the keys, the trackball as a mouse, and a joystick. A switch
   on its back sets A B X Y SELECT START to keys (A `j`, B `k`, X `u`, Y `i`, SELECT space, START enter) or to joystick
   buttons; the d-pad is always the arrows. **Either mode plays**: the keyboard and the joystick are read together

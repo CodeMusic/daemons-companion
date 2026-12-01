@@ -90,6 +90,11 @@ export function exchangeRoute(store: Store, keys: X.Keys, p: X.Player, name: str
       return M.hello(store, daemon(r.from), daemon(r.with), r.kind).then(() => shown(r), () => shown(r));
     }
     case "withdraw": return shown(X.withdraw(store, p.id, String(b.id ?? "")));
+    // C-641: THE HOARD's daemons -- put in (it leaves its game), taken (it arrives in another), called off
+    case "hoard": return X.hoardView(store, p.id);
+    case "hoard/put": { const r = X.toHoard(store, p.id, b); return X.failed(r) ? r : X.hoardView(store, p.id); }
+    case "hoard/take": { const r = X.fromHoard(store, p.id, String(b.id ?? ""), b); return X.failed(r) ? r : X.hoardView(store, p.id); }
+    case "hoard/calloff": { const r = X.hoardCallOff(store, p.id, String(b.id ?? "")); return X.failed(r) ? r : X.hoardView(store, p.id); }
     case "recall": return shown(X.recall(store, p.id, String(b.id ?? "")));
     case "inbox": return X.inbox(store, p.id, b.game);
     case "handback": return shown(X.handback(store, p.id, String(b.id ?? ""), String(b.record ?? "")));
@@ -199,8 +204,10 @@ export async function tradeRoute(link: Link | null, store: Store, save: Uint8Arr
     const away = save ? readAway(save).map((d) => ({ personality: d.personality >>> 0, species: d.species, name: d.name, nickname: d.nickname,
                                                      level: d.level, busy: busy.has(d.personality >>> 0) })) : [];
     const out = me ? await link.call("out", {}) : null, dreams = me ? await link.call("dreams", {}) : null;
+    const hoard = me ? await link.call("hoard", {}) : null;            // C-641: the household's hoard's daemons
     const items = save && pocketsOf().PC ? giftableItems(save) : undefined;   // C-223: what this save could give (none until the layout names the PC)
     return ok({ hub: link.hub, me, game: game?.name ?? null, edition, away, items, board: board?.error ? null : board, out: out?.error ? null : out, dreams: dreams?.dreams ?? null,
+                hoard: hoard && !hoard.error ? hoard.daemons ?? [] : null,
                 pending: outbox(store).length, waiting: (inboxOf(store)?.deliveries ?? []).length });
   }
   if (method !== "POST") return no(404, "not found");
@@ -231,6 +238,19 @@ export async function tradeRoute(link: Link | null, store: Store, save: Uint8Arr
     if (!d) return no(404, "no such dream");
     return answer(await link.call("share", { species: d.species, nickname: d.nickname, quality: d.quality, text: d.text, woke: d.to }));
   }
+  // C-641: THE HOARD's daemons -- one AWAY put in the household's hoard (its whole record: it leaves this game at the next
+  // SYNC), one taken into this game (it arrives at the next SYNC), or either called off before it is written
+  if (path === "/api/trade/hoard/put") {
+    if (!save) return no(404, "no save named -- set it in Settings");
+    const t = tradeRecord(save, Number(b.personality));
+    if (typeof t === "string") return no(400, t);
+    return answer(await link.call("hoard/put", { game: gameOf(save), edition, record: toB64(t.record) }));
+  }
+  if (path === "/api/trade/hoard/take") {
+    if (!save) return no(404, "no save named -- set it in Settings");
+    return answer(await link.call("hoard/take", { id: b.id, game: gameOf(save), edition }));
+  }
+  if (path === "/api/trade/hoard/calloff") return answer(await link.call("hoard/calloff", { id: b.id }));
   if (path === "/api/trade/offer" || path === "/api/trade/accept") {
     if (!save) return no(404, "no save named -- set it in Settings");
     // C-223: an item given -- one this save holds now, as many as it holds (the SYNC that takes it out checks again)
@@ -258,7 +278,8 @@ export function setHub(store: Store, raw: unknown): { hub: string } | string {
   if (url !== (store.getSetting("trade.hub") ?? "")) { store.setSetting("trade.hub", url || null); store.setSetting("trade.token", null); }
   return { hub: url };
 }
-export const TRADE_PATHS = ["/api/trade", "/api/trade/join", "/api/trade/offer", "/api/trade/accept", "/api/trade/withdraw", "/api/trade/recall", "/api/trade/password",
+export const TRADE_PATHS = ["/api/trade/hoard/put", "/api/trade/hoard/take", "/api/trade/hoard/calloff",   // C-641
+                            "/api/trade", "/api/trade/join", "/api/trade/offer", "/api/trade/accept", "/api/trade/withdraw", "/api/trade/recall", "/api/trade/password",
                             "/api/trade/out", "/api/trade/back", "/api/trade/meet", "/api/trade/share", "/api/trade/unshare", "/api/trade/befriend", "/api/trade/unfriend",
                             "/api/trade/converse", "/api/trade/talks", "/api/trade/talk", "/api/trade/integrate",
                             "/api/trade/claim"];   // C-226 piece 4: this player claimed into a guardian's profile   // C-329

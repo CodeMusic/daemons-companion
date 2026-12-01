@@ -99,6 +99,26 @@ back. Another player's TAKE IT accepts it, and nothing of theirs is offered. The
 The exchange calls it kind `gift`. Its deliveries are `<id>:give` (the giver's, with no record) and `<id>:swap` (the
 receiver's, with `out` 0).
 
+## A daemon in the household's hoard (C-641, built 2026-11-30, DRAFT)
+
+*The user, 2026-11-30, by multiple choice:* a daemon put in THE HOARD (THE AETHER, `docs/AETHER.md`) **moves** there -- it
+leaves the party or the PC as a real trade does, so there is never a copy -- and anyone in the household can bring it into
+their own game. It is a gift split in two and held between (`server/src/commons/exchange.ts`, `toHoard`, `fromHoard`):
+
+| state | where the daemon is | what moves it on |
+|---|---|---|
+| LEAVING | still in its game, kept AWAY (`locked`) | that game's next SYNC writes a `give` (as a gift given): it leaves |
+| HELD | in the household's hoard only, in no game; the LEDGER says it left that game | a member TAKES it into theirs |
+| ARRIVING | reserved for one game; no one else may take it | that game's next SYNC writes a `swap` with nothing leaving: the first empty box |
+| ARRIVED | in the taker's game, that game's again | -- |
+
+Only a HELD daemon can be taken, so it is never in two games; a LEAVING one cannot also be offered in a trade, and a restored
+save still holding it is refused. Its putter may call it off while LEAVING; its taker while ARRIVING (it goes back to HELD).
+It arrives as a gift does (GIFTED and TRADED_IN, so it trade-evolves, even taken back into the game it came from: DRAFT).
+On a home hub every player is the household; on THE COMMONS, only a home's own players. The companion's requests are
+`/api/trade/hoard/put` (`{personality}`), `.../take` (`{id}`) and `.../calloff`, and `GET /api/trade` carries `hoard`;
+the app's THE AETHER > THE HOARD > DAEMONS asks them. It needs the companion joined to THE EXCHANGE (YOU, TRADE).
+
 ## OUT TOGETHER: daemons that meet (C-220, first piece built 2026-10-28)
 
 A player sends one AWAY daemon **out** (TRADE, OUT TOGETHER: SEND OUT). It stays out for twelve hours, until it is

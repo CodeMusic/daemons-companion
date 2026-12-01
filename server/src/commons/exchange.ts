@@ -18,6 +18,16 @@
 // offer it again (a restored save still holding it is refused: the LEDGER). The game itself will not bring a daemon on
 // offer home (DAEMONS T-467); until then the writer refuses a trade whose daemon came home, and it waits.
 //
+// THE HOARD'S DAEMONS (C-641; the user, 2026-11-30, by multiple choice): a daemon PUT in the household's hoard MOVES
+// there -- it leaves its game as a GIFT does (C-223: the giver's next SYNC takes it out of the party or the PC), so there
+// is never a copy -- and anyone of the household TAKES it into their own game, where it arrives as a gift's does (the
+// first empty box slot). One daemon is in exactly one place at a time, and each step waits for the one before:
+//   LEAVING   put in; still in its game, held there (TRADING), until that game's SYNC lets it go. Its owner may CALL IT OFF
+//   HELD      in the household's hoard only: in no game at all. The LEDGER says it left its game (a restored save is refused)
+//   ARRIVING  taken by one player (no one else may take it now); written into their game at their next SYNC
+//   ARRIVED   in that game. It is that game's again, as a trade's arrival is
+// On a home hub every player is the household; on THE COMMONS, only the players of its own home.
+//
 // No node: imports: the keys (tokens, password hashes) are the caller's to make.
 import type { Store } from "../shared/store.js";
 import { blankNames, describe, fromB64, gameId, ownNames, toB64, type GameKey } from "../game/save/trade.js";
@@ -38,7 +48,12 @@ export interface Offer { id: string; at: string; kind: Kind; to: string | null; 
                          item?: { id: number; count: number; name: string };   // C-223: an item given (kind "item"); the Side then names no daemon
                          agreedAt: string | null; written: string[];        // which deliveries a SYNC has written ("<player>:swap" / ":return")
                          handback: Record<string, string> }                 // a loan's return: each player's borrowed daemon, as it is now
-interface State { players: Player[]; offers: Offer[]; ledger: Record<string, number[]>; invites: { code: string; until: string }[]; next: number }
+// C-641: a daemon in the household's hoard -- where it came from (its whole record), and where it is going
+export type HoardState = "leaving" | "held" | "arriving" | "arrived" | "withdrawn";
+export interface Hoarded { id: string; at: string; from: Side; state: HoardState; to: { player: string; game: GameKey; edition: string } | null;
+                           written: string[]; heldAt: string | null }
+interface State { players: Player[]; offers: Offer[]; ledger: Record<string, number[]>; invites: { code: string; until: string }[]; next: number;
+                  hoard?: Hoarded[] }
 
 const KEY = "exchange", INVITE_MS = 15 * 60 * 1000, NAME = /^[A-Z0-9][A-Z0-9 .'-]{1,11}$/;
 const load = (store: Store): State => {
@@ -200,7 +215,8 @@ function side(player: string, game: GameKey, edition: string, record: string): R
 }
 const live = (o: Offer) => o.state === "open" || o.state === "agreed" || o.state === "returning";
 const holds = (s: State, game: GameKey, personality: number) =>
-  s.offers.some((o) => live(o) && [o.from, o.with].some((x) => x && gameId(x.game) === gameId(game) && x.personality === personality));
+  s.offers.some((o) => live(o) && [o.from, o.with].some((x) => x && gameId(x.game) === gameId(game) && x.personality === personality))
+  || (s.hoard ?? []).some((h) => h.state === "leaving" && gameId(h.from.game) === gameId(game) && h.from.personality === personality);   // C-641
 // a daemon on loan, held by the game that borrowed it, is not that game's to offer
 const borrowed = (s: State, game: GameKey, personality: number) =>
   s.offers.some((o) => o.kind === "loan" && (o.state === "agreed" || o.state === "returning") && o.with &&
@@ -318,6 +334,8 @@ export function inbox(store: Store, player: string, game: GameKey): { deliveries
     if (o.state === "open" || ((o.state === "agreed" || o.state === "returning") && !o.written.includes(`${player}:swap`))) locked.push(mine.personality);
     else if (o.state === "returning" && theirs && !o.written.includes(`${player}:return`)) locked.push(theirs.personality);
   }
+  for (const h of s.hoard ?? [])                                     // C-641: one leaving for the household's hoard stays AWAY
+    if (h.state === "leaving" && h.from.player === player && gameId(h.from.game) === me) locked.push(h.from.personality);
   const name = (id: string) => { const p = s.players.find((x) => x.id === id); return p?.label ?? p?.name ?? "?"; };
   // C-346: a profile's daemon going to a player who is not its friend arrives without the names its child typed --
   // the species' name, and the profile's first word for its trainer; a loan coming home gets its own names back
@@ -363,6 +381,14 @@ export function inbox(store: Store, player: string, game: GameKey): { deliveries
       if (!o.handback[player]) handbacks.push({ id: o.id, personality: theirs.personality });
     }
   }
+  // C-641: the household's hoard -- out of the game that put it in, as a gift given; into the game that took it, as a gift received
+  for (const h of s.hoard ?? []) {
+    if (h.state === "leaving" && h.from.player === player && gameId(h.from.game) === me && !h.written.includes(`${player}:give`))
+      deliveries.push({ id: `${h.id}:give`, out: h.from.personality, record: "", from: "THE HOARD", kind: "gift", phase: "give",
+                        ot: (() => { const b = fromB64(h.from.record), d = b && describe(b); return d ? d.otId : undefined; })() });
+    if (h.state === "arriving" && h.to && h.to.player === player && gameId(h.to.game) === me && !h.written.includes(`${player}:swap`))
+      deliveries.push({ id: `${h.id}:swap`, out: 0, record: sent(h.from.record, h.from.player), from: `THE HOARD (${name(h.from.player)}'s)`, kind: "gift", phase: "swap" });
+  }
   return { deliveries, handbacks, locked };
 }
 // a borrowed daemon handed back, as it is now in the borrower's save (AWAY: save/trade.ts tradeRecord)
@@ -384,6 +410,18 @@ export function written(store: Store, player: string, ids: string[]) {
   return change(store, (s) => {
     for (const full of ids) {
       const [id, phase] = full.split(":"), o = s.offers.find((x) => x.id === id);
+      const h = id.startsWith("h") ? (s.hoard ?? []).find((x) => x.id === id) : undefined;
+      if (h) {                                                     // C-641: the household's hoard
+        if (phase === "give" && h.state === "leaving" && h.from.player === player) {
+          h.written.push(`${player}:give`); h.state = "held"; h.heldAt = new Date().toISOString();
+          (s.ledger[gameId(h.from.game)] ??= []).push(h.from.personality >>> 0);   // gone from that game: a restored save cannot offer it again
+        }
+        if (phase === "swap" && h.state === "arriving" && h.to?.player === player) {
+          h.written.push(`${player}:swap`); h.state = "arrived";
+          s.ledger[gameId(h.to.game)] = (s.ledger[gameId(h.to.game)] ?? []).filter((p) => p !== h.from.personality >>> 0);   // that game's again
+        }
+        continue;
+      }
       if (o && o.with && (o.kind === "gift" || o.kind === "item") && (phase === "give" || phase === "swap")) {   // C-223
         const k = `${player}:${phase}`;
         if (!o.written.includes(k)) o.written.push(k);
@@ -405,6 +443,59 @@ export function written(store: Store, player: string, ids: string[]) {
     }
     return true;
   });
+}
+
+// ---- C-641: THE HOARD's daemons ----
+// the household, as the exchange knows it: on a home hub everyone; on THE COMMONS, the players of one home
+const household = (s: State, a: string, b: string) => {
+  const pa = s.players.find((p) => p.id === a), pb = s.players.find((p) => p.id === b);
+  return !!pa && !!pb && (pa.home ?? "") === (pb.home ?? "");
+};
+const hoardLive = (h: Hoarded) => h.state === "leaving" || h.state === "held" || h.state === "arriving";
+/** a daemon AWAY put in the household's hoard: it leaves its game at that game's next SYNC */
+export function toHoard(store: Store, player: string, b: { game: GameKey; edition: string; record: string }, now = new Date()): Result<Hoarded> {
+  return change(store, (s) => {
+    const sd = side(player, b.game, b.edition, b.record);
+    if (failed(sd)) return sd;
+    if (gone(s, b.game, sd.personality)) return fail(`${sd.nickname} has left this game already`);                     // DRAFT
+    if (holds(s, b.game, sd.personality)) return fail(`${sd.nickname} is already in a trade, or on its way to THE HOARD`);   // DRAFT
+    if (borrowed(s, b.game, sd.personality)) return fail(`${sd.nickname} is on loan -- it goes home before it can be put anywhere`);   // DRAFT
+    const h: Hoarded = { id: `h${s.next++}`, at: now.toISOString(), from: sd, state: "leaving", to: null, written: [], heldAt: null };
+    (s.hoard ??= []).push(h);
+    return h;
+  });
+}
+/** a daemon in the household's hoard taken into this player's game: it arrives at their next SYNC. Only one that has
+ *  left its game already (HELD) is taken, so it is never in two games at once */
+export function fromHoard(store: Store, player: string, id: string, b: { game?: GameKey; edition?: string }): Result<Hoarded> {
+  return change(store, (s) => {
+    const h = (s.hoard ?? []).find((x) => x.id === id);
+    if (!h || !household(s, player, h.from.player)) return fail("no such daemon in the household's hoard");             // DRAFT
+    if (h.state === "leaving") return fail(`${h.from.nickname} has not left its game yet: it goes at that game's next SYNC`);   // DRAFT
+    if (h.state !== "held") return fail(`${h.from.nickname} has been taken already`);                                    // DRAFT
+    if (!b.game || typeof b.game.name !== "string") return fail("which game?");
+    if (b.edition !== "CONTENT" && b.edition !== "CONTEXT") return fail("which edition?");
+    h.to = { player, game: b.game, edition: b.edition }; h.state = "arriving";
+    return h;
+  });
+}
+/** changed one's mind: a daemon still LEAVING stays in its game; one ARRIVING and not yet written goes back to the hoard */
+export function hoardCallOff(store: Store, player: string, id: string): Result<Hoarded> {
+  return change(store, (s) => {
+    const h = (s.hoard ?? []).find((x) => x.id === id);
+    if (h && h.state === "leaving" && h.from.player === player && !h.written.includes(`${player}:give`)) { h.state = "withdrawn"; return h; }
+    if (h && h.state === "arriving" && h.to?.player === player && !h.written.includes(`${player}:swap`)) { h.state = "held"; h.to = null; return h; }
+    return fail("that cannot be called off now");                                                                        // DRAFT
+  });
+}
+/** what a player sees of the household's hoard: every daemon in it or on its way, never a record */
+export function hoardView(store: Store, player: string) {
+  const s = load(store);
+  const name = (id: string) => { const p = s.players.find((x) => x.id === id); return p?.label ?? p?.name ?? "?"; };
+  return { daemons: (s.hoard ?? []).filter((h) => hoardLive(h) && household(s, player, h.from.player)).map((h) => ({
+    id: h.id, at: h.at, state: h.state, heldAt: h.heldAt, species: h.from.species, nickname: h.from.nickname, level: h.from.level, edition: h.from.edition,
+    personality: h.from.personality, by: name(h.from.player), mine: h.from.player === player, taking: h.to?.player === player,
+    takenBy: h.to ? name(h.to.player) : null })) };
 }
 
 // what a player sees: every open offer (theirs, to everyone, or to them) and their own trades, without records

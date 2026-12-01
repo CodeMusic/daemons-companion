@@ -573,7 +573,8 @@ describe("THE HOARD on the hub (C-596)", () => {
     const v1 = (await get("/api/engine/hoard")).body;
     expect(v1.all.some((f: any) => f.id === oldest.id)).toBe(true);                       // PROTECTED: still here
     expect(v1.all.some((f: any) => f.id === r.body.file.id)).toBe(true);
-    expect(v1.cleaned.map((c: any) => c.name)).toEqual(["list.md", "once.bin"]);          // the two oldest unprotected, and no more
+    // C-679: what was removed earlier (kept in RECENTLY DELETED) goes first, then the two oldest unprotected, and no more
+    expect(v1.cleaned.map((c: any) => c.name)).toEqual(["bens.txt", "scrap.txt", "list.md", "once.bin"]);
     expect(v1.all.some((f: any) => f.name === "for you.txt")).toBe(true);                 // the next oldest was not needed
     expect(v1.used).toBeLessThanOrEqual(v1.capacity);
     // and what cannot fit even then is refused, with nothing removed for it

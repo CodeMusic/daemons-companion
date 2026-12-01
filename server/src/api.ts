@@ -1036,6 +1036,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const SIGNIN = new SignIn(store, HOARD);   // C-648: its site's members and their passkeys
   const FRIENDS = new Friends(store);        // C-644: THE AETHER's FRIENDS -- a file shared with NAMED FRIENDS asks it who they are
   HOARD.friendsOf = (person) => FRIENDS.idsOf(person);
+  // C-679: THE SWEEP -- a file removed or replaced more than thirty days ago is let go, and so is a daemon deleted from
+  // the household's hoard; at start and every hour
+  const sweepGone = () => { try { HOARD.sweep(); X.hoardSweep(store); } catch { /* the next hour tries again */ } };
+  if (!process.env.VITEST) { setTimeout(sweepGone, 30_000).unref(); setInterval(sweepGone, 3600_000).unref(); }
   // C-605: its MAKINGS -- queued and built one at a time; the machine's doors are handed in here, each asked for when a
   // making reaches it (so a door set up later is found), and each write a task in THE MIND AT WORK
   const hoardMakers: Makers = {

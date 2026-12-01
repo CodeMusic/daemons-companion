@@ -44,6 +44,7 @@ function Row({ species, title, sub, children }: { species: number; title: string
 export function HoardDaemons({ ink }: { ink: string }) {
   const [v, setV] = useState<View | null>(null), [said, setSaid] = useState(""), [busy, setBusy] = useState("");
   const [sure, setSure] = useState<number | null>(null);
+  const [sureDel, setSureDel] = useState<string | null>(null);   // C-679
   const load = useCallback(() => { api<View>("/api/trade").then((x) => { setV(x); setSaid(""); }).catch((e) => setSaid((e as Error).message)); }, []);
   useEffect(load, [load]);
   const act = async (key: string, path: string, body: unknown, done: string) => {
@@ -55,6 +56,12 @@ export function HoardDaemons({ ink }: { ink: string }) {
     if (sure !== d.personality) { setSure(d.personality); setTimeout(() => setSure((x) => (x === d.personality ? null : x)), 6000); return; }
     setSure(null);
     act(`put${d.personality}`, "/api/trade/hoard/put", { personality: d.personality }, `${d.nickname} leaves your game at your next SYNC, and is in the household's hoard after it.`);
+  };
+  // C-679: one you put in, deleted from the household's hoard -- kept thirty days in RECENTLY DELETED
+  const del = (h: Hoarded) => {
+    if (sureDel !== h.id) { setSureDel(h.id); setTimeout(() => setSureDel((x) => (x === h.id ? null : x)), 6000); return; }
+    setSureDel(null);
+    act(`d${h.id}`, "/api/trade/hoard/delete", { id: h.id }, `${h.nickname} is in RECENTLY DELETED for thirty days, where you can bring it back.`);
   };
   if (!v) return <Card><Eyebrow>DAEMONS</Eyebrow><Small color="$color8">{said || "…"}</Small></Card>;
   if (!v.me || v.hoard == null) return (
@@ -76,6 +83,7 @@ export function HoardDaemons({ ink }: { ink: string }) {
           <Row key={h.id} species={h.species} title={`${h.nickname} · LV ${h.level}`} sub={`${STATE[h.state]} · ${h.edition} · ${stateSaid(h)}`}>
             <Action label={busy === h.id ? "TAKING…" : "TAKE IT INTO MY GAME"} ink={ink}
                     onPress={() => act(h.id, "/api/trade/hoard/take", { id: h.id }, `${h.nickname} arrives in your game at your next SYNC.`)} />
+            {h.mine ? <Action label={busy === `d${h.id}` ? "…" : sureDel === h.id ? "TAP AGAIN TO DELETE" : "DELETE"} ink={ink} onPress={() => del(h)} /> : null}
           </Row>
         )) : <Small color="$color10">No daemon is in the household's hoard now.</Small>}
       </Card>

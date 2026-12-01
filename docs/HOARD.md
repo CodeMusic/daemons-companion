@@ -94,7 +94,9 @@ The hub alone decides who may read what (`server/src/hoard/rules.ts`, tested aga
 - when a share **ends** the file is its owner's alone again -- it is not removed (DRAFT);
 - **until downloaded**: the first whole download by someone else ends the share; such a file comes only through the hub,
   which sees it arrive whole (a part of it is not a download);
-- **only the owner who posted it removes it**; a keeper of THE HOARD, in THE ENGINE ROOM, may delete any;
+- **only the owner who posted it removes it**; a keeper of THE HOARD, in THE ENGINE ROOM, may delete any. A removed file
+  waits thirty days in RECENTLY DELETED, and a file put in again under its name keeps the one before as an earlier
+  version (C-679, `AETHER.md` 5);
 - one person's several devices (a phone, a tablet) can be set together by a keeper, so each reads what the other kept
   to itself.
 
@@ -175,7 +177,8 @@ what it liked best about being a fox, it answered aloud in that voice.
 | `GET /api/hoard` | how much is used, the nodes, who is asking |
 | `GET /api/hoard/files?scope=mine\|household\|shared\|all` | the files the caller may read: your own, the household's (C-639), shared with you |
 | `POST /api/hoard/upload?name=&share=&friend=&minutes=&once=1&how=copy\|move&place=own\|household` | a file put in (its bytes as the body) |
-| `GET /api/hoard/files/<id>`, `POST` (name, share, how, protected), `POST .../remove` | one file; its owner's changes |
+| `GET /api/hoard/files/<id>`, `POST` (name, share, how, protected), `POST .../remove` | one file; its owner's changes (C-679: remove keeps it thirty days) |
+| `GET /api/hoard/deleted`, `POST .../deleted/<id>/restore\|purge`; `GET .../files/<id>/versions`, `POST .../versions/<vid>/restore\|purge` | C-679 |
 | `POST /api/hoard/files/<id>/carry` (`{to, how}`) | C-639: copied or moved between your own hoard and the household's |
 | `GET /api/hoard/files/<id>/sources`, `POST .../fetched` | where from, and how the download went |
 | `GET /api/hoard/files/<id>/text` | a text file's words |

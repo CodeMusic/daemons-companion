@@ -49,9 +49,11 @@ export interface Offer { id: string; at: string; kind: Kind; to: string | null; 
                          agreedAt: string | null; written: string[];        // which deliveries a SYNC has written ("<player>:swap" / ":return")
                          handback: Record<string, string> }                 // a loan's return: each player's borrowed daemon, as it is now
 // C-641: a daemon in the household's hoard -- where it came from (its whole record), and where it is going
-export type HoardState = "leaving" | "held" | "arriving" | "arrived" | "withdrawn";
+// C-679: DELETED -- taken out of the household's hoard by the one who put it in, kept thirty days to be restored
+export type HoardState = "leaving" | "held" | "arriving" | "arrived" | "withdrawn" | "deleted";
 export interface Hoarded { id: string; at: string; from: Side; state: HoardState; to: { player: string; game: GameKey; edition: string } | null;
-                           written: string[]; heldAt: string | null }
+                           written: string[]; heldAt: string | null;
+                           deletedAt?: string | null }             // C-679
 interface State { players: Player[]; offers: Offer[]; ledger: Record<string, number[]>; invites: { code: string; until: string }[]; next: number;
                   hoard?: Hoarded[] }
 
@@ -488,14 +490,54 @@ export function hoardCallOff(store: Store, player: string, id: string): Result<H
     return fail("that cannot be called off now");                                                                        // DRAFT
   });
 }
-/** what a player sees of the household's hoard: every daemon in it or on its way, never a record */
-export function hoardView(store: Store, player: string) {
+// ---- C-679: RECENTLY DELETED -- a daemon deleted from the household's hoard is kept thirty days (DRAFT), then let go ----
+export const HOARD_KEEP_DELETED_MS = 30 * 86_400_000;
+const purgeAt = (h: Hoarded) => new Date(h.deletedAt ?? h.at).getTime() + HOARD_KEEP_DELETED_MS;
+/** deleted: only one HELD (in no game, taken by no one), and only by the one who put it in (DRAFT) */
+export function hoardDelete(store: Store, player: string, id: string, now = new Date()): Result<Hoarded> {
+  return change(store, (s) => {
+    const h = (s.hoard ?? []).find((x) => x.id === id);
+    if (!h || h.from.player !== player || (h.state !== "held" && h.state !== "deleted")) return fail("only a daemon you put in, and no one is taking, is deleted");   // DRAFT
+    if (h.state === "held") { h.state = "deleted"; h.deletedAt = now.toISOString(); }
+    return h;
+  });
+}
+/** brought back from RECENTLY DELETED: in the household's hoard again, as it was */
+export function hoardRestore(store: Store, player: string, id: string, now = new Date()): Result<Hoarded> {
+  return change(store, (s) => {
+    const h = (s.hoard ?? []).find((x) => x.id === id);
+    if (!h || h.state !== "deleted" || h.from.player !== player || now.getTime() >= purgeAt(h)) return fail("it is not in RECENTLY DELETED");   // DRAFT
+    h.state = "held"; h.deletedAt = null;
+    return h;
+  });
+}
+/** deleted now: its record let go, never to come back. The LEDGER still says it left its game */
+export function hoardPurge(store: Store, player: string, id: string): Result<{ id: string }> {
+  return change(store, (s) => {
+    const h = (s.hoard ?? []).find((x) => x.id === id);
+    if (!h || h.state !== "deleted" || h.from.player !== player) return fail("it is not in RECENTLY DELETED");   // DRAFT
+    s.hoard = (s.hoard ?? []).filter((x) => x !== h);
+    return { id };
+  });
+}
+/** THE SWEEP: every daemon deleted more than thirty days ago is let go. How many went */
+export function hoardSweep(store: Store, now = new Date()): number {
+  const s = load(store), gone = (s.hoard ?? []).filter((h) => h.state === "deleted" && now.getTime() >= purgeAt(h));
+  if (!gone.length) return 0;
+  return change(store, (t) => { const before = (t.hoard ?? []).length; t.hoard = (t.hoard ?? []).filter((h) => !(h.state === "deleted" && now.getTime() >= purgeAt(h))); return before - t.hoard.length; });
+}
+/** what a player sees of the household's hoard: every daemon in it or on its way, never a record; and C-679 their own
+ *  RECENTLY DELETED */
+export function hoardView(store: Store, player: string, now = new Date()) {
   const s = load(store);
   const name = (id: string) => { const p = s.players.find((x) => x.id === id); return p?.label ?? p?.name ?? "?"; };
   return { daemons: (s.hoard ?? []).filter((h) => hoardLive(h) && household(s, player, h.from.player)).map((h) => ({
     id: h.id, at: h.at, state: h.state, heldAt: h.heldAt, species: h.from.species, nickname: h.from.nickname, level: h.from.level, edition: h.from.edition,
     personality: h.from.personality, by: name(h.from.player), mine: h.from.player === player, taking: h.to?.player === player,
-    takenBy: h.to ? name(h.to.player) : null })) };
+    takenBy: h.to ? name(h.to.player) : null })),
+    deleted: (s.hoard ?? []).filter((h) => h.state === "deleted" && h.from.player === player && now.getTime() < purgeAt(h)).map((h) => ({   // C-679
+      id: h.id, species: h.from.species, nickname: h.from.nickname, level: h.from.level, edition: h.from.edition, personality: h.from.personality,
+      deletedAt: h.deletedAt ?? h.at, purgeAt: new Date(purgeAt(h)).toISOString() })) };
 }
 
 // what a player sees: every open offer (theirs, to everyone, or to them) and their own trades, without records

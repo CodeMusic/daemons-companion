@@ -48,7 +48,17 @@ export const fileOf = (id: string) => apiLive<{ file: Held }>(`/api/hoard/files/
 export const changeFile = (id: string, c: Change) => apiLive<{ file: Held; link?: string }>(`/api/hoard/files/${id16(id)}`, c);
 /** C-639: COPY or MOVE a file between your own hoard and the household's */
 export const carryFile = (id: string, to: Place, how: "copy" | "move") => apiLive<{ file: Held }>(`/api/hoard/files/${id16(id)}/carry`, { to, how }).then((r) => r.file);
-export const removeFile = (id: string) => apiLive<{ ok: boolean }>(`/api/hoard/files/${id16(id)}/remove`, {});
+export const removeFile = (id: string) => apiLive<{ ok: boolean; kept?: number }>(`/api/hoard/files/${id16(id)}/remove`, {});
+// ---- C-679: RECENTLY DELETED, and a file's EARLIER VERSIONS -- kept thirty days ----
+/** a file that has left the lists: removed, or replaced by a newer upload of its name */
+export type Gone = { id: string; name: string; size: number; mime: string; kind: Kind; place?: Place; added: number; ownerName: string;
+                     gone: number; purgeAt: number; versions: number; mine?: boolean };
+export const deletedFiles = () => apiLive<{ files: Gone[]; days: number }>("/api/hoard/deleted");
+export const restoreDeleted = (id: string) => apiLive<{ file: Held }>(`/api/hoard/deleted/${id16(id)}/restore`, {}).then((r) => r.file);
+export const purgeDeleted = (id: string) => apiLive<{ ids: string[] }>(`/api/hoard/deleted/${id16(id)}/purge`, {});
+export const versionsOf = (id: string) => apiLive<{ versions: Gone[]; days: number }>(`/api/hoard/files/${id16(id)}/versions`).then((r) => r.versions);
+export const restoreVersion = (id: string, vid: string) => apiLive<{ file: Held }>(`/api/hoard/files/${id16(id)}/versions/${id16(vid)}/restore`, {}).then((r) => r.file);
+export const purgeVersion = (id: string, vid: string) => apiLive<{ versions: Gone[] }>(`/api/hoard/files/${id16(id)}/versions/${id16(vid)}/purge`, {}).then((r) => r.versions);
 export const textOf = (id: string) => apiLive<{ text: string; whole: boolean }>(`/api/hoard/files/${id16(id)}/text`);
 /** a friend's link, whole: the hub's address as this device was paired with it, and the path the hub gave once */
 export const linkOf = (path: string) => `${SERVER.replace(/\/+$/, "")}${path}`;

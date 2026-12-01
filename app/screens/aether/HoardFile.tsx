@@ -10,6 +10,7 @@ import { carryFile, changeFile, make, notYet, onceOnly, removeFile, saveOriginal
 import { ON_PHONE } from "../../platform/net";
 import { Action, Card, Choice, Eyebrow, Small, whenSaid } from "../../shared/ui/ui";
 import { AskIt } from "./HoardAsk";
+import { Versions } from "./HoardDeleted";   // C-679
 import { KIND_SAID } from "./HoardJobs";
 import { Look, looksSaid, TextLook, useWay } from "./HoardLook";
 import { Back, DaemonPick, Label, LinkOnce, ShareEditor, sharedSaid, sharingAsked, sharingLacks, sharingOf, type Sharing } from "./HoardParts";
@@ -152,7 +153,7 @@ function OwnerCard({ f, ink, onChanged, onRemoved }: { f: Held; ink: string; onC
       <Choice value={f.protected} ink={ink} onPick={protect} options={[[true, "PROTECTED"], [false, "NOT PROTECTED"]]} />
       <Small color="$color10">{f.protected ? "It is never cleaned up to make room for a newer file." : "If THE HOARD is set to clear its oldest files when it is full, this may be one of them."}</Small>
       <Action label={sure ? "TAP AGAIN TO REMOVE IT" : "REMOVE IT FROM THE HOARD"} ink={ink} onPress={remove} />
-      {sure ? <Small color="$color8">It is removed from every machine that holds it, and cannot be brought back.</Small> : null}
+      {sure ? <Small color="$color8">It leaves THE HOARD and waits in RECENTLY DELETED for thirty days, where you can bring it back or delete it for good.</Small> : null}
       {said ? <Small color="$color8">{said}</Small> : null}
     </Card>
   );
@@ -192,6 +193,7 @@ export function FileView({ f, all, ink, onBack, onChanged, onRemoved, onJobs, on
       {looks === "image" ? <SpeakCard f={f} ink={ink} onJobs={onJobs} /> : null}
       {looks === "image" || looks === "audio" || looks === "text" || made ? <AskIt f={f} answers={all.filter((x) => x.kind === "answer" && x.of === f.id)} ink={ink} onAnswered={() => onChanged(f)} /> : null}
       <CarryCard f={f} ink={ink} onChanged={onChanged} onCarried={() => onChanged(f)} />
+      {!made ? <Versions f={f} ink={ink} onChanged={onChanged} /> : null}
       {f.mine ? <OwnerCard f={f} ink={ink} onChanged={onChanged} onRemoved={onRemoved} /> : (
         <Card>
           <Eyebrow>{`IT IS ${f.ownerName.toUpperCase()}'S`}</Eyebrow>

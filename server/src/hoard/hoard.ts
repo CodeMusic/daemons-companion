@@ -35,7 +35,12 @@ export type StoreNode = NetNode & {
   ping: number | null; learned: Partial<Record<Near, number>>;
   state: "on" | "retiring" | "gone"; secret: string; owner: string; added: number;
 };
-type Row = HoardFile & { link: string | null };
+type Row = HoardFile & { link: string | null; gone: number | null; goneWhy: GoneWhy | null; goneFor: string | null; goneBy: string | null };
+/** C-679: why a row has left the lists -- removed by someone (RECENTLY DELETED), or replaced by a newer upload of the same
+ *  name (an EARLIER VERSION of the file `goneFor`) */
+export type GoneWhy = "deleted" | "replaced";
+/** C-679: how long a removed file or an earlier version is kept before the sweep lets it go (DRAFT: thirty days) */
+export const KEEP_GONE_MS = 30 * 86_400_000;
 export type Scope = "mine" | "shared" | "household" | "all";
 export type Ask = { place?: unknown; friends?: unknown; name?: unknown; mime?: unknown; share?: unknown; friend?: unknown; minutes?: unknown; once?: unknown; how?: unknown;
                     kind?: unknown; of?: unknown; meta?: unknown; protected?: unknown; sha?: unknown; size?: unknown };
@@ -79,6 +84,10 @@ export class Hoard {
     if (!cols.some((c) => c.name === "place")) store.db.exec("ALTER TABLE hoard_files ADD COLUMN place TEXT NOT NULL DEFAULT 'own'");
     // C-644: the friendships a file is shared with by name
     if (!cols.some((c) => c.name === "friends")) store.db.exec("ALTER TABLE hoard_files ADD COLUMN friends TEXT NOT NULL DEFAULT '[]'");
+    // C-679: RECENTLY DELETED and EARLIER VERSIONS -- a row that has left the lists (when, why, for which file, by whom),
+    // its bytes kept for KEEP_GONE_MS before the sweep lets them go
+    if (!cols.some((c) => c.name === "gone")) store.db.exec(`ALTER TABLE hoard_files ADD COLUMN gone INTEGER; ALTER TABLE hoard_files ADD COLUMN gone_why TEXT;
+      ALTER TABLE hoard_files ADD COLUMN gone_for TEXT; ALTER TABLE hoard_files ADD COLUMN gone_by TEXT;`);
     for (const r of store.db.prepare("SELECT * FROM hoard_nodes").all() as any[]) {
       if (r.id === HUB) continue;                // the hub's own node is made from its setting, below
       this.nodes.set(r.id, { id: r.id, name: r.name, caps: ["store"], seen: r.seen, holds: 0, history: json(r.history, []), kind: r.kind, offer: r.offer,
@@ -221,10 +230,15 @@ export class Hoard {
     return { id: r.id, sha: r.sha, size: r.size, name: r.name, mime: r.mime, owner: r.owner, ownerName: r.owner_name, added: r.added, share: r.share,
              friend: r.friend ?? null, link: r.link ?? null, until: r.until ?? null, once: !!r.once, taken: r.taken ?? null, protected: !!r.protected,
              how: r.how === "move" ? "move" : "copy", kind: r.kind, of: r.of ?? null, meta: json(r.meta, {}),
-             place: r.place === "household" ? "household" : "own", friends: json<string[]>(r.friends, []) };
+             place: r.place === "household" ? "household" : "own", friends: json<string[]>(r.friends, []),
+             gone: r.gone ?? null, goneWhy: r.gone_why === "deleted" || r.gone_why === "replaced" ? r.gone_why : null, goneFor: r.gone_for ?? null, goneBy: r.gone_by ?? null };
   }
-  private rows(): Row[] { return (this.store.db.prepare("SELECT * FROM hoard_files ORDER BY added DESC, id").all() as any[]).map((r) => this.rowOf(r)); }
-  private row(id: string): Row | null { const r = this.store.db.prepare("SELECT * FROM hoard_files WHERE id = ?").get(String(id)); return r ? this.rowOf(r) : null; }
+  /** the files in the lists (C-679: never one recently deleted, nor an earlier version) */
+  private rows(): Row[] { return (this.store.db.prepare("SELECT * FROM hoard_files WHERE gone IS NULL ORDER BY added DESC, id").all() as any[]).map((r) => this.rowOf(r)); }
+  /** every row, those that have left the lists too: what the bytes are kept for */
+  private allRows(): Row[] { return (this.store.db.prepare("SELECT * FROM hoard_files ORDER BY added DESC, id").all() as any[]).map((r) => this.rowOf(r)); }
+  private row(id: string): Row | null { const r = this.store.db.prepare("SELECT * FROM hoard_files WHERE id = ? AND gone IS NULL").get(String(id)); return r ? this.rowOf(r) : null; }
+  private goneRow(id: string): Row | null { const r = this.store.db.prepare("SELECT * FROM hoard_files WHERE id = ? AND gone IS NOT NULL").get(String(id)); return r ? this.rowOf(r) : null; }
   private blobs(): Blob[] { return this.store.db.prepare("SELECT sha, MAX(size) AS size FROM hoard_files GROUP BY sha").all() as Blob[]; }
   copies(): Copy[] { return this.store.db.prepare("SELECT sha, node, state FROM hoard_copies").all() as Copy[]; }
   private setCopy(sha: string, node: string, state: Copy["state"] | null) {
@@ -237,8 +251,8 @@ export class Hoard {
   used() { return this.blobs().reduce((s, b) => s + b.size, 0); }
   /** what a caller is shown of a file: never its link's hash; how it is shared NOW */
   shown(f: Row, who: Who | null) {
-    const now = this.now(), { link, ...rest } = f;
-    void link;
+    const now = this.now(), { link, gone, goneWhy, goneFor, goneBy, ...rest } = f;
+    void link; void gone; void goneWhy; void goneFor; void goneBy;
     if (!who || who.key !== f.owner) rest.friends = [];            // C-644: who else it is shared with is its owner's to know
     return { ...rest, shareNow: shareNow(f, now), ended: f.share !== "me" && shareEnded(f, now), mine: !!who && who.key === f.owner };
   }
@@ -306,12 +320,12 @@ export class Hoard {
         throw new HoardError(507, why === "whole" ? "no one drive of THE HOARD has room for a file that large: a file is kept whole on one of them"   // DRAFT
                                                   : "THE HOARD is full: there is not that much room");
       }
-      const rows = this.rows();
+      const rows = this.allRows();
       for (const id of go) this.store.db.prepare("DELETE FROM hoard_files WHERE id = ?").run(id);
       this.cleaned = [...go.map((id) => { const f = rows.find((r) => r.id === id)!; return { id, name: f.name, ownerName: f.ownerName, size: f.size, at: this.now(), for: cleanName(ask.name) }; }),
                       ...this.cleaned].slice(0, 100);
     }
-    const r = this.add({ ...ask, sha: put.sha, size: put.size }, who);
+    const r = this.add({ ...ask, sha: put.sha, size: put.size }, who, { replace: true });
     return { ...r, md5: put.md5 };
   }
   /** what OLDEST FIRST removed to make room, the latest first (kept while the hub runs) */
@@ -320,7 +334,7 @@ export class Hoard {
    *  cannot be done (null). A file is kept WHOLE on one EXTEND node, so room in the whole of THE HOARD is not enough:
    *  one node must have it ("whole"), as well as the whole having it ("full"). */
   makeRoom(size: number): { go: string[] | null; why: "" | "full" | "whole" } {
-    const rows = this.rows(), copies = this.copies().filter((c) => c.state !== "drop");
+    const rows = this.allRows(), copies = this.copies().filter((c) => c.state !== "drop");
     const extend = [...this.nodes.values()].filter((n) => n.kind === "extend" && n.state === "on");
     const cap = this.capacity(), gone = new Set<string>();
     const state = () => {
@@ -330,7 +344,9 @@ export class Hoard {
       const room = Math.max(0, ...extend.map((n) => n.offer - copies.filter((c) => c.node === n.id && left.has(c.sha)).reduce((a, c) => a + (left.get(c.sha) ?? 0), 0)));
       return { full: cap - used < size, whole: room < size };
     };
-    const queue = rows.filter((f) => !f.protected).sort((a, b) => a.added - b.added || a.id.localeCompare(b.id));
+    // C-679: what was removed or replaced goes first (its bytes are only kept in case), then the oldest unprotected file
+    const queue = [...rows.filter((f) => f.gone !== null).sort((a, b) => a.gone! - b.gone! || a.id.localeCompare(b.id)),
+                   ...rows.filter((f) => f.gone === null && !f.protected).sort((a, b) => a.added - b.added || a.id.localeCompare(b.id))];
     let why: "" | "full" | "whole" = "";
     for (;;) {
       const s = state();
@@ -342,8 +358,14 @@ export class Hoard {
     }
   }
   /** a file's row for bytes THE HOARD already has in hand (take() staged them; a making wrote them there) */
-  add(ask: Ask & { sha: string; size: number }, who: Who): { file: ReturnType<Hoard["shown"]>; link?: string } {
+  add(ask: Ask & { sha: string; size: number }, who: Who, o: { replace?: boolean } = {}): { file: ReturnType<Hoard["shown"]>; link?: string; same?: boolean } {
     const now = this.now(), name = cleanName(ask.name), place: Place = ask.place === "household" ? "household" : "own";
+    // C-679: a file put in again under the same name, in the same hoard, by the same person, REPLACES it -- the one before
+    // becomes an EARLIER VERSION, kept KEEP_GONE_MS to be restored. The very same bytes again replace nothing.
+    const before = o.replace && (ask.kind === undefined || ask.kind === "file") && !ask.of
+      ? this.rows().filter((f) => f.owner === who.key && f.place === place && f.name === name && f.kind === "file" && !f.of) : [];
+    const same = before.find((f) => f.sha === ask.sha);
+    if (same) return { file: this.shown(same, who), same: true };
     const share: Share = place === "household" ? "household" : SHARES.includes(ask.share as Share) ? (ask.share as Share) : "me";
     const { until, once } = share === "me" ? { until: null, once: false } : lastingOf({ minutes: ask.minutes as number, once: ask.once === true || ask.once === "1" }, now);
     const token = share === "friend" ? randomBytes(18).toString("base64url") : null;
@@ -356,6 +378,10 @@ export class Hoard {
       .run(id, ask.sha, ask.size, name, mimeOf(name, ask.mime), who.key, who.name.slice(0, 60), now, share,
            share === "friend" ? String(ask.friend ?? "").trim().slice(0, 60) || "a friend" : null, token ? sha256(token) : null, until, once ? 1 : 0,
            ask.protected === true ? 1 : 0, ask.how === "move" ? "move" : "copy", kind, typeof ask.of === "string" ? ask.of.slice(0, 40) : null, meta, place, JSON.stringify(friends));
+    for (const b of before) {                         // C-679: the one before is an earlier version of this one now, and so are its own
+      this.store.db.prepare("UPDATE hoard_files SET gone_for = ? WHERE gone_why = 'replaced' AND gone_for = ?").run(id, b.id);
+      this.store.db.prepare("UPDATE hoard_files SET gone = ?, gone_why = 'replaced', gone_for = ?, gone_by = ? WHERE id = ?").run(now, id, who.key, b.id);
+    }
     this.replan();
     return { file: this.shown(this.row(id)!, who), ...(token ? { link: `/hoard/s/${token}` } : {}) };
   }
@@ -405,7 +431,7 @@ export class Hoard {
   /** a friend's link: the file it opens, and who the holder is to THE HOARD */
   byLink(token: string): { file: Row; who: Who } {
     const link = sha256(String(token));
-    const r = this.store.db.prepare("SELECT * FROM hoard_files WHERE link = ?").get(link);
+    const r = this.store.db.prepare("SELECT * FROM hoard_files WHERE link = ? AND gone IS NULL").get(link);
     if (!r) throw new HoardError(404, "that link opens nothing");
     const f = this.rowOf(r), who: Who = { key: "", name: f.friend ?? "a friend", link };
     if (!canRead(f, who, this.now())) throw new HoardError(403, "that link no longer opens this");   // DRAFT
@@ -415,9 +441,76 @@ export class Hoard {
     const f = this.row(id);
     if (!f) throw new HoardError(404, "no such file");
     if (!canRemove(f, who)) throw new HoardError(403, "only the one who put a file here removes it");   // DRAFT
-    this.store.db.prepare("DELETE FROM hoard_files WHERE id = ?").run(f.id);
-    this.replan();
+    // C-679: it goes to RECENTLY DELETED, its bytes kept KEEP_GONE_MS, until it is restored or deleted now
+    this.store.db.prepare("UPDATE hoard_files SET gone = ?, gone_why = 'deleted', gone_for = NULL, gone_by = ? WHERE id = ?").run(this.now(), who.key, f.id);
     return f;
+  }
+
+  // ---- C-679: RECENTLY DELETED and EARLIER VERSIONS ----
+  /** what a row that has left the lists is shown as: its name, size and kind, when it went and when it is let go */
+  private goneShown(f: Row) {
+    return { id: f.id, name: f.name, size: f.size, mime: f.mime, kind: f.kind, place: f.place, added: f.added, ownerName: f.ownerName,
+             gone: f.gone!, purgeAt: f.gone! + KEEP_GONE_MS, versions: f.goneWhy === "deleted" ? this.versionRows(f.id).length : 0 };
+  }
+  private versionRows(id: string): Row[] {
+    return (this.store.db.prepare("SELECT * FROM hoard_files WHERE gone_why = 'replaced' AND gone_for = ? ORDER BY added DESC, id").all(String(id)) as any[]).map((r) => this.rowOf(r));
+  }
+  /** may this caller bring back, or delete now, a file that was removed: its owner, the one who removed it, a keeper */
+  private mayUndo(f: Row, who: Who) { return !!who.key && (f.owner === who.key || f.goneBy === who.key || who.keeper === true); }
+  /** RECENTLY DELETED: the caller's own files that were removed (or that they removed), the latest first */
+  deleted(who: Who) {
+    this.sweep();
+    return (this.store.db.prepare("SELECT * FROM hoard_files WHERE gone_why = 'deleted' ORDER BY gone DESC, id").all() as any[])
+      .map((r) => this.rowOf(r)).filter((f) => !!who.key && (f.owner === who.key || f.goneBy === who.key)).map((f) => this.goneShown(f));
+  }
+  /** a removed file brought back, with its earlier versions, as it was */
+  restore(id: string, who: Who) {
+    const f = this.goneRow(id);
+    if (!f || f.goneWhy !== "deleted") throw new HoardError(404, "it is not in RECENTLY DELETED");   // DRAFT
+    if (!this.mayUndo(f, who)) throw new HoardError(403, "only its owner, or the one who removed it, brings it back");   // DRAFT
+    this.store.db.prepare("UPDATE hoard_files SET gone = NULL, gone_why = NULL, gone_for = NULL, gone_by = NULL WHERE id = ?").run(f.id);
+    return { file: this.shown(this.row(f.id)!, who) };
+  }
+  /** deleted now, and not kept: a removed file with its earlier versions, or one earlier version alone */
+  purge(id: string, who: Who): { ids: string[] } {
+    const f = this.goneRow(id);
+    if (!f) throw new HoardError(404, "it is not in RECENTLY DELETED");   // DRAFT
+    if (f.goneWhy === "replaced") {
+      const cur = this.row(f.goneFor ?? "");
+      if (!(cur ? canChange(cur, who) : this.mayUndo(f, who))) throw new HoardError(403, "only its owner deletes an earlier version");   // DRAFT
+    } else if (!this.mayUndo(f, who)) throw new HoardError(403, "only its owner, or the one who removed it, deletes it now");   // DRAFT
+    const ids = [f.id, ...(f.goneWhy === "deleted" ? this.versionRows(f.id).map((v) => v.id) : [])];
+    for (const x of ids) this.store.db.prepare("DELETE FROM hoard_files WHERE id = ?").run(x);
+    this.replan();
+    return { ids };
+  }
+  /** EARLIER VERSIONS of a file the caller may read: what it was before each time it was put in again */
+  versions(id: string, who: Who) {
+    const f = this.file(id, who);
+    return this.versionRows(f.id).map((v) => ({ ...this.goneShown(v), mine: f.owner === who.key }));
+  }
+  /** an earlier version made the file again (its owner's): the file keeps its id, its share and its name; what it was
+   *  until now becomes the newest earlier version */
+  restoreVersion(id: string, vid: string, who: Who) {
+    const f = this.row(id), v = this.goneRow(vid);
+    if (!f) throw new HoardError(404, "no such file");
+    if (!v || v.goneWhy !== "replaced" || v.goneFor !== f.id) throw new HoardError(404, "that is not an earlier version of it");   // DRAFT
+    if (!canChange(f, who)) throw new HoardError(403, "only its owner brings back an earlier version");   // DRAFT
+    const now = this.now();
+    this.store.together(() => {
+      const swap = this.store.db.prepare("UPDATE hoard_files SET sha = ?, size = ?, mime = ?, meta = ?, added = ?, how = ? WHERE id = ?");
+      swap.run(v.sha, v.size, v.mime, JSON.stringify(v.meta), v.added, v.how, f.id);
+      swap.run(f.sha, f.size, f.mime, JSON.stringify(f.meta), f.added, f.how, v.id);
+      this.store.db.prepare("UPDATE hoard_files SET gone = ?, gone_by = ? WHERE id = ?").run(now, who.key, v.id);
+    });
+    return { file: this.shown(this.row(f.id)!, who) };
+  }
+  /** THE SWEEP: what was removed or replaced more than KEEP_GONE_MS ago is let go, bytes and all. How many went */
+  sweep(): number {
+    const r = this.store.db.prepare("DELETE FROM hoard_files WHERE gone IS NOT NULL AND gone <= ?").run(this.now() - KEEP_GONE_MS);
+    const n = Number(r.changes ?? 0);
+    if (n) this.replan();
+    return n;
   }
   /** its share, its name: the owner's. PROTECTED: the owner's, or a keeper's */
   change(id: string, b: Ask, who: Who): { file: ReturnType<Hoard["shown"]>; link?: string } {
@@ -458,7 +551,8 @@ export class Hoard {
   onceOpen(id: string): boolean { const f = this.row(id); return !!f && f.once && !shareEnded(f, this.now()); }
   /** make room by hand, or see what OLDEST FIRST would remove for `need` bytes (a keeper's) */
   cleanUp(need: number, o: { dry?: boolean } = {}): { ids: string[]; freed: number } | null {
-    const rows = this.rows(), free = Math.max(0, this.capacity() - this.used());
+    // C-679: what was removed or replaced is counted the oldest of all, so it goes first
+    const rows = this.allRows().map((f) => (f.gone !== null ? { ...f, added: f.gone - 1e15, protected: false } : f)), free = Math.max(0, this.capacity() - this.used());
     const go = cleanUpFor(rows, free, free + Math.max(0, need));
     if (!go) return null;
     const before = this.used();

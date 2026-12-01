@@ -5,6 +5,7 @@
 //               put in (HoardPut.tsx), and what waits to go
 //   JOBS        what the hub is making from a file, one at a time (HoardJobs.tsx)
 //   CREATIONS   what was made: texts read aloud, photos that speak, MAGIC VIDEOS (HoardVideo.tsx) and answers
+//   DELETED     C-679: RECENTLY DELETED, kept thirty days to be brought back (HoardDeleted.tsx)
 //
 // A file opens on its own page (HoardFile.tsx). Nothing here is shown from what the phone kept: THE HOARD is asked
 // each time (platform/hoard.ts says why). A phone hosting on its own has no hub, and so no HOARD. Every word DRAFT.
@@ -22,6 +23,7 @@ import { Back, sharedShort, useJobs } from "./HoardParts";
 import { PutIn, WaitingList } from "./HoardPut";
 import { MakeVideo } from "./HoardVideo";
 import { HoardDaemons } from "./HoardDaemons";   // C-641
+import { RecentlyDeleted } from "./HoardDeleted";   // C-679
 
 const ABOUT = "The household's own storage: files kept on your own machines, each with an owner and a share.";
 const OLDER = "This hub has no HOARD yet. Update it (the hub's deploy), then come back.";
@@ -56,7 +58,7 @@ function FileRow({ f, onPress }: { f: Held; onPress: () => void }) {
   );
 }
 
-type Seg = "files" | "jobs" | "creations" | "daemons";   // C-641: the daemons in the household's hoard
+type Seg = "files" | "jobs" | "creations" | "daemons" | "deleted";   // C-641: the daemons in the household's hoard; C-679 RECENTLY DELETED
 const EMPTY: Record<"mine" | "household" | "shared", string> = {
   mine: "Nothing of yours is in your own hoard yet. PUT A FILE IN, above.",
   household: "Nothing is in the household's hoard yet. PUT A FILE IN it, or send one of your own there from its page.",
@@ -112,7 +114,7 @@ export function HoardScreen({ ink, onClose }: { ink: string; onClose?: () => voi
         {error ? <Small color="$color8">{error}</Small> : null}
         <HoardSite ink={ink} />
       </Card>
-      <Segments<Seg> value={seg} onChange={setSeg} options={[["files", "FILES"], ["daemons", "DAEMONS"], ["jobs", inHand ? `JOBS · ${inHand}` : "JOBS"], ["creations", "CREATIONS"]]} />
+      <Segments<Seg> value={seg} onChange={setSeg} options={[["files", "FILES"], ["daemons", "DAEMONS"], ["jobs", inHand ? `JOBS · ${inHand}` : "JOBS"], ["creations", "CREATIONS"], ["deleted", "DELETED"]]} />
       {seg === "files" ? (<>
         <Action label="PUT A FILE IN" ink={ink} onPress={() => setPage("put")} />
         <WaitingList ink={ink} onSent={load} />
@@ -124,6 +126,7 @@ export function HoardScreen({ ink, onClose }: { ink: string; onClose?: () => voi
         </Card>
       </>) : null}
       {seg === "daemons" ? <HoardDaemons ink={ink} /> : null}
+      {seg === "deleted" ? <RecentlyDeleted ink={ink} onRestored={load} /> : null}
       {seg === "jobs" ? <JobsList now={jobs} ink={ink} onOpen={(id) => { load(); setOpen(id); }} /> : null}
       {seg === "creations" ? (<>
         <Action label="MAKE A MAGIC VIDEO" ink={ink} onPress={() => setPage("video")} />

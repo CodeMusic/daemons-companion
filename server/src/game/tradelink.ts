@@ -95,6 +95,10 @@ export function exchangeRoute(store: Store, keys: X.Keys, p: X.Player, name: str
     case "hoard/put": { const r = X.toHoard(store, p.id, b); return X.failed(r) ? r : X.hoardView(store, p.id); }
     case "hoard/take": { const r = X.fromHoard(store, p.id, String(b.id ?? ""), b); return X.failed(r) ? r : X.hoardView(store, p.id); }
     case "hoard/calloff": { const r = X.hoardCallOff(store, p.id, String(b.id ?? "")); return X.failed(r) ? r : X.hoardView(store, p.id); }
+    // C-679: RECENTLY DELETED -- a daemon deleted from the household's hoard, brought back, or let go now
+    case "hoard/delete": { const r = X.hoardDelete(store, p.id, String(b.id ?? "")); return X.failed(r) ? r : X.hoardView(store, p.id); }
+    case "hoard/restore": { const r = X.hoardRestore(store, p.id, String(b.id ?? "")); return X.failed(r) ? r : X.hoardView(store, p.id); }
+    case "hoard/purge": { const r = X.hoardPurge(store, p.id, String(b.id ?? "")); return X.failed(r) ? r : X.hoardView(store, p.id); }
     case "recall": return shown(X.recall(store, p.id, String(b.id ?? "")));
     case "inbox": return X.inbox(store, p.id, b.game);
     case "handback": return shown(X.handback(store, p.id, String(b.id ?? ""), String(b.record ?? "")));
@@ -207,7 +211,7 @@ export async function tradeRoute(link: Link | null, store: Store, save: Uint8Arr
     const hoard = me ? await link.call("hoard", {}) : null;            // C-641: the household's hoard's daemons
     const items = save && pocketsOf().PC ? giftableItems(save) : undefined;   // C-223: what this save could give (none until the layout names the PC)
     return ok({ hub: link.hub, me, game: game?.name ?? null, edition, away, items, board: board?.error ? null : board, out: out?.error ? null : out, dreams: dreams?.dreams ?? null,
-                hoard: hoard && !hoard.error ? hoard.daemons ?? [] : null,
+                hoard: hoard && !hoard.error ? hoard.daemons ?? [] : null, hoardDeleted: hoard && !hoard.error ? hoard.deleted ?? [] : null,   // C-679
                 pending: outbox(store).length, waiting: (inboxOf(store)?.deliveries ?? []).length });
   }
   if (method !== "POST") return no(404, "not found");
@@ -251,6 +255,8 @@ export async function tradeRoute(link: Link | null, store: Store, save: Uint8Arr
     return answer(await link.call("hoard/take", { id: b.id, game: gameOf(save), edition }));
   }
   if (path === "/api/trade/hoard/calloff") return answer(await link.call("hoard/calloff", { id: b.id }));
+  if (path === "/api/trade/hoard/delete" || path === "/api/trade/hoard/restore" || path === "/api/trade/hoard/purge")   // C-679
+    return answer(await link.call(path.slice("/api/trade/".length), { id: b.id }));
   if (path === "/api/trade/offer" || path === "/api/trade/accept") {
     if (!save) return no(404, "no save named -- set it in Settings");
     // C-223: an item given -- one this save holds now, as many as it holds (the SYNC that takes it out checks again)
@@ -279,6 +285,7 @@ export function setHub(store: Store, raw: unknown): { hub: string } | string {
   return { hub: url };
 }
 export const TRADE_PATHS = ["/api/trade/hoard/put", "/api/trade/hoard/take", "/api/trade/hoard/calloff",   // C-641
+                            "/api/trade/hoard/delete", "/api/trade/hoard/restore", "/api/trade/hoard/purge",   // C-679
                             "/api/trade", "/api/trade/join", "/api/trade/offer", "/api/trade/accept", "/api/trade/withdraw", "/api/trade/recall", "/api/trade/password",
                             "/api/trade/out", "/api/trade/back", "/api/trade/meet", "/api/trade/share", "/api/trade/unshare", "/api/trade/befriend", "/api/trade/unfriend",
                             "/api/trade/converse", "/api/trade/talks", "/api/trade/talk", "/api/trade/integrate",

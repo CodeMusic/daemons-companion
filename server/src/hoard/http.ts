@@ -14,7 +14,7 @@ import { join } from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { Hoard, HoardError } from "./hoard.js";
+import { Hoard, HoardError, KEEP_GONE_MS } from "./hoard.js";
 import type { Job, Makings } from "./makings.js";
 import { serveFile, ticketOk, type Beat } from "./node.js";
 import { looksOf, sizeSaid, type Who } from "./rules.js";
@@ -175,6 +175,16 @@ export async function hoardApi(H: Hoard, req: IncomingMessage, res: ServerRespon
     if (M && method === "GET" && path === "/api/hoard/jobs") { send(res, 200, M.list(who)); return true; }
     const job = /^\/api\/hoard\/jobs\/([0-9a-f]{16})\/(stop|again)$/.exec(path);
     if (M && job && method === "POST") { send(res, 200, job[2] === "stop" ? { ok: M.stop(job[1], who) } : { job: jobShown(M.again(job[1], who)) }); return true; }
+    // ---- C-679: RECENTLY DELETED, and a file's EARLIER VERSIONS ----
+    if (method === "GET" && path === "/api/hoard/deleted") { send(res, 200, { files: H.deleted(who), days: KEEP_GONE_MS / 86_400_000 }); return true; }
+    const del = /^\/api\/hoard\/deleted\/([0-9a-f]{16})\/(restore|purge)$/.exec(path);
+    if (del && method === "POST") { send(res, 200, del[2] === "restore" ? H.restore(del[1], who) : H.purge(del[1], who)); return true; }
+    const ver = /^\/api\/hoard\/files\/([0-9a-f]{16})\/versions(?:\/([0-9a-f]{16})\/(restore|purge))?$/.exec(path);
+    if (ver && method === "GET" && !ver[2]) { send(res, 200, { versions: H.versions(ver[1], who), days: KEEP_GONE_MS / 86_400_000 }); return true; }
+    if (ver && method === "POST" && ver[2]) {
+      if (ver[3] === "restore") { send(res, 200, H.restoreVersion(ver[1], ver[2], who)); return true; }
+      H.purge(ver[2], who); send(res, 200, { versions: H.versions(ver[1], who) }); return true;
+    }
     const f = /^\/api\/hoard\/files\/([0-9a-f]{16})(?:\/(remove|sources|fetched|text|ask|carry))?$/.exec(path);
     if (f) {
       const id = f[1], act = f[2];
@@ -190,7 +200,7 @@ export async function hoardApi(H: Hoard, req: IncomingMessage, res: ServerRespon
       if (method === "GET" && !act) { send(res, 200, { file: H.shown(H.file(id, who), who) }); return true; }
       if (method === "POST" && !act) { send(res, 200, linked(req, H.change(id, await c.body(req), who))); return true; }
       if (method === "POST" && act === "carry") { const b = await c.body(req); send(res, 200, H.carry(id, b.to, b.how, who)); return true; }   // C-639: between your own hoard and the household's
-      if (method === "POST" && act === "remove") { const gone = H.remove(id, who); send(res, 200, { ok: true, removed: gone.id }); return true; }
+      if (method === "POST" && act === "remove") { const gone = H.remove(id, who); send(res, 200, { ok: true, removed: gone.id, kept: KEEP_GONE_MS / 86_400_000 }); return true; }   // C-679: kept in RECENTLY DELETED
       if (method === "GET" && act === "sources") { send(res, 200, H.sources(id, who, c.asker)); return true; }
       if (method === "POST" && act === "fetched") { H.file(id, who); H.fetched(await c.body(req)); send(res, 200, { ok: true }); return true; }
       if (method === "GET" && act === "text") {

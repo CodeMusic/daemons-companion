@@ -11,6 +11,7 @@ THE AETHER holds three things, each its own page in the app's **AETHER** tab (C-
 | **FIND MY DAEMON** | where each of your daemons is now; PLAY A SOUND and LOST (C-642, C-675) | `server/src/aether/findmy.ts`, `server/src/where.ts` |
 | **SHARED** | what others have shared with you, and what you have shared | the app (`app/screens/aether/`) over THE HOARD's own requests |
 | **FRIENDS** | friends by invite code, to share with by name (C-644) | `server/src/aether/friends.ts` |
+| **RECENTLY DELETED** | what was removed, kept thirty days; a file's earlier versions (C-679) | `server/src/hoard/hoard.ts`, THE HOARD's DELETED tab |
 
 Its own site is THE HOARD's gallery (C-648, `server/hoard-site/`), at aether.daemons.codemusic.ca. Its requests are
 `/api/hoard/...` (`docs/HOARD.md` 8) and `/api/aether/...` (below), asked by a paired device: a member of the household.
@@ -71,7 +72,26 @@ device it has heard with its row at `GET /api/aether/abilities`.
 The phone's own place is not told to the hub yet (the app has no location module), so a daemon carried only on the
 phone's widget is shown by when the phone last checked in.
 
-## 5. The requests
+## 5. RECENTLY DELETED and EARLIER VERSIONS (C-679)
+
+*DRAFT, 2026-12-01.* Nothing removed from THE AETHER is gone at once.
+
+- **A file removed** (by its owner, or by a keeper in THE ENGINE ROOM) leaves every list but keeps its bytes for **thirty
+  days**, in RECENTLY DELETED (THE HOARD's DELETED tab). Its owner, or whoever removed it, BRINGS IT BACK -- as it was, shared
+  as it was -- or DELETES IT NOW. `hoard_files` keeps it with `gone` (when), `gone_why` (`deleted`), `gone_by` (who).
+- **A file put in again under the same name** (the same person, the same hoard: their own or the household's) **replaces**
+  it: the one before becomes an EARLIER VERSION (`gone_why` `replaced`, `gone_for` the file), kept thirty days after it was
+  replaced. The very same bytes again replace nothing. Anyone who may open the file sees its versions; its owner MAKES ONE
+  THIS ONE (the file keeps its id, name and share; what it was becomes the newest earlier version) or deletes one now. A
+  removed file takes its versions with it into RECENTLY DELETED, and back.
+- **A daemon in the household's hoard** (C-641) is deleted only while HELD -- in no game, taken by no one -- and only by
+  the one who put it in (DRAFT: the user may want any member to). It waits thirty days in their RECENTLY DELETED; brought
+  back it is HELD again; deleted now, its record is let go (the LEDGER still says it left its game, so no restored save
+  brings it back).
+- **THE SWEEP** (`Hoard.sweep`, `exchange.hoardSweep`; api.ts, at start and every hour) lets go of what is older, bytes and
+  all. When THE HOARD is full and clears its oldest, what was removed or replaced goes first, before any file still listed.
+
+## 6. The requests
 
 | | |
 |---|---|
@@ -82,3 +102,6 @@ phone's widget is shown by when the phone last checked in.
 | `POST /api/aether/find/sound` (`{personality, stop?}`), `.../lost` (`{personality, on, message, home}`) | C-675 |
 | `GET /api/aether/abilities` | C-643: the table, and each device heard with its row |
 | `POST /api/trade/hoard/put\|take\|calloff` | C-641: a daemon into the household's hoard and out (`docs/TRADING.md`) |
+| `GET /api/hoard/deleted`, `POST /api/hoard/deleted/<id>/restore\|purge` | C-679: RECENTLY DELETED |
+| `GET /api/hoard/files/<id>/versions`, `POST .../versions/<vid>/restore\|purge` | C-679: EARLIER VERSIONS |
+| `POST /api/trade/hoard/delete\|restore\|purge` (`{id}`) | C-679: a daemon deleted from the household's hoard, brought back, let go |

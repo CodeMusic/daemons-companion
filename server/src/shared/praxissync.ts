@@ -14,7 +14,11 @@
 //
 // A phone that hosted alone and then pairs hands the hub what it made (handOver), and the hub joins the phone's LIFE to
 // its own (goals.ts joinOthers): one LIFE again, nothing lost.
-import { local, moveBlobs, push, type BlobPeer, type BlobStore, type Have, type Peer, type PxEvent, type Reach, type Received } from "@daemons/praxis";
+//
+// C-666: a paired phone keeps its own copy of the household's spaces (keepInStep, both ways, at home or on the tailnet),
+// so it can answer GOALS when the hub cannot be reached; what it finished there reaches the hub at the next exchange,
+// marked `copy`, and the hub gives the daemon what each of those finishes gives, once.
+import { local, moveBlobs, push, sync, type BlobPeer, type BlobStore, type Have, type Peer, type Praxis, type PxEvent, type Reach, type Received } from "@daemons/praxis";
 import type { Store } from "./store.js";
 
 type Reply = { status: number; body: unknown };
@@ -31,8 +35,15 @@ const strings = (v: unknown, most: number): string[] | null =>
 const isHave = (v: unknown): v is Have => typeof v === "object" && v !== null && !Array.isArray(v) &&
   Object.values(v).every((r) => typeof r === "object" && r !== null && !Array.isArray(r) && Object.values(r).every((h) => typeof h === "string"));
 
-/** the hub's half: one of the JSON calls above, by its name. `blobs` is where this copy keeps blobs. */
-export function praxisRoute(store: Store, blobs: BlobStore, method: string, name: string, b: any): Reply {
+/** C-666: a step or a goal finished on a paired phone's own copy, which reached the hub by an exchange */
+export type Arrived = { kind: "step" | "goal"; number: number };
+
+/** the hub's half: one of the JSON calls above, by its name. `blobs` is where this copy keeps blobs. C-666: a receive
+ *  marked `copy` comes from a paired phone's own copy (keepInStep), and every step or goal finished there that is new
+ *  here is told to `arrived` once, after it is kept -- the daemon is given what the finish gives (core.ts). A hand-over
+ *  is not marked: a phone that hosted alone gave its own daemon its share there. */
+export function praxisRoute(store: Store, blobs: BlobStore, method: string, name: string, b: any,
+                            arrived?: (finished: Arrived[], device: string) => void): Reply {
   if (method !== "POST") return no(405, "PRAXIS's exchange is asked with POST");
   const px = store.life.px;
   const spaces = b?.spaces === undefined ? undefined : strings(b.spaces, MOST_HASHES);
@@ -46,10 +57,14 @@ export function praxisRoute(store: Store, blobs: BlobStore, method: string, name
     }
     case "receive": {
       if (!Array.isArray(b?.events) || b.events.length > MOST_EVENTS) return no(400, `receive { events }: at most ${MOST_EVENTS}`);
-      return px.transaction(() => {
+      const before = b.copy === true && arrived ? store.life.finishKeys() : null;
+      const r = px.transaction(() => {
         const received: Received = px.receive(b.events as PxEvent[]);
         return ok({ received, joined: store.life.joinOthers() });
       });
+      const finished = before ? store.life.arrivedSince(before) : [];
+      if (finished.length) arrived!(finished, typeof b.device === "string" ? b.device : "");   // the phone's own device: its daemon
+      return r;
     }
     case "wanted": return ok({ hashes: px.blobs(spaces).filter((h) => !blobs.has(h)) });
     case "holds": {
@@ -61,8 +76,11 @@ export function praxisRoute(store: Store, blobs: BlobStore, method: string, name
   return no(404, "no such call in PRAXIS's exchange");
 }
 
-/** the phone's half: the hub at `base` as the far end of an exchange -- events and blobs */
-export function hubPeer(base: string, token: string | null, f: typeof fetch = fetch): Peer & BlobPeer {
+/** the phone's half: the hub at `base` as the far end of an exchange -- events and blobs. `copy` (C-666): this is a
+ *  paired phone's own copy keeping in step, not a hand-over, and what it finished away from home is the daemon's too --
+ *  the daemon its `device` (the phone's widget) carries */
+export function hubPeer(base: string, token: string | null, f: typeof fetch = fetch,
+                        o: { copy?: boolean; device?: string | null } = {}): Peer & BlobPeer {
   const auth: Record<string, string> = token ? { authorization: `Bearer ${token}` } : {};
   const url = (name: string) => `${base.replace(/\/+$/, "")}/api/praxis/${name}`;
   const post = async (name: string, body: unknown) => {
@@ -74,7 +92,7 @@ export function hubPeer(base: string, token: string | null, f: typeof fetch = fe
   return {
     have: async (spaces) => (await post("have", { spaces })).have,
     missing: async (have, o) => (await post("missing", { have, spaces: o?.spaces, limit: o?.limit })).events,
-    receive: async (events) => (await post("receive", { events })).received,
+    receive: async (events) => (await post("receive", o.copy ? { events, copy: true, ...(o.device ? { device: o.device } : {}) } : { events })).received,
     wanted: async (spaces) => (await post("wanted", { spaces })).hashes,
     holds: async (hashes) => (await post("holds", { hashes })).hashes,
     blob: async (hash) => {
@@ -106,4 +124,13 @@ export async function handOver(store: Store, hub: Peer & Partial<BlobPeer>, blob
   if (blobs && hub.wanted && hub.holds && hub.blob && hub.putBlob)
     moved = (await moveBlobs(here as Peer & BlobPeer, hub as Peer & BlobPeer, mine)).moved;
   return { spaces: mine.length, sent, ahead, blobs: moved };
+}
+
+export interface KeptInStep { sent: number; taken: number; ahead: number }
+
+/** C-666: a paired phone's own copy kept in step with its hub -- both ways, HOME and wider (THIS PHONE never leaves it),
+ *  safe to repeat. `px` is the phone's engine over its own database; the hub sends what it holds of the household. */
+export async function keepInStep(px: Praxis, hub: Peer & Partial<BlobPeer>, blobs?: BlobStore): Promise<KeptInStep> {
+  const r = await sync(local(px, blobs), hub, { reaches: SENT, blobs: !!blobs });
+  return { sent: r.toB, taken: r.toA, ahead: r.ahead };
 }

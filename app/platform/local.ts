@@ -14,7 +14,7 @@ import speciesJson from "../../server/data/species.json";
 import { Store, type Db } from "../../server/src/shared/store";
 import { handles, route, takeFix, takeNight, takeSubtle, type Reply } from "../../server/src/routes";
 import { show as glassShow } from "../../server/src/devices/glass";   // C-262
-import { awayNow, deviceSettings, deviceState, type Edition, type Host, type SaveFile } from "../../server/src/core";
+import { awayNow, deviceSettings, deviceState, ENTRY_LIMIT, type Edition, type Host, type SaveFile } from "../../server/src/core";
 import { assign, carryView, setYours, yoursOf } from "../../server/src/damagotchi/carry";
 import { kindOf, validDeviceId } from "../../server/src/devices/deviceid";
 import { repaint, streakColours } from "../../server/src/paint";
@@ -23,14 +23,14 @@ import { readSave } from "../../server/src/game/save/reader";
 import { afterSync, beforeSync, remoteLink, setHub, TRADE_PATHS, tradeRoute } from "../../server/src/game/tradelink";   // C-219
 import { BATTLE_PATHS, battleRoute } from "../../server/src/game/battleroute";   // C-328
 import { SPECIES_ART } from "../art/speciesArt";
-import { handOver as handOverTo, hubPeer, type HandedOver } from "../../server/src/shared/praxissync";   // C-431
-import type { BlobStore } from "@daemons/praxis";
+import { handOver as handOverTo, hubPeer, keepInStep as keepCopyInStep, type HandedOver, type KeptInStep } from "../../server/src/shared/praxissync";   // C-431, C-666
+import { Praxis, type BlobStore } from "@daemons/praxis";
 
 const SPECIES = speciesJson as unknown as Record<string, any>;
 
 // The Store over expo-sqlite's synchronous calls -- the same SQL the server runs over Node's SQLite
-function phoneDb(): Db {
-  const d = SQLite.openDatabaseSync("companion.db");
+function phoneDb(name = "companion.db"): Db & { close: () => void } {
+  const d = SQLite.openDatabaseSync(name);
   const args = (a: unknown[]) => a as SQLite.SQLiteBindValue[];
   return {
     exec: (sql) => d.execSync(sql),
@@ -39,6 +39,7 @@ function phoneDb(): Db {
       all: (...a) => d.getAllSync(sql, args(a)),
       run: (...a) => { const r = d.runSync(sql, args(a)); return { lastInsertRowid: r.lastInsertRowId, changes: r.changes }; },
     }),
+    close: () => d.closeSync(),
   };
 }
 let STORE: Store | null = null;
@@ -97,6 +98,53 @@ export async function handOver(base: string, token: string): Promise<HandedOver 
 export async function handOverOwed(base: string, token: string): Promise<HandedOver | null> {
   if (!hostedAlone() || store().getSetting(HANDOVER) !== base) return null;
   return handOver(base, token);
+}
+// C-666 (PROJECTS.md 5): paired, the phone keeps its own COPY of the household's spaces -- GOALS today -- in a database
+// of its own (copy.db, apart from companion.db, which is a phone hosting alone), kept in step with the hub in the
+// background (at open, every few minutes, after a GOALS write, and when home answers again: net.ts). When the hub
+// cannot be reached, GOALS are answered from it (fromCopy): read, and a step ticked or undone; the next exchange carries
+// it home, where the daemon is given what the finish gives. A goal or a step MADE away still waits for home (C-87):
+// only the hub numbers them. The copy is answered from only once a whole exchange has filled it (copy.json), so a
+// half-made one is never read as the household's -- and its Store is made only then, so it never starts a LIFE of its own.
+const COPY_DB = "copy.db", copyMark = () => new File(Paths.document, "copy.json");
+let COPY: { db: Db & { close: () => void }; store: Store | null } | null = null;
+const copyDb = () => (COPY ??= { db: phoneDb(COPY_DB), store: null }).db;
+const copyReady = () => { try { return copyMark().exists; } catch { return false; } };
+const copyStore = () => (copyReady() ? (COPY?.store ?? (copyDb(), COPY!.store = new Store(COPY!.db))) : null);
+let keeping: Promise<KeptInStep | null> | null = null;
+/** the copy and the hub, in step: both ways, safe to repeat; one at a time. Null while a hand-over is still owed (that
+ *  goes first: a phone that hosted alone hands its own LIFE over before it keeps a copy of the household's). */
+export function keepInStep(base: string, token: string, device: string | null = null, f: typeof fetch = fetch): Promise<KeptInStep | null> {
+  return (keeping ??= (async () => {
+    if (hostedAlone() && store().getSetting(HANDOVER) === base) return null;
+    const px = copyStore()?.life.px ?? new Praxis(copyDb());
+    const r = await keepCopyInStep(px, hubPeer(base, token, f, { copy: true, device }));   // events only: no blob is fetched to the phone yet
+    if (!copyReady()) { const f = copyMark(); f.create(); f.write(JSON.stringify({ at: new Date().toISOString() })); }
+    return r;
+  })().finally(() => { keeping = null; }));
+}
+/** GOALS from the copy, for when the hub cannot be reached -- the same answers routes.ts gives -- or null for anything
+ *  else, or before the copy is whole. A step ticked here is paid its ARETE here; the daemon's share is given at home. */
+export function fromCopy(path: string, body?: unknown): Reply | null {
+  const at = path.split("?")[0];
+  const get = /^\/api\/goals?$/.test(at), step = /^\/api\/steps\/(\d+)\/(done|undo)$/.exec(at);
+  if (get ? body !== undefined : !step || body === undefined) return null;   // making a goal or a step waits for home
+  const s = copyStore();
+  if (!s) return null;
+  const ok = (b: unknown): Reply => ({ status: 200, body: b }), no = (error: string): Reply => ({ status: 404, body: { error } });
+  if (at === "/api/goals") return ok(s.goals());
+  if (at === "/api/goal") return ok({ goal: s.currentGoal(), limit: ENTRY_LIMIT });
+  const [, n, how] = step!;
+  if (how === "undo") return s.undoStep(Number(n)) ? ok({ next: s.nextStep() }) : no("no such step");
+  const r = s.completeStep(Number(n));
+  return r.ok ? ok({ ...r, next: s.nextStep() }) : no("no such step");
+}
+/** paired again (net.ts pairAgain): the copy is the household's that this phone left, so it goes */
+export function dropCopy() {
+  try { COPY?.db.close(); } catch { /* not open */ }
+  COPY = null;
+  try { SQLite.deleteDatabaseSync(COPY_DB); } catch { /* there was none */ }
+  try { if (copyMark().exists) copyMark().delete(); } catch { /* there was none */ }
 }
 export function edition(): Edition { return store().getSetting("phone.edition") === "CONTEXT" ? "CONTEXT" : "CONTENT"; }
 export function setEdition(e: Edition) { store().setSetting("phone.edition", e); }

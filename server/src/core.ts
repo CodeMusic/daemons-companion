@@ -307,6 +307,13 @@ export function doStep(h: Host, store: Store, id: number, from: "site" | "device
   if (r.fresh && r.goal) daemonGets(h, store, ruleOf("goal")?.daemon ?? [], id, from, deviceId);   // C-185: a goal finished together
   return r;
 }
+// C-666: steps and goals finished on a paired phone's own copy, away from home, that reached the hub by an exchange
+// (praxissync.ts): each is given what its finish gives the daemon -- once, as if it had been ticked here -- for the daemon
+// that phone's device carries
+export function finishesArrived(h: Host, store: Store, finished: { kind: "step" | "goal"; number: number }[], deviceId = "") {
+  const device = validDeviceId(deviceId) ? deviceId : "";
+  for (const f of finished) daemonGets(h, store, ruleOf(f.kind)?.daemon ?? [], f.number, "site", device);
+}
 function daemonGets(h: Host, store: Store, gets: DaemonGets[], stepId: number, from: "site" | "device", deviceId: string) {
   const d = gets.includes("bond") || gets.includes("gift") ? carriedDaemon(h, store, deviceId) : null;
   for (const g of gets) {

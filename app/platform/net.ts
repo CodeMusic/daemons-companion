@@ -77,6 +77,10 @@ export let relayTrial: Promise<unknown> | null = null;
 export let unpaired: () => void = () => {};
 
 export async function pairAgain() {
+  if (ON_PHONE && LOCAL && TOKEN && !ALONE) {                // C-666: what the copy holds goes home first, then the copy goes
+    await LOCAL.keepInStep(homeBase(), TOKEN, null, timedFetch).catch(() => {});
+    LOCAL.dropCopy();
+  }
   if (ON_PHONE) for (const k of ["server", "token", "away", "alone"]) await SecureStore.deleteItemAsync(k, KEEP).catch(() => {});
   else webStore.set(null);                                     // C-170: the site's key
   TOKEN = null; AWAY = null; route = { away: false, until: 0 }; ALONE = false;
@@ -118,8 +122,32 @@ export function saveKept() {
 
 export function setOffline(at: string | null) {
   if (OFFLINE === at) return;
+  const back = OFFLINE !== null && at === null;
   OFFLINE = at;
   offlineHeard.forEach((f) => f());
+  if (back) keepCopy(true);                                   // C-666: what was ticked on the copy away goes home
+}
+
+// C-666: the phone's own copy of the household's GOALS (local.ts), kept in step with home -- when the app opens paired,
+// every few minutes while it is open, soon after a GOALS write home answered, and when home answers again after being
+// away. Only at home or on the tailnet (the relay never carries PRAXIS), each request given a time limit, one at a time.
+export const COPY_EVERY_MS = 3 * 60_000;
+const GOALS_WRITE = /^\/api\/(steps\/\d+\/(done|undo)|goal(\/step|\/milestone|\/remove)?|goals)$/;
+let copySoon: ReturnType<typeof setTimeout> | null = null, copyEvery: ReturnType<typeof setInterval> | null = null;
+export const timedFetch: typeof fetch = async (input, init) => {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 8000);
+  try { return await fetch(input, { ...init, signal: stop.signal }); } finally { clearTimeout(t); }
+};
+export function keepCopy(soon = false) {
+  if (!ON_PHONE || ALONE || !LOCAL || !TOKEN) return;
+  const go = async () => {
+    if (!TOKEN || ALONE || (route.away && Date.now() < route.until)) return;   // away through the relay: next time
+    const device = WIDGET ? await WIDGET.widgetId().catch(() => null) : null;
+    await LOCAL!.keepInStep(homeBase(), TOKEN, device, timedFetch).catch(() => {});
+  };
+  if (!copyEvery) copyEvery = setInterval(() => { go(); }, COPY_EVERY_MS);
+  if (copySoon) clearTimeout(copySoon);
+  copySoon = setTimeout(() => { copySoon = null; go(); }, soon ? 1500 : 0);
 }
 
 export class Unreachable extends Error { name = "Unreachable"; }
@@ -201,7 +229,7 @@ export async function loadConnection(): Promise<boolean> {
   TAILNET = await SecureStore.getItemAsync("tailnet");
   if (server && token) {
     SERVER = server; TOKEN = token; WIDGET?.shareWithWidget({ server, token, away: AWAY });
-    LOCAL?.handOverOwed(server, token).catch(() => {});   // C-431: what a phone that hosted alone still owes its hub
+    LOCAL?.handOverOwed(server, token).catch(() => null).then(() => keepCopy());   // C-431: what a phone that hosted alone still owes its hub; C-666: then its copy
     return true;
   }
   return false;
@@ -384,9 +412,14 @@ export async function apiTruth<T>(path: string, body?: unknown): Promise<T> {
     const live = liveAndKeep<T>(path, () => servedKept).catch((e) => {
       if (!(e instanceof Unreachable)) throw e;                     // the companion answered "no"
       setOffline(KEPT.at);
-      return KEPT.paths[path] as T;
+      const c = LOCAL?.fromCopy(path);                              // C-666: GOALS from the phone's own copy
+      return (c && c.status < 400 ? c.body : KEPT.paths[path]) as T;
     });
-    const kept = new Promise<T>((res) => setTimeout(() => { servedKept = true; res(KEPT.paths[path] as T); }, KEPT_FIRST_MS));
+    const kept = new Promise<T>((res) => setTimeout(() => {
+      servedKept = true;
+      const c = LOCAL?.fromCopy(path);                              // C-666: the copy holds what was ticked away too
+      res((c && c.status < 400 ? c.body : KEPT.paths[path]) as T);
+    }, KEPT_FIRST_MS));
     return Promise.race([live, kept]);
   }
   try {
@@ -399,10 +432,17 @@ export async function apiTruth<T>(path: string, body?: unknown): Promise<T> {
       }
       setOffline(null);
       if (KEPT.queue.length) sendHeld();
+      if (body !== undefined && GOALS_WRITE.test(path)) keepCopy(true);   // C-666: the copy takes it soon
     }
     return j;
   } catch (e) {
     if (!ON_PHONE || !(e instanceof Unreachable)) throw e;           // the companion answered "no": that is not offline
+    const c = LOCAL?.fromCopy(path, body);                           // C-666: GOALS from the phone's own copy, ticks too
+    if (c) {
+      setOffline(KEPT.at ?? new Date().toISOString());
+      if (c.status >= 400) throw new Error((c.body as { error?: string })?.error ?? `the phone answered ${c.status}`);
+      return c.body as T;
+    }
     if (body === undefined && !ONE_SHOT.test(path) && path in KEPT.paths) { setOffline(KEPT.at); return KEPT.paths[path] as T; }
     if (body !== undefined && keepable(path)) {
       // the same settings changed twice while away: one change carrying both (the review: {provider} then {first} kept

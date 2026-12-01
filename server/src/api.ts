@@ -2050,7 +2050,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           return send(res, 200, { kept: takeBlob(blobs, blob[1], new Uint8Array(bytes), sha256hex) });
         }
         if (blob) return send(res, 405, { error: "a blob is fetched with GET and given with PUT" });
-        const r = praxisRoute(store, blobs, req.method ?? "GET", name, req.method === "POST" ? await body(req, 16 * 1024 * 1024) : {});
+        const r = praxisRoute(store, blobs, req.method ?? "GET", name, req.method === "POST" ? await body(req, 16 * 1024 * 1024) : {},
+                              (finished, device) => core.finishesArrived(hostOf(ecfg), store, finished, device));   // C-666
         return send(res, r.status, r.body);
       }
       // ---- C-221: THE LINK CABLE -- a player's screen and buttons, passed to the two linked games (linkcable.ts) ----

@@ -4,6 +4,19 @@ Work that has been **decided and not done**, kept the way DAEMONS keeps its own 
 permanent, a closed ticket is struck through with its commit, never deleted. Questions live in `docs/PLAN.md` as
 **OPEN** until the user answers them; a ticket waits on one by naming it.
 
+## Today's goals -- 2026-11-30, the phone keeps its own copy (R1C1F)
+
+*The user, 2026-11-30: "run goal loop", and by multiple choice: C-485 first -- taken two minutes earlier by the SONG
+lane's session, so instead the phone as a replica, then C-477.* The first FRM cycle, R1C1F (30 November - 6 December);
+nearly every app ticket already in it is built and waits on the user's look. Worked top down: build, test, deploy the
+hub, commit by path, push, close in Redmine.
+
+1. ~~**C-647 the hedged write**~~ -- a first mind that fails after the hedge has started waits for the second, already
+   working, instead of moving on and throwing its answer away. ***Done*** *(ae918f6c, hub deployed).*
+2. **C-666 a paired phone keeps its own copy of the household's GOALS** -- kept in step in the background; GOALS answered
+   from it when the hub cannot be reached, a step ticked there given to the daemon at home, once (PROJECTS.md 5).
+3. **C-477 THE VAULT on the phone** -- its keys at pairing, its own backup; on the copy of 2.
+
 ## Today's goals -- 2026-11-23, RESEARCH
 
 *The user, 2026-11-23: "keep going on the goal loop while I'm out".* The 2026-11-22 loops are done but for what waits:

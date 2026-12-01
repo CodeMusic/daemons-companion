@@ -286,6 +286,23 @@ export class Goals {
     return this.px.transaction(() => others.map((s) => { this.px.join(s.id, this.life); return s.id; }));
   }
 
+  /** C-666: every finish this LIFE has paid and not taken back, by item and round -- read before an exchange, so what
+   *  the exchange brought can be told from what was here (arrivedSince) */
+  finishKeys(): Set<string> {
+    return new Set(this.px.ledger(this.life).filter(finishes).map((e) => `${e.item} ${e.key}`));
+  }
+  /** C-666: the steps and goals finished elsewhere -- on a paired phone's own copy, away from home -- that arrived since
+   *  `before` was read: each once, by the number this LIFE gives it, for the daemon to be given what the finish gives */
+  arrivedSince(before: Set<string>): { kind: "step" | "goal"; number: number }[] {
+    const out: { kind: "step" | "goal"; number: number }[] = [];
+    for (const e of this.px.ledger(this.life).filter(finishes)) {
+      if (before.has(`${e.item} ${e.key}`) || (e.kind !== "step" && e.kind !== "goal")) continue;
+      const n = this.px.item(e.item)?.number;
+      if (typeof n === "number") out.push({ kind: e.kind, number: n });
+    }
+    return out;
+  }
+
   addGoal(title: string, plan?: Plan): Goal {
     return this.px.transaction(() => {
       const g = this.px.make(this.life, "goal", named(title));

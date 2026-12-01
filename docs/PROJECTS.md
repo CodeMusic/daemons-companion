@@ -246,10 +246,22 @@ blob plus the event that says what made it (the recipe, the mind, the persona of
   taken once the clock catches up (the phone is told how many wait).
 - **Format 2** is a join; every other event is still format 1, so a phone on an older build folds everything else.
 
-**Not yet:** a paired phone is still a thin client of the hub (the app asks the hub, and keeps what it saw), so it is a
-replica only while it hosts alone; making it one all the time -- answering from its own copy and syncing in the
-background -- is the next step. Membership (who may hold a SHARED space) and saves on the same rails (the save's own
-sync is C-364 and C-365's, in flight) are later.
+**Built (C-666, 2026-11-30): a paired phone keeps its own copy.** Paired, the phone holds a copy of the household's
+spaces in a database of its own (`copy.db`, apart from a phone hosting alone's `companion.db`), kept in step with the hub
+both ways (`praxissync.ts` `keepInStep`): when the app opens (after any hand-over still owed), every three minutes while
+it is open, soon after a GOALS write the hub answered, and when home answers again after being away -- at home or on
+the tailnet, never through the relay. It is answered from only once a whole exchange has filled it, so it never starts a
+LIFE of its own. **When the hub cannot be reached, GOALS are answered from the copy** (`app/platform/local.ts`
+`fromCopy`; net.ts asks it before what was kept): the goal and its steps as they are, and a step ticked or undone, paid
+its ARETE there. The next exchange carries it home, marked as a copy's, and the hub gives the daemon what each new finish
+gives -- its time together, experience, the week's goals, the bond -- once, for the daemon the phone carries
+(`core.ts` `finishesArrived`); a finish both ticked apart is one finish, paid and given once. A hand-over is not marked:
+a phone that hosted alone gave its own daemon its share there. Re-pairing sends what the copy holds, then drops it.
+
+**Not yet:** a goal or a step MADE away from home still waits for home (C-87's queue), since only the hub numbers them;
+TODAY's next step is still what was kept; the copy fetches no blobs; the rest of the app still asks the hub. Membership
+(who may hold a SHARED space) and saves on the same rails (the save's own sync is C-364 and C-365's, in flight) are
+later.
 
 **Who sees what.** Each space has a reach: **THIS PHONE** (never leaves it), **HOME** (the hub's household), **SHARED**
 (named members), **PUBLIC** (THE COMMONS). Which minds may read a space is the space's own setting: a THIS PHONE space

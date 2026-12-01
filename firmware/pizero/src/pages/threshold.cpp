@@ -42,7 +42,7 @@ struct Threshold : Page {
       doors.push_back({ a.name, a.about, &a });
     }
     doors.push_back({ sanctumDoor().name, sanctumDoor().about, &sanctumDoor() });
-    doors.push_back({ "DEPART", "Out of DAEMONS, to this board's own console", nullptr });
+    doors.push_back({ "DEPART", "Out of DAEMONS, to this board's own desktop or console", nullptr });
     sel = 0;
     for (size_t i = 0; i < doors.size(); i++) if (doors[i].name == was) sel = (int)i;
   }

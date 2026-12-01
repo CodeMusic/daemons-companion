@@ -160,9 +160,14 @@ and cells already work under its desktop, so `tools/boards/uconsole.sh` adds onl
 
 - **The screen**: a 5-inch 720x1280 panel held landscape, so the canvas is turned a quarter (`ZERO_ROTATE`, a drop-in for
   `daemons@.service`) and drawn four times its size: a 320x180 canvas, the whole 1280x720 (C-593; DRAFT, drawn unseen). It draws on the framebuffer, so the
-  desktop must not hold the screen: `uconsole.sh <user> boot` starts DAEMONS at boot in the desktop's place
-  (`systemctl set-default graphical.target` brings the desktop back). DAEMONS in a window on the desktop is the other
-  way, once the build can make the window side on the device (to come).
+  desktop must not hold the screen.
+- **It boots into DAEMONS** (C-646; the user, 2026-11-30: "it does boot right into it, though you can exit to go back
+  ... an entire OS, like a next level AI embedded one"): the whole screen, starting on **THE THRESHOLD**. **DEPART**
+  ends DAEMONS and the desktop starts (a drop-in for `daemons@.service`: the two conflict, and after a clean stop the
+  display manager is started, unless the uConsole is shutting down). On the desktop, the **DAEMONS** launcher starts the
+  service again, which closes the desktop (a polkit rule lets this user start that one service, nothing else).
+  `uconsole.sh <user> desktop` keeps the desktop first instead. The whole operating system it is to become -- the
+  BRAIN's regions on it (C-530), and what an OS needs beyond the doors -- is C-646.
 - **The keys**: one USB HID from the keyboard's own chip -- the keys, the trackball as a mouse, and a joystick. A switch
   on its back sets A B X Y SELECT START to keys (A `j`, B `k`, X `u`, Y `i`, SELECT space, START enter) or to joystick
   buttons; the d-pad is always the arrows. **Either mode plays**: the keyboard and the joystick are read together

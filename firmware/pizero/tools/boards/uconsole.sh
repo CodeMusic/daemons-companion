@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # C-514: a ClockworkPi uConsole (a CM4) made ready for DAEMONS, once, on the device with sudo. Run by tools/install.sh,
-# or:  sudo ~/daemons-zero/src/tools/boards/uconsole.sh [user] [boot]      then reboot
+# or:  sudo ~/daemons-zero/src/tools/boards/uconsole.sh [user] [desktop]      then reboot
 #
 # The uConsole is a computer with a desktop of its own (Rex's Bookworm, or ClockworkPi's image): its screen, keyboard,
 # sound and cells already work there, so this adds nothing for them. It adds only what DAEMONS needs:
@@ -9,8 +9,10 @@
 #     (GPS 27, LoRa 16, SDR 7, its USB 23), and DAEMONS asks for one only when a routine needs it.
 #   - the screen's turn: the panel is 720x1280, held landscape, so the canvas is turned a quarter (ZERO_ROTATE, in a
 #     drop-in for daemons@.service; 1 or 3 is seen on the first day).
-#   - with "boot": DAEMONS at boot on the bare screen, the desktop no longer started (systemctl set-default
-#     graphical.target brings it back). Without it, DAEMONS is not started at boot and the desktop is untouched.
+#   - C-646 (the user, 2026-11-30: "it does boot right into it, though you can exit to go back"): DAEMONS at boot, the
+#     whole screen, on THE THRESHOLD. DEPART there starts the desktop; the desktop's DAEMONS launcher gives the screen
+#     back (the service conflicts with the display manager, and a polkit rule lets this user start it, nothing else).
+#     With "desktop" instead: the desktop at boot as before, and DAEMONS one launcher away.
 # Everything here is DRAFT until seen on this uConsole (docs/PIBOARDS.md).
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -40,18 +42,49 @@ conf=/home/$user/.config/daemons/aio.conf
   printf '# C-514: the HackerGadgets AIO -- "power = on" lets DAEMONS power its LoRa module (a v2 only)\npower = off\n' > "$conf"
   chown "$user:" "$conf"; }
 
-# The screen's turn, for the service (and for running daemons-zero by hand: ZERO_ROTATE=1 daemons-zero)
+# The service on a uConsole: the screen's turn (and for running daemons-zero by hand: ZERO_ROTATE=1 daemons-zero); the
+# desktop and DAEMONS never both, since each wants the whole screen; and after DEPART (it ends DAEMONS cleanly) the
+# desktop, unless the uConsole is shutting down
 install -d /etc/systemd/system/daemons@.service.d
-printf '[Service]\nEnvironment=ZERO_ROTATE=%s\n' "${UCONSOLE_ROTATE:-1}" > /etc/systemd/system/daemons@.service.d/uconsole.conf
+cat > /etc/systemd/system/daemons@.service.d/uconsole.conf <<EOF
+[Unit]
+Conflicts=display-manager.service
+After=display-manager.service
 
-if [[ $mode == boot ]]; then
-  start_at_boot uconsole
-  systemctl set-default multi-user.target >/dev/null
-  echo "the desktop is no longer started at boot (sudo systemctl set-default graphical.target brings it back)"
+[Service]
+Environment=ZERO_ROTATE=${UCONSOLE_ROTATE:-1}
+ExecStopPost=+/bin/sh -c '[ "\$\$SERVICE_RESULT" = success ] && [ "\$\$(systemctl is-system-running)" != stopping ] && systemctl start --no-block display-manager.service || true'
+EOF
+
+# Back from the desktop: a launcher that starts DAEMONS (which stops the desktop), and leave for this user to start
+# this one service -- nothing else -- without a password
+cat > /etc/polkit-1/rules.d/50-daemons-uconsole.rules <<EOF
+// C-646: the uConsole's desktop gives the screen back to DAEMONS (tools/boards/uconsole.sh)
+polkit.addRule(function (action, subject) {
+  if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "$user" &&
+      action.lookup("unit") == "daemons@$user.service" && action.lookup("verb") == "start")
+    return polkit.Result.YES;
+});
+EOF
+install -d -o "$user" -g "$user" "/home/$user/.local/share/applications"
+cat > "/home/$user/.local/share/applications/daemons-whole-screen.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=DAEMONS
+Comment=Back into DAEMONS, the whole screen (the desktop closes; DEPART brings it back)
+Exec=systemctl start --no-block daemons@$user.service
+Icon=daemons
+Categories=Game;
+EOF
+chown "$user:" "/home/$user/.local/share/applications/daemons-whole-screen.desktop"
+
+start_at_boot uconsole   # the board kept, the service installed and enabled
+if [[ $mode == desktop ]]; then
+  systemctl disable "daemons@$user.service" >/dev/null
+  systemctl set-default graphical.target >/dev/null
+  echo "the desktop at boot; DAEMONS from its launcher"
 else
-  install -d -o "$user" -g "$user" "/home/$user/.config/daemons"
-  echo uconsole > "/home/$user/.config/daemons/board"; chown "$user:" "/home/$user/.config/daemons/board"
-  systemctl daemon-reload
-  echo "not started at boot (add 'boot' to start it there instead of the desktop)"
+  systemctl set-default multi-user.target >/dev/null
+  echo "DAEMONS at boot; DEPART on THE THRESHOLD starts the desktop (sudo uconsole.sh $user desktop to keep the desktop first)"
 fi
 echo "now: sudo reboot"

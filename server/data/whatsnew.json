@@ -1,6 +1,139 @@
 {
- "latest": 1000,
+ "latest": 1001,
  "builds": [
+  {
+   "build": 1001,
+   "commit": "f608719b",
+   "date": "2026-11-30",
+   "sections": [
+    {
+     "ticket": "C-569",
+     "title": "THE WIRE: POST /api/wire/line, and the nightly gamifying job, on the hub",
+     "lines": [
+      "(part): THE WIRE's night on the hub — the day in shapes, made into lines for the queue",
+      "(part): THE WIRE's queue merges its oldest nights into one rumour past 25, never drops them — the rumour names the span it stands for and grows as the queue overflows again (wire-spike.md 3); its words DRAFT"
+     ]
+    },
+    {
+     "ticket": "C-589",
+     "title": "A CONTENT SHARES section: each QR-code share listed with links to its files",
+     "lines": [
+      "CONTENT SHARES — every QR code the game's pages end on, in the LIBRARY"
+     ]
+    },
+    {
+     "ticket": "C-627",
+     "title": "Sharing by load: take work under 30% of the owner's own use, finish only to 70%, hand off above, checkpoint or cancel at 80%",
+     "lines": [
+      "A job handed back by a strained node is not its failure — /api/mesh/done's handedBack keeps the node's reliability, and the job goes on as a failed one would: another able node, the hub last (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-588",
+     "title": "SETTINGS: a PERSPECTIVE THINKING group on every device",
+     "lines": [
+      "PERSPECTIVE THINKING — six background tasks told in order, all at once, then whole; a group of switches"
+     ]
+    },
+    {
+     "ticket": "C-518",
+     "title": "THE BRAIN's nightly refactor: research, review, approve, then move",
+     "lines": [
+      "Night 5 (s1): the router's history is THE BRAIN's cerebellum — thoughtroute.ts keeps no maps of its own; each mind's last twenty outcomes, last twenty answer times and last failure are signal.ts's one Cerebellum (a write-up, cortex.language), which now keeps outcomes and times apart, takes the moment of a failure and forgets; record, speedOf, reliabilityOf and forgetHistory are the same calls over it, their tests unchanged",
+      "Night 5 (v1): imagine on the auditory cortex — signal.ts's cortex.auditory hears and imagines (auditory imagery; comfy.ts's visual imagine the precedent), and musicdoor.ts, words in and a piece of music out, takes it; songs.ts and sleeptracks.ts stay none (shelves), sleep_sounds.py none (a proxy); BRAIN.md 5.5 and the host matrix name ACE-Step on roverbyteseer",
+      "Night 5 (l1): the last header lines — meetsafe.ts none (fixed rules a line must pass), together.ts into LAYOUT.md's MIND row so the check keeps a line off it, guideask.ts MIND as it was; BRAIN.md 10 and BRAIN-MAPPING.md 10 record the night",
+      "Night 6 (b2, C-521): the house's router speaks THE BRAIN's signal — signal.ts gains relayThrough (the router's hedge, tried, fell and stop, moved line for line) and relay asks through it; thoughtroute.ts's order, choose and think are built on candidates and relayThrough, a write-up a cortex.language signal and each mind a host carrying itself, the ring the private gate; six tests written first against the old router pin that nothing a write-up or THE MIND AT WORK sees has changed (its hedge bug kept and filed, C-647); each model keeps its own history; signal.ts marked phone-safe; BRAIN.md 5.3 and 10, BRAIN-MAPPING.md 11 record the night"
+     ]
+    },
+    {
+     "ticket": "C-648",
+     "title": "THE HOARD's own site: the household's gallery at /hoard/, signed into with a name and a passkey, at hoard.daemons.codemusic.ca",
+     "lines": [
+      "THE HOARD's own site — the household's gallery at /hoard/, signed into with a name and a passkey (the user, 2026-11-30, by multiple choice)",
+      "THE HOARD's sign-in answers the network before a key — a browser at home or on the tailnet signs in before it has one (it was refused at the device door; seen on the hub, where the tests' loopback had hidden it)"
+     ]
+    },
+    {
+     "ticket": "C-490",
+     "title": "A daemon's three colours drive what it makes; DEVELOPER MODE's palette on its INDEX entry",
+     "lines": [
+      "DEVELOPER MODE's palette on a daemon's INDEX entry — an artist's palette with a note on each of its three colours opens TYPE, DAY and MONTH (psyche/palette.ts over Synesthesia.daemon, T-612): each with its key or note, its colours and hues, the wheels' own words (its kind; what it practises; what it brings, in its edition's season), a second type named and silent, a note outside its key marked as its accidental; /api/index carries its hemisphere (DRAFT)",
+      "What a daemon makes, in its own three notes (the user, 2026-11-30, by multiple choice) — its songs and sleep sounds in its own key, its first type's, major or minor, whatever its mood (the mood still moves the words and the tempo); its DAY and MONTH notes woven in, leant on inside its key and touched in passing outside it (passingNotes); its paintings, its covers and its sleep pieces' covers with the main form in its KEY's colour (deep and muted when minor), accents in its DAY's and MONTH's, lit by today's colour; the month's key and now's palette only where no daemon is known (C-386) (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-615",
+     "title": "THE HOARD in the READMEs, the wiki and THE COMPANION's manual, once it has been seen on a phone",
+     "lines": [
+      "THE HOARD in the README and the wiki — its own wiki page (the app, who may read a file, what the house's mind makes, offering a drive from the hub or DAEMONS Server, where a file comes from, THE ENGINE ROOM's, what is coming; THE HOARD the one name), the sidebar, Home, THE ENGINE ROOM's table, Server API's THE HOARD (and C-631 NOTES, C-622 PROGRESSION); SET UP for offering a drive on C-596's notes; TODO.md from Redmine's mirror (build 1000 recorded). DRAFT"
+     ]
+    },
+    {
+     "ticket": "C-587",
+     "title": "TRAIN: unknown notes sound as their superposition, not as noise",
+     "lines": [
+      "TRAIN — a note it has not learned sounds as its superposition, and can be opened and tried"
+     ]
+    },
+    {
+     "ticket": "C-487",
+     "title": "A battle's end song leans with the player: REASON, INSTINCT, or in balance",
+     "lines": [
+      "A battle's end song leans with its player — its own daemon's song panned toward REASON's side or INSTINCT's as far as the MARKS and the understandings are apart (leanPan over T-609's balanceOf: one step off 0.15, all seven 0.8, never one ear alone), mirrored in CONTEXT, in the middle in balance; only heard, never shown; the other side's song in the middle, the title's choice not heard (it names the view); the app's mixer gains a balance knob (mixWav's pan, a stereo WAV only when it leans, so every other song is the same bytes) (DRAFT)",
+      "The other side's song leans with ITS player too (the user, 2026-11-30, by multiple choice: \"each by its own player\") — a battle card carries its player's lean (T-609, never shown), across THE COMMONS beside its record, kept only when a save could give it; at the end the other daemon's song is panned by leanPan in this companion's mirror, the middle where its home sends none (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-633",
+     "title": "STORYBOOK: tell a story with your daemon, a picture a page",
+     "lines": [
+      "STORYBOOK — a story your daemon tells you, a page and a picture at a time (StoryForge's steps, shaped by the daemon). Choose a kind (BEDTIME, ADVENTURE, MYSTERY, THRILLER, FABLE, FUNNY, EERIE) or YOUR OWN words; the carried daemon plans it from its muse (its persona of the day, last night's dream, a journal thread alluded to, never quoted) as a title and six page lines, then writes each page in its voice and paints it in its own EASEL style on roverbyteseer's ComfyUI (the user's choice, 2026-11-30: at home, the memories never leave the house); NEXT tells the page after, to THE END. server/src/library/storybook.ts (MIND), POST /api/story, /api/story/next, GET /api/stories[/<id>], /api/stories/forget, /art/stories/<id>-<n>.png; a STORY task kind kept to home minds. In the app: a STORYBOOK door in THE STUDIO and a STORYBOOK on the LIBRARY's YOUR OWN PAGES shelf. Seen on a scratch companion with a stand-in mind and the real painter. Not yet on the devices' ROUTINES (Tab5, handhelds). Every word DRAFT"
+     ]
+    },
+    {
+     "ticket": "C-647",
+     "title": "A hedged write drops the second mind's answer when the first fails after the hedge",
+     "lines": [
+      "A hedged write keeps the second mind's answer when the first fails after the hedge — signal.ts relayThrough waits for the second, already working, and asks the next only if it fails too (the pinned test now says so, and a second test for both failing); the BRAIN docs note the fix"
+     ]
+    },
+    {
+     "ticket": "C-649",
+     "title": "The DAEMONS OS session: labwc as a kiosk on the uConsole, daemons-zero's window side as its home, ROOMS (Linux apps full screen) and THE LITANY, HOME back to THE THRESHOLD",
+     "lines": [
+      "THE GRIMOIRE's session on the uConsole — labwc as a kiosk, DAEMONS its session: daemons@.service runs labwc -S daemons-zero on the seventh console with its own PAM session (DEPART ends both, then the desktop as before), every window maximised and unframed, SUPER + ESC back to DAEMONS by wlrctl (not a lone HOME: that is the line's start in the terminal and the browser), the panel turned by wlr-randr. ROOMS: a door on THE THRESHOLD where a compositor is, opening rooms.conf's programs full screen and detached (THE LITANY foot, the browser, SDR++, PCManFM, the user's first four). ZERO_SCREEN_SDL: on a device that draws through a compositor (CMake: the uconsole), hal/window.cpp full screen with the joystick's buttons by board::rawKey, still the device (ZERO_DEVICE); power(), side() and deviceId() moved unchanged into hal/sysinfo.cpp for both screens. libsdl2-dev for the uconsole only (install.sh, GitHub's job: SDL's headers would turn every other board's LovyanGFX to SDL); the volunteers' list leaves the uconsole out until their recipe builds it apart. Two checks (rooms.conf's lines); the hub's pibuilds tests pass. Drawn on the Mac; not yet on the device (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-662",
+     "title": "C-662",
+     "lines": [
+      "THE VAULT proved — once a week and on PROVE NOW the hub takes everything the vault keeps for it back into memory (never to disk) and checks it: the newest keyring opens under the kept wrapping key, so the recovery code would restore; every space's sealed events come back, open, and reach as far as the hub held when the proof began; the vault holds every file the hub's spaces name, a few fetched back and opened whole. The BACKUP card says when it was last proved or what did not open; the last twelve proofs kept in the hub's settings, each a line in its log. The scrypt tests get a longer timeout (they ran past 5 s on a busy machine). Every word DRAFT"
+     ]
+    },
+    {
+     "ticket": "C-666",
+     "title": "C-666",
+     "lines": [
+      "A paired phone keeps its own copy of the household's GOALS — copy.db (apart from companion.db), kept in step with the hub both ways (praxissync.ts keepInStep: at open after any hand-over, every three minutes, after a GOALS write, when home answers again; never through the relay); GOALS answered from it when the hub cannot be reached (local.ts fromCopy, asked by net.ts before what was kept): the goal, its steps, a step ticked or undone and paid there. The hub, receiving a copy's exchange, gives the daemon what each new finish gives, once, for the daemon the phone carries (core.ts finishesArrived; goals.ts finishKeys/arrivedSince); a hand-over gives nothing (the phone's own daemon had it). Re-pairing sends what the copy holds, then drops it. PROJECTS.md 5 says what is built and what is not; today's loop in TODO. DRAFT; not yet run on a phone"
+     ]
+    },
+    {
+     "ticket": "C-485",
+     "title": "A summoned daemon sings in the app: its quote appears as far as its song is known",
+     "lines": [
+      "A summoned daemon sings in the app — PLAY FREELY's summon opens its window: the flash and its key's chord rising, then its whole line as the game sings it (DAEMONS T-610: every verse before its own whole, its own as far as it knows it, the hidden chorus between once whole; one the player does not hold, its own verse as not yet learned), and under the staves its words appearing as each word's first syllable is sung — in that note's colour where every note it is sung on is learned, else symbol-words redrawn as it sings, their colour moving among the notes it might be; whole, it says its verse in its own voice (daemon:<species>) (DRAFT)"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "ALSO",
+     "lines": [
+      "E-29 (EUDAIMONIA): POST /api/ai/say — any daemon's words in its own persona, for the dashboard's speaking daemons"
+     ]
+    }
+   ]
+  },
   {
    "build": 1000,
    "commit": "2762e73",

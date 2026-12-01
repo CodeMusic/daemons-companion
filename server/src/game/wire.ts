@@ -79,9 +79,15 @@ export function encode(boxes: string[][]): Uint8Array {
 }
 
 export type Check = { text: string; ok: boolean; why?: "banned" | "fit" };
-export function check(raw: string): Check & { boxes?: string[][] } {
+// deny: the household's own patterns (names, and the game's secrets), kept in the hub's settings as `wire.deny`, one
+// regular expression a line -- never in this repository, which is public
+export function denyOf(get: (k: string) => string | null): RegExp[] {
+  return (get("wire.deny") ?? "").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"))
+    .flatMap((l) => { try { return [new RegExp(l, "i")]; } catch { return []; } });
+}
+export function check(raw: string, deny: RegExp[] = []): Check & { boxes?: string[][] } {
   const text = clean(raw);
-  if (BANNED.test(text)) return { text, ok: false, why: "banned" };
+  if (BANNED.test(text) || deny.some((d) => d.test(text))) return { text, ok: false, why: "banned" };
   const boxes = wrap(text);
   return boxes ? { text, ok: true, boxes } : { text, ok: false, why: "fit" };
 }
@@ -94,7 +100,7 @@ export type LineAnswer = { text: string; bytes: string; by: string; tries: (Chec
 
 // one line: asked, checked, asked once more on a miss, then given up
 export async function lineFor(a: LineAsk, think: (system: string, user: string, most: number) => Promise<{ text: string | null; by: string }>,
-                              now = new Date()): Promise<LineAnswer> {
+                              now = new Date(), deny: RegExp[] = []): Promise<LineAnswer> {
   const system = setupFor({ ...a, hour: now.getHours() });
   const tries: (Check & { s: number; error?: string })[] = [];
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -102,7 +108,7 @@ export async function lineFor(a: LineAsk, think: (system: string, user: string, 
     let said: { text: string | null; by: string };
     try { said = await think(system, WIRE_QUESTION, 60); }
     catch (e) { tries.push({ text: "", ok: false, s: (Date.now() - t) / 1000, error: String((e as Error)?.message ?? e).slice(0, 120) }); break; }
-    const c = check(said.text ?? "");
+    const c = check(said.text ?? "", deny);
     tries.push({ text: c.text, ok: c.ok, ...(c.why ? { why: c.why } : {}), s: Math.round((Date.now() - t) / 10) / 100 });
     if (c.ok && c.boxes) return { text: c.text, bytes: hex(encode(c.boxes)), by: said.by, tries };
   }
@@ -138,7 +144,48 @@ export function keepWireSettings(get: (k: string) => string | null, set: (k: str
 }
 
 // the dispatches waiting for the next SYNC (the nightly job fills it, once the game's half is built); the app's preview
-export type Dispatch = { kind: "line" | "rumour" | "page" | "gift"; night: string; text: string };
+export type Dispatch = { kind: "line" | "rumour" | "page" | "gift"; night: string; text: string; bytes?: string };
 export function wireQueue(get: (k: string) => string | null): Dispatch[] {
   try { const q = JSON.parse(get("wire.queue") ?? "[]"); return Array.isArray(q) ? q : []; } catch { return []; }
+}
+
+// ---- the night -------------------------------------------------------------------------------------------------------
+// The nightly job (wire-spike.md 3): what the player's day was, in SHAPES, never their words (section 4: "a broken
+// night; three goals done; a long walk"), only for the kinds the player turned on; a mind makes a few small things a
+// person in the town might say of it, as fable; each is checked as a line is; the good ones wait in the queue for the
+// next SYNC. Idempotent per night. Nothing runs while every kind is off.
+export type DayShapes = { dream?: { quality: string; hours: number; stirs: number } | null; goals?: number; steps?: { steps: number; goal: number };
+                          walkedMetres?: number; chats?: number };
+export function shapesSaid(s: DayShapes): string[] {
+  const out: string[] = [];
+  if (s.dream) out.push(`a ${s.dream.quality} night of about ${Math.round(s.dream.hours)} hours${s.dream.stirs > 2 ? ", restless" : ""}`);
+  if (s.goals !== undefined) out.push(s.goals ? `${s.goals} thing${s.goals === 1 ? "" : "s"} they set out to do, done` : "nothing they set out to do got done");
+  if (s.steps) out.push(s.steps.steps >= s.steps.goal ? "a long day on their feet" : s.steps.steps > s.steps.goal / 2 ? "a fair bit of walking" : "a day mostly sitting still");
+  if (s.walkedMetres !== undefined) out.push(s.walkedMetres > 5000 ? "a long way travelled" : s.walkedMetres > 500 ? "a short trip out" : "a day close to home");
+  if (s.chats !== undefined) out.push(s.chats ? "some talk with friends" : "a quiet day with no talk");
+  return out;
+}
+export const NIGHT_SETUP = "You write what the people of a small quiet town say to a traveller about the day just past, "
+  + "as if they had noticed it in the weather, the road and the animals, never as if they had watched the traveller. "
+  + "Fable only: no names, no numbers, no times. The creatures here are called daemons; never call them anything else. "
+  + `Do not mention computers, AI, games or players. Each thing said is one sentence of at most ${LINE_CHARS} characters, plain spoken words.`;
+export const nightQuestion = (said: string[], most: number) =>
+  `The day was: ${said.join("; ")}. Write ${most} different things a person might say about it, one a line, nothing else.`;
+
+export const QUEUE_MOST = 25, NIGHT_LINES = 3;
+export async function runNight(get: (k: string) => string | null, set: (k: string, v: string | null) => void, shapes: DayShapes,
+                               think: (system: string, user: string, most: number) => Promise<{ text: string | null; by: string }>,
+                               night: string): Promise<{ night: string; ran: boolean; added: number; why?: string; by?: string }> {
+  if (get("wire.night.last") === night) return { night, ran: false, added: 0, why: "already ran tonight" };
+  const said = shapesSaid(shapes);
+  if (!said.length) return { night, ran: false, added: 0, why: "no kind is turned on, or none had anything" };
+  const answer = await think(NIGHT_SETUP, nightQuestion(said, NIGHT_LINES), 200);
+  const deny = denyOf(get), seen = new Set<string>(), add: Dispatch[] = [];
+  for (const raw of (answer.text ?? "").split("\n").map((l) => l.replace(/^\s*(\d+[.)]|[-*•])\s*/, "")).filter((l) => l.trim())) {
+    const c = check(raw, deny);
+    if (c.ok && c.boxes && !seen.has(c.text) && add.length < NIGHT_LINES) { seen.add(c.text); add.push({ kind: "line", night, text: c.text, bytes: hex(encode(c.boxes)) }); }
+  }
+  set("wire.queue", JSON.stringify([...wireQueue(get), ...add].slice(-QUEUE_MOST)));
+  set("wire.night.last", night);
+  return { night, ran: true, added: add.length, by: answer.by };
 }

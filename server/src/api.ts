@@ -52,7 +52,8 @@ import { sha1 } from "./game/hash.js";
 import { deviceArt, headOf, repaint, streakColours } from "./art.js";
 import { prunable } from "./backups.js";
 import { createConnection } from "node:net";
-import { keepWireSettings, lineAsk, lineFor, wireQueue, wireSettings } from "./game/wire.js";   // C-569: THE WIRE
+import { fixesOf, walkedSince } from "./where.js";   // C-569: the night's places, in shapes
+import { denyOf, keepWireSettings, lineAsk, lineFor, runNight, wireQueue, wireSettings, type DayShapes } from "./game/wire.js";   // C-569: THE WIRE
 import { aim, DeviceHub, type Via } from "./devices/device.js";
 import { Devices, validDeviceId } from "./devices/devices.js";
 import { assign, carryView, setYours, yoursOf } from "./damagotchi/carry.js";
@@ -1161,6 +1162,29 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     try { const text = await w.write(system, user, most); w.end(text?.trim() ? "done" : "failed"); return { text, by: writerNow() ?? "the house" }; }
     catch (e) { w.end("failed", { error: (e as Error)?.message?.slice(0, 120) }); throw e; }
   });
+  // C-569: THE WIRE's mind -- the Tiiny first, then the player's endpoints, then the house's boards -- and its night
+  const wireThink = async (system: string, user: string, most: number, quick = true): Promise<{ text: string | null; by: string }> => {
+    const t = tiinyNow(), model = t ? (quick ? t.quick || t.model : t.model) : "";
+    if (t) try { return { text: await tiinyChat(t.at, model, system, [], user, fetch, quick ? 30_000 : 120_000, most), by: `tiiny:${model}` }; } catch { /* the next mind */ }
+    for (const n of endpointsNowAll(false))
+      try { return { text: await chatOn(n.e, n.model, system, [], user, fetch, quick ? 30_000 : 120_000, most), by: `endpoint:${n.e.name}` }; } catch { /* the next */ }
+    if (!house.any) throw new Error("no mind is answering");
+    return { text: await house.write(system, user, most), by: "the house" };
+  };
+  // the day just past, in shapes, for the kinds the player turned on (game/wire.ts); the night is the local date 12 h ago
+  const wireNight = (now = new Date()) => {
+    const get = (k: string) => store.getSetting(k), on = wireSettings(get);
+    const night = today(cfg, store, new Date(now.getTime() - 12 * 3600_000)).date, since = new Date(now.getTime() - 24 * 3600_000);
+    const seen = store.interactionsSince(since), shapes: DayShapes = {};
+    if (on.dreams) { const d = [...dreamsOf(store)].sort((a, b) => Date.parse(b.to) - Date.parse(a.to))[0];
+                     shapes.dream = d && Date.parse(d.to) >= since.getTime() ? { quality: d.quality, hours: d.hours, stirs: d.stirs } : null; }
+    if (on.goals) shapes.goals = seen.filter((i) => i.kind === "goal").length;
+    if (on.steps) shapes.steps = { steps: Number(get(`walk.${night}`) ?? 0), goal: Number(get("walk.goal") ?? 10000) };
+    if (on.places) shapes.walkedMetres = Math.round(walkedSince(fixesOf(store), since));
+    if (on.chats) shapes.chats = seen.filter((i) => i.kind === "msg").length;
+    return runNight(get, (k, v) => store.setSetting(k, v), shapes, (sy, u, m) => wireThink(sy, u, m, false), night);
+  };
+  setInterval(() => { if (new Date().getHours() >= 4) wireNight().catch(() => {}); }, 3600_000).unref();
   // C-220: daemons out together meet on their own, one pair each quarter hour
   setInterval(() => { meetOnTheirOwn(store).catch(() => {}); }, 15 * 60_000).unref();
   discoveryLoop(store);                                        // C-180: the hub's link and the addresses given (ai/discover.ts)
@@ -2310,18 +2334,12 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (req.method === "POST" && path === "/api/wire/line") {
         const a = lineAsk(await body(req));
         if (typeof a === "string") return send(res, 400, { error: a });
-        return send(res, 200, await lineFor(a, async (system, user, most) => {
-          const t = tiinyNow();
-          if (t) try { return { text: await tiinyChat(t.at, t.quick || t.model, system, [], user, fetch, 30_000, most), by: `tiiny:${t.quick || t.model}` }; } catch { /* the next mind */ }
-          for (const n of endpointsNowAll(false))
-            try { return { text: await chatOn(n.e, n.model, system, [], user, fetch, 30_000, most), by: `endpoint:${n.e.name}` }; } catch { /* the next */ }
-          if (!house.any) throw new Error("no mind is answering");
-          return { text: await house.write(system, user, most), by: "the house" };
-        }));
+        return send(res, 200, await lineFor(a, wireThink, new Date(), denyOf((k) => store.getSetting(k))));
       }
       if (path === "/api/wire/settings" && req.method === "GET") return send(res, 200, { kinds: wireSettings((k) => store.getSetting(k)) });
       if (path === "/api/wire/settings" && (req.method === "PUT" || req.method === "POST"))
         return send(res, 200, { kinds: keepWireSettings((k) => store.getSetting(k), (k, v) => store.setSetting(k, v), await body(req)) });
+      if (req.method === "POST" && path === "/api/wire/night") return send(res, 200, await wireNight().catch((e) => ({ ran: false, why: String((e as Error)?.message ?? e).slice(0, 120) })));
       if (req.method === "GET" && path === "/api/wire/queue") return send(res, 200, { queue: wireQueue((k) => store.getSetting(k)) });
       // C-190 (the user, 2026-11-12, by multiple choice): THE HUB card's CHECK EVERY BRAIN NOW -- the minute's health check
       // (C-211's dots: the AI board, n8n, the Tiiny, the endpoints) run at once, and the view with its answer

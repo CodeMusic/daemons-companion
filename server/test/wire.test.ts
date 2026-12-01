@@ -1,6 +1,6 @@
 // C-569: THE WIRE's checker on the hub -- the same rules as DAEMONS tools/wire_bridge.py
 import { describe, expect, it } from "vitest";
-import { BOX_PX, check, clean, encode, keepWireSettings, lineAsk, lineFor, setupFor, wireSettings, wrap } from "../src/game/wire.js";
+import { BOX_PX, check, denyOf, runNight, shapesSaid, wireQueue, clean, encode, keepWireSettings, lineAsk, lineFor, setupFor, wireSettings, wrap } from "../src/game/wire.js";
 
 describe("THE WIRE's checker", () => {
   it("cleans a model's line into the game's characters", () => {
@@ -52,5 +52,33 @@ describe("THE WIRE's checker", () => {
     expect(wireSettings(get).dreams).toBe(true);
     keepWireSettings(get, set, { dreams: false });
     expect(kept.get("wire.kinds")).toBeNull();
+  });
+  it("keeps the household's deny-list out of every line", () => {
+    const deny = denyOf(() => "# a comment\nsecretname\n(bad");
+    expect(deny.length).toBe(1);
+    expect(check("Secretname walked by.", deny).ok).toBe(false);
+  });
+});
+
+describe("THE WIRE's night", () => {
+  const box = () => { const kept = new Map<string, string | null>();
+    return { get: (k: string) => kept.get(k) ?? null, set: (k: string, v: string | null) => void kept.set(k, v) }; };
+  it("says the day in shapes, never words", () => {
+    const said = shapesSaid({ dream: { quality: "broken", hours: 5.6, stirs: 4 }, goals: 3, walkedMetres: 7000 });
+    expect(said).toEqual(["a broken night of about 6 hours, restless", "3 things they set out to do, done", "a long way travelled"]);
+  });
+  it("does nothing while every kind is off", async () => {
+    const b = box();
+    const r = await runNight(b.get, b.set, {}, async () => { throw new Error("never asked"); }, "2026-11-29");
+    expect(r.ran).toBe(false);
+  });
+  it("queues the good lines, once a night", async () => {
+    const b = box();
+    const think = async () => ({ text: "1. The wind kept turning all night.\n2. Some say it was a game.\n- The road was busy for once.", by: "test" });
+    const r = await runNight(b.get, b.set, { goals: 2 }, think, "2026-11-29");
+    expect(r).toMatchObject({ ran: true, added: 2 });
+    expect(wireQueue(b.get).map((d) => d.text)).toEqual(["The wind kept turning all night.", "The road was busy for once."]);
+    expect(wireQueue(b.get)[0].bytes?.endsWith("ff")).toBe(true);
+    expect((await runNight(b.get, b.set, { goals: 2 }, think, "2026-11-29")).ran).toBe(false);
   });
 });

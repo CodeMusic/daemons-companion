@@ -1,5 +1,5 @@
 // C-501, C-596 (the user, 2026-11-24, 2026-11-27): THE HOARD -- the household's own local cloud storage: files kept on
-// the household's own machines, each with an owner and a share. A card on PLACES opens its page, in three parts:
+// the household's own machines, each with an owner and a share. THE AETHER's tab holds its page (C-674), in its parts:
 //
 //   FILES       yours, and what is shared with you; how much of THE HOARD is used and which machines hold it; a file
 //               put in (HoardPut.tsx), and what waits to go
@@ -39,25 +39,6 @@ function heldSaid(n: HoardNow): string {
 // C-344: the last answer, for this run of the app -- the card and the page opened again are drawn at once, at their height
 const SEEN: { now: HoardNow | null; files: Held[] | null } = { now: null, files: null };
 
-// the card on PLACES
-export function HoardCard({ ink, onOpen }: { ink: string; onOpen: () => void }) {
-  const [now, setNow] = useState<HoardNow | null>(SEEN.now), [said, setSaid] = useState("");
-  useEffect(() => {
-    let gone = false;
-    hoardNow().then((n) => { SEEN.now = n; if (!gone) { setNow(n); setSaid(""); } }).catch((e) => { if (!gone) setSaid(notYet(e) ? OLDER : (e as Error).message); });
-    return () => { gone = true; };
-  }, []);
-  return (
-    <Card borderLeftWidth={6} borderLeftColor={now && now.capacity > 0 ? "$color9" : "$color5"} minHeight={150}>
-      <Eyebrow>THE HOARD</Eyebrow>
-      <Small>{ABOUT}</Small>
-      <Small color={said && !now ? "$color8" : "$color12"}>{now ? `${usedSaid(now)} ${now.files === 1 ? "One file is" : `${now.files} files are`} yours or shared with you.` : said || "…"}</Small>
-      <Action label="OPEN THE HOARD ›" ink={ink} onPress={onOpen} />
-      <Small color="$color8">DRAFT</Small>
-    </Card>
-  );
-}
-
 const GLYPH: Record<Looks, string> = { audio: "♪", video: "▶", text: "¶", image: "▣", other: "◇" };
 function FileRow({ f, onPress }: { f: Held; onPress: () => void }) {
   return (
@@ -84,7 +65,7 @@ const EMPTY: Record<"mine" | "household" | "shared", string> = {
 type Scope = "mine" | "household" | "shared";   // C-639: your own hoard, the household's, and what others share with you
 const MADE: [string, string][] = [["spoken", "TEXTS READ ALOUD"], ["magic", "PHOTOS THAT SPEAK"], ["video", "MAGIC VIDEOS"], ["answer", "ANSWERS"]];
 
-export function HoardScreen({ ink, onClose }: { ink: string; onClose: () => void }) {
+export function HoardScreen({ ink, onClose }: { ink: string; onClose?: () => void }) {   // C-674: in THE AETHER, no way back
   const [seg, setSeg] = usePlace<Seg>("places.hoard.seg", "files");
   const [scope, setScope] = usePlace<Scope>("places.hoard.scope", "mine");
   const [open, setOpen] = usePlace<string | null>("places.hoard.open", null);
@@ -103,7 +84,7 @@ export function HoardScreen({ ink, onClose }: { ink: string; onClose: () => void
 
   if (ALONE) return (
     <YStack gap={12}>
-      <Back to="PLACES" onPress={onClose} />
+      {onClose ? <Back to="PLACES" onPress={onClose} /> : null}
       <Card><Eyebrow>THE HOARD</Eyebrow><Small>THE HOARD is kept by a hub, and this phone is on its own. Pair with a companion in SETTINGS to use it.</Small></Card>
     </YStack>
   );
@@ -122,7 +103,7 @@ export function HoardScreen({ ink, onClose }: { ink: string; onClose: () => void
   const inHand = jobs.jobs.filter(live).length;
   return (
     <YStack gap={14}>
-      <Back to="PLACES" onPress={onClose} />
+      {onClose ? <Back to="PLACES" onPress={onClose} /> : null}
       <Card borderLeftWidth={6} borderLeftColor={now && now.capacity > 0 ? "$color9" : "$color5"}>
         <Eyebrow>{"THE HOARD · DRAFT"}</Eyebrow>
         <Small>{ABOUT}</Small>

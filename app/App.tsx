@@ -24,6 +24,7 @@ import { PairScreen } from "./screens/settings/Pair";
 import { GameView } from "./screens/game/Game";
 import { FoundBeside, useFound } from "./screens/game/Found";
 import { PlacesScreen } from "./screens/places/Places";
+import { AetherScreen } from "./screens/aether/Aether";   // C-674: THE AETHER
 import { SettingsScreen } from "./screens/settings/Settings";
 import { TodayScreen } from "./screens/today/Today";
 import { ProfileScreen } from "./screens/you/You";
@@ -56,6 +57,7 @@ const TAB_VIEW: Record<Exclude<Tab, "game">, (p: TabProps) => React.JSX.Element 
   journey: ({ reload, ink }) => <JourneyScreen reload={reload} ink={ink} />,
   daemon: ({ ink, setTab }) => <DaemonScreen ink={ink} goSettings={() => setTab("settings")} />,
   places: ({ ink, setTab }) => <PlacesScreen ink={ink} goSettings={() => setTab("settings")} />,
+  aether: ({ ink }) => <AetherScreen ink={ink} />,   // C-674
   you: () => <ProfileScreen />,
   library: () => <LibraryScreen />,
   settings: ({ ink }) => <SettingsScreen ink={ink} />,

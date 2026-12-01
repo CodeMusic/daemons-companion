@@ -140,7 +140,7 @@ THE HOARD, and the page says so. A keeper sees that a file is there; seeing is n
 
 ## 6. In the app (C-501, C-602, C-603)
 
-PLACES has THE HOARD's card and page: **FILES** (mine, shared with me), **JOBS**, **CREATIONS**. Audio plays in the
+THE AETHER's tab (C-674; PLACES had it before) holds THE HOARD's page: **FILES** (mine, shared with me), **JOBS**, **CREATIONS**. Audio plays in the
 app; video plays (a web view on the phone: no new module); a text is read; a picture is shown; any file is saved or
 shared as the original. A text can be **READ ALOUD** in a voice cast from the file itself, by a daemon the reader
 picks, or by the daemon on the device (the default). SETTINGS has THE HOARD's WHEN and the default share.

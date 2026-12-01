@@ -168,6 +168,14 @@ and cells already work under its desktop, so `tools/boards/uconsole.sh` adds onl
   service again, which closes the desktop (a polkit rule lets this user start that one service, nothing else).
   `uconsole.sh <user> desktop` keeps the desktop first instead. The whole operating system it is to become -- the
   BRAIN's regions on it (C-530), and what an OS needs beyond the doors -- is C-646, designed in `docs/OS.md`.
+- **THE GRIMOIRE's session** (C-649): DAEMONS runs under **labwc** as a kiosk -- the service starts `labwc -S
+  daemons-zero` on the seventh console with its own PAM session, so DEPART ends both. This board alone draws with SDL on
+  the device (`ZERO_SCREEN_SDL`, CMake turns it on for `uconsole`; `hal/window.cpp` full screen, its joystick by
+  `board::rawKey`, its cell from `hal/sysinfo.cpp`), so its build needs `libsdl2-dev` (install.sh, and GitHub's uconsole
+  job only: SDL's headers would turn every other board's LovyanGFX to SDL; the volunteers' list leaves it out for now).
+  **ROOMS** on THE THRESHOLD opens `~/.config/daemons/rooms.conf`'s programs full screen (THE LITANY `foot`, the browser,
+  SDR++, PCManFM at first); **SUPER + ESC** brings DAEMONS back with the room still running. The panel is turned by
+  `wlr-randr` in labwc's autostart (`UCONSOLE_TRANSFORM`, 90 until seen).
 - **The keys**: one USB HID from the keyboard's own chip -- the keys, the trackball as a mouse, and a joystick. A switch
   on its back sets A B X Y SELECT START to keys (A `j`, B `k`, X `u`, Y `i`, SELECT space, START enter) or to joystick
   buttons; the d-pad is always the arrows. **Either mode plays**: the keyboard and the joystick are read together

@@ -33,6 +33,7 @@ void useFront(bool on);
 void leaveApp();                                 // out of the app: to the front where there is one, else out of the program
 const AppDef &gameDoor(bool made);               // EVOCATION: the game (made: one is kept here; else the page that makes it)
 const AppDef &sanctumDoor();                     // THE SANCTUM
+const AppDef &roomsDoor();                       // C-649: ROOMS, where rooms::here()
 
 // What follows once the program has stopped and kept everything (main.cpp): nothing, DAEMONS started again (an update
 // taken runs from then), the board restarted, or the board turned off. bySudo: the board lets this user do that only

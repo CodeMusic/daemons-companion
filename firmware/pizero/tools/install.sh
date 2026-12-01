@@ -38,7 +38,10 @@ scp -q "$here/../common/rollcall.h" "$host:daemons-zero/common/rollcall.h"
 ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=4 "$host" 'bash -s' <<'EOF'
 set -euo pipefail
 need=()
-for p in cmake g++ ninja-build pkg-config libcurl4-openssl-dev rsync device-tree-compiler; do dpkg -s "$p" >/dev/null 2>&1 || need+=("$p"); done
+# C-649: the uConsole draws through its compositor, with SDL (ZERO_SCREEN_SDL); no other board may have SDL's headers,
+# since LovyanGFX picks its platform by what it can include
+extra=(); [[ "$(cat ~/.config/daemons/board 2>/dev/null)" == uconsole ]] && extra=(libsdl2-dev)
+for p in cmake g++ ninja-build pkg-config libcurl4-openssl-dev rsync device-tree-compiler "${extra[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || need+=("$p"); done
 if ((${#need[@]})); then
   echo "installing on the device: ${need[*]}"
   if ! sudo -n true 2>/dev/null; then

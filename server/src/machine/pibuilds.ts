@@ -20,7 +20,10 @@ import { join } from "node:path";
 // C-593: not the hackberry yet. Its card is Debian 12 and the volunteers' container is Debian 13: that build would not
 // start on it (its --update refuses it). GitHub builds it in Debian 12 (.github/workflows/pizero.yml); the volunteers'
 // recipe is to follow (firmware/pizero/tools/build.Dockerfile takes SYSTEM=bookworm).
-export const BOARDS = ["cardputer-zero", "gamepi20", "gamehat", "uconsole", "daemicom"];
+// C-649: not the uconsole either, for now. It draws through its compositor with SDL, and SDL's headers in the shared
+// container would turn every other board's LovyanGFX to SDL too; GitHub builds it in a job of its own. The volunteers'
+// recipe is to follow (one container a board, or SDL installed for that board only).
+export const BOARDS = ["cardputer-zero", "gamepi20", "gamehat", "daemicom"];
 export const REPO = "CodeMusic/daemons-companion";
 export const PATHS = ["firmware/pizero", "server/data/patches.json"];
 export const CHECK_EVERY_MS = 15 * 60_000, GIVE_UP_MS = 6 * 60 * 60_000;

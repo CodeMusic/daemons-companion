@@ -35,7 +35,7 @@ uConsole goes first because it is a whole computer in the hand -- a keyboard, a 
 
 **The compositor.** The option offered said `cage`, the simplest kiosk; it shows one app at a time and has no way back
 to DAEMONS while a room is open. **labwc** -- the compositor Raspberry Pi OS itself has used since 2024 -- does the same
-full-screen kiosk with a configuration file, and adds the key: **every window maximised and undecorated, and HOME
+full-screen kiosk with a configuration file, and adds the key: **every window maximised and undecorated, and SUPER + ESC
 raises THE THRESHOLD while the room keeps running.** That is the one change from the option's wording, made for the
 behaviour that was chosen.
 
@@ -49,7 +49,7 @@ Its doors today (C-628): EVOCATION (the game), the apps (DAEMONS, ENGINE ROOM, D
 SANCTUM and DEPART. The OS adds:
 
 - **ROOMS** -- a door to the Linux apps: a short list kept by the user, at first THE LITANY, Chromium, SDR++ and
-  PCManFM (the user's choice), each opened full screen. A room's window is the app's own; HOME comes back; the room is still there.
+  PCManFM (the user's choice), each opened full screen. A room's window is the app's own; **SUPER + ESC** comes back (the SUMMON key and ESC); the room is still there.
 - **THE LITANY** -- the terminal (the DAEMICOM plan's name), a room: `foot` with our font and colours, INCANTATIONS typed.
 - **THE SANCTUM** grows: NETWORK, HUB, PROGRAM, POWER (C-628), and here also SOUND, THE SCREEN (brightness, the turn),
   RADIOS (CAPS's built-in list, C-514) and THE MIND (which regions run here, which go home, the ring; section 4).
@@ -102,7 +102,11 @@ MESH, a goal due today, the hub back in reach -- one line on the strip, never a 
 
 1. **Boot into DAEMONS on THE THRESHOLD; DEPART to the desktop and its launcher back** -- built, C-646 (companion
    8a4d8777); not yet seen on the device.
-2. **The session** (C-649): labwc as the kiosk, `daemons-zero`'s window side as its home, ROOMS and THE LITANY, the HOME key.
+2. **The session** (C-649) -- built (DRAFT, not yet on the device): labwc as the kiosk (`daemons@.service` runs
+   `labwc -S daemons-zero` on the seventh console, its own PAM session, so DEPART ends both), `daemons-zero`'s window
+   side as its home (`ZERO_SCREEN_SDL`: SDL's screen on a device that is still the device), ROOMS on THE THRESHOLD from
+   `rooms.conf`, every window maximised and unframed, and **SUPER + ESC** back to DAEMONS (by `wlrctl`). The way back
+   is SUPER + ESC rather than a lone HOME key: HOME is the line's start in the terminal and the browser.
 3. **THE SANCTUM's new rows** (C-650): SOUND, THE SCREEN, RADIOS, THE MIND.
 4. **HANDS on the uConsole** (C-462): the repertoire above, the SUMMON key, typed intents sent to the hub's mind first.
 5. **The low road on the body** (C-530): llama.cpp's small model for the typed questions and the short self, whisper,

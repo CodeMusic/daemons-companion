@@ -150,12 +150,27 @@ set(SRC
   src/caps/sx1262.cpp
   src/caps/mesh.cpp
   src/caps/sdr.cpp
+  src/rooms.cpp
+  src/pages/rooms.cpp
   src/boards/pad.cpp
   src/touch.cpp
   src/boards/${ZERO_BOARD}.cpp)
 
-if(ZERO_DEVICE)
-  list(APPEND SRC src/hal/device.cpp)
+# C-649: a board whose device draws through a compositor (the uConsole's GRIMOIRE, labwc) takes SDL's screen and keys on
+# the device; it is still the device (ZERO_DEVICE: its cell, its power, its radios), only the screen differs
+if(ZERO_BOARD STREQUAL "uconsole")
+  set(ZERO_SCREEN_SDL_DEFAULT ON)
+else()
+  set(ZERO_SCREEN_SDL_DEFAULT OFF)
+endif()
+option(ZERO_SCREEN_SDL "on a device, SDL's window under a compositor rather than the framebuffer" ${ZERO_SCREEN_SDL_DEFAULT})
+if(ZERO_DEVICE AND ZERO_SCREEN_SDL)
+  find_package(SDL2 REQUIRED)
+  list(APPEND SRC src/hal/window.cpp src/hal/sysinfo.cpp)
+  list(APPEND LGFX_SRC ${LGFX}/lgfx/v1/platforms/sdl/common.cpp)
+  set(LGFX_LIBS SDL2::SDL2)
+elseif(ZERO_DEVICE)
+  list(APPEND SRC src/hal/device.cpp src/hal/sysinfo.cpp)
   # LovyanGFX picks its platform by what it can include: SDL's headers win over the framebuffer if they are present
   include(CheckIncludeFileCXX)
   check_include_file_cxx(SDL2/SDL.h ZERO_HAS_SDL_HEADERS)
@@ -195,7 +210,7 @@ endif()
 
 # The checks that need no device: BPS against vectors written by DAEMONS' own encoder, and the hashes
 enable_testing()
-add_executable(zero-tests test/tests.cpp src/caps/sdr.cpp src/touch.cpp src/game/hash.cpp src/game/bps.cpp src/kit/stackflow.cpp src/kit/policy.cpp src/sys.cpp src/wifi.cpp)
+add_executable(zero-tests test/tests.cpp src/caps/sdr.cpp src/rooms.cpp src/paths.cpp src/touch.cpp src/game/hash.cpp src/game/bps.cpp src/kit/stackflow.cpp src/kit/policy.cpp src/sys.cpp src/wifi.cpp)
 target_include_directories(zero-tests PRIVATE src ${CMAKE_SOURCE_DIR}/.. ${CMAKE_BINARY_DIR}/_deps/arduinojson)
 target_compile_definitions(zero-tests PRIVATE ARDUINOJSON_STRING_LENGTH_SIZE=4)
 add_test(NAME bps COMMAND zero-tests ${CMAKE_CURRENT_SOURCE_DIR}/test)

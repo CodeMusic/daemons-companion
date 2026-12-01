@@ -19,6 +19,7 @@
 #include "caps/mesh.h"
 #include "caps/sx1262.h"
 #include "caps/sdr.h"
+#include "rooms.h"
 
 // patch: 576 bytes; target sha1 571603f8103cd9791fc11f5957a81c1d6944eaac, size 8692
 static const uint8_t PATCH[] = {
@@ -89,6 +90,10 @@ int main() {
     CHECK("sdr: a sweep's loudest bin", l.ok && l.bins == 5 && l.peakDb == -12.25);
     CHECK("sdr: a sweep's mean", l.ok && std::abs(l.meanDb - (-40.5 - 38.0 - 12.25 - 41.0 - 39.0) / 5) < 1e-9);
     CHECK("sdr: nothing read is not a sweep", !sdr::parseSweep("").ok);
+    // C-649: ROOMS's file, one "NAME = command" a line
+    auto rs = rooms::parse("# the user's rooms\nTHE LITANY = foot --title \"THE LITANY\"\n\n  Files=pcmanfm  \nno equals here\n = nothing\n");
+    CHECK("rooms: two rooms read", rs.size() == 2);
+    CHECK("rooms: a name and its command", rs.size() == 2 && rs[0].name == "THE LITANY" && rs[0].command == "foot --title \"THE LITANY\"" && rs[1].name == "Files" && rs[1].command == "pcmanfm");
   }
   {  // C-512: touch as keys -- a tap ENTER, a hold ESC, a swipe an arrow; and a screen's calibration line
     auto keys = [](touch::Gestures &g) { std::vector<Key> k; KeyEvent e; while (g.next(e)) if (e.down) k.push_back(e.key); return k; };

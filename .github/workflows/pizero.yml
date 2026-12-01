@@ -32,6 +32,8 @@ jobs:
         run: |
           apt-get update -qq
           apt-get install -y -qq git cmake g++ ninja-build pkg-config libcurl4-openssl-dev device-tree-compiler dpkg-dev ca-certificates >/dev/null   # the same as tools/build.Dockerfile (C-541)
+          # C-649: the uConsole draws through its compositor with SDL; only its build may see SDL's headers
+          if [ "${{ matrix.board }}" = uconsole ]; then apt-get install -y -qq libsdl2-dev >/dev/null; fi
       - uses: actions/checkout@v4
       - name: Build and package (the recipe a volunteer host runs too, C-541)
         env: { ZERO_VERSION: "${{ github.sha }}" }

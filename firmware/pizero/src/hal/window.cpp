@@ -2,6 +2,9 @@
 // when the board's is bigger), and the computer's keys taken as the device's: F1 is SYM and F2 is FN, as M5Stack's own
 // simulator has them; a pad board's buttons are X (A), Z (B), S (X), A (Y), Q (L), W (R), RETURN (START), RIGHT
 // SHIFT (SELECT) and the arrows, as most emulators have them.
+// C-649: and on a device whose screen is a compositor's (the uConsole's GRIMOIRE, under labwc; ZERO_SCREEN_SDL), the
+// same window full screen, the board's own keys as they are, its joystick's buttons by board::rawKey, and its cell,
+// side and name from hal/sysinfo.cpp.
 #include <SDL.h>
 #include <algorithm>
 #include <string>
@@ -17,16 +20,32 @@ static bool headlessMode, wasClosed;
 bool begin(int scale, bool headless) {
   headlessMode = headless;
   if (headless) return true;
-  if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) { fprintf(stderr, "SDL: %s\n", SDL_GetError()); return false; }
+#if ZERO_DEVICE
+  // the compositor finds this window by this name (labwc's way back to it, tools/boards/uconsole.sh)
+  SDL_SetHint("SDL_VIDEO_WAYLAND_WMCLASS", "daemons");
+  SDL_SetHint(SDL_HINT_VIDEO_X11_WMCLASS, "daemons");
+  const Uint32 parts = SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_JOYSTICK;
+#else
+  const Uint32 parts = SDL_INIT_VIDEO | SDL_INIT_EVENTS;
+#endif
+  if (SDL_Init(parts) != 0) { fprintf(stderr, "SDL: %s\n", SDL_GetError()); return false; }
   SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");   // pixels stay pixels
   const std::string title = std::string("DAEMONS -- ") + board::NAME;
   scale = std::max(1, std::min(scale, 1280 / screenW));   // C-468: the Game HAT's 640 wide is two times at most
   win = SDL_CreateWindow(title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, screenW * scale,
-                         screenH * scale, 0);
+                         screenH * scale,
+#if ZERO_DEVICE
+                         SDL_WINDOW_FULLSCREEN_DESKTOP);   // the whole screen: it is the device's face, not a window on it
+#else
+                         0);
+#endif
   if (!win) { fprintf(stderr, "SDL: %s\n", SDL_GetError()); return false; }
   ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
   if (!ren) ren = SDL_CreateRenderer(win, -1, 0);
   tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGB565, SDL_TEXTUREACCESS_STREAMING, W, H);
+#if ZERO_DEVICE
+  for (int i = 0; i < SDL_NumJoysticks(); i++) SDL_JoystickOpen(i);   // the uConsole's A B X Y, in its joystick mode
+#endif
   return ren && tex;
 }
 
@@ -91,6 +110,17 @@ bool poll(KeyEvent &e) {
   SDL_Event ev;
   while (SDL_PollEvent(&ev)) {
     if (ev.type == SDL_QUIT) { wasClosed = true; continue; }
+#if ZERO_DEVICE
+    if (ev.type == SDL_JOYBUTTONDOWN || ev.type == SDL_JOYBUTTONUP) {   // button n as evdev numbers it: BTN_TRIGGER + n
+      Key k = board::rawKey(0x120 + ev.jbutton.button);
+      if (k == Key::None) continue;
+      e.key = k;
+      e.down = ev.type == SDL_JOYBUTTONDOWN;
+      e.ch = 0;
+      return true;
+    }
+    if (ev.type == SDL_JOYDEVICEADDED) { SDL_JoystickOpen(ev.jdevice.which); continue; }
+#endif
     if ((ev.type != SDL_KEYDOWN && ev.type != SDL_KEYUP) || ev.key.repeat) continue;
     Key k = keyOf(ev.key.keysym.sym);
     if (k == Key::None) continue;
@@ -115,6 +145,7 @@ void end() {
   if (!headlessMode) SDL_Quit();
 }
 
+#if !ZERO_DEVICE   // on a device: hal/sysinfo.cpp
 Power power() {
   Power p;
   int pct = -1;
@@ -125,4 +156,5 @@ Power power() {
 }
 const char *side() { return "window"; }
 std::string deviceId() { return std::string(board::ID) + "-window"; }
+#endif
 }  // namespace hal

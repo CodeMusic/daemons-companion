@@ -10,6 +10,7 @@
 
 #include "app.h"
 #include "apps.h"
+#include "rooms.h"
 #include "board.h"
 #include "canvas.h"
 #include "game/rom.h"
@@ -41,6 +42,7 @@ struct Threshold : Page {
       if (a.zeroOnly && std::string(board::ID) != "cardputer-zero" && !(a.home == PageId::Caps && board::RADIOS)) continue;
       doors.push_back({ a.name, a.about, &a });
     }
+    if (rooms::here()) doors.push_back({ roomsDoor().name, roomsDoor().about, &roomsDoor() });   // C-649
     doors.push_back({ sanctumDoor().name, sanctumDoor().about, &sanctumDoor() });
     doors.push_back({ "DEPART", "Out of DAEMONS, to this board's own desktop or console", nullptr });
     sel = 0;

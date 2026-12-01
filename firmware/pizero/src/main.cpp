@@ -96,6 +96,7 @@ Page *dashboardPage();
 Page *accountPage();
 Page *thresholdPage();   // C-628
 Page *sanctumPage();
+Page *roomsPage();
 Page *networkPage();
 Page *programPage();
 Page *powerPage();
@@ -127,6 +128,7 @@ Page *pageFor(PageId id) {
     case PageId::Account: return accountPage();
     case PageId::Threshold: return thresholdPage();
     case PageId::Sanctum: return sanctumPage();
+    case PageId::Rooms: return roomsPage();
     case PageId::Network: return networkPage();
     case PageId::Program: return programPage();
     case PageId::Power: return powerPage();
@@ -566,7 +568,7 @@ int main(int argc, char **argv) {
   const std::map<std::string, PageId> pages{ { "home", PageId::Home }, { "play", PageId::Play }, { "make", PageId::Make }, { "games", PageId::Make }, { "link", PageId::Pair },
                                            { "care", PageId::Care }, { "step", PageId::Step }, { "party", PageId::Party }, { "say", PageId::Say },
                                            { "caps", PageId::Caps }, { "rollcall", PageId::RollCall }, { "mesh", PageId::Mesh }, { "talk", PageId::Talk }, { "kit", PageId::Kit }, { "engine", PageId::Engine }, { "dashboard", PageId::Dashboard }, { "account", PageId::Account },
-                                           { "threshold", PageId::Threshold }, { "sanctum", PageId::Sanctum }, { "network", PageId::Network },
+                                           { "threshold", PageId::Threshold }, { "sanctum", PageId::Sanctum }, { "rooms", PageId::Rooms }, { "network", PageId::Network },
                                            { "program", PageId::Program }, { "power", PageId::Power } };
   // C-628: THE THRESHOLD is the front of a board that starts in DAEMONS (board::THRESHOLD), unless this run is one app
   // (--app, a launcher's icon); the way back from every door then ends there. `--page threshold` shows it on any board.

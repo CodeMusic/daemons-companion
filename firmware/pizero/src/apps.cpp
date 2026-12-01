@@ -15,6 +15,8 @@ const std::vector<AppDef> kApps = {
 const AppDef *running = &kApps[0];
 // C-628: two doors of THE THRESHOLD that are no launcher's entry (so not in the list above)   // DRAFT, C-564's names
 AppDef game = { "game", "EVOCATION", PageId::Play, "The game", false };
+// C-649: the board's other programs, full screen (rooms.h); a door only where there is a compositor to open them in
+const AppDef roomsDef = { "rooms", "ROOMS", PageId::Rooms, "The board's other programs, each the whole screen: SUPER + ESC comes back", false };   // DRAFT
 const AppDef sanctum = { "sanctum", "THE SANCTUM", PageId::Sanctum, "This board's own: its network, its hub, its program and its power", false };
 bool front = false;
 After after = After::Nothing;
@@ -45,6 +47,7 @@ void leaveApp() {
 }
 const AppDef &gameDoor(bool made) { game.home = made ? PageId::Play : PageId::Make; return game; }
 const AppDef &sanctumDoor() { return sanctum; }
+const AppDef &roomsDoor() { return roomsDef; }
 void leaveTo(After a, bool bySudo) { after = a; afterBySudo = bySudo; quitting = true; }
 After leavingTo() { return after; }
 bool leavingBySudo() { return afterBySudo; }

@@ -58,7 +58,24 @@ export function gameDay(was: GameNow | null, now: GameNow | null): string {
 }
 
 export type Extra = { nickname?: string; feelings?: string | null; dream?: string | null; paintings?: string[]; dayName?: string | null; game?: string;
-  held?: string[] };   // C-469: what it had in mind (WORKING MEMORY), folded in tonight and then let go
+  held?: string[];   // C-469: what it had in mind (WORKING MEMORY), folded in tonight and then let go
+  texts?: { said: string; answer: string }[]; guestTexts?: number };   // TEXTING (docs/TEXTING.md 3.3): the day's texts
+
+// TEXTING: the day's texts as material -- how many, and a few of them, the first and the last kept whole as a day's
+// beginning and end are; a guest's counted, never quoted. The night writes what HAPPENED from it, never a transcript.
+export const TEXTS_QUOTED = 8;
+export function textsSaid(texts: { said: string; answer: string }[] = [], guests = 0): string {
+  const one = (s: string, most: number) => { const t = s.replace(/\s+/g, " ").trim(); return t.length > most ? `${t.slice(0, most - 1)}…` : t; };
+  const pick = texts.length <= TEXTS_QUOTED ? texts
+    : [...texts.slice(0, TEXTS_QUOTED / 2), ...texts.slice(-TEXTS_QUOTED / 2)];
+  const lines = [
+    texts.length ? `Your trainer wrote to you by text ${texts.length === 1 ? "once" : `${texts.length} times`}` +
+      `${texts.length > pick.length ? "; the first and the last of it" : ""}: ` +
+      pick.map((t) => `they wrote "${one(t.said, 160)}" and you answered "${one(t.answer, 120)}"`).join("; ") + "." : "",
+    guests ? `Someone who is not your trainer wrote to you ${guests === 1 ? "once" : `${guests} times`}.` : "",
+  ];
+  return lines.filter(Boolean).join("\n");
+}
 
 // What the day left behind, in words (the mind's material; never shown)
 export function dayMaterial(store: Store, from: Date, to: Date, extra: Extra = {}): string {
@@ -74,6 +91,7 @@ export function dayMaterial(store: Store, from: Date, to: Date, extra: Extra = {
     goals.length ? `Goals finished: ${goals.map((g) => `"${g.title}"`).join(", ")}.` : "",
     extra.paintings?.length ? `You painted: ${extra.paintings.map((p) => `"${p}"`).join(", ")}.` : "",
     extra.feelings ? `By the end of it you felt ${extra.feelings}.` : "",
+    textsSaid(extra.texts, extra.guestTexts),
     extra.held?.length ? `What you had in mind: ${extra.held.map((h) => h.replace(/\s+/g, " ").slice(0, 200)).join("; ")}.` : "",   // C-469
     extra.dream ? `That night you dreamt: ${extra.dream.replace(/\s+/g, " ").slice(0, 500)}` : "",
   ];

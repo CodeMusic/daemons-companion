@@ -142,3 +142,39 @@ describe("the switchboard", () => {
     expect(rows).not.toContain("555");
   });
 });
+
+describe("the night reads the day's texts (docs/TEXTING.md 3.3)", async () => {
+  const { dayMaterial, textsSaid, TEXTS_QUOTED } = await import("../src/psyche/memory.js");
+  const day = { from: new Date("2026-12-01T00:00:00"), to: new Date("2026-12-02T00:00:00") };
+  const at = (h: number, d = 1) => new Date(`2026-12-0${d}T${String(h).padStart(2, "0")}:00:00`);
+
+  it("reads the trainer's texts with that daemon from that day, and only counts a guest's", () => {
+    const s = store(), t = new Texts(s);
+    t.keep(1, ME, ME, "did you sleep?", "like a stone on the lake", false, at(9));
+    t.keep(1, ME, ME, "what's tomorrow?", "the 5K, slowly", false, at(23));
+    t.keep(1, ME, ME, "yesterday's", "not tonight's", false, at(9, 3));   // another day
+    t.keep(2, ME, ME, "hi ping", "hi", false, at(10));                   // another daemon
+    t.keep(1, GUEST, GUEST, "who are you?", "a daemon", true, at(11));   // a guest
+    expect(t.day(1, day.from, day.to).map((x) => x.said)).toEqual(["did you sleep?", "what's tomorrow?"]);
+    expect(t.guests(1, day.from, day.to)).toBe(1);
+    const m = dayMaterial(s, day.from, day.to, { texts: t.day(1, day.from, day.to), guestTexts: t.guests(1, day.from, day.to) });
+    expect(m).toContain(`Your trainer wrote to you by text 2 times: they wrote "did you sleep?" and you answered "like a stone on the lake"`);
+    expect(m).toContain("Someone who is not your trainer wrote to you once.");
+    expect(m).not.toContain("who are you");
+    expect(m).not.toContain("hi ping");
+  });
+  it("says nothing of texts on a day with none", () => {
+    expect(textsSaid([], 0)).toBe("");
+    expect(dayMaterial(store(), day.from, day.to, {})).not.toContain("text");
+  });
+  it("keeps a long day to its first and last texts, each clipped", () => {
+    const many = Array.from({ length: 20 }, (_, i) => ({ said: `message ${i} ${"x".repeat(300)}`, answer: `reply ${i}` }));
+    const said = textsSaid(many);
+    expect(said).toContain("20 times; the first and the last of it");
+    expect(said.match(/they wrote/g)).toHaveLength(TEXTS_QUOTED);
+    expect(said).toContain("message 0 ");
+    expect(said).toContain("reply 19");
+    expect(said).not.toContain("reply 10");
+    expect(said).toContain("…");
+  });
+});

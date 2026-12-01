@@ -1321,6 +1321,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // YESTERDAY, folded into THE MONTH, and any moment worth keeping put on the shelf (self.yesterday, self.month,
   // self.kept, read by selfFacts). Background work, on the quick thinker. With no mind, or one that
   // failed, the day waits RETRY_MIN and is tried again; self.memoryFor names the day last made.
+  const texts = new Texts(store);   // TEXTING: the texts kept (shared/texts.ts) -- the door's, and the night's to read
   let remembering = false, memoryFailedAt = 0;
   const rememberDay = () => {
     try {
@@ -1333,9 +1334,13 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       try { const bytes = hostOf(ecfg).save.read(); game = bytes ? gameNow(readProfile(bytes)) : null; } catch { /* no save */ }
       // C-469: what the daemon has in mind (WORKING MEMORY), read again from the day, given to the night, then let go
       const mind = workingMind(ecfg, store, ""), held = mind?.held() ?? [];
+      // TEXTING (docs/TEXTING.md 3.3): the day's texts with the daemon whose memory this is -- its trainer's read, a guest's counted
+      const whose = carriedDaemon(ecfg, store, "")?.personality;
+      const texted = whose === undefined ? [] : texts.day(whose, due.from, due.to), guestTexts = whose === undefined ? 0 : texts.guests(whose, due.from, due.to);
       const material = dayMaterial(store, due.from, due.to, { nickname: f.nickname, feelings: f.feelings ? feelingsSaid(f.feelings) : null,
         dream: dream?.text ?? null, paintings: painted, dayName: due.from.toLocaleDateString("en-CA", { weekday: "long" }),
-        game: gameDay(readGame(store.getSetting("memory.game")), game), held: held.map((h) => h.words) });
+        game: gameDay(readGame(store.getSetting("memory.game")), game), held: held.map((h) => h.words),
+        texts: texted.map(({ said, answer }) => ({ said, answer })), guestTexts });
       remembering = true;
       // the quick thinker: two short summaries need no long reasoning, and a long write is what a restart kills (the first,
       // thinking on, wrote 4468 tokens before the hub was deployed under it)
@@ -1862,7 +1867,6 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // TEXTING (docs/TEXTING.md): a daemon you can text. The agent that carries the messages (Hermes, over iMessage) calls
   // /text/<key>/message for every message in and sends back what it is told, word for word; /text/<key>/who answers
   // who can be texted. The key is in the address, as Home Assistant's is, and the door never answers through the relay.
-  const texts = new Texts(store);
   const textKey = (renew = false) => {
     let k = renew ? null : store.getSetting("text.key");
     if (!k) { k = randomBytes(18).toString("base64url"); store.setSetting("text.key", k); }

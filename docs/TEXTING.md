@@ -1,10 +1,11 @@
 # TEXTING: a daemon you can text
 
 *DRAFT, 2026-11-29; **the hub's half BUILT 2026-12-01** (section 3 and the switchboard of 4.1-4.2), as a patch on
-daemons-companion with its tests -- `docs/drafts/companion-texting.patch` beside this file, applied with `git am`.
+daemons-companion's main at 8b56cf1 with its tests -- `docs/drafts/companion-texting.patch` beside this file, applied with `git am`.
 This note belongs at `companion/docs/TEXTING.md` (the patch puts it there); it waits here because the session that
-wrote it could read that repository but not push to it. **Not built**: the Hermes side (4.4), the house board's
-fallback when the Tiiny is away (3.5), and the night reading the texts (3.3). Tickets to file are named at the end.*
+wrote it could read that repository but not push to it. **The night reading the texts BUILT 2026-12-01** (3.3), as the
+patch's second commit. **Not built**: the Hermes side (4.4) and the house board's fallback when the Tiiny is away
+(3.5). Tickets to file are named at the end.*
 
 *The user, 2026-11-29: an agent already answers text messages on this machine, but it was set up before the Tiiny and
 its replies were poor. Rework it so messages come in **through our system**, on **the models we keep hot**, with the
@@ -140,6 +141,15 @@ this person in this chat, and never what was said to DAEMONS or to PING.
 - **The last 12 turns, or the last 2,000 words**, whichever is less, go with a text; older turns stay for the night.
 - **At night** a daemon's day of texts is material for YESTERDAY like its talks (`rememberDay`), so what was texted is
   remembered as a thing that happened, not as a transcript. *(The night reads the texts; it never sends them anywhere.)*
+  **BUILT 2026-12-01**: `psyche/memory.ts` `textsSaid` turns the day's texts into one paragraph of the night's material
+  -- how many times the trainer wrote, and the exchanges themselves (each said clipped to 160 characters, each answer to
+  120), and on a long day only **the first four and the last four**, as a day's beginning and end are kept. **A guest's
+  texts are counted, never quoted** (*"Someone who is not your trainer wrote to you twice."*), so a stranger's words
+  never become a daemon's memory. `shared/texts.ts` `day(daemon, from, to)` and `guests(...)` read one day; the night
+  reads **the daemon whose memory it is making** (the trainer's own, `carriedDaemon(..., "")`), every chat it was in.
+  *Until ticket 5 gives each daemon its own YESTERDAY, a daemon texted but not the trainer's own has its texts kept and
+  not yet remembered.* Tested end to end: the hub made as it runs, a stand-in Tiiny, the night's first run called, and
+  what it was handed read (`texting_night.test.ts`); the test fails with the wiring taken out.
 - **Forget**: `POST /api/text/forget {persona, sender?}`, the same shape as `/api/self/forget`.
 
 ### 3.4 DAEMONS, the default persona
@@ -180,7 +190,8 @@ It answers *about* daemons; it never answers *as* one. "Ask RoverCub what it dre
 | `server/src/damagotchi/texting.ts` | MIND | the switchboard (section 4.1-4.2): talk to / bring in / go / back to DAEMONS / `@name:`, up to three in a group, each asked in turn; handed a thinker, calls none |
 | `server/src/shared/texts.ts` | neither | the `texts` table, senders and chats as HMACs under the hub's own salt, the window (12 turns, 2,000 words), the trainer and blocked lists, who is in each chat |
 | `server/src/api.ts` | wiring | the door, the facts for each daemon (`textFacts`), the one hot model (`textThink`: the Tiiny's quick thinker, 160 tokens), the settings |
-| `server/test/texting.test.ts`, `texting_api.test.ts` | | 20 tests: who and by what name; away, party, boxed and guest selves; history apart by daemon and chat; groups, three at most, each told who answered first; a guest never DAEMONS; a blocked sender nothing; a daemon traded away dropped; no number kept; the door by its key only, never through the relay, carried to a stand-in Tiiny |
+| `server/test/texting_night.test.ts` | | the night handed the trainer's texts and a guest's count, never a guest's words |
+| `server/test/texting.test.ts`, `texting_api.test.ts` | | 23 tests: who and by what name; away, party, boxed and guest selves; history apart by daemon and chat; groups, three at most, each told who answered first; a guest never DAEMONS; a blocked sender nothing; a daemon traded away dropped; no number kept; the door by its key only, never through the relay, carried to a stand-in Tiiny |
 
 **`selfFactsFor` was not needed**: an away daemon's self is the device carrying it (`carrying`) asked for its own
 (`selfFacts`), or the trainer's own daemon when no device carries it; any other daemon gets the party self. An away

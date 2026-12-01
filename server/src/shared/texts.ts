@@ -53,10 +53,16 @@ export class Texts {
       .run(String(daemon >>> 0), this.hash(sender), this.hash(chat), at.toISOString(), said, answer, guest ? 1 : 0);
   }
 
-  /** a day of a daemon's texts with its trainer, for the night to remember (never a guest's, never sent anywhere) */
-  day(daemon: number, since: Date): TextTurn[] {
-    return this.store.db.prepare(`SELECT said, answer, at FROM texts WHERE daemon = ? AND guest = 0 AND at >= ? ORDER BY id`)
-      .all(String(daemon >>> 0), since.toISOString()) as TextTurn[];
+  /** a day of a daemon's texts with its trainer, for the night to remember (never a guest's words); `to` the day's end */
+  day(daemon: number, since: Date, to = new Date(8.64e15)): TextTurn[] {
+    return this.store.db.prepare(`SELECT said, answer, at FROM texts WHERE daemon = ? AND guest = 0 AND at >= ? AND at < ? ORDER BY id`)
+      .all(String(daemon >>> 0), since.toISOString(), to.toISOString()) as TextTurn[];
+  }
+  /** how many texts guests sent a daemon in a day -- counted, never read: their words are not the night's */
+  guests(daemon: number, since: Date, to = new Date(8.64e15)): number {
+    const r = this.store.db.prepare(`SELECT COUNT(*) AS n FROM texts WHERE daemon = ? AND guest = 1 AND at >= ? AND at < ?`)
+      .get(String(daemon >>> 0), since.toISOString(), to.toISOString()) as { n: number };
+    return Number(r?.n ?? 0);
   }
 
   /** forget a daemon's texts -- all of them, or one sender's */

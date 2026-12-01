@@ -124,6 +124,7 @@ set(SRC
   src/pages/say.cpp
   src/pages/caps.cpp
   src/pages/rollcall.cpp
+  src/pages/mesh.cpp
   src/pages/talk.cpp
   src/pages/kit.cpp
   src/pages/engine.cpp
@@ -147,6 +148,7 @@ set(SRC
   src/caps/cap.cpp
   src/caps/longwave.cpp
   src/caps/sx1262.cpp
+  src/caps/mesh.cpp
   src/caps/sdr.cpp
   src/boards/pad.cpp
   src/touch.cpp

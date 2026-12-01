@@ -83,7 +83,7 @@ void offersFor(Found &f) {
     f.offers.push_back({ "LONGWAVE ROLL CALL", "Sub-GHz", "R: open" });          // DRAFT (C-447)
     f.offers.push_back({ "TOUCHSTONE", "NFC", "to come" });                     // DRAFT (C-445)
   } else if (f.kind == Kind::Lora1262) {
-    f.offers.push_back({ "MESH", "LoRa", "to come" });                          // DRAFT (C-446)
+    f.offers.push_back({ "MESH", "LoRa", "M: open" });                          // DRAFT (C-446)
   }
 }
 
@@ -93,6 +93,10 @@ void offersFor(Found &f) {
     f.kind = Kind::Lora1262;
     f.name = "LoRa-1262";                                                       // DRAFT
     f.detail = "its antenna switch answers at I2C 0x43";                        // DRAFT
+    // C-446: GPIO26 is this cap's RESET, not a power line: let go (its pull-up keeps the chip running), so THE MESH
+    // (caps/mesh.cpp) can take it once the chip has named itself
+    powerLine.close();
+    if (!note.empty()) f.why = note.substr(0, note.size() - 2);
     return;
   }
   if (!spi.open(SPI_DEV, 0, 500000)) { f.kind = Kind::None; f.why = note + bus::lastError(); return; }
@@ -208,6 +212,12 @@ int rssiDbm() {
 }
 
 cc1101::Chip *radio() { return chipReady && !now.pretend ? &chip : nullptr; }
+
+// C-446: the LoRa-1262's antenna path, on through its PI4IOE5V6408 (0x43) as Meshtastic and the ADV's firmware do it:
+// P0 an output (0x03), not high-impedance (0x07), driven high (0x05)
+bool loraAntennaOn() {
+  return bus::i2cWrite(I2C_DEV, 0x43, 0x03, 0x01) && bus::i2cWrite(I2C_DEV, 0x43, 0x07, 0x00) && bus::i2cWrite(I2C_DEV, 0x43, 0x05, 0x01);
+}
 
 Antenna antenna() { readConf(); return fitted; }
 void setAntenna(Antenna a) { readConf(); fitted = a; writeConf(); }

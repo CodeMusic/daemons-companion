@@ -31,6 +31,7 @@ struct Lines {
 };
 
 bool i2cHere(const std::string &dev, uint8_t addr);       // something answers at addr (a one-byte read)
+bool i2cWrite(const std::string &dev, uint8_t addr, uint8_t reg, uint8_t value);   // C-446: one register
 bool sysfsRead(const std::string &path, std::string &out);
 bool sysfsWrite(const std::string &path, const std::string &value);
 std::string lastError();                                  // the last call's failure, in words ("" when none)

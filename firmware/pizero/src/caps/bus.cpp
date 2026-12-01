@@ -131,6 +131,17 @@ bool i2cHere(const std::string &dev, uint8_t addr) {
   ::close(fd);
   return here;
 }
+bool i2cWrite(const std::string &dev, uint8_t addr, uint8_t reg, uint8_t value) {
+  errno = 0;
+  int fd = ::open(dev.c_str(), O_RDWR | O_CLOEXEC);
+  if (fd < 0) return fail(dev);
+  uint8_t b[2] = { reg, value };
+  i2c_msg m{ addr, 0, 2, b };
+  i2c_rdwr_ioctl_data d{ &m, 1 };
+  bool ok = ioctl(fd, I2C_RDWR, &d) == 1;
+  ::close(fd);
+  return ok || fail(dev + " write");
+}
 #else
 bool Spi::open(const std::string &path, uint8_t, uint32_t) { errno = 0; return fail(path + ": no SPI on this side"); }
 bool Spi::transfer(const uint8_t *, uint8_t *, size_t) { errno = 0; return fail("no SPI on this side"); }
@@ -141,6 +152,7 @@ bool Lines::requestInputs(const std::string &chip, const std::vector<unsigned> &
 int Lines::get(unsigned) { return -1; }
 void Lines::close() { fd = -1; offsets.clear(); }
 bool i2cHere(const std::string &, uint8_t) { return false; }
+bool i2cWrite(const std::string &dev, uint8_t, uint8_t, uint8_t) { errno = 0; return fail(dev + ": no I2C on this side"); }
 #endif
 
 bool sysfsRead(const std::string &path, std::string &out) {

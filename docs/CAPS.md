@@ -169,13 +169,33 @@ harmless. The longest is most likely the SDR's, which never transmits anyway; if
 **Nothing decodes anyone else's signals.** The SDR shows how loud the air is, not what it says; MESH hears only frames
 with the DAEMONS mark from a device the hub knows as the user's, as ROLL CALL does.
 
+## MESH on the Zero's LoRa-1262 (C-446)
+
+**As built (C-446, 2026-11-30; DRAFT, checked on the Mac with a pretend cap, not yet on the device)**: the uConsole's
+SX1262 driver (`firmware/pizero/src/caps/sx1262.cpp`, C-514) with the cap's own wiring, `CAP_LORA1262`
+(`/dev/spidev0.1`, RESET GPIO26, BUSY GPIO22, a 3.0 V TCXO on DIO3, DIO2 its RF switch), its antenna path switched on
+through 0x43's P0 as the ADV does it (`caps::loraAntennaOn()`: 0x03 = 0x01, 0x07 = 0x00, 0x05 = 0x01), and one new
+function, `send()`. GPIO26 is let go by the cap layer once 0x43 answers: on this cap it is RESET, not a power line.
+`src/caps/mesh.cpp` is the ESP32 boards' `lora.cpp` step for step -- **C-72's frame byte for byte** (the tests pack
+one and compare it with the ESP32's layout), its flood (a frame passed on once, a hop fewer, after a moment; two hops),
+a CALL answered with a beacon, a beacon every two minutes while a daemon is carried, and each daemon heard told to the
+hub once an hour (`/api/device/met`, `how: lora`, its hops); FROM is the hour's tag SAY already uses, told to the hub
+(`/api/device/beacon`) so the user's other boards do not count the Zero a stranger. **MESH** (CAPS, M) is NEARBY and
+CALL OUT together: who is near, a WAVE, one of the four set words or a word typed to one of them or everyone, and O to
+call out (thirty seconds of answers). A DAEMONS frame is read whole; anything else on the air is counted and dropped
+unread. It runs only while its page is open.
+
+**It sends only at 915 MHz** (868 never), **only with the 868/915 antenna said to be on** (CAPS, F X) and a daemon
+carried, at **0 dBm** unless P steps it (-9, -5, 0, 5, 10) and **never above 10 dBm**, the other boards' own power.
+Otherwise it listens. `daemons-zero --mesh 60 [--mesh-call]` does the same over SSH and prints who was heard.
+
 ## Tickets
 
 | Ticket | What |
 |---|---|
 | **C-444** | the cap layer on the Zero: finding the cap, CAPS, and the CC1101's band switch (first) |
 | **C-445** | the CC1101 + NFC cap's NFC on the Zero: TOUCHSTONE through the ST25R3916 (C-391's second half) |
-| **C-446** | the LoRa-1262 cap on the Zero: MESH (C-382's LoRa) |
+| **C-446** | the LoRa-1262 cap on the Zero: MESH (C-382's LoRa) -- built, DRAFT |
 | **C-447** | LONGWAVE ROLL CALL between the user's own devices |
 | **C-448** | the cap layer on the Cardputer ADV |
 | **C-514** | the uConsole as a board, and its AIO's radios in CAPS |

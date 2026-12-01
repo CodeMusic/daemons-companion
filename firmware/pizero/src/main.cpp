@@ -31,6 +31,8 @@
 //   daemons-zero --send-save           send the save kept here to the hub once (as SEND THE SAVE NOW), and stop
 //   daemons-zero --sync                a SYNC, as HOME's: this device's save out, the hub's SYNC, its copy back; and stop
 //   daemons-zero --cap cc1101|lora|none  a pretend cap on the header (a computer, or checks): no chip is asked (C-444)
+//   daemons-zero --mesh 60 [--mesh-call]  THE MESH through the Cap LoRa-1262 for that many seconds: who is heard; beacons
+//                                      (and a CALL first) only with the 868/915 antenna said on (C-446, docs/CAPS.md)
 //   daemons-zero --rollcall all        a ROLL CALL on the cap's band: one:ID, some:ID,ID, all or once (C-447, docs/CAPS.md)
 //   daemons-zero --answer 60           answer roll calls heard for that many seconds; --antenna 433|915|none, --power DBM
 //   daemons-zero --caps                say which cap is fitted and what it offers, and stop (C-444, docs/CAPS.md)
@@ -66,6 +68,7 @@
 #include "caps/sx1262.h"
 #include "caps/sdr.h"
 #include "common/rollcall.h"
+#include "caps/mesh.h"
 #include "game/rom.h"
 #include "hal/hal.h"
 #include "hub/hub.h"
@@ -85,6 +88,7 @@ Page *partyPage();
 Page *sayPage();
 Page *capsPage();
 Page *rollCallPage();
+Page *meshPage();
 Page *talkPage();
 Page *kitPage();
 Page *enginePage();
@@ -115,6 +119,7 @@ Page *pageFor(PageId id) {
     case PageId::Say: return sayPage();
     case PageId::Caps: return capsPage();
     case PageId::RollCall: return rollCallPage();
+    case PageId::Mesh: return meshPage();
     case PageId::Talk: return talkPage();
     case PageId::Kit: return kitPage();
     case PageId::Engine: return enginePage();
@@ -210,6 +215,7 @@ int main(int argc, char **argv) {
   std::string start = "home", shot, makeFrom, makeTestingOf, gameKey, romFrom, hubArg, pairCode, canvasArg;
   bool listGames = false, listCaps = false, kitStatus = false, listApps = false;
   bool sdrListen = false;   // C-514: an RTL-SDR's sweep, receive only
+  int meshFor = 0; bool meshCall = false;   // C-446
   int meshListen = 0;   // C-514: seconds to listen to THE MESH with a board's own SX1262
   bool pageSaid = false, appSaid = false;   // C-628: neither said, a board with the front starts on it
   std::string updateWhat;   // C-515: check, take or back
@@ -261,6 +267,8 @@ int main(int argc, char **argv) {
     else if (a == "--cap") caps::pretend(val());
     else if (a == "--caps") listCaps = true;
     else if (a == "--mesh-listen") meshListen = atoi(val().c_str());
+    else if (a == "--mesh") meshFor = atoi(val().c_str());
+    else if (a == "--mesh-call") meshCall = true;
     else if (a == "--sdr-listen") sdrListen = true;
     else if (a == "--band") bandArg = val();
     else if (a == "--antenna") antennaArg = val();
@@ -360,6 +368,30 @@ int main(int argc, char **argv) {
       if (!l.ok) { printf("%d-%d MHz: %s\n", lo, hi, l.why.c_str()); continue; }
       printf("%d-%d MHz: loudest %.1f dB, mean %.1f dB over %d bins\n", lo, hi, l.peakDb, l.meanDb, l.bins);
     }
+    return 0;
+  }
+  if (meshFor > 0) {   // C-446: THE MESH through the Cap LoRa-1262, from the command line (over SSH, for checks)
+    const caps::Found &f = caps::find();
+    if (f.kind != caps::Kind::Lora1262) { fprintf(stderr, "--mesh: no LoRa-1262 on the header (%s)\n", f.kind == caps::Kind::None ? "none" : f.name.c_str()); return 1; }
+    hub::begin(hal::deviceId());   // what is carried, and where the reports go
+    std::this_thread::sleep_for(std::chrono::seconds(2));
+    if (!mesh::start()) { fprintf(stderr, "MESH: %s\n", mesh::why().c_str()); return 1; }
+    const std::string may = mesh::maySend();
+    printf("%s on %.3f MHz (SF9, 125 kHz, sync 0x12) for %d s; antenna %s; %s; as %s (%08x)\n", mesh::chipName().c_str(), mesh::MHZ,
+           meshFor, caps::antennaName(caps::antenna()), may.empty() ? ("sending at " + std::to_string(mesh::power()) + " dBm").c_str() : may.c_str(),
+           mesh::selfName().c_str(), mesh::tag());
+    if (meshCall) printf("CALL %s\n", mesh::send(mesh::CALL, 0, "") ? "sent" : ("not sent: " + mesh::why()).c_str());
+    fflush(stdout);
+    for (auto t0 = std::chrono::steady_clock::now(); !quitting && std::chrono::steady_clock::now() - t0 < std::chrono::seconds(meshFor);) {
+      std::string l = mesh::tick();
+      if (!l.empty()) { printf("  %s\n", l.c_str()); fflush(stdout); }
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    for (auto &n : mesh::nearby())
+      printf("  near: %-10s species %d  %08x  %d dBm  %s%ld s ago\n", n.name.c_str(), n.species, n.tag, n.rssi, n.relayed ? "passed on  " : "", n.ageS);
+    printf("sent %d; heard %d near; not ours %d; broken %d\n", mesh::sent(), (int)mesh::nearby().size(), mesh::others(), mesh::broken());
+    mesh::stop();
+    hub::end();
     return 0;
   }
   if (meshListen > 0) {   // C-514: THE MESH heard, never answered -- nothing here transmits (docs/CAPS.md)
@@ -533,7 +565,7 @@ int main(int argc, char **argv) {
   caps::find();   // C-444: once at start; a cap is never fitted while the Zero is on
   const std::map<std::string, PageId> pages{ { "home", PageId::Home }, { "play", PageId::Play }, { "make", PageId::Make }, { "games", PageId::Make }, { "link", PageId::Pair },
                                            { "care", PageId::Care }, { "step", PageId::Step }, { "party", PageId::Party }, { "say", PageId::Say },
-                                           { "caps", PageId::Caps }, { "rollcall", PageId::RollCall }, { "talk", PageId::Talk }, { "kit", PageId::Kit }, { "engine", PageId::Engine }, { "dashboard", PageId::Dashboard }, { "account", PageId::Account },
+                                           { "caps", PageId::Caps }, { "rollcall", PageId::RollCall }, { "mesh", PageId::Mesh }, { "talk", PageId::Talk }, { "kit", PageId::Kit }, { "engine", PageId::Engine }, { "dashboard", PageId::Dashboard }, { "account", PageId::Account },
                                            { "threshold", PageId::Threshold }, { "sanctum", PageId::Sanctum }, { "network", PageId::Network },
                                            { "program", PageId::Program }, { "power", PageId::Power } };
   // C-628: THE THRESHOLD is the front of a board that starts in DAEMONS (board::THRESHOLD), unless this run is one app

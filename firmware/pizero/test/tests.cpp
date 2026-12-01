@@ -16,6 +16,7 @@
 #include "touch.h"
 #include "wifi.h"
 #include "common/rollcall.h"
+#include "caps/mesh.h"
 #include "caps/sx1262.h"
 #include "caps/sdr.h"
 
@@ -195,6 +196,27 @@ int main() {
     int whole = (rollcall::CALL_PACKETS - 1) * rollcall::CALL_SPACING_MS + rollcall::listenMs(rollcall::ALL_SLOTS);
     CHECK("rollcall: a whole call is under a second", whole < rollcall::BURST_MAX_MS);
     CHECK("rollcall: no short id is 0", rollcall::shortId("") != 0);
+  }
+
+  // C-446: THE MESH's frame on the Zero is byte for byte the ESP32 boards' (esp32/src/lora.cpp's sendWithId)
+  {
+    mesh::Frame f;
+    f.kind = mesh::SAY; f.hops = 2; f.from = 0xA1B2C3D4; f.species = 0x0102; f.id = 0x0304; f.to = 0; f.name = "QUILL"; f.text = "WELL MET";
+    uint8_t b[mesh::FRAME_MAX];
+    int n = mesh::pack(f, b);
+    const uint8_t want[] = { 'D', 'A', 3, 2, 0xA1, 0xB2, 0xC3, 0xD4, 1, 2, 3, 4, 0, 0, 0, 0, 'Q', 'U', 'I', 'L', 'L', ' ', ' ', ' ', ' ', ' ' };
+    CHECK("mesh: the head as the ESP32 packs it", n == 26 + 8 && memcmp(b, want, 26) == 0 && memcmp(b + 26, "WELL MET", 8) == 0);
+    mesh::Frame g;
+    CHECK("mesh: round trip", mesh::parse(b, n, g) && g.kind == mesh::SAY && g.from == 0xA1B2C3D4 && g.species == 0x0102 &&
+          g.id == 0x0304 && g.name == "QUILL" && g.text == "WELL MET" && g.hops == 2);
+    f.name = "ABCDEFGHIJKLMN"; f.text = std::string(120, 'x');
+    n = mesh::pack(f, b);
+    CHECK("mesh: ten letters of name, eighty of text", n == mesh::FRAME_MAX && mesh::parse(b, n, g) && g.name == "ABCDEFGHIJ" && g.text.size() == 80);
+    b[1] = 'M';
+    CHECK("mesh: not DA, not read", !mesh::parse(b, n, g));
+    CHECK("mesh: a short frame is not read", !mesh::parse(want, 20, g));
+    CHECK("mesh: never above 10 dBm", mesh::clampPower(22) == 10 && mesh::clampPower(-20) == -9 && mesh::clampPower(0) == 0);
+    CHECK("mesh: 915 only (868 never)", mesh::MHZ == 915.0);
   }
 
   {  // C-628: the board's own network as nmcli says it, and a program run without a shell

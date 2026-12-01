@@ -117,13 +117,15 @@ its console. `--page threshold` (or `sanctum`, `network`, `program`, `power`) sh
 **LoRa-1262** -- found by asking its chips (I2C 0x43, then the CC1101's PARTNUM and VERSION, read only), and what it
 offers. For the CC1101: its band (315, 433 or 915; never 868, the user being in North America), switched by RF_SW0
 (GPIO14) and RF_SW1 (the chip's own GDO2), the antenna said to be on, and what is heard on that band now. Only **ROLL
-CALL** transmits (C-447, R on CAPS): a radio test between the user's own devices -- ONE, SOME, ALL or ALL AT ONCE; three
+CALL** (C-447, R on CAPS) and **MESH** (C-446, M on CAPS with the LoRa-1262) transmit. ROLL CALL is: a radio test between the user's own devices -- ONE, SOME, ALL or ALL AT ONCE; three
 short packets, each answer in its own slot, a table of who answered and how loud both ways -- at -10 dBm by default and
 never above 0, only on 433 or 915 with that band's antenna said to be on, and at 433 one call every ten seconds.
 `--rollcall all` (or `one:ID`, `some:ID,ID`, `once`) calls and prints the table; `--answer 60` answers for a minute;
 `--antenna 433` and `--power -20` set those. The frame is `firmware/common/rollcall.h`, which the ADV will share. **Switch the Zero off before fitting or removing a cap.** `--caps` says what is fitted and stops; `--band 433`
 sets the band, reads the switch back from the chip and listens for two seconds; `--cap cc1101|lora|none` stands a pretend
-cap in on a computer.
+cap in on a computer. **MESH** speaks C-72's frames with the user's other LoRa boards: who is near, a wave or a word to
+one of them, and CALL OUT (O) -- at 915 MHz only, with the 868/915 antenna said to be on, at 0 dBm unless stepped and
+never above 10. `--mesh 60` (and `--mesh-call`) runs it for a minute over SSH and prints who was heard.
 
 **Pictures without a window**, for review sheets:
 
@@ -167,7 +169,7 @@ keys while running), `ZERO_KEYLOG=1` (print key codes it does not know).
 | `src/game/` | SHA-1 and CRC32, BPS (a port of `server/src/game/bps.ts`), the games made (C-187's rules; both editions, release or testing: `games/`, `saves/`, `originals/`), mGBA's core |
 | `src/hub/` | libcurl; the device state asked every thirty seconds as every board asks it, and pairing (`hub.cpp`); the save's mirror (`mirror.cpp`) |
 | `src/pages/` | HOME, PLAY, GAMES (`make.cpp`), LINK, CARE, STEP, PARTY, SAY, CAPS, and what they share (`parts.*`) |
-| `src/caps/` | the cap layer (C-444): the buses by ioctl (`bus.*`: spidev, GPIO v2, I2C), the CC1101 (`cc1101.*`), finding the cap and its band (`cap.*`) |
+| `src/caps/` | the cap layer (C-444): the buses by ioctl (`bus.*`: spidev, GPIO v2, I2C), the CC1101 (`cc1101.*`), finding the cap and its band (`cap.*`), ROLL CALL (`longwave.*`), the SX1262 (`sx1262.*`) and THE MESH (`mesh.*`) |
 | `test/` | the checks `./build.sh` runs |
 | `tools/` | `install.sh`, `probe.sh`, `make_deb.sh`, `shot.sh` |
 | `packaging/` | the launcher's entry and icon |

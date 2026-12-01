@@ -38,7 +38,8 @@ int rssiDbm();                              // what is heard now on the band (pr
 Antenna antenna();                          // what the user says is on the cap's connector
 void setAntenna(Antenna a);
 const char *antennaName(Antenna a);
-bool mayTransmit(Band b);                   // the region's rule and the antenna fitted (only ROLL CALL transmits, C-447)
+bool mayTransmit(Band b);                   // the region's rule and the antenna fitted (only ROLL CALL, C-447, and THE MESH, C-446, transmit)
+bool loraAntennaOn();                       // C-446: the LoRa-1262's antenna path switched on (I2C 0x43's P0)
 
 }  // namespace caps
 namespace cc1101 { struct Chip; }

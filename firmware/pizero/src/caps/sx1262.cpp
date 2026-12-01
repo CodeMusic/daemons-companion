@@ -34,7 +34,7 @@ bool Chip::waitIdle(int ms) {
 
 bool Chip::cmd(const uint8_t *tx, size_t n, uint8_t *rx) {
   if (!waitIdle()) return false;
-  uint8_t dummy[64];
+  uint8_t dummy[FRAME_MAX + 8];
   if (n > sizeof dummy) return false;
   if (!spi.transfer(tx, rx ? rx : dummy, n)) { why = "SPI: " + bus::lastError(); return false; }
   return true;
@@ -108,7 +108,7 @@ bool Chip::listen(double mhz) {
          { { 0x8B, (uint8_t)SF, BW_125, CR_4_5, 0x00 } },                     // SetModulationParams (no LDRO at SF9/125)
          { { 0x8C, 0x00, (uint8_t)PREAMBLE, 0x00, 0xFF, 0x01, 0x00 } },       // SetPacketParams: explicit header, CRC, IQ as is
          { { 0x8F, 0x00, 0x00 } },                                            // SetBufferBaseAddress
-         { { 0x08, 0x02, 0x42, 0x02, 0x42, 0x00, 0x00, 0x00, 0x00 } },        // SetDioIrqParams: RX done, CRC error, timeout
+         { { 0x08, 0x02, 0x43, 0x02, 0x42, 0x00, 0x00, 0x00, 0x00 } },        // SetDioIrqParams: TX done, RX done, CRC error, timeout
        })
     seq.push_back(c);
   for (auto &c : seq)
@@ -130,18 +130,57 @@ bool Chip::heard(Heard &h) {
   if (cmd(bs, 4, br) && cmd(ps, 5, pr)) {
     h.rssi = -(int)pr[2] / 2;
     h.snr = (int8_t)pr[3] / 4;
-    // Only the mark and the kind are read out of the buffer: three bytes, never the rest
+    // Only the mark and the kind are read out of the buffer first; a DAEMONS frame is then read whole, nothing else is
     const int len = br[2];
     uint8_t rd[3 + 3] = { 0x1E, br[3], 0x00 }, got[6] = {};
     if (h.crcOk && len >= 26 && cmd(rd, sizeof rd, got)) {
       uint8_t head[26] = {};
       head[0] = got[3]; head[1] = got[4]; head[2] = got[5];
       h.kind = daemonsKind(head, 26);
+      if (h.kind) {
+        const int n = len < FRAME_MAX ? len : FRAME_MAX;
+        uint8_t tx[FRAME_MAX + 3] = { 0x1E, br[3], 0x00 }, rx[FRAME_MAX + 3] = {};
+        if (cmd(tx, n + 3, rx)) { memcpy(h.frame, rx + 3, n); h.len = n; }
+      }
     }
   }
   const uint8_t clear[] = { 0x02, 0xFF, 0xFF };
   cmd(clear, sizeof clear);
   return true;
+}
+
+bool Chip::send(const uint8_t *frame, int n, int dbm, int timeoutMs) {
+  why.clear();
+  if (n < 1 || n > FRAME_MAX) { why = "no frame to send"; return false; }
+  if (dbm < -9) dbm = -9;
+  if (dbm > 22) dbm = 22;
+  uint8_t wb[FRAME_MAX + 2] = { 0x0E, 0x00 };                                // WriteBuffer, from 0
+  memcpy(wb + 2, frame, n);
+  const uint8_t standby[] = { 0x80, 0x00 },
+                pa[] = { 0x95, 0x04, 0x07, 0x00, 0x01 },                     // SetPaConfig: the SX1262's high-power PA
+                txp[] = { 0x8E, (uint8_t)(int8_t)dbm, 0x04 },                // SetTxParams: the power, a 200 us ramp
+                pkt[] = { 0x8C, 0x00, (uint8_t)PREAMBLE, 0x00, (uint8_t)n, 0x01, 0x00 },   // this frame's length
+                clear[] = { 0x02, 0xFF, 0xFF },
+                tx[] = { 0x83, 0x00, 0xFA, 0x00 };                           // SetTx, its own timeout a second (64000 x 15.625 us)
+  bool ok = cmd(standby, sizeof standby) && cmd(pa, sizeof pa) && cmd(txp, sizeof txp) && cmd(pkt, sizeof pkt) &&
+            cmd(wb, (size_t)n + 2) && cmd(clear, sizeof clear) && cmd(tx, sizeof tx);
+  bool done = false;
+  for (int i = 0; ok && i < timeoutMs / 2; i++) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    uint8_t q[4] = { 0x12, 0, 0, 0 }, r[4] = {};
+    if (!cmd(q, 4, r)) { ok = false; break; }
+    const uint16_t irq = (uint16_t)(r[2] << 8 | r[3]);
+    if (irq & 0x0001) { done = true; break; }                                // TX done
+    if (irq & 0x0200) { why = "the chip timed out sending"; break; }
+  }
+  if (ok && !done && why.empty()) why = "it was not sent in time";
+  // listening again, at the length any frame may have
+  const uint8_t back[] = { 0x8C, 0x00, (uint8_t)PREAMBLE, 0x00, 0xFF, 0x01, 0x00 }, rx[] = { 0x82, 0xFF, 0xFF, 0xFF };
+  cmd(standby, sizeof standby);
+  cmd(back, sizeof back);
+  cmd(clear, sizeof clear);
+  cmd(rx, sizeof rx);
+  return ok && done;
 }
 
 void Chip::close() {

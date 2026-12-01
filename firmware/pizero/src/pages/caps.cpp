@@ -8,6 +8,7 @@
 #include "apps.h"
 #include "canvas.h"
 #include "caps/cap.h"
+#include "caps/mesh.h"
 #include "hal/hal.h"
 #include "pages/parts.h"
 
@@ -19,14 +20,17 @@ struct Caps : Page {
   int heard = -127, loudest = -127;
   std::string told;
 
-  void enter() override { caps::find(true); told.clear(); loudest = -127; }
+  void enter() override { mesh::stop(); caps::find(true); told.clear(); loudest = -127; }
   void key(const KeyEvent &e) override {
     if (!e.down) return;
     if (e.key == Key::Esc) { goHome(); return; }
     if (e.key == Key::R && caps::found().kind == caps::Kind::Cc1101Nfc) { go(PageId::RollCall); return; }   // C-447
+    if (e.key == Key::M && caps::found().kind == caps::Kind::Lora1262) { go(PageId::Mesh); return; }      // C-446
     if (e.key == Key::Enter) { caps::find(true); told = "Asked the cap again."; loudest = -127; return; }   // DRAFT
-    if (caps::found().kind != caps::Kind::Cc1101Nfc) return;
+    const bool lora = caps::found().kind == caps::Kind::Lora1262;   // C-446: its antenna said on, too (no band: 915 only)
+    if (caps::found().kind != caps::Kind::Cc1101Nfc && !lora) return;
     Dir d = dirOf(e.key);
+    if (lora && d != Dir::Up && d != Dir::Down) return;
     if (d == Dir::Left || d == Dir::Right) {
       static const caps::Band order[] = { caps::Band::B315, caps::Band::B433, caps::Band::B915 };
       int at = 0;
@@ -114,10 +118,20 @@ struct Caps : Page {
       canvas.setCursor(6, y);
       canvas.print(caps::mayTransmit(b) ? "LISTENING. ROLL CALL MAY SEND HERE (R)" : "LISTENING ONLY ON THIS BAND");   // DRAFT
     }
+    if (f.kind == caps::Kind::Lora1262) {   // C-446: THE MESH, at 915 only; it sends once the 868/915 antenna is said on
+      y += 3;
+      canvas.setTextColor(DIM);
+      canvas.setCursor(6, y);
+      canvas.printf("915 MHz   ANTENNA %s", caps::antennaName(caps::antenna()));                                  // DRAFT
+      y += 11;
+      canvas.setCursor(6, y);
+      canvas.print(caps::mayTransmit(caps::Band::B915) ? "THE MESH MAY SEND HERE (M)" : "THE MESH LISTENS ONLY: NO 868/915 ANTENNA SAID");   // DRAFT
+    }
     canvas.setTextColor(DIM);
     canvas.setCursor(6, lay::foot(160));
     std::string foot = !told.empty() ? upper(told) : !f.why.empty() ? upper(f.why)
-                       : f.kind == caps::Kind::Cc1101Nfc ? hint("Z C: BAND  F X: ANTENNA  R: ROLL CALL  ESC") : hint("ENTER: ASK AGAIN    ESC: BACK");   // DRAFT
+                       : f.kind == caps::Kind::Cc1101Nfc ? hint("Z C: BAND  F X: ANTENNA  R: ROLL CALL  ESC")
+                       : f.kind == caps::Kind::Lora1262 ? hint("F X: ANTENNA  M: MESH  ESC") : hint("ENTER: ASK AGAIN    ESC: BACK");   // DRAFT
     canvas.print(foot.substr(0, lay::across()).c_str());
   }
 };

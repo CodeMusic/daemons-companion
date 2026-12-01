@@ -3547,8 +3547,20 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
             Object.assign(b, await heardAs(Buffer.from(b.audioBase64, "base64"), String(b.audioMime ?? "audio/mp4")));
           const asked = typeof b.text === "string" ? b.text.trim().slice(0, 400) : "";
           if (!asked) return { error: "Nothing was heard. Hold, ask, then let go." };   // DRAFT
-          const name = "title" in it ? it.title : it.name, words = (it.lesson ?? []).join(" ").replace(/\s+/g, " ").slice(0, 700);
-          const text = `You are asked about ${kind === "mark" ? "the MARK" : "the root"} ${name}. What it teaches: ${words}\n` +
+          const name = "title" in it ? it.title : it.name, words = (it.lesson ?? []).join(" ").replace(/\s+/g, " ").slice(0, 900);
+          const what = kind === "mark" ? "the MARK" : "the root";
+          // the house's quick thinker, with the MARK or root as its whole brief -- a daemon's talk brings its own day and
+          // persona, and answered about the weather (2026-11-30); the talk only when no thinker is home
+          if (house.any) {
+            const w = ledgered({ kind: "work", title: `a question asked of ${name}`, quick: true });   // DRAFT
+            const system = `You are the INDEX of DAEMONS, speaking for ${what} ${name}. This is what it teaches:\n${words}\n` +
+                           "Answer the player's question in two or three plain sentences, from what it teaches and in its spirit. " +
+                           "No lists, no headings, nothing about the weather or the day.";
+            const t = await w.write(system, asked, 260).catch(() => null);
+            w.end(t?.trim() ? "done" : "failed", t?.trim() ? {} : { error: "no answer came" });
+            if (t?.trim()) return { heard: asked, answer: t.trim(), provider: writerNow() ?? "the house", error: null };
+          }
+          const text = `You are asked about ${what} ${name}. What it teaches: ${words.slice(0, 700)}\n` +
                        `Answer this, in two or three sentences, from what it teaches: ${asked}`;
           const r = await talkOn({ ...talkPayload({ text, speak: false }), history: [] });
           return { heard: asked, answer: r.answer ?? null, provider: r.provider ?? null, error: r.error ?? null };

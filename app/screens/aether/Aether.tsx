@@ -1,10 +1,11 @@
 // C-674 (C-673; the user, 2026-11-30): THE AETHER -- the household's own cloud, as its own tab. In old thought daemons
-// lived in the aether, between earth and sky; here it holds four pages, one at a time under its header:
+// lived in the aether, between earth and sky; here it holds five pages, one at a time under its header:
 //
 //   THE HOARD        the household's files and your own, its daemons, JOBS and CREATIONS (Hoard.tsx, C-596, C-639, C-641)
 //   FIND MY DAEMON   where each of your daemons is; PLAY A SOUND and LOST (FindMy.tsx, C-642, C-675)
 //   SHARED           what others have shared with you, and what you have shared, in one place (below)
 //   FRIENDS          friends by invite code, to share with by name (Friends.tsx, C-644)
+//   LATELY           C-680: what was put in or shared in the household, and its ROOM -- each member's, the hub's (Lately.tsx)
 //
 // PLACES no longer has THE HOARD's card: it is here. A phone hosting on its own has no hub, and so no AETHER. Every
 // word DRAFT.
@@ -17,12 +18,13 @@ import { usePlace } from "../../state/place";
 import { Card, Choice, Eyebrow, Segments, Small, whenSaid } from "../../shared/ui/ui";
 import { FindMyPage } from "./FindMy";
 import { FriendsPage } from "./Friends";
+import { LatelyPage } from "./Lately";   // C-680
 import { HoardScreen } from "./Hoard";
 import { FileView } from "./HoardFile";
 import { sharedShort } from "./HoardParts";
 
-type Part = "hoard" | "find" | "shared" | "friends";
-const PARTS: [Part, string][] = [["hoard", "THE HOARD"], ["find", "FIND MY DAEMON"], ["shared", "SHARED"], ["friends", "FRIENDS"]];
+type Part = "hoard" | "find" | "shared" | "friends" | "lately";
+const PARTS: [Part, string][] = [["hoard", "THE HOARD"], ["lately", "LATELY"], ["find", "FIND MY DAEMON"], ["shared", "SHARED"], ["friends", "FRIENDS"]];
 
 // ---- SHARED: with you, and by you ----
 const GLYPH: Record<Looks, string> = { audio: "♪", video: "▶", text: "¶", image: "▣", other: "◇" };
@@ -87,6 +89,7 @@ export function AetherScreen({ ink }: { ink: string }) {
       {part === "find" ? <FindMyPage ink={ink} /> : null}
       {part === "shared" ? <SharedPage ink={ink} /> : null}
       {part === "friends" ? <FriendsPage ink={ink} /> : null}
+      {part === "lately" ? <LatelyPage ink={ink} /> : null}
     </YStack>
   );
 }

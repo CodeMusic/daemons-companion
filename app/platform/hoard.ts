@@ -49,6 +49,12 @@ export const changeFile = (id: string, c: Change) => apiLive<{ file: Held; link?
 /** C-639: COPY or MOVE a file between your own hoard and the household's */
 export const carryFile = (id: string, to: Place, how: "copy" | "move") => apiLive<{ file: Held }>(`/api/hoard/files/${id16(id)}/carry`, { to, how }).then((r) => r.file);
 export const removeFile = (id: string) => apiLive<{ ok: boolean; kept?: number }>(`/api/hoard/files/${id16(id)}/remove`, {});
+// ---- C-680: ROOM and LATELY ----
+export type Room = { capacity: number; used: number; free: number; kept: number; hub: { free: number; total: number } | null;
+                     household: { bytes: number; files: number }; members: { name: string; bytes: number; files: number; kept: number; mine: boolean }[] };
+export type Lately = { at: number; what: "added" | "made" | "shared"; id: string; name: string; by: string; mine: boolean; place: Place; share: Share; mime: string };
+export const roomNow = () => apiLive<Room>("/api/hoard/room");
+export const latelyOf = (most = 50) => apiLive<{ lately: Lately[] }>(`/api/hoard/lately?most=${most}`).then((r) => r.lately);
 // ---- C-679: RECENTLY DELETED, and a file's EARLIER VERSIONS -- kept thirty days ----
 /** a file that has left the lists: removed, or replaced by a newer upload of its name */
 export type Gone = { id: string; name: string; size: number; mime: string; kind: Kind; place?: Place; added: number; ownerName: string;

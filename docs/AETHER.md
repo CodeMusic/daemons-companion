@@ -11,6 +11,7 @@ THE AETHER holds three things, each its own page in the app's **AETHER** tab (C-
 | **FIND MY DAEMON** | where each of your daemons is now; PLAY A SOUND and LOST (C-642, C-675) | `server/src/aether/findmy.ts`, `server/src/where.ts` |
 | **SHARED** | what others have shared with you, and what you have shared | the app (`app/screens/aether/`) over THE HOARD's own requests |
 | **FRIENDS** | friends by invite code, to share with by name (C-644) | `server/src/aether/friends.ts` |
+| **LATELY** | what was put in or shared in the household, and its ROOM (C-680) | `server/src/hoard/hoard.ts` `roomOf`, `lately`; `app/screens/aether/Lately.tsx` |
 | **RECENTLY DELETED** | what was removed, kept thirty days; a file's earlier versions (C-679) | `server/src/hoard/hoard.ts`, THE HOARD's DELETED tab |
 
 Its own site is THE HOARD's gallery (C-648, `server/hoard-site/`), at aether.daemons.codemusic.ca. Its requests are
@@ -91,7 +92,21 @@ phone's widget is shown by when the phone last checked in.
 - **THE SWEEP** (`Hoard.sweep`, `exchange.hoardSweep`; api.ts, at start and every hour) lets go of what is older, bytes and
   all. When THE HOARD is full and clears its oldest, what was removed or replaced goes first, before any file still listed.
 
-## 6. The requests
+## 6. ROOM and LATELY (C-680)
+
+*DRAFT, 2026-12-01.* THE AETHER's **LATELY** page, with its **ROOM** above it.
+
+- **ROOM**: how much THE HOARD holds and has free; how much **each member's own hoard** takes, by name (never a key), and
+  the household's; what RECENTLY DELETED still keeps; and the **hub's own disk**, free and whole. A blob two of one
+  person's files share is counted once. The hub's disk is read by `api.ts` (`HOARD.hubDisk`), the only file that asks the
+  machine. Any member may see it.
+- **LATELY**: what was **put in, made or shared** where someone besides its owner may open it -- the household's hoard, a
+  share -- the latest first, and each item **only to those who may read it** (`rules.ts canRead`). A file kept to its owner
+  is not news to anyone, and is not listed. **What anyone opens or reads is never recorded or shown.** `hoard_files.shared_at`
+  says when a file was last shared beyond its owner (a share changed, or sent to the household's hoard).
+- Not yet in LATELY: a daemon put in the household's hoard (it rides THE EXCHANGE; its own list is THE HOARD's DAEMONS).
+
+## 7. The requests
 
 | | |
 |---|---|
@@ -103,5 +118,7 @@ phone's widget is shown by when the phone last checked in.
 | `GET /api/aether/abilities` | C-643: the table, and each device heard with its row |
 | `POST /api/trade/hoard/put\|take\|calloff` | C-641: a daemon into the household's hoard and out (`docs/TRADING.md`) |
 | `GET /api/hoard/deleted`, `POST /api/hoard/deleted/<id>/restore\|purge` | C-679: RECENTLY DELETED |
+| `GET /api/hoard/room` | C-680: ROOM -- THE HOARD, each member's own, the household's, the hub's disk |
+| `GET /api/hoard/lately?most=` | C-680: LATELY -- what was put in, made or shared, as the asker may read it |
 | `GET /api/hoard/files/<id>/versions`, `POST .../versions/<vid>/restore\|purge` | C-679: EARLIER VERSIONS |
 | `POST /api/trade/hoard/delete\|restore\|purge` (`{id}`) | C-679: a daemon deleted from the household's hoard, brought back, let go |

@@ -175,6 +175,9 @@ export async function hoardApi(H: Hoard, req: IncomingMessage, res: ServerRespon
     if (M && method === "GET" && path === "/api/hoard/jobs") { send(res, 200, M.list(who)); return true; }
     const job = /^\/api\/hoard\/jobs\/([0-9a-f]{16})\/(stop|again)$/.exec(path);
     if (M && job && method === "POST") { send(res, 200, job[2] === "stop" ? { ok: M.stop(job[1], who) } : { job: jobShown(M.again(job[1], who)) }); return true; }
+    // ---- C-680: ROOM and LATELY ----
+    if (method === "GET" && path === "/api/hoard/room") { send(res, 200, H.roomOf(who)); return true; }
+    if (method === "GET" && path === "/api/hoard/lately") { send(res, 200, { lately: H.lately(who, Number(c.url.searchParams.get("most")) || 50) }); return true; }
     // ---- C-679: RECENTLY DELETED, and a file's EARLIER VERSIONS ----
     if (method === "GET" && path === "/api/hoard/deleted") { send(res, 200, { files: H.deleted(who), days: KEEP_GONE_MS / 86_400_000 }); return true; }
     const del = /^\/api\/hoard\/deleted\/([0-9a-f]{16})\/(restore|purge)$/.exec(path);

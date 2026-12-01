@@ -35,7 +35,7 @@ export type StoreNode = NetNode & {
   ping: number | null; learned: Partial<Record<Near, number>>;
   state: "on" | "retiring" | "gone"; secret: string; owner: string; added: number;
 };
-type Row = HoardFile & { link: string | null; gone: number | null; goneWhy: GoneWhy | null; goneFor: string | null; goneBy: string | null };
+type Row = HoardFile & { link: string | null; sharedAt: number | null; gone: number | null; goneWhy: GoneWhy | null; goneFor: string | null; goneBy: string | null };
 /** C-679: why a row has left the lists -- removed by someone (RECENTLY DELETED), or replaced by a newer upload of the same
  *  name (an EARLIER VERSION of the file `goneFor`) */
 export type GoneWhy = "deleted" | "replaced";
@@ -88,6 +88,8 @@ export class Hoard {
     // its bytes kept for KEEP_GONE_MS before the sweep lets them go
     if (!cols.some((c) => c.name === "gone")) store.db.exec(`ALTER TABLE hoard_files ADD COLUMN gone INTEGER; ALTER TABLE hoard_files ADD COLUMN gone_why TEXT;
       ALTER TABLE hoard_files ADD COLUMN gone_for TEXT; ALTER TABLE hoard_files ADD COLUMN gone_by TEXT;`);
+    // C-680: when it was last shared beyond its owner, for LATELY
+    if (!cols.some((c) => c.name === "shared_at")) store.db.exec("ALTER TABLE hoard_files ADD COLUMN shared_at INTEGER");
     for (const r of store.db.prepare("SELECT * FROM hoard_nodes").all() as any[]) {
       if (r.id === HUB) continue;                // the hub's own node is made from its setting, below
       this.nodes.set(r.id, { id: r.id, name: r.name, caps: ["store"], seen: r.seen, holds: 0, history: json(r.history, []), kind: r.kind, offer: r.offer,
@@ -231,6 +233,7 @@ export class Hoard {
              friend: r.friend ?? null, link: r.link ?? null, until: r.until ?? null, once: !!r.once, taken: r.taken ?? null, protected: !!r.protected,
              how: r.how === "move" ? "move" : "copy", kind: r.kind, of: r.of ?? null, meta: json(r.meta, {}),
              place: r.place === "household" ? "household" : "own", friends: json<string[]>(r.friends, []),
+             sharedAt: r.shared_at ?? null,
              gone: r.gone ?? null, goneWhy: r.gone_why === "deleted" || r.gone_why === "replaced" ? r.gone_why : null, goneFor: r.gone_for ?? null, goneBy: r.gone_by ?? null };
   }
   /** the files in the lists (C-679: never one recently deleted, nor an earlier version) */
@@ -251,8 +254,8 @@ export class Hoard {
   used() { return this.blobs().reduce((s, b) => s + b.size, 0); }
   /** what a caller is shown of a file: never its link's hash; how it is shared NOW */
   shown(f: Row, who: Who | null) {
-    const now = this.now(), { link, gone, goneWhy, goneFor, goneBy, ...rest } = f;
-    void link; void gone; void goneWhy; void goneFor; void goneBy;
+    const now = this.now(), { link, gone, goneWhy, goneFor, goneBy, sharedAt, ...rest } = f;
+    void link; void gone; void goneWhy; void goneFor; void goneBy; void sharedAt;
     if (!who || who.key !== f.owner) rest.friends = [];            // C-644: who else it is shared with is its owner's to know
     return { ...rest, shareNow: shareNow(f, now), ended: f.share !== "me" && shareEnded(f, now), mine: !!who && who.key === f.owner };
   }
@@ -378,6 +381,7 @@ export class Hoard {
       .run(id, ask.sha, ask.size, name, mimeOf(name, ask.mime), who.key, who.name.slice(0, 60), now, share,
            share === "friend" ? String(ask.friend ?? "").trim().slice(0, 60) || "a friend" : null, token ? sha256(token) : null, until, once ? 1 : 0,
            ask.protected === true ? 1 : 0, ask.how === "move" ? "move" : "copy", kind, typeof ask.of === "string" ? ask.of.slice(0, 40) : null, meta, place, JSON.stringify(friends));
+    if (place === "household" || share !== "me") this.store.db.prepare("UPDATE hoard_files SET shared_at = ? WHERE id = ?").run(now, id);   // C-680
     for (const b of before) {                         // C-679: the one before is an earlier version of this one now, and so are its own
       this.store.db.prepare("UPDATE hoard_files SET gone_for = ? WHERE gone_why = 'replaced' AND gone_for = ?").run(id, b.id);
       this.store.db.prepare("UPDATE hoard_files SET gone = ?, gone_why = 'replaced', gone_for = ?, gone_by = ? WHERE id = ?").run(now, id, who.key, b.id);
@@ -405,7 +409,7 @@ export class Hoard {
     if (!canRead(f, who, this.now()) || !canCarry(f, who, place))
       throw new HoardError(403, place === "household" ? "only its owner puts their file in the household's hoard" : "only a file in the household's hoard is taken into your own");   // DRAFT
     if (how === "move") {
-      if (place === "household") this.store.db.prepare("UPDATE hoard_files SET place = 'household', share = 'household', friend = NULL, link = NULL, until = NULL, once = 0, taken = NULL WHERE id = ?").run(f.id);
+      if (place === "household") this.store.db.prepare("UPDATE hoard_files SET place = 'household', share = 'household', friend = NULL, link = NULL, until = NULL, once = 0, taken = NULL, shared_at = ? WHERE id = ?").run(this.now(), f.id);   // C-680
       else this.store.db.prepare("UPDATE hoard_files SET place = 'own', owner = ?, owner_name = ?, share = 'me', friend = NULL, link = NULL, until = NULL, once = 0, taken = NULL WHERE id = ?")
         .run(who.key, who.name.slice(0, 60), f.id);
       return { file: this.shown(this.row(f.id)!, who) };
@@ -444,6 +448,38 @@ export class Hoard {
     // C-679: it goes to RECENTLY DELETED, its bytes kept KEEP_GONE_MS, until it is restored or deleted now
     this.store.db.prepare("UPDATE hoard_files SET gone = ?, gone_why = 'deleted', gone_for = NULL, gone_by = ? WHERE id = ?").run(this.now(), who.key, f.id);
     return f;
+  }
+
+  // ---- C-680: ROOM and LATELY ----
+  /** the hub's own disk, as api.ts reads it (only api.ts asks the machine): free and whole, in bytes, or null */
+  hubDisk: () => { free: number; total: number } | null = () => null;
+  /** ROOM: how much THE HOARD holds and has free, how much each member's own hoard and the household's take (a blob two
+   *  of one person's files share is counted once), what RECENTLY DELETED still keeps, and the hub's own disk. Names only,
+   *  never a key */
+  roomOf(who: Who) {
+    const rows = this.allRows(), cap = this.capacity(), used = this.used();
+    const sum = (fs: Row[]) => [...new Map(fs.map((f) => [f.sha, f.size])).values()].reduce((a, b) => a + b, 0);
+    const owners = new Map<string, Row[]>();
+    for (const f of rows) if (f.place !== "household") owners.set(f.owner, [...(owners.get(f.owner) ?? []), f]);
+    const members = [...owners].map(([key, fs]) => {
+      const live = fs.filter((f) => f.gone === null);
+      return { name: [...fs].sort((a, b) => b.added - a.added)[0].ownerName, bytes: sum(live), files: live.length, kept: sum(fs.filter((f) => f.gone !== null)), mine: key === who.key };
+    }).sort((a, b) => Number(b.mine) - Number(a.mine) || b.bytes - a.bytes || a.name.localeCompare(b.name));
+    const house = rows.filter((f) => f.place === "household");
+    return { capacity: cap, used, free: Math.max(0, cap - used), kept: sum(rows.filter((f) => f.gone !== null)), hub: this.hubDisk(),
+             household: { bytes: sum(house.filter((f) => f.gone === null)), files: house.filter((f) => f.gone === null).length }, members };
+  }
+  /** LATELY: what was put in, made or shared where someone besides its owner may open it -- the household's hoard, a
+   *  share -- the latest first, each only to those who may read it. Never who opened or read what. */
+  lately(who: Who, most = 50) {
+    const now = this.now(), out: { at: number; what: "added" | "made" | "shared"; id: string; name: string; by: string; mine: boolean; place: Place; share: Share; mime: string }[] = [];
+    for (const f of this.rows()) {
+      if (!canRead(f, who, now) || (f.place !== "household" && shareNow(f, now) === "me")) continue;   // kept to its owner: not news to anyone
+      const e = { id: f.id, name: f.name, by: f.ownerName, mine: f.owner === who.key, place: f.place ?? "own", share: shareNow(f, now), mime: f.mime };
+      out.push({ at: f.added, what: f.kind === "file" ? "added" : "made", ...e });
+      if (f.sharedAt !== null && f.sharedAt > f.added) out.push({ at: f.sharedAt, what: "shared", ...e });
+    }
+    return out.sort((a, b) => b.at - a.at || a.id.localeCompare(b.id)).slice(0, Math.max(1, Math.min(200, Math.floor(most) || 50)));
   }
 
   // ---- C-679: RECENTLY DELETED and EARLIER VERSIONS ----
@@ -533,8 +569,9 @@ export class Hoard {
         const { until, once } = share === "me" ? { until: null, once: false } : lastingOf({ minutes: b.minutes as number, once: b.once === true }, now);
         const token = share === "friend" ? randomBytes(18).toString("base64url") : null;
         const friends = share === "friends" ? this.namedFriends(b.friends, who) : [];   // C-644
-        this.store.db.prepare("UPDATE hoard_files SET share = ?, friend = ?, link = ?, until = ?, once = ?, taken = NULL, friends = ? WHERE id = ?")
-          .run(share, share === "friend" ? String(b.friend ?? "").trim().slice(0, 60) || "a friend" : null, token ? sha256(token) : null, until, once ? 1 : 0, JSON.stringify(friends), f.id);
+        this.store.db.prepare("UPDATE hoard_files SET share = ?, friend = ?, link = ?, until = ?, once = ?, taken = NULL, friends = ?, shared_at = ? WHERE id = ?")
+          .run(share, share === "friend" ? String(b.friend ?? "").trim().slice(0, 60) || "a friend" : null, token ? sha256(token) : null, until, once ? 1 : 0, JSON.stringify(friends),
+               share === "me" ? f.sharedAt : now, f.id);   // C-680: when it was shared, for LATELY
         if (token) link = `/hoard/s/${token}`;
       }
     }

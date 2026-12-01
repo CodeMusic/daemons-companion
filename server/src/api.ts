@@ -35,7 +35,7 @@
 import { parseLoraRadio, loraApart } from "./devices/lorabands.js";
 import { cardOp, companionId, keepNote, noteWritten, validUid, type CardOp } from "./devices/cards.js";
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from "node:http";
-import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, renameSync, unlinkSync } from "node:fs";
+import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, statfsSync, writeFileSync, renameSync, unlinkSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { execFile, execFileSync } from "node:child_process";
 import { platform, tmpdir } from "node:os";
@@ -1036,6 +1036,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const SIGNIN = new SignIn(store, HOARD);   // C-648: its site's members and their passkeys
   const FRIENDS = new Friends(store);        // C-644: THE AETHER's FRIENDS -- a file shared with NAMED FRIENDS asks it who they are
   HOARD.friendsOf = (person) => FRIENDS.idsOf(person);
+  // C-680: ROOM -- the hub's own disk, free and whole, read here (the machine is api.ts's to ask)
+  HOARD.hubDisk = () => { try { const f = statfsSync(hoardDir); return { free: Number(f.bavail) * Number(f.bsize), total: Number(f.blocks) * Number(f.bsize) }; } catch { return null; } };
   // C-679: THE SWEEP -- a file removed or replaced more than thirty days ago is let go, and so is a daemon deleted from
   // the household's hoard; at start and every hour
   const sweepGone = () => { try { HOARD.sweep(); X.hoardSweep(store); } catch { /* the next hour tries again */ } };

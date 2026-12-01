@@ -390,3 +390,30 @@ MIND file imports it). `library/guideask.ts`: no line, MIND. `server/src/togethe
 module for each turn of a meeting, filters it and falls back to a written line, a sibling of `damagotchi/dialogue.ts`:
 put in LAYOUT.md's MIND row, so the check keeps a line off it.
 
+## 11. Night 6 (2026-11-30): b2, the router behind the relay, reviewed cold, GO WITH CHANGES
+
+**Before**: two thalami -- `signal.ts`'s `relay` (the ring, the score, sequential, called by nobody) and
+`thoughtroute.ts`'s `order`, `choose` and `think` (the score, the gate's policy, hedged, called by every write-up).
+**After**: one. `signal.ts` gains `relayThrough` (hosts asked in the order given, with the router's hedge, `tried`,
+`fell` and `stopped`, line for line); `relay` is `candidates` then `relayThrough`. In `thoughtroute.ts` a write-up is a
+`cortex.language` signal and a mind a host (`world` when `home === false`, else `home`) that carries its own `Mind`:
+- `order` is `candidates` of a `world` signal; `candidates` now computes the score in the router's arithmetic
+  (`power x p x (1 / (1 + holds))`) so a tie can never fall differently.
+- `choose` uses `candidates` only as the ring's gate (a private job's signal is `home`) and keeps its own order, so its
+  ties still fall by the order the minds came in; rest, quick or long, and paid-last stay here as policy.
+- `think` is `relayThrough`; it rethrows the failing mind's own error, and `fell` is handed each raw error, so THE MIND
+  AT WORK still says why. No deadline is set on these signals (it would add a sort the router never had).
+
+*The review's changes, all taken*: tests written first against the old router (`test/thoughtroute_pinned.test.ts`,
+six: a first failing before the hedge, a second failing first, a first failing after it, the raw error to `fell`,
+stopping, `choose`'s ties), then kept; the hedge copied exactly, its bug included; each host found by the object it
+carries, never by name; `relay`'s empty-list message kept in `relay`; `signal.ts` marked phone-safe (C-290).
+
+**Names, ruled (night 5's open note)**: per-mind keys stay. The Tiiny's 35B and 9B are two effectors with two speeds
+and two failure rates, and the cerebellum models each; under the router a host is a model on a machine. b3's
+connectome groups them by machine.
+
+**Kept out**: `house.talk` (the fixed "Tiiny first" policy, C-249, with its own race against a deadline; scoring talk
+is the user's decision). **Found and filed**: C-647 -- a hedged write whose first mind fails after the hedge started
+moves on at once and loses the second's later answer (which the cerebellum still learns).
+

@@ -170,7 +170,7 @@ Every sense but smell passes through the thalamus to the cortex; its reticular n
 
 Its score is the one the house already uses, `power x reliability x free` (`thoughtroute.ts`, `procmesh.ts`), with two
 more terms: the ring filters before the score, and a host the cerebellum predicts will miss the deadline is passed.
-**Today**: `thoughtroute.ts`, `tiinyfirst.ts`, `procmesh.ts`'s router, `talkjobs.ts`, the Zero's `kit::Via`
+**Today**: `thoughtroute.ts` (a write-up's minds, through `signal.ts`'s `relayThrough` since night 6), `tiinyfirst.ts`, `procmesh.ts`'s router, `talkjobs.ts`, the Zero's `kit::Via`
 (Best, Kit, Mind). **Hosts**: the hub (the house's); every Pi device (its own pair's, when the hub is away); the phone
 (when it hosts alone, C-111). An ESP32's thalamus is one choice: this board, or the hub.
 
@@ -401,6 +401,13 @@ ESP32's `brain.*` is `kit.*`, `host kit` as the Pi Zero's is, its cable command 
 the router's history (`thoughtroute.ts`) is `signal.ts`'s `Cerebellum`, a write-up being `cortex.language`'s work, so
 the house keeps one forward model, not two -- the step the thalamus's relay (b2) needs. **`imagine` joins the auditory
 cortex**, and `musicdoor.ts` takes it. `meetsafe.ts` is `none` (fixed rules), `together.ts` is MIND.
+
+**Night 6, approved and run 2026-11-30**: b2 alone (C-521; BRAIN-MAPPING.md 11). **The house's router speaks the
+signal**: every write-up in the house is a `cortex.language` signal, each mind a host, and `signal.ts`'s relay
+(`relayThrough`, the router's own hedge, stop and fall-through moved there) asks them; the router keeps only its policy
+-- rest, quick or long, paid last. Tests written against the router first pin that nothing a write-up or THE MIND AT
+WORK sees has changed. Each model keeps its own history; talk stays "the Tiiny first" (C-249). A hedge bug the review
+found is kept and filed (C-647).
 
 **How the user answers**: each night's plan is put as a question on its ticket (`tickets.py ask`, *Approve* or
 *Defer*), which EUDAIMONIA's dashboard draws as buttons. A pass runs only on an *Approve* given for that night.

@@ -12,7 +12,7 @@
 // The best is asked first and the next follows if it fails; when someone is waiting (a quick write) and the best has
 // not answered in HEDGE_MS, the next is asked too and the first answer wins. Every word DRAFT.
 
-import { Cerebellum } from "./brain/signal.js";
+import { candidates, Cerebellum, relayThrough, type Host, type Ring, type Signal } from "./brain/signal.js";
 
 export const MIND_POWER = { tiiny: 40, endpoint: 30, phone: 8, module: 2 } as const;
 export const HEDGE_QUICK_MS = 25_000;
@@ -22,7 +22,8 @@ export type Mind = { name: string; power: number; ask: () => Promise<string>;
 
 // how each mind has done lately, kept while the hub runs -- and (C-480) how long its answers took, and when it last failed.
 // C-518 night 5: kept by THE BRAIN's cerebellum (brain/signal.ts), a write-up being cortex.language's work; this file
-// only routes. Keyed by the mind's name here ("the Tiiny (quick)"), not yet by a host's (b2 joins the two).
+// only routes. Keyed by the mind's name ("the Tiiny", "the Tiiny (quick)"): each model on a machine keeps its own
+// history, for each has its own speed and failures (C-518 night 6); the connectome groups them by machine.
 export const cerebellum = new Cerebellum();
 const WRITE = "cortex.language" as const;
 export function record(name: string, ok: boolean, ms?: number, at = Date.now()) { cerebellum.learn(name, WRITE, ms ?? null, ok, at); }
@@ -32,8 +33,21 @@ export const reliabilityOf = (name: string) => cerebellum.predict(name, WRITE).p
 export const forgetHistory = () => cerebellum.forget();
 
 export const scoreOf = (m: Pick<Mind, "name" | "power">, holds: number) => m.power * reliabilityOf(m.name) * (1 / (1 + Math.max(0, holds)));
+
+// C-518 night 6 (C-521): the router speaks THE BRAIN's signal. A write-up is a cortex.language signal; each mind is a
+// host carrying itself (never found again by name: two phones may share one); its ring is `world` for a mind out in the
+// world (home === false), else `home`. The relay (brain/signal.ts) gates, scores and asks; what is policy -- resting,
+// a quick or a long write, paid last -- stays here, in the gate below.
+type MindHost = Host & { mind: Mind };
+const asHost = (m: Mind, holds: number): MindHost =>
+  ({ name: m.name, at: m.home === false ? "world" : "home", regions: { [WRITE]: { power: m.power } }, holds, mind: m });
+const writing = (ring: Ring): Signal =>
+  ({ id: "write", region: WRITE, verb: "speak", mode: "expression", ring, from: "hub", at: new Date().toISOString() });
+const through = (ring: Ring, minds: Mind[], holds: (name: string) => number) =>
+  candidates(writing(ring), minds.map((m) => asHost(m, holds(m.name))), cerebellum) as MindHost[];
+
 export function order(minds: Mind[], holds: (name: string) => number): Mind[] {
-  return minds.map((m, i) => ({ m, i, s: scoreOf(m, holds(m.name)) })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.m);
+  return through("world", minds, holds).map((h) => h.mind);
 }
 
 // C-480 (the user, 2026-11-22, by multiple choice: "the daemon chooses its mind" -- it weighs the job's size and kind,
@@ -49,7 +63,8 @@ export type Want = { quick?: boolean; size: number; private?: boolean };
 const resting = (name: string, at: number) => { const h = cerebellum.recent(name, WRITE);
   return h.length >= 3 && h.slice(-3).every((x) => !x) && at - (cerebellum.lastFailed(name, WRITE) ?? 0) < COOL_MS; };
 export function choose(minds: Mind[], holds: (name: string) => number, want: Want, at = Date.now()): Mind[] {
-  const fit = minds.filter((m) => (!want.private || m.home !== false) && !resting(m.name, at));
+  const gate = new Set(through(want.private ? "home" : "world", minds, holds).map((h) => h.mind));   // the ring: private stays home
+  const fit = minds.filter((m) => gate.has(m) && !resting(m.name, at));
   const worth = (m: Mind) => {
     let s = scoreOf(m, holds(m.name));
     if (want.quick) { const ms = speedOf(m.name); if (ms !== null) s /= 1 + ms / 10_000; }   // ten seconds halves it
@@ -61,31 +76,17 @@ export function choose(minds: Mind[], holds: (name: string) => number, want: Wan
 }
 
 // ask the minds in order; hedged when `hedgeMs` is given. `tried(name)` is told each mind as it is asked, `fell` each
-// failure; stopped() ends it at once
+// failure; stopped() ends it at once. C-518 night 6: through THE BRAIN's relay (relayThrough), in the order given.
 export async function think(minds: Mind[], o: { hedgeMs?: number; tried?: (name: string) => void; fell?: (name: string, e: unknown) => void;
                                                  stopped?: () => boolean } = {}): Promise<{ text: string; by: string }> {
-  const queue = [...minds];
-  let lastError: unknown = new Error("no mind answered");   // DRAFT
-  const one = async (m: Mind) => {
-    o.tried?.(m.name);
-    const start = Date.now();
-    try { const text = await m.ask(); if (!text?.trim()) throw new Error("no words came"); record(m.name, true, Date.now() - start); return { text, by: m.name }; }   // DRAFT
-    catch (e) { record(m.name, false); o.fell?.(m.name, e); lastError = e; throw e; }
-  };
-  while (queue.length) {
-    if (o.stopped?.()) throw new Error("stopped");
-    const first = queue.shift()!;
-    if (!o.hedgeMs || !queue.length) { try { return await one(first); } catch { continue; } }
-    // hedged: the first, and after hedgeMs the next too; the first answer wins
-    const second = queue[0];
-    const a = one(first);
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const late = new Promise<{ text: string; by: string }>((ok, no) => {
-      timer = setTimeout(() => { queue.shift(); one(second).then(ok, no); }, o.hedgeMs);
-      a.then(() => { if (timer) clearTimeout(timer); }, () => { if (timer) clearTimeout(timer); no(new Error("first failed")); });
-    });
-    try { return await Promise.any([a, late]); }
-    catch { if (timer) clearTimeout(timer); }
-  }
+  if (!minds.length) throw new Error("no mind answered");   // DRAFT
+  let lastError: unknown = new Error("no mind answered"), halted = false;   // DRAFT
+  const r = await relayThrough(writing("world"), minds.map((m) => asHost(m, 0)), cerebellum, async (h) => {
+    const text = await (h as MindHost).mind.ask();
+    if (!text?.trim()) throw new Error("no words came");   // DRAFT
+    return text;
+  }, { hedgeMs: o.hedgeMs, tried: o.tried, fell: (n, e) => { lastError = e; o.fell?.(n, e); }, stopped: () => (halted = !!o.stopped?.()) });
+  if (r.ok) return { text: r.body as string, by: r.by };
+  if (halted) throw new Error("stopped");
   throw lastError;
 }

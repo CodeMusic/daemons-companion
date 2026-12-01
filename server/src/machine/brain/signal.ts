@@ -1,3 +1,4 @@
+// C-290: this file runs on the phone too (C-111) -- the app imports it, directly or through another file -- so keep it free of Node-only APIs (node:*, fs).
 // BRAIN: interface -- THE BRAIN's signal, regions and verbs (docs/BRAIN.md)
 // THE BRAIN (docs/BRAIN.md; the user, 2026-11-24: "any AI harnesses or AI we write for ANY of these ... THEY ALL SHOULD be
 // in neuroscience psychology code ... architected like the architecture of the human brain"). The proof of its interface,
@@ -95,38 +96,61 @@ export class Cerebellum {
 }
 
 // THE THALAMUS: the hosts that may take a signal, best first. The ring gates before anything is scored (the reticular
-// nucleus); then the house's own score, power x reliability x free (thoughtroute.ts, procmesh.ts); a host the cerebellum
-// expects to miss the deadline goes last rather than first.
+// nucleus); then the house's own score, power x reliability x free (thoughtroute.ts, procmesh.ts), in thoughtroute's
+// exact arithmetic so the two never order a tie differently; a host the cerebellum expects to miss the deadline goes
+// last rather than first.
 export function candidates(s: Signal, hosts: Host[], c: Cerebellum): Host[] {
   return hosts
     .filter((h) => h.regions[s.region] && ringAllows(s.ring, h.at))
     .map((h, i) => {
       const { ms, p } = c.predict(h.name, s.region);
       const late = s.deadlineMs != null && ms != null && ms > s.deadlineMs;
-      return { h, i, late, score: h.regions[s.region]!.power * p / (1 + Math.max(0, h.holds ?? 0)) };
+      return { h, i, late, score: h.regions[s.region]!.power * p * (1 / (1 + Math.max(0, h.holds ?? 0))) };
     })
     .sort((a, b) => Number(a.late) - Number(b.late) || b.score - a.score || a.i - b.i)
     .map((x) => x.h);
 }
 
-// relay: ask the candidates in order until one answers; every answer, and every failure, teaches the cerebellum
+// relayThrough (C-518 night 6, C-521): ask hosts in the order given until one answers -- the house's router's way,
+// moved here from thoughtroute.ts line for line. With `hedgeMs`, someone is waiting: the first is asked, and after
+// hedgeMs the next too, and the first answer wins. `tried` is told each host as it is asked; `fell` each failure with its
+// own error; `stopped()` ends it before the next host is asked. Every answer, and every failure, teaches the cerebellum.
+// (A first that fails after the hedge has started moves on at once, and the second's late answer is lost: C-647.)
+export type RelayOptions = { hedgeMs?: number; tried?: (host: string) => void; fell?: (host: string, e: unknown) => void;
+                             stopped?: () => boolean; now?: () => number };
+export async function relayThrough(s: Signal, ordered: Host[], c: Cerebellum,
+                                   ask: (host: Host, s: Signal) => Promise<unknown>, o: RelayOptions = {}): Promise<Response> {
+  const now = o.now ?? Date.now, queue = [...ordered];
+  let error = "no host answered";
+  const one = async (h: Host): Promise<Response> => {
+    o.tried?.(h.name);
+    const t0 = now();
+    try { const body = await ask(h, s); const ms = now() - t0; c.learn(h.name, s.region, ms, true); return { id: s.id, ok: true, by: h.name, ms, body }; }
+    catch (e) { c.learn(h.name, s.region, null, false, now()); o.fell?.(h.name, e); error = e instanceof Error ? e.message : String(e); throw e; }
+  };
+  while (queue.length) {
+    if (o.stopped?.()) return { id: s.id, ok: false, by: "thalamus", ms: 0, error: "stopped" };
+    const first = queue.shift()!;
+    if (!o.hedgeMs || !queue.length) { try { return await one(first); } catch { continue; } }
+    // hedged: the first, and after hedgeMs the next too; the first answer wins
+    const second = queue[0];
+    const a = one(first);
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const late = new Promise<Response>((ok, no) => {
+      timer = setTimeout(() => { queue.shift(); one(second).then(ok, no); }, o.hedgeMs);
+      a.then(() => { if (timer) clearTimeout(timer); }, () => { if (timer) clearTimeout(timer); no(new Error("first failed")); });
+    });
+    try { return await Promise.any([a, late]); }
+    catch { if (timer) clearTimeout(timer); }
+  }
+  return { id: s.id, ok: false, by: "thalamus", ms: 0, error };
+}
+
+// relay: the candidates for a signal, best first, asked through until one answers
 export async function relay(s: Signal, hosts: Host[], c: Cerebellum,
                             ask: (host: Host, s: Signal) => Promise<unknown>,
                             now: () => number = Date.now): Promise<Response> {
   const order = candidates(s, hosts, c);
   if (!order.length) return { id: s.id, ok: false, by: "thalamus", ms: 0, error: `no host may take ${s.region} at ring ${s.ring}` };
-  let error = "";
-  for (const h of order) {
-    const t0 = now();
-    try {
-      const body = await ask(h, s);
-      const ms = now() - t0;
-      c.learn(h.name, s.region, ms, true);
-      return { id: s.id, ok: true, by: h.name, ms, body };
-    } catch (e) {
-      c.learn(h.name, s.region, now() - t0, false);
-      error = e instanceof Error ? e.message : String(e);
-    }
-  }
-  return { id: s.id, ok: false, by: "thalamus", ms: 0, error };
+  return relayThrough(s, order, c, ask, { now });
 }

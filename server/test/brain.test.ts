@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Cerebellum, candidates, checkSignal, relay, ringAllows, type Host, type Question, type Signal } from "../src/machine/brain/signal.js";
+import { Cerebellum, candidates, checkSignal, relay, relayThrough, ringAllows, type Host, type Question, type Signal } from "../src/machine/brain/signal.js";
 
 // THE BRAIN's proof (docs/BRAIN.md 8): one signal, the same everywhere, relayed by the thalamus to a host for its region
 const sig = (over: Partial<Signal>): Signal => ({ id: "s1", region: "salience", verb: "appraise", mode: "cognition", ring: "home",
@@ -52,4 +52,18 @@ describe("THE BRAIN's signal", () => {
     const r = await relay(sig({ region: "basal_ganglia", verb: "act" }), HOSTS, new Cerebellum(), async () => "never");
     expect(r).toMatchObject({ ok: false, by: "thalamus" });
   });
+
+  it("relays through hosts in the order given, hedged when someone waits, and stops before the next (C-518 night 6)", async () => {
+    const c = new Cerebellum(), tried: string[] = [];
+    const after = (ms: number, v: string) => new Promise((ok) => setTimeout(() => ok(v), ms));
+    const ask = async (h: Host) => (h.name === "tiiny" ? after(300, "slow") : after(5, "quick"));
+    const r = await relayThrough(sig({ region: "cortex.language", verb: "speak" }), [HOSTS[1], HOSTS[0]], c, ask,
+                                 { hedgeMs: 20, tried: (n) => tried.push(n) });
+    expect(r).toMatchObject({ ok: true, by: "kit", body: "quick" });
+    expect(tried).toEqual(["tiiny", "kit"]);
+    let n = 0;
+    const halted = await relayThrough(sig({}), [HOSTS[1], HOSTS[0]], c, async () => { throw new Error("down"); }, { stopped: () => n++ > 0 });
+    expect(halted).toMatchObject({ ok: false, error: "stopped" });
+  });
 });
+

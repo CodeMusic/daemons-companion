@@ -16,13 +16,14 @@ import { onSleep, sleepState, stopSleep } from "../sound/sleepSession";
 import { PALETTE } from "../state/look";
 import { SingScreen } from "./Sing";   // C-362
 import { EaselScreen } from "./Easel";   // C-338
+import { StorybookScreen } from "./Storybook";   // C-633
 import { left, ReveriePage } from "./SleepSounds";   // C-334, C-590
 import { SynesthesiaScreen } from "./Synesthesia";   // C-592
 import { CreationsScreen } from "./Creations";   // C-358
 import { DriftOutputsCard, OutputChips } from "./Devices";   // C-591
 import { Action, Card, Eyebrow, Small } from "../shared/ui/ui";
 
-export type StudioPage = "home" | "sing" | "easel" | "reverie" | "synesthesia" | "devices" | "made";
+export type StudioPage = "home" | "sing" | "easel" | "story" | "reverie" | "synesthesia" | "devices" | "made";
 const SPECIES = speciesJson as unknown as Record<string, { national: number; types: string[] }>;
 const KEYS = (songsJson as unknown as { keys: Record<string, TypeKey> }).keys;
 const PLAIN = { key: ["#c9a24a"], day: ["#5b8fb0"], month: ["#7d6bb3"] };   // no daemon carried: the studio's own
@@ -98,6 +99,7 @@ export function Studio({ ink, daemon, page, onPage }:
 
   if (page === "sing" && daemon) return <YStack gap={12}><NowPlaying ink={ink} onOpen={() => onPage("reverie")} /><SingScreen ink={ink} name={daemon.nickname} onClose={home} /></YStack>;
   if (page === "easel" && daemon) return <YStack gap={12}>{back}<NowPlaying ink={ink} onOpen={() => onPage("reverie")} /><EaselScreen ink={ink} name={daemon.nickname} slot={daemon.slot} /></YStack>;
+  if (page === "story" && daemon) return <YStack gap={12}>{back}<NowPlaying ink={ink} onOpen={() => onPage("reverie")} /><StorybookScreen ink={ink} name={daemon.nickname} /></YStack>;   // C-633
   if (page === "reverie") return <ReveriePage ink={ink} onBack={home} />;
   if (page === "synesthesia") return <SynesthesiaScreen ink={ink} species={species} name={daemon?.nickname} onBack={home} />;
   if (page === "devices") return <YStack gap={12}>{back}<DriftOutputsCard ink={ink} /></YStack>;
@@ -108,13 +110,15 @@ export function Studio({ ink, daemon, page, onPage }:
       <NowPlaying ink={ink} onOpen={() => onPage("reverie")} />
       <Card>
         <Eyebrow>{"THE STUDIO · DRAFT"}</Eyebrow>
-        <Small>{daemon ? `What ${name} makes with you: a song, a painting, a night to drift through, and its own notes felt as colour.` : "Carry a daemon and it sings and paints for you here. REVERIE and SYNESTHESIA are open to anyone."}</Small>
+        <Small>{daemon ? `What ${name} makes with you: a song, a painting, a story, a night to drift through, and its own notes felt as colour.` : "Carry a daemon and it sings and paints for you here. REVERIE and SYNESTHESIA are open to anyone."}</Small>
       </Card>
       <XStack gap={10} flexWrap="wrap">
         <Door glyph="♪" title="IT SINGS" line="A song from a prompt, your own words, or its own day." colours={c.key}
               off={daemon ? undefined : "Carry a daemon for it to sing."} onPress={() => onPage("sing")} />
         <Door glyph="✎" title="THE EASEL" line="A painting, titled and hung in its gallery." colours={c.day}
               off={daemon ? undefined : "Carry a daemon for it to paint."} onPress={() => onPage("easel")} />
+        <Door glyph="❦" title="STORYBOOK" line="A story told to you, a page and a picture at a time." colours={[c.key[0], c.day[0]]}
+              off={daemon ? undefined : "Carry a daemon for it to tell you a story."} onPress={() => onPage("story")} />{/* C-633, DRAFT */}
         <Door glyph="☾" title="REVERIE" line="Music to drift with -- sleep, stillness, a place, a state -- and DRIFT DOWN under it." colours={c.month}
               status={now.playing ? `PLAYING${now.drift && now.stage ? ` · ${now.stage}` : ""}` : undefined} onPress={() => onPage("reverie")} />
         <Door glyph="◐" title="SYNESTHESIA" line={species !== null ? `${name}'s three notes as colour, tone and light.` : "The week and the year as colour, tone and light."}

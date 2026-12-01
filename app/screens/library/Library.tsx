@@ -26,6 +26,7 @@ import { ShadowBook, SHADOW, type ShadowT } from "./Shadow";   // C-474
 import { seeMending, useMendingSeen } from "../../state/mended";   // C-299: the mending, once
 import { ManualBook, manualAbout } from "./Manual";   // C-233
 import { Bookcase, type CaseBook, type Shelf } from "./Bookcase";
+import { StorybookScreen } from "../../damagotchi/Storybook";   // C-633
 import { asVolume, DaemonDreams, DaemonDreamsCover, DreamBook, type DreamAuthor } from "./DreamBooks";   // C-483
 import { MentionsBook, MentionsCover, type MentionsT } from "./Mentions";   // C-455   // C-456   // C-320: the LIBRARY as a bookcase
 import { Listen } from "../../shared/ui/bookAudio";   // C-277
@@ -130,7 +131,7 @@ export function PracticePaper() {
   );
 }
 export function LibraryScreen() {
-  type Opened = "manual" | "quick" | "companion" | "watch" | "glass" | "cardputer" | "kodedot" | "embodied" | "site" | "social" | "tiiny" | "word" | "school" | "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | "origin" | "shadow" | "notebook" | "songbook" | "stream" | "shares" | "mentions" | "daemondreams" | `dreams-${string}`;   // C-456: a DREAM-BOOK
+  type Opened = "manual" | "quick" | "companion" | "watch" | "glass" | "cardputer" | "kodedot" | "embodied" | "site" | "social" | "tiiny" | "word" | "school" | "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | "origin" | "shadow" | "notebook" | "songbook" | "stream" | "shares" | "storybook" | "mentions" | "daemondreams" | `dreams-${string}`;   // C-456: a DREAM-BOOK
   const [book, setBook] = usePlace<Opened | null>("library.book", null);   // C-309: kept through a refresh, and the app opened again
   const [sub] = useApi<SubtleT>(`/api/subtle${previewQuery() ? "?preview=1" : ""}`);   // T-423: THE SUBTLE LAYER, once the save holds it
   const [dreamVols] = useApi<{ authors?: DreamAuthor[] }>("/api/dreambooks");   // C-456: the DREAM-BOOKS; C-483: a book a daemon
@@ -202,6 +203,7 @@ export function LibraryScreen() {
   if (book === "songbook") return open(<SongbookBook />);
   if (book === "stream") return open(<StreamBook />);
   if (book === "shares") return open(<SharesBook />);   // C-589
+  if (book === "storybook") return <YStack gap={14}>{back}<StorybookScreen ink={BOOK.boards} /></YStack>;   // C-633, DRAFT
   if (book === "mentions") return <YStack gap={14}>{back}{mentions ? <MentionsBook v={mentions} /> : <Small>Opening the book…</Small>}</YStack>;   // C-455, DRAFT
   // C-483: DAEMON DREAMS -- the shelf of dreamers inside it, and a dreamer's own book, whose way back is to that shelf
   const authors = dreamVols?.authors ?? [];
@@ -269,6 +271,7 @@ export function LibraryScreen() {
       { id: "songbook", title: "SONGBOOK", about: "The songs you have learned, in their colours, to hear again.", cloth: "#2d6a74", onPress: () => setBook("songbook") },
       { id: "stream", title: "STREAM", about: "Every lesson a MARK or a ROOT has opened.", cloth: "#3d4f8a", onPress: () => setBook("stream") },
       { id: "shares", title: "CONTENT SHARES", about: "Every song and post the pages' QR codes open.", cloth: "#6a2d4f", onPress: () => setBook("shares") },   // C-589, DRAFT
+      { id: "storybook", title: "STORYBOOK", about: "Stories your daemon tells you, a page and a picture at a time.", cloth: "#8a5a2b", onPress: () => setBook("storybook") },   // C-633, DRAFT
     ] },
   ];
   return (

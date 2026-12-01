@@ -157,6 +157,7 @@ import { consolidate, dayMaterial, gameDay, gameNow, memoryDue, readGame, readKe
 import { buildPersona, personaFresh, readPersona, signatureOf, skyLine, todayOf, TODAY_SYSTEM, withToday, type DayPersonaFacts, type Persona } from "./psyche/persona.js";   // C-338
 import { imagePromptOf, paintAsk, paintStyle, PAINT_SYSTEM, readPainting } from "./psyche/easel.js";   // C-338
 import { comfyPaint, EASEL_HOST } from "./machine/comfy.js";   // C-387: the image door the painter is rendered through
+import { OWN_KIND, kindOf as storyKindOf, pageAsk, PAGE_SYSTEM, pictureOf, readPage, readSeed, seedAsk, SEED_SYSTEM, STORY_PAGES, STORY_PROMPT_MOST } from "./library/storybook.js";   // C-633
 import { setWeatherCity, weatherLoop, weatherPlace } from "./weather.js";
 import { guidePages, guidePassages, keptToPage } from "./library/guideask.js";   // C-209
 import { answerOf, dayOf, groundedIn, guideAside, keepAnswer, subtleLine, subtlePages, todaysQuestion } from "./library/subtleask.js";   // C-229, C-230
@@ -1041,7 +1042,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // runs, reaches the Tiiny's or the board's request), named by the mind that took it, sized in and out, its tokens kept.
   // The work is given `write` (house.write, counted) and says how it ended with `end`.
   const RUNNING = new Map<string, AbortController>();
-  const PRIVATE_KINDS = new Set(["journal", "meeting", "memory", "dream", "research", "hoard"]);   // C-454: a study is the person's own too; C-605: so is a person's file
+  const PRIVATE_KINDS = new Set(["journal", "meeting", "memory", "dream", "research", "hoard", "story"]);   // C-633: a story is told from its memories   // C-454: a study is the person's own too; C-605: so is a person's file
     // C-480: the person's own words, or their daemon's nights
   const ledgered = (o: { kind: TaskKind; title: string; user?: string; device?: string; retry?: boolean; mind?: string; parent?: string; plan?: string;
                          quick?: boolean }) => {   // C-338: quick -- someone stands waiting: the quick thinker, thinking off
@@ -1381,6 +1382,106 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       w.end("failed", { error });
     });
     return row;
+  };
+  // C-633: STORYBOOK -- a story the daemon tells and paints a page at a time (library/storybook.ts): its SEED (a title and
+  // a line a page) from its muse and the kind asked, then each PAGE written and its PICTURE painted in its EASEL style on
+  // roverbyteseer's ComfyUI; NEXT asks for the page after. Each story a row in storybook.stories (newest first), its
+  // pictures in <data>/stories/<id>-<page>.png. Told one page at a time, by one story at a time. Every word DRAFT.
+  const STORIES_DIR = join(dirname(cfg.database), "stories");
+  const STORIES_MOST = 100;
+  type StoryPage = { text: string; scene: string; state: "writing" | "painting" | "done" | "failed"; error?: string };
+  type StoryRow = { id: string; at: string; personality: number; species: number; nickname: string; name: string; types: string[];
+                    kind: string; prompt: string; title: string; outline: string[]; pages: StoryPage[]; style: string;
+                    state: "planning" | "ready" | "failed"; error?: string; by?: string };
+  const stories = (): StoryRow[] => { try { const l = JSON.parse(store.getSetting("storybook.stories") ?? "[]"); return Array.isArray(l) ? l : []; } catch { return []; } };
+  const storyOf = (id: string) => stories().find((x) => x.id === id) ?? null;
+  const patchStory = (id: string, f: (r: StoryRow) => void) => {
+    const l = stories(), i = l.findIndex((x) => x.id === id);
+    if (i < 0) return null;
+    f(l[i]);
+    store.setSetting("storybook.stories", JSON.stringify(l));
+    return l[i];
+  };
+  const storyPicture = (id: string, page: number) => join(STORIES_DIR, `${/^[0-9a-f]{16}$/.test(id) ? id : "-"}-${Math.max(0, Math.floor(page)) | 0}.png`);
+  const forgetStory = (id: string) => {
+    const r = storyOf(id);
+    store.setSetting("storybook.stories", JSON.stringify(stories().filter((x) => x.id !== id)));
+    for (let n = 0; n < (r?.pages.length ?? 0); n++) if (existsSync(storyPicture(id, n))) unlinkSync(storyPicture(id, n));
+  };
+  // a story cut off by a restart is not left writing forever: its page says so, and NEXT asks for it again
+  for (const r of stories()) if (r.state === "planning" || r.pages.some((p) => p.state === "writing" || p.state === "painting"))
+    patchStory(r.id, (x) => {
+      if (x.state === "planning") { x.state = "failed"; x.error = "the hub restarted while it planned"; }   // DRAFT
+      for (const p of x.pages) if (p.state === "writing" || p.state === "painting") { p.state = "failed"; p.error = "the hub restarted while it told this page"; }   // DRAFT
+    });
+  let storiesBusy: Promise<unknown> = Promise.resolve();
+  const oneStoryStep = (f: () => Promise<void>) => { const p = storiesBusy.then(f, f); storiesBusy = p.catch(() => {}); return p; };
+  // one page: written as the daemon of now (its persona of the day, its muse), then painted
+  const tellPage = (id: string, page: number) => {
+    patchStory(id, (x) => { x.pages[page] = { text: "", scene: "", state: "writing" }; });
+    return oneStoryStep(async () => {
+      const r = storyOf(id);
+      if (!r) return;
+      const now = new Date(), got = personaNow(r.personality, now);
+      const w = ledgered({ kind: "story", title: `${r.nickname} tells page ${page + 1} of ${r.title}` });   // DRAFT
+      try {
+        if (!got) throw new Error("That daemon is not here to tell it.");   // DRAFT
+        const told = r.pages.slice(0, page).map((p) => p.text).filter(Boolean);
+        const said = await w.write(PAGE_SYSTEM, pageAsk(museFor(got.persona.text, now), { title: r.title, outline: r.outline }, r.kind, r.prompt, told, page), 700);
+        const p = readPage(said, r.outline[page] ?? "");
+        patchStory(id, (x) => { x.pages[page] = { text: p.text, scene: p.scene, state: "painting" }; });
+        const png = await comfyPaint(store.getSetting("easel.host") || EASEL_HOST, pictureOf(await enhanced(p.scene), r.style, paintPalette(now)),
+                                     randomBytes(4).readUInt32BE(0), fetch, w.signal);
+        mkdirSync(STORIES_DIR, { recursive: true });
+        writeFileSync(storyPicture(id, page), png);
+        patchStory(id, (x) => { if (x.pages[page]) x.pages[page].state = "done"; });
+        w.end("done");
+      } catch (e) {
+        const error = (e as Error)?.message?.slice(0, 120) || "the page would not come";   // DRAFT
+        patchStory(id, (x) => { if (x.pages[page]) { x.pages[page].state = "failed"; x.pages[page].error = error; } });
+        w.end("failed", { error });
+      }
+    });
+  };
+  const tellStory = (personality: number, kind: string, prompt: string, by?: string): StoryRow | { error: string } => {
+    const now = new Date(), got = personaNow(personality, now);
+    if (!got) return { error: "That daemon is not here to tell a story." };   // DRAFT
+    if (!writerNow()) return { error: "No mind in the house to think it through." };   // DRAFT
+    const f = got.facts, sp = SPECIES[String(f.species)];
+    const style = paintStyle({ types: f.types, species: f.species, category: f.category }, core.daemonFeelings(store, now),
+                             store.getSetting(`paint.style.${f.species}`));
+    const id = randomBytes(8).toString("hex");
+    const row: StoryRow = { id, at: now.toISOString(), personality: personality >>> 0, species: f.species, nickname: f.nickname,
+                            name: sp?.name ?? f.name ?? "", types: f.types ?? [], kind, prompt, title: "", outline: [], pages: [], style,
+                            state: "planning", ...(by ? { by } : {}) };
+    store.setSetting("storybook.stories", JSON.stringify([row, ...stories()].slice(0, STORIES_MOST)));
+    oneStoryStep(async () => {
+      const w = ledgered({ kind: "story", title: `${f.nickname} plans a story`, quick: true });   // DRAFT: someone waits for page one
+      try {
+        const said = await w.write(SEED_SYSTEM, seedAsk(museFor(got.persona.text, now), kind, prompt), 600);
+        const seed = readSeed(said, kind, prompt);
+        patchStory(id, (x) => { x.title = seed.title; x.outline = seed.outline; x.state = "ready"; });
+        w.end("done");
+      } catch (e) {
+        const error = (e as Error)?.message?.slice(0, 120) || "the story would not come";   // DRAFT
+        patchStory(id, (x) => { x.state = "failed"; x.error = error; });
+        w.end("failed", { error });
+      }
+    }).then(() => { if (storyOf(id)?.state === "ready") tellPage(id, 0); });
+    return row;
+  };
+  // NEXT: the page after the last one told, or the last one again if it failed; none past the plan's end
+  const nextPage = (id: string): StoryRow | { error: string } => {
+    const r = storyOf(id);
+    if (!r) return { error: "no such story" };   // DRAFT
+    if (r.state !== "ready") return { error: r.state === "planning" ? "It is still planning the story." : "This story could not be planned." };   // DRAFT
+    const last = r.pages.length - 1;
+    if (last >= 0 && (r.pages[last].state === "writing" || r.pages[last].state === "painting")) return { error: "It is still telling this page." };   // DRAFT
+    const page = last >= 0 && r.pages[last].state === "failed" ? last : last + 1;
+    if (page >= r.outline.length) return { error: "THE END." };   // DRAFT
+    if (!writerNow()) return { error: "No mind in the house to think it through." };   // DRAFT
+    tellPage(id, page);
+    return storyOf(id)!;
   };
   // C-358: a sleep piece's cover -- the daemon names its music and paints it, as at THE EASEL (its own style), one at a
   // time behind the easel's own paintings; the title is drawn over it by the app. Every word DRAFT.
@@ -4148,6 +4249,14 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (!existsSync(file)) return send(res, 404, { error: "no such painting" });
         return sendSmallCover(res, file);
       }
+      // C-633: a story's page picture, by an id nobody can guess
+      const storyArt = path.match(/^\/art\/stories\/([0-9a-f]{16})-(\d{1,2})\.png$/);
+      if (req.method === "GET" && storyArt) {
+        const file = storyPicture(storyArt[1], Number(storyArt[2]));
+        if (!existsSync(file)) return send(res, 404, { error: "no such picture" });
+        res.writeHead(200, { "content-type": "image/png", "access-control-allow-origin": "*", "cache-control": "max-age=31536000, immutable" });
+        return res.end(readFileSync(file));
+      }
       // C-338: a painting, by an id nobody can guess
       const paintingArt = path.match(/^\/art\/paintings\/([0-9a-f]{16})\.png$/);
       if (req.method === "GET" && paintingArt) {
@@ -4178,6 +4287,39 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (!paintings().some((p) => p.id === id)) return send(res, 404, { error: "no such painting" });
         store.setSetting("easel.paintings", JSON.stringify(paintings().filter((p) => p.id !== id)));
         if (existsSync(paintingFile(id))) unlinkSync(paintingFile(id)); dropSmall(paintingFile(id));   // C-413
+        return send(res, 200, { ok: true });
+      }
+      // C-633: STORYBOOK -- {kind, prompt?, personality?}: the daemon carried (or the one named) plans a story and tells its
+      // first page; the row at once, each page and its picture when made (GET /api/stories/<id> to look). {id} to
+      // /api/story/next for the page after. GET /api/stories: every story, newest first.
+      if (req.method === "POST" && path === "/api/story") {
+        const b = await body(req);
+        const kind = typeof b.kind === "string" && (storyKindOf(b.kind) || b.kind === OWN_KIND) ? b.kind : "";
+        const prompt = typeof b.prompt === "string" ? b.prompt.replace(/\s+/g, " ").trim().slice(0, STORY_PROMPT_MOST) : "";
+        if (!kind && !prompt) return send(res, 400, { error: "story {kind} or {prompt}: what kind of story" });   // DRAFT
+        if (kind === OWN_KIND && !prompt) return send(res, 400, { error: "Say what the story should be about." });   // DRAFT
+        const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
+        const who = b.personality !== undefined ? Number(b.personality) : carriedDaemon(ecfg, store, deviceId)?.personality;
+        if (who === undefined || !Number.isFinite(who)) return send(res, 400, { error: "Host a daemon to tell you a story." });   // DRAFT
+        const r = tellStory(who, kind || OWN_KIND, prompt, phone?.name ?? (deviceId || undefined));
+        return "error" in r ? send(res, 409, r) : send(res, 200, { story: r, pages: STORY_PAGES });
+      }
+      if (req.method === "POST" && path === "/api/story/next") {
+        const r = nextPage(String((await body(req)).id ?? ""));
+        return "error" in r ? send(res, r.error === "no such story" ? 404 : 409, r) : send(res, 200, { story: r });
+      }
+      if (req.method === "GET" && path === "/api/stories") {   // and who would tell one here: the daemon this device carries
+        const teller = carriedDaemon({ ...cfg, savePath: savePathOf(cfg, store) }, store, deviceId)?.nickname ?? null;
+        return send(res, 200, { stories: stories(), teller });
+      }
+      if (req.method === "GET" && path.startsWith("/api/stories/")) {
+        const r = storyOf(path.slice("/api/stories/".length));
+        return r ? send(res, 200, { story: r }) : send(res, 404, { error: "no such story" });
+      }
+      if (req.method === "POST" && path === "/api/stories/forget") {
+        const id = String((await body(req)).id ?? "");
+        if (!storyOf(id)) return send(res, 404, { error: "no such story" });
+        forgetStory(id);
         return send(res, 200, { ok: true });
       }
       // C-338: the persona of the day, as talk, voices and paintings read it -- {personality?}: the daemon carried

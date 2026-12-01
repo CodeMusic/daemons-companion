@@ -1,4 +1,4 @@
-// BRAIN: none -- a door: a piece of music asked of the always-on machine's music maker, and fetched
+// BRAIN: cortex.auditory (imagine) -- a piece of music made from words, asked of the music maker
 // C-604 (C-596): THE MUSIC DOOR, asked for one piece and nothing more -- music without words to play under voices, or a
 // song that carries its lyrics. The same door the sleep sounds (sleeptracks.ts) and the daemon's songs (songs.ts) ask,
 // by the same three requests (make, the job, its file), for a caller that keeps no shelf of its own: THE HOARD's

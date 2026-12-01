@@ -200,7 +200,7 @@ The neocortex: slow, detailed, words. Its areas here:
 |---|---|---|---|---|
 | **prefrontal** | deliberation, planning, working memory | the slow mind with thinking on; a plan; the playtester's next move; WORKING MEMORY's few things (`workingmemory.ts`) live here -- Baddeley gave it its parts; about seven is Miller (1956), nearer four Cowan (2001); work given a time (`machine/schedule.ts`) is prospective memory | `think`, `plan`, `hold` | the Tiiny (35B, 120B), roverbyteseer's LiteLLM, the cloud (paid, never automatic) |
 | **language** | Broca writes, Wernicke understands | the daemon's words: a talk, a dream, a write-up | `speak` (body `{ self, said, length, most }`), `comprehend` | the Tiiny, the Kit and the hub's Module LLM (0.5-1.5B, the short self), a phone's model, an endpoint (C-280) |
-| **auditory** | Heschl's gyrus, the belt | hearing: speech to text | `hear` (a 16 kHz WAV) -> text | the Tiiny (Qwen3-ASR), the AX630C (whisper), roverbyteseer (Whisper) |
+| **auditory** | Heschl's gyrus, the belt | hearing: speech to text; and its reverse, sound from words (auditory imagery recruits the belt: Halpern & Zatorre 1999, Kraemer 2005) | `hear` (a 16 kHz WAV) -> text, `imagine` (words) -> music (`musicdoor.ts`) | the Tiiny (Qwen3-ASR), the AX630C (whisper), roverbyteseer (Whisper; ACE-Step, for `imagine`) |
 | **visual** | V1 to the fusiform | sight: YOLO's list, a VLM's description, a box, the INDEX from life (C-463) | `see` (an image and a question) | the Kit (SC850SL, yolo, vlm), the Tiiny (OCR, image models), roverbyteseer (ComfyUI, for the reverse: `imagine`) |
 | **motor speech** | the larynx's motor cortex | the voice: text to speech by a recipe (C-251) | `voice` (text, recipe) -> audio | the Tiiny (Qwen3-TTS), the AX630C (melotts), roverbyteseer |
 
@@ -279,7 +279,7 @@ every one, locally (it is a few numbers kept per host and region).
 | **the phone** | # | + | # (hosting alone) | + | # (its model) | - | + | + | + | + | # | # | body, home |
 | **the hub** (daemons-hearth) | # | # (the truth) | # (the house's) | - | - | - | - | - | - | # (the store) | # (jobs) | # | home |
 | **the Tiiny** | # | - | - | # (9B) | # (9B, 35B) | # | # | + (OCR) | # | # (the night, embeddings) | - | # | home |
-| **roverbyteseer** (LiteLLM, n8n, ComfyUI) | # | - | + (n8n) | + | # (through LiteLLM) | # | # | # (imagine) | # | + | - | # | home |
+| **roverbyteseer** (LiteLLM, n8n, ComfyUI, ACE-Step) | # | - | + (n8n) | + | # (through LiteLLM) | # | # (and imagine) | # (imagine) | # | + | - | # | home |
 | **THE HANDS' Mac** | # | - | - | - | - | - | - | - | - | - | # (jobs, the playtester's presses) | # | home |
 | **the cloud** (OpenRouter, Jev) | - | - | - | # (Jev: game data only) | # | # | - | - | - | - | - | - | world |
 

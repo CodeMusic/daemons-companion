@@ -26,7 +26,8 @@ export const REGIONS = {
   salience:           ["appraise", "affect", "tag"],                 // the low road, System One, with the amygdala
   "cortex.prefrontal":["think", "plan", "hold"],
   "cortex.language":  ["speak", "comprehend"],                       // Broca and Wernicke
-  "cortex.auditory":  ["hear"],
+  "cortex.auditory":  ["hear", "imagine"],                          // imagine: music from words (auditory imagery,
+                                                                     // Zatorre & Halpern 2005; night 5)
   "cortex.visual":    ["see", "imagine"],
   "cortex.motor":     ["voice"],                                     // motor speech
   hippocampus:        ["encode", "recall", "consolidate", "navigate"],   // navigate: a route over the learned map (place

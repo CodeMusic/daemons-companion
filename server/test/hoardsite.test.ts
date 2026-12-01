@@ -18,7 +18,7 @@ let port = 0;
 beforeAll(async () => { await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r())); port = (server.address() as AddressInfo).port; });
 afterAll(() => server.close());
 
-const HOST = "hoard.daemons.codemusic.ca", ORIGIN = `https://${HOST}`;
+const HOST = "aether.daemons.codemusic.ca", ORIGIN = `https://${HOST}`;
 const OUT = { host: HOST, "x-forwarded-for": "203.0.113.9", origin: ORIGIN };
 type Res = { status: number; text: string; json: any; headers: Record<string, unknown> };
 function ask(method: string, path: string, headers: Record<string, string> = {}, body?: string | Buffer): Promise<Res> {

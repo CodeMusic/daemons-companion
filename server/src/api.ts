@@ -751,9 +751,11 @@ export function publicAdminHost(hostOrUrl: string): boolean {
   try { name = new URL(name.includes("://") ? name : `https://${name}`).hostname; } catch { return false; }
   return PUBLIC_ADMIN_HOSTS.includes(name);
 }
-// C-648 (the user, 2026-11-30): THE HOARD's site has a public name of its own, signed into with a passkey. Through it
+// C-648 (the user, 2026-11-30): THE HOARD's site has a public name of its own, signed into with a passkey -- THE AETHER's
+// (the user's choice by multiple choice, 2026-11-30: the umbrella over THE HOARD, FIND MY DAEMON and FRIENDS; ether.daemons
+// redirects to it at the proxy). Through it
 // only the site, THE HOARD's requests, its door and its sign-in answer; anything else goes to the site.
-export const PUBLIC_HOARD_HOSTS = (process.env.HOARD_PUBLIC_HOSTS ?? "hoard.daemons.codemusic.ca")
+export const PUBLIC_HOARD_HOSTS = (process.env.HOARD_PUBLIC_HOSTS ?? "aether.daemons.codemusic.ca")
   .split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
 export function publicHoardHost(hostOrUrl: string): boolean {
   let name = hostOrUrl.trim().toLowerCase();

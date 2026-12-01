@@ -6,7 +6,8 @@
 //                each a name with what it does on hover (or after its dash on a narrow screen); download; delete.
 //   WEAVE        several pictures picked, cast as one.
 // The page holds nothing of anyone's: it asks the hub, with this browser's own key. Every word DRAFT.
-const NAME = "THE HOARD";            // the name of the containing site: one place, so the user's choice lands once
+const NAME = "THE AETHER";           // the containing site (the user's choice, 2026-11-30): THE HOARD, FIND MY DAEMON, FRIENDS
+const PART = "THE HOARD";            // this part of it: the household's files
 const KEY = "hoard.key";
 const keyNow = () => { try { return localStorage.getItem(KEY) || localStorage.getItem("engine-room.key"); } catch { return null; } };
 const keep = (k) => { try { k ? localStorage.setItem(KEY, k) : localStorage.removeItem(KEY); } catch { /* a private window */ } };
@@ -47,7 +48,7 @@ function drawGate(why = "") {
   $("who").innerHTML = "";
   const passkeys = window.isSecureContext && !!window.PublicKeyCredential;
   $("main").innerHTML = `<div class="gate">
-    <h1>${esc(NAME)}</h1><p>The household's own things, kept at home.</p>
+    <h1>${esc(NAME)}</h1><p>The household's own things, kept at home: ${esc(PART)}, and what is made of it.</p>
     ${passkeys ? `
     <div class="card"><h2>SIGN IN</h2>
       <button class="btn gold big" id="inkey">SIGN IN WITH YOUR PASSKEY</button>
@@ -296,7 +297,7 @@ function tick() {
   ticking = setTimeout(async () => { if (!document.hidden && S.me) { try { await refresh(); } catch { /* the next one */ } } tick(); }, busy ? 4000 : 30000);
 }
 async function start() {
-  document.title = NAME; $("title").textContent = NAME;
+  document.title = `${PART} · ${NAME}`; $("title").textContent = NAME; $("part").textContent = PART;
   if (!keyNow()) return drawGate();
   try {
     const [me, sp] = await Promise.all([api("/api/hoard-signin"), api("/api/hoard/spells")]);

@@ -18,6 +18,8 @@ a { color: var(--gold); }
 .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px;
        padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: var(--bg); border-bottom: 1px solid var(--line); }
 .title { font: 700 13px var(--mono); letter-spacing: 2px; color: var(--gold); white-space: nowrap; }
+.part { font: 600 11px var(--mono); letter-spacing: 2px; color: var(--dim); white-space: nowrap; }
+@media (max-width: 420px) { .part { display: none; } }
 .draft { font: 9px var(--mono); letter-spacing: 1px; color: var(--faint); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; }
 .who { margin-left: auto; display: flex; gap: 10px; align-items: center; font: 11px var(--mono); color: var(--dim); min-width: 0; }
 .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

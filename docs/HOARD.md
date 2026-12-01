@@ -169,7 +169,7 @@ what it liked best about being a fox, it answered aloud in that voice.
 *The user, 2026-11-30, by multiple choice: a page on the hub and a link from the app; a name and a passkey; its own
 public name.* The hub serves the household's **gallery** at `/hoard/` (`server/hoard-site/`, served by
 `src/hoard/site.ts`), beside THE ENGINE ROOM; the app's HOARD page opens it with the phone's own key handed in, as it
-opens THE ENGINE ROOM. By its public name, **hoard.daemons.codemusic.ca** (through the Mac mini's proxy, as C-499's
+opens THE ENGINE ROOM. By its public name, **aether.daemons.codemusic.ca** (through the Mac mini's proxy, as C-499's
 engine.daemons is), only the site, THE HOARD's requests, its door and its sign-in answer; anything else goes to the site.
 
 **Signing in** (`src/hoard/signin.ts`): a keeper makes a **member** in THE ENGINE ROOM (THE HOARD, *ITS MEMBERS*): a
@@ -192,8 +192,9 @@ made one film). Each spell's name shows what it does on hover, or after its dash
 put away a spell in THE ENGINE ROOM (*ITS SPELLS*). A cast is queued as a MAKING and appears beside the original when
 it is done. PUT IN (or a file dropped on the page) puts files in for the household.
 
-The name of the containing site, the one THE HOARD is one function of (with FIND MY and screen time, C-630, C-638),
-is still to be chosen. The page keeps it in one place (`NAME` in `hoard.js`).
+The containing site is **THE AETHER** (the user's choice by multiple choice, 2026-11-30): in old thought daemons lived
+in the aether, between earth and sky, so it is a cloud by an older name. It holds THE HOARD (the files), FIND MY DAEMON
+(C-642) and FRIENDS (C-644); its name is `NAME` in `hoard.js`, and ether.daemons.codemusic.ca redirects to it at the proxy.
 
 ## 10. Not yet
 

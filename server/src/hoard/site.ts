@@ -1,7 +1,7 @@
 // BRAIN: none -- storage: THE HOARD's own site, and its sign-in's requests (C-648)
 // The hub's only: never imported by core.ts or routes.ts.
 // The user, 2026-11-30, by multiple choice: THE HOARD gets a site of its own -- a page on the hub at /hoard/, plain
-// files beside THE ENGINE ROOM's, which is also what its public name (hoard.daemons.codemusic.ca) opens -- signed into
+// files beside THE ENGINE ROOM's, which is also what its public name (aether.daemons.codemusic.ca) opens -- signed into
 // with a name and a passkey (signin.ts). The page is the GALLERY: everything the person may read, each thing with the
 // versions made of it as tabs, the SPELLS that can be cast on it, and the queue of what is being made.
 //

@@ -120,7 +120,7 @@ export class SignIn {
     this.tried(from, !!m);
     if (!m) throw new HoardError(403, "that code is not right, or has run out -- ask a keeper for a new one");   // DRAFT
     const challenge = this.question({ purpose: "make", member: m.id, ...site });
-    return { name: m.name, challenge, rp: { id: site.rpId, name: "THE HOARD" }, user: { id: Buffer.from(m.id).toString("base64url"), name: m.name },
+    return { name: m.name, challenge, rp: { id: site.rpId, name: "THE AETHER" }, user: { id: Buffer.from(m.id).toString("base64url"), name: m.name },
              exclude: m.passkeys.map((k) => k.id) };
   }
   /** the new passkey: kept, the code used up, and the browser signed in */

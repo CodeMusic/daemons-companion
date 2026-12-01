@@ -5,12 +5,14 @@
 // lays them out as rows, with the wheels' own words beside them -- nothing new written (T-612 section 6). A second
 // type gives no note (T-615) and is named beside TYPE. Every word DRAFT.
 import songsJson from "../../data/songs.json" with { type: "json" };
+import speciesJson from "../../data/species.json" with { type: "json" };
 import week from "../../data/week.json" with { type: "json" };
-import { Synesthesia, type Qualia, type TypeKey } from "./synesthesia.js";
+import { Synesthesia, type DaemonNotes, type Qualia, type TypeKey } from "./synesthesia.js";
 import { monthOf, type Hemisphere } from "./months.js";
 import type { Palette } from "./days.js";
 
 const KEYS = (songsJson as unknown as { keys: Record<string, TypeKey> }).keys;
+const SPECIES = speciesJson as unknown as Record<string, { national: number; types: string[] }>;
 const DAYS = (week as { days: { day: string; virtue: string; shadow: string; chakra: string }[] }).days;
 
 export type PaletteRow = {
@@ -50,4 +52,22 @@ export function daemonPalette(national: number, types: string[], palette: Palett
     row("MONTH", d.month, d.month.name.toUpperCase(),
         `What it brings: ${month.tone}, ${month.movement}.`, d.accidentals.includes("month")),
   ];
+}
+
+/** A species' three notes (T-612), by its species number as the save holds it; null when it has none. */
+export function notesOf(species: number | null | undefined, palette: Palette = "checkpoint"): DaemonNotes | null {
+  const s = species === null || species === undefined ? null : SPECIES[String(species)];
+  const key = s ? KEYS[s.types[0]?.toUpperCase()] : undefined;
+  return s && key ? Synesthesia.daemon(s.national, key, palette) : null;
+}
+
+/** C-490: its DAY and MONTH notes as music words: inside its key leant on, outside it touched in passing and resolved. */
+export function passingNotes(notes: DaemonNotes | null | undefined): string {
+  if (!notes) return "";
+  const name = (q: Qualia) => Synesthesia.keyscale(q).split(" ")[0];
+  const both = [["day", notes.day], ["month", notes.month]] as const;
+  const inside = [...new Set(both.filter(([w]) => !notes.accidentals.includes(w)).map(([, q]) => name(q)))];
+  const outside = [...new Set(both.filter(([w]) => notes.accidentals.includes(w)).map(([, q]) => name(q)))];
+  return [inside.length ? `a melody leaning on ${inside.join(" and ")}` : "",
+          outside.length ? `an occasional ${outside.join(" and ")} touched in passing and resolved home` : ""].filter(Boolean).join(", ");
 }

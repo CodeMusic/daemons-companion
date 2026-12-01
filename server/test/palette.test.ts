@@ -61,3 +61,40 @@ describe("a daemon's palette (C-490)", () => {
     expect(daemonPalette(5, ["NOTHING"])).toBeNull();
   });
 });
+
+// C-490 (2): what a daemon makes leans on its own three notes (the user, 2026-11-30, by multiple choice)
+import { notesOf, passingNotes } from "../src/psyche/palette.js";
+import { museKey, paintPalette } from "../src/psyche/muse.js";
+import { sleepRecipe } from "../src/psyche/sleepsound.js";
+
+describe("what a daemon makes, in its own notes (C-490)", () => {
+  const preempt = notesOf(56)!, mutex = notesOf(62)!;
+  it("finds a species' notes, and none for nothing", () => {
+    expect(preempt.key.label).toBe("G MINOR");
+    expect(notesOf(null)).toBeNull();
+    expect(notesOf(99999)).toBeNull();
+  });
+  it("its songs are in its own key whatever the mood; the month's with no daemon", () => {
+    const may = new Date(2026, 4, 3);
+    expect(museKey(may, false, preempt)).toBe("G minor");
+    expect(museKey(may, true, mutex)).toBe("Ab major");
+    expect(museKey(may, true)).toBe("E minor");
+  });
+  it("leans on notes inside its key and passes through those outside", () => {
+    expect(passingNotes(preempt)).toBe("a melody leaning on C, an occasional Ab touched in passing and resolved home");
+    expect(passingNotes(mutex)).toBe("an occasional B and D touched in passing and resolved home");
+    expect(passingNotes(null)).toBe("");
+  });
+  it("paints its main form in its key's colour, accents in its day's and month's, lit by today's", () => {
+    const sunday = new Date(2026, 10, 29);
+    expect(paintPalette(sunday, preempt)).toBe("the main form in deep, muted blue, accents of red and indigo, lit by red light");
+    expect(paintPalette(sunday, mutex)).toBe("the main form in bright blue and indigo, accents of violet and orange, lit by red light");
+    expect(paintPalette(sunday)).toMatch(/^the background in /);
+  });
+  it("a sleep sound is in its own key, with its passing notes", () => {
+    const r = sleepRecipe({ species: 56, types: ["LOGIC"], month: 5 });
+    expect(r.keyscale).toBe("G minor");
+    expect(r.caption).toContain("touched in passing");
+    expect(sleepRecipe({ month: 5 }).keyscale).toMatch(/^E (major|minor)$/);
+  });
+});

@@ -11,12 +11,17 @@
 // an image model is what that thinker answers, cleaned to music or picture words by each caller -- never the muse.
 //
 // THE PALETTE (the user, same day): a painting's BACKGROUND in the month's colours, its main FORM in the day's.
+// C-490 (the user, 2026-11-30, by multiple choice): what a daemon makes leans on ITS OWN three notes (T-612). Its songs
+// and sleep sounds are in its own key -- its first type's, major or minor, the key its INDEX song is in -- whatever its
+// mood (the mood still moves the words and the tempo); its DAY and MONTH notes are woven in, one outside its key only in
+// passing and resolved home. Its paintings: the main form in its KEY's colour (deep and muted when minor), accents in its
+// DAY's and MONTH's, the light in today's colour. With no daemon known, the month's key and now's palette, as before.
 //
 // Every word here is DRAFT, words to a model, never shown.
 import type { Store } from "../shared/store.js";
 import { journalOf, journalsOf } from "../lifemanagement/journal.js";
 import { monthOf, type Hemisphere } from "./months.js";
-import { Synesthesia } from "./synesthesia.js";
+import { Synesthesia, type DaemonNotes } from "./synesthesia.js";
 
 export type MuseFacts = {
   persona: string;              // the persona of the day's text (persona.ts), or personaOf's
@@ -49,13 +54,17 @@ export function nowSensed(at = new Date(), hemisphere: Hemisphere = "north"): st
 }
 
 /** A painting's colours: the month's for the background, the day's for the main form -- picture words, no names. */
-export function paintPalette(at = new Date()): string {
+export function paintPalette(at = new Date(), notes?: DaemonNotes | null): string {
   const { day, month } = Synesthesia.now(at);
-  return `the background in ${month.hues.join(" and ")} tones, the main form in ${day.hues[0]}`;
+  if (!notes) return `the background in ${month.hues.join(" and ")} tones, the main form in ${day.hues[0]}`;
+  const accents = [...new Set([...notes.day.hues, ...notes.month.hues])].filter((h) => !notes.key.hues.includes(h));
+  return `the main form in ${notes.key.minor ? "deep, muted " : "bright "}${notes.key.hues.join(" and ")}` +
+         `${accents.length ? `, accents of ${accents.join(" and ")}` : ""}, lit by ${day.hues[0]} light`;
 }
 
-/** The music's key for now: the month's note, minor or major as the caller's mood asks. */
-export const museKey = (at = new Date(), minor = false) => Synesthesia.keyscale(Synesthesia.month(at.getMonth() + 1), minor);
+/** The music's key: a daemon's own (C-490) when its notes are known, else the month's, minor or major as the mood asks. */
+export const museKey = (at = new Date(), minor = false, notes?: DaemonNotes | null) =>
+  notes ? Synesthesia.keyscale(notes.key, notes.key.minor) : Synesthesia.keyscale(Synesthesia.month(at.getMonth() + 1), minor);
 
 /** THE MUSE: the whole of what a daemon makes from, as one text for a thinker (put where its persona went). */
 export function museOf(f: MuseFacts): string {

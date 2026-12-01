@@ -20,6 +20,7 @@
 // The music model is asked only in music words -- nothing of the trainer, nothing personal. Every word here is DRAFT.
 import { cleanStyle, DAEMON_MUSIC, REVERIE_MUSIC, type ReverieKind, type ReverieSide } from "./reverie.js";   // C-554
 import { Synesthesia } from "./synesthesia.js";
+import { notesOf, passingNotes } from "./palette.js";   // C-490: its own key
 
 export type SleepContext = {
   species?: number | null;
@@ -107,9 +108,11 @@ export function sleepRecipe(c: SleepContext, image?: string | null): SleepRecipe
   const closeness = near === 2 ? "a close, intimate lullaby melody" : near === 0 ? "a faraway melody calling softly across a wide space" : "a simple lullaby melody";
   const sp = c.species ?? 0;
   const month = c.month && c.month >= 1 && c.month <= 12 ? Math.floor(c.month) : new Date().getMonth() + 1;
-  const keyscale = Synesthesia.keyscale(Synesthesia.month(month), m.minor);
+  // C-490 (the user, 2026-11-30): in its own key, its type's, whatever its mood; the month's only when no daemon is known
+  const own = notesOf(c.species);
+  const keyscale = own ? Synesthesia.keyscale(own.key, own.key.minor) : Synesthesia.keyscale(Synesthesia.month(month), m.minor);
   const picture = (image ?? "").replace(/[^\w ,'-]/g, "").trim().slice(0, 80);
-  const caption = [room, m.words, ...carry, closeness, picture, ALWAYS].filter(Boolean).join(", ");
+  const caption = [room, m.words, ...carry, closeness, passingNotes(own), picture, ALWAYS].filter(Boolean).join(", ");
   const bands = { types: types.join("/") || "none", mood, rest: ["worn", "rested", "fresh"][rest], near: ["far", "near", "close"][near],
                   thirsty: thirsty ? "yes" : "no", hungry: hungry ? "yes" : "no" };
   const key = `s${sp}-m${month}-${fnv(JSON.stringify(bands)).toString(36)}`;

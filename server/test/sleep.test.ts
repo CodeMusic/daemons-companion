@@ -23,9 +23,11 @@ describe("sleepRecipe", () => {
     expect(b.key).toBe(a.key);                         // a tick of a feeling is not a new piece
     const sad = sleepRecipe({ species: 7, types: ["FLOW"], feelings: { sad: 70 }, care, month: 8 });
     expect(sad.key).not.toBe(a.key);
-    expect(sad.keyscale).toBe("G minor");                // C-386: August's note
-    expect(a.keyscale).toBe("G major");
-    expect(sleepRecipe({ species: 7, types: ["FLOW"], care, month: 11 }).keyscale).toBe("Bb major");   // November's
+    expect(sad.keyscale).toBe("Db major");               // C-490: its own key (species 7's type), whatever the mood
+    expect(a.keyscale).toBe("Db major");
+    expect(sleepRecipe({ species: 7, types: ["FLOW"], care, month: 11 }).keyscale).toBe("Db major");   // and the month
+    expect(sleepRecipe({ feelings: { sad: 70 }, care, month: 8 }).keyscale).toBe("G minor");   // no daemon: August's note (C-386)
+    expect(sleepRecipe({ feelings: { glad: 10 }, care, month: 11 }).keyscale).toBe("Bb major");   // November's
     expect(sleepRecipe({ species: 7, types: ["FLOW"], care, month: 11 }).key).not.toBe(sleepRecipe({ species: 7, types: ["FLOW"], care, month: 12 }).key);
     const far = sleepRecipe({ species: 7, types: ["FLOW"], feelings: { glad: 10 }, care: { ...care, companionship: 10 }, month: 8 });
     expect(far.key).not.toBe(a.key);

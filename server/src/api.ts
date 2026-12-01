@@ -85,6 +85,7 @@ import { readProfile } from "./game/save/profile.js";
 import { sleepRecipe, sleepSaid, sleepAsk, cleanImage, moodMinor, reverieRecipe, SLEEP_SYSTEM, type SleepContext } from "./psyche/sleepsound.js";   // C-334; C-554
 import { driftFrom, driftFromMind, reverieAsk, REVERIE_SYSTEM, type ReverieKind, type ReverieSide } from "./psyche/reverie.js";   // C-554: REVERIE's MAKE
 import { journalThreads, museKey, museOf, paintPalette } from "./psyche/muse.js";   // C-386
+import { notesOf as threeNotesOf, passingNotes } from "./psyche/palette.js";   // C-490: what a daemon makes, in its own three notes
 import { hemisphereOf } from "./psyche/months.js";   // C-386
 import { SleepTracks, sleepDoor, SLEEP_FILES, type SleepTrack } from "./machine/sleeptracks.js";   // C-334
 import { chooseDrift, chosenDrift, driftFile, driftList, keepMadeDrift, madeDriftsIn } from "./machine/drifts.js";   // C-506; C-554 made ones
@@ -1369,7 +1370,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       const p = readPainting(said, request);
       updatePainting(id, { title: p.title, scene: p.scene, about: p.about });
       const scene = await enhanced(p.scene);   // C-372
-      const png = await comfyPaint(store.getSetting("easel.host") || EASEL_HOST, imagePromptOf(scene, style, paintPalette(now)), seed, fetch, w.signal);
+      const png = await comfyPaint(store.getSetting("easel.host") || EASEL_HOST, imagePromptOf(scene, style, paintPalette(now, threeNotesOf(f.species))), seed, fetch, w.signal);
       mkdirSync(PAINTINGS_DIR, { recursive: true });
       writeFileSync(paintingFile(id), png);
       updatePainting(id, { state: "done", ms: Date.now() - now.getTime() });
@@ -1399,7 +1400,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const p = readPainting(said, `${t.nickname || ""} night`.trim());
         sleepTracks().patch(t.id, { title: p.title, about: p.about });
         const seed = randomBytes(4).readUInt32BE(0);
-        const png = await comfyPaint(store.getSetting("easel.host") || EASEL_HOST, imagePromptOf(await enhanced(p.scene), style, paintPalette(new Date(t.asked))), seed, fetch, w.signal);   // C-372; C-386
+        const png = await comfyPaint(store.getSetting("easel.host") || EASEL_HOST, imagePromptOf(await enhanced(p.scene), style, paintPalette(new Date(t.asked), threeNotesOf(t.species))), seed, fetch, w.signal);   // C-372; C-386; C-490
         sleepTracks().setCover(t.id, png);
         w.end("done");
         const folder = sleepTracks().folder(t.id);
@@ -1492,7 +1493,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       w.end("done");
       // C-360: its cover is painted once it is sung (songCovers, run by songs().ready), never while ACE-Step sings
       songCovers.set(row.id, () => paintSongCover());
-      songs().sing(row.id, captionOf(song.style, voice), museKey(now, moodMinor(core.daemonFeelings(store, now))));   // C-386: the month's key
+      songs().sing(row.id, [captionOf(song.style, voice), passingNotes(threeNotesOf(f.species))].filter(Boolean).join(", "),
+                   museKey(now, moodMinor(core.daemonFeelings(store, now)), threeNotesOf(f.species)));   // C-386; C-490: its own key
       const paintSongCover = () => {
       const style = paintStyle({ types: f.types, species: f.species, category: f.category }, core.daemonFeelings(store, now),
                                store.getSetting(`paint.style.${f.species}`));
@@ -1502,7 +1504,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         try {
           const p = readPainting(writerNow() ? await c.write(PAINT_SYSTEM, paintAsk(museFor(got.persona.text, now),
                       `the cover of your song '${song.title}' -- ${song.about || song.lyrics.split("\n").slice(0, 4).join(" ")}`, style), 400) : null, song.title);
-          songs().setCover(row.id, await comfyPaint(store.getSetting("easel.host") || EASEL_HOST, imagePromptOf(p.scene, style, paintPalette(now)),
+          songs().setCover(row.id, await comfyPaint(store.getSetting("easel.host") || EASEL_HOST, imagePromptOf(p.scene, style, paintPalette(now, threeNotesOf(f.species))),
                                                     randomBytes(4).readUInt32BE(0), fetch, c.signal));
           c.end("done");
         } catch (e) { songs().update(row.id, { cover: "failed" }); c.end("failed", { error: (e as Error)?.message?.slice(0, 120) }); }

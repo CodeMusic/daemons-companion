@@ -180,5 +180,5 @@ static void streamCard(lv_obj_t *p) {
     if ((pr["roots"][i] | false) && us[i]["lesson"].as<JsonArray>().size()) { button(r, us[i]["name"] | "", tapRoot, (void *)(long)i, false); found++; }
   if (!found) label(c, "Each MARK and each ROOT opens a lesson; they are kept here.", &lv_font_montserrat_20, INK, LV_PCT(100));
 }
-static void drawLibraryShelf(lv_obj_t *p) { drawLibrary(p); notebookCard(p); playCard(p); songbookCard(p); streamCard(p); sharesCard(p); }   // C-589: CONTENT SHARES   // T-426: PLAY
+static void drawLibraryShelf(lv_obj_t *p) { drawLibrary(p); notebookCard(p); playCard(p); songbookCard(p); streamCard(p); sharesCard(p); storybookCard(p); }   // C-589: CONTENT SHARES   // T-426: PLAY
 

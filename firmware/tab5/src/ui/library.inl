@@ -162,6 +162,11 @@ static const BookLook HERMETIC_LOOK = { lv_color_hex(0x140B1C), lv_color_hex(0x2
 static const BookLook SHADOW_LOOK = { lv_color_hex(0x102142), lv_color_hex(0xF7EFDE), lv_color_hex(0xCEC6AD), lv_color_hex(0x21295A),
                                       lv_color_hex(0x5E5E78), lv_color_hex(0x21295A), "shadow", "shadow_", "THE SPELL LEFT RUNNING",
                                       lv_color_hex(0xFFF7E7), lv_color_hex(0xB5AD9D), 128, 143 };
+// C-137: THE ORIGIN OF A DAEMON (DAEMONS T-533), the fourth: bone page, an old book's brown ink, umber rules, chalk on
+// its cover -- the app's Origin.tsx ORIGIN palette, as the game prints it
+static const BookLook ORIGIN_LOOK = { lv_color_hex(0x7B6B52), lv_color_hex(0xC6BCA8), lv_color_hex(0x8A6846), lv_color_hex(0x2C241E),
+                                      lv_color_hex(0x5E5242), lv_color_hex(0x2C241E), "origin", "origin_", "THE ORIGIN OF A DAEMON",
+                                      lv_color_hex(0xF7EFDE), lv_color_hex(0xE7DFCE), 20, 40 };
 static const BookLook *bookOpen = &SUBTLE_LOOK;
 #define SUB_BOARDS (bookOpen->boards)
 #define SUB_PAGE (bookOpen->page)
@@ -178,6 +183,7 @@ static void tapSubtleAt(lv_event_t *e) { subtleAt = (int)(long)lv_event_get_user
 static void openSubtle(lv_event_t *e) { bookOpen = &SUBTLE_LOOK; tapSubtleAt(e); }
 static void openHermetic(lv_event_t *e) { bookOpen = &HERMETIC_LOOK; tapSubtleAt(e); }
 static void openShadow(lv_event_t *e) { bookOpen = &SHADOW_LOOK; tapSubtleAt(e); }
+static void openOrigin(lv_event_t *e) { bookOpen = &ORIGIN_LOOK; tapSubtleAt(e); }
 static void openShadowAt(int at) { closeOverlay(); bookOpen = &SHADOW_LOOK; subtleAt = at; showSubtle(); }   // TODAY's SPELL CHECK
 static void subtleClosing() { subtleImg = nullptr; if (subtleTimer) { lv_timer_delete(subtleTimer); subtleTimer = nullptr; } }
 static void subtleTurn(lv_timer_t *) {
@@ -612,6 +618,17 @@ static void drawLibrary(lv_obj_t *p) {
     label(t, shd["subtitle"] | "A BOOK OF SHADOWS", &lv_font_montserrat_28, INK, LV_PCT(100));
     button(t, "READ", openShadow, (void *)(long)-1);
   }
+  JsonDocument od = newDoc();                       // C-137: THE ORIGIN OF A DAEMON (T-533), as far as the save has it back -- or a PREVIEW
+  if (kept("origin", od) && (od["held"] | false)) {
+    lv_obj_t *oc = card(p);
+    lv_obj_t *r = row(oc);
+    subtleCover(r, 1, od, &ORIGIN_LOOK);
+    lv_obj_t *t = column(r, 460);
+    bool preview = String((const char *)(od["how"] | "")) == "preview";
+    label(t, String((const char *)(od["title"] | "THE ORIGIN OF A DAEMON")) + (preview ? "  -  PREVIEW" : ""), &lv_font_montserrat_20, QUIET);
+    label(t, strlen(od["subtitle"] | "") ? (const char *)od["subtitle"] : "In its own words.", &lv_font_montserrat_28, INK, LV_PCT(100));   // DRAFT
+    button(t, "READ", openOrigin, (void *)(long)-1);
+  }
   JsonDocument pg = newDoc(), sc = newDoc(), pr = newDoc();
   if (!kept("progress", pg) || !kept("school", sc)) { label(p, "Nothing kept yet: CALLOW SCHOOL comes from your save, after a SYNC.", &lv_font_montserrat_28, QUIET, LV_PCT(100)); return; }
   kept("profile", pr);
@@ -674,6 +691,13 @@ static void tapShare(lv_event_t *e) {
   if (found.length()) label(o, found, &lv_font_montserrat_20, INK, LV_PCT(100));
   if (s["url"].isNull()) label(o, "No address to open: the page's code could not be read.", &lv_font_montserrat_20, QUIET, LV_PCT(100));
   else qrFor(o, s["url"].as<String>(), lv_color_black(), lv_color_white());
+}
+// C-633 on the shelf, as the app's YOUR OWN PAGES has it: STORYBOOK, the stories your daemon tells (also under ROUTINES)
+static void storybookCard(lv_obj_t *p) {
+  lv_obj_t *c = card(p);
+  label(c, "STORYBOOK", &lv_font_montserrat_20, QUIET);
+  label(c, "Stories your daemon tells you, a page and a picture at a time.", &lv_font_montserrat_20, INK, LV_PCT(100));   // DRAFT
+  button(c, "OPEN", tapStorybook, nullptr, false);
 }
 static void sharesCard(lv_obj_t *p) {
   JsonDocument d = newDoc();

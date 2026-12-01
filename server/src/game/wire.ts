@@ -173,6 +173,16 @@ export const nightQuestion = (said: string[], most: number) =>
   `The day was: ${said.join("; ")}. Write ${most} different things a person might say about it, one a line, nothing else.`;
 
 export const QUEUE_MOST = 25, NIGHT_LINES = 3;
+// Unseen nights accumulate (wire-spike.md 3): past QUEUE_MOST the oldest are merged into one rumour, never dropped
+// silently -- the rumour names the span of nights it stands for, and grows to cover more as the queue overflows again.
+export const MERGED = "While you were away, the town had plenty to say about you.";   // DRAFT
+export function keepQueue(q: Dispatch[]): Dispatch[] {
+  if (q.length <= QUEUE_MOST) return q;
+  const over = q.slice(0, q.length - QUEUE_MOST + 1), rest = q.slice(q.length - QUEUE_MOST + 1);
+  const first = over[0].night.split("..")[0], last = over[over.length - 1].night.split("..").pop()!;
+  const c = check(MERGED);
+  return [{ kind: "rumour", night: first === last ? first : `${first}..${last}`, text: c.text, ...(c.boxes ? { bytes: hex(encode(c.boxes)) } : {}) }, ...rest];
+}
 export async function runNight(get: (k: string) => string | null, set: (k: string, v: string | null) => void, shapes: DayShapes,
                                think: (system: string, user: string, most: number) => Promise<{ text: string | null; by: string }>,
                                night: string): Promise<{ night: string; ran: boolean; added: number; why?: string; by?: string }> {
@@ -185,7 +195,7 @@ export async function runNight(get: (k: string) => string | null, set: (k: strin
     const c = check(raw, deny);
     if (c.ok && c.boxes && !seen.has(c.text) && add.length < NIGHT_LINES) { seen.add(c.text); add.push({ kind: "line", night, text: c.text, bytes: hex(encode(c.boxes)) }); }
   }
-  set("wire.queue", JSON.stringify([...wireQueue(get), ...add].slice(-QUEUE_MOST)));
+  set("wire.queue", JSON.stringify(keepQueue([...wireQueue(get), ...add])));
   set("wire.night.last", night);
   return { night, ran: true, added: add.length, by: answer.by };
 }

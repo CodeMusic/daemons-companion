@@ -1,6 +1,6 @@
 // C-569: THE WIRE's checker on the hub -- the same rules as DAEMONS tools/wire_bridge.py
 import { describe, expect, it } from "vitest";
-import { BOX_PX, check, denyOf, runNight, shapesSaid, wireQueue, clean, encode, keepWireSettings, lineAsk, lineFor, setupFor, wireSettings, wrap } from "../src/game/wire.js";
+import { BOX_PX, check, keepQueue, MERGED, QUEUE_MOST, denyOf, runNight, shapesSaid, wireQueue, clean, encode, keepWireSettings, lineAsk, lineFor, setupFor, wireSettings, wrap } from "../src/game/wire.js";
 
 describe("THE WIRE's checker", () => {
   it("cleans a model's line into the game's characters", () => {
@@ -80,5 +80,15 @@ describe("THE WIRE's night", () => {
     expect(wireQueue(b.get).map((d) => d.text)).toEqual(["The wind kept turning all night.", "The road was busy for once."]);
     expect(wireQueue(b.get)[0].bytes?.endsWith("ff")).toBe(true);
     expect((await runNight(b.get, b.set, { goals: 2 }, think, "2026-11-29")).ran).toBe(false);
+  });
+  it("merges the oldest nights into one rumour past the queue's most, never drops them", () => {
+    const q = Array.from({ length: QUEUE_MOST + 3 }, (_, i) => ({ kind: "line" as const, night: `2026-11-${String(i + 1).padStart(2, "0")}`, text: `line ${i}` }));
+    const kept = keepQueue(q);
+    expect(kept.length).toBe(QUEUE_MOST);
+    expect(kept[0]).toMatchObject({ kind: "rumour", night: "2026-11-01..2026-11-04", text: MERGED.replace("'", "’") });
+    expect(kept[0].bytes).toBeTruthy();
+    expect(kept[1].text).toBe("line 4");
+    const again = keepQueue([...kept, { kind: "line", night: "2026-12-01", text: "new" }]);
+    expect(again[0].night).toBe("2026-11-01..2026-11-05");
   });
 });

@@ -130,7 +130,7 @@ export function PracticePaper() {
   );
 }
 export function LibraryScreen() {
-  type Opened = "manual" | "quick" | "companion" | "watch" | "glass" | "cardputer" | "kodedot" | "embodied" | "site" | "social" | "tiiny" | "word" | "school" | "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | "origin" | "shadow" | "notebook" | "songbook" | "stream" | "mentions" | "daemondreams" | `dreams-${string}`;   // C-456: a DREAM-BOOK
+  type Opened = "manual" | "quick" | "companion" | "watch" | "glass" | "cardputer" | "kodedot" | "embodied" | "site" | "social" | "tiiny" | "word" | "school" | "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | "origin" | "shadow" | "notebook" | "songbook" | "stream" | "shares" | "mentions" | "daemondreams" | `dreams-${string}`;   // C-456: a DREAM-BOOK
   const [book, setBook] = usePlace<Opened | null>("library.book", null);   // C-309: kept through a refresh, and the app opened again
   const [sub] = useApi<SubtleT>(`/api/subtle${previewQuery() ? "?preview=1" : ""}`);   // T-423: THE SUBTLE LAYER, once the save holds it
   const [dreamVols] = useApi<{ authors?: DreamAuthor[] }>("/api/dreambooks");   // C-456: the DREAM-BOOKS; C-483: a book a daemon
@@ -201,6 +201,7 @@ export function LibraryScreen() {
   if (book === "notebook") return open(<NotebookCard skip="SONGBOOK" />);   // C-156: moved here from YOU
   if (book === "songbook") return open(<SongbookBook />);
   if (book === "stream") return open(<StreamBook />);
+  if (book === "shares") return open(<SharesBook />);   // C-589
   if (book === "mentions") return <YStack gap={14}>{back}{mentions ? <MentionsBook v={mentions} /> : <Small>Opening the book…</Small>}</YStack>;   // C-455, DRAFT
   // C-483: DAEMON DREAMS -- the shelf of dreamers inside it, and a dreamer's own book, whose way back is to that shelf
   const authors = dreamVols?.authors ?? [];
@@ -267,6 +268,7 @@ export function LibraryScreen() {
       { id: "notebook", title: "NOTEBOOK", about: "The pages you have found, read as the game keeps them.", cloth: "#7a5a2e", onPress: () => setBook("notebook") },
       { id: "songbook", title: "SONGBOOK", about: "The songs you have learned, in their colours, to hear again.", cloth: "#2d6a74", onPress: () => setBook("songbook") },
       { id: "stream", title: "STREAM", about: "Every lesson a MARK or a ROOT has opened.", cloth: "#3d4f8a", onPress: () => setBook("stream") },
+      { id: "shares", title: "CONTENT SHARES", about: "Every song and post the pages' QR codes open.", cloth: "#6a2d4f", onPress: () => setBook("shares") },   // C-589, DRAFT
     ] },
   ];
   return (
@@ -314,6 +316,38 @@ export function SongbookBook() {
       ))}
     </Card>
     </YStack>
+  );
+}
+
+// C-589 (the user, 2026-11-26: "I like the QR codes we embedded ... a list of the content share -- and a link to the
+// files"): CONTENT SHARES -- each QR code the game's pages end on, once, with where it goes (the hub's /api/shares). The
+// pages that carry it are named once found; an address the list cannot read is shown, never opened. DRAFT.
+type ShareT = { name: string; kind: "song" | "post" | "text" | "episode" | "link"; where: string; url: string | null;
+                found: string[]; unfound: number; book: string };
+const SHARE_KIND: Record<ShareT["kind"], string> = { song: "A SONG", post: "A POST", text: "THE TEXT", episode: "AN EPISODE", link: "A LINK" };
+export function SharesBook() {
+  const [d] = useApi<{ shares: ShareT[] }>("/api/shares");
+  if (!d) return <Small>Reading your save…</Small>;
+  const shares = d.shares ?? [];
+  return (
+    <Card>
+      <Eyebrow>CONTENT SHARES</Eyebrow>
+      <Small>{`${shares.length} QR codes end the game's pages; each opens one of these.`}</Small>
+      {shares.map((s, i) => (
+        <YStack key={s.url ?? `${s.name}-${i}`} borderTopWidth={1} borderColor="$color5" paddingVertical={10} gap={4}>
+          <XStack alignItems="center" justifyContent="space-between" gap={10}>
+            <YStack flex={1}>
+              <Text fontFamily="$mono" fontSize={15} fontWeight="700" letterSpacing={1} color="$color12">{s.name}</Text>
+              <Small>{`${SHARE_KIND[s.kind] ?? "A LINK"}${s.where ? ` · ${s.where}` : ""} · ${s.book}`}</Small>
+              <Small>{[s.found.length ? `On ${s.found.join(", ")}` : "",
+                       s.unfound ? `${s.unfound} ${s.unfound === 1 ? "page" : "pages"} not found yet` : ""].filter(Boolean).join("; ")}</Small>
+            </YStack>
+            {s.url ? <Action label={linkLabel(s.url)} onPress={() => { Linking.openURL(s.url!).catch(() => {}); }} />
+                   : <Small>No address to open</Small>}
+          </XStack>
+        </YStack>
+      ))}
+    </Card>
   );
 }
 

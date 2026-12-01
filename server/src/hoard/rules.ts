@@ -89,6 +89,16 @@ export function opensOf(v: unknown, now: number): number | null | string {
   return Math.floor(t);
 }
 
+// ---- C-678: a phone backing itself up ----
+/** may a phone back its photos up now: only with BACK UP THIS PHONE on, only at home (the hub reached on the home
+ *  network, not the relay or the tailnet), and only while it is charging. The same answer on the phone and in a test */
+export function mayBackUp(o: { on: boolean; home: boolean; charging: boolean }): { ok: boolean; why: string } {
+  if (!o.on) return { ok: false, why: "it is off" };                                 // DRAFT
+  if (!o.home) return { ok: false, why: "waiting to be home" };                      // DRAFT
+  if (!o.charging) return { ok: false, why: "waiting to be charging" };              // DRAFT
+  return { ok: true, why: "" };
+}
+
 // ---- who may do what ----
 export const isOwner = (f: Pick<HoardFile, "owner">, who: Who) => !!who.key && who.key === f.owner;
 /** may this caller read it now. `linkOf` is the hash the file keeps of its friend's link; a link opens only its own file */

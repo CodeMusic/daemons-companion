@@ -9,8 +9,9 @@ import { Directory, File, Paths } from "expo-file-system";
 
 export type HoardWhen = "any" | "wifi" | "plugged" | "both";
 export type HoardShare = "me" | "household";
-export type HoardKept = { share: HoardShare; when: HoardWhen };
-const START: HoardKept = { share: "me", when: "any" };
+export type HoardKept = { share: HoardShare; when: HoardWhen;
+                          backup: boolean };   // C-678: BACK UP THIS PHONE -- off until its owner turns it on
+const START: HoardKept = { share: "me", when: "any", backup: false };
 
 export const WHEN_SAID: Record<HoardWhen, string> = { any: "ANY TIME", wifi: "ONLY ON WI-FI", plugged: "ONLY PLUGGED IN", both: "WI-FI AND PLUGGED IN" };
 const here = Platform.OS === "web" ? "this browser" : "this phone";
@@ -31,6 +32,7 @@ const file = () => new File(new Directory(Paths.document, "hoard"), "kept.json")
 const sound = (j: Partial<HoardKept> | null): HoardKept => ({
   share: j?.share === "household" ? "household" : "me",
   when: j?.when && j.when in WHEN_SAID ? j.when : "any",
+  backup: j?.backup === true,
 });
 
 export function hoardKept(): HoardKept {

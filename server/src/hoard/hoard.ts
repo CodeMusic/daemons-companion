@@ -317,7 +317,7 @@ export class Hoard {
     const reclaim = this.policy() === "oldest" ? this.rows().filter((f) => !f.protected).reduce((s, f) => s + f.size, 0) : 0;
     return { free, reclaim };
   }
-  async take(body: Readable, ask: Ask, who: Who): Promise<{ file: ReturnType<Hoard["shown"]>; link?: string; md5: string }> {
+  async take(body: Readable, ask: Ask, who: Who, o: { replace?: boolean } = {}): Promise<{ file: ReturnType<Hoard["shown"]>; link?: string; md5: string; same?: boolean }> {
     if (!who.key) throw new HoardError(403, "only the household puts files in THE HOARD");
     if (this.capacity() <= 0) throw new HoardError(507, "THE HOARD has no room yet: no drive or computer offers any (THE ENGINE ROOM, THE HOARD)");
     const { free, reclaim } = this.room();
@@ -339,7 +339,7 @@ export class Hoard {
       this.cleaned = [...go.map((id) => { const f = rows.find((r) => r.id === id)!; return { id, name: f.name, ownerName: f.ownerName, size: f.size, at: this.now(), for: cleanName(ask.name) }; }),
                       ...this.cleaned].slice(0, 100);
     }
-    const r = this.add({ ...ask, sha: put.sha, size: put.size }, who, { replace: true });
+    const r = this.add({ ...ask, sha: put.sha, size: put.size }, who, { replace: o.replace !== false });
     return { ...r, md5: put.md5 };
   }
   /** what OLDEST FIRST removed to make room, the latest first (kept while the hub runs) */
@@ -472,6 +472,33 @@ export class Hoard {
     // C-679: it goes to RECENTLY DELETED, its bytes kept KEEP_GONE_MS, until it is restored or deleted now
     this.store.db.prepare("UPDATE hoard_files SET gone = ?, gone_why = 'deleted', gone_for = NULL, gone_by = ? WHERE id = ?").run(this.now(), who.key, f.id);
     return f;
+  }
+
+  // ---- C-678: a phone backing itself up, into its owner's own hoard ----
+  /** which of these hashes the caller already holds in their own hoard (a file listed, or waiting in RECENTLY DELETED):
+   *  what a phone need not send again */
+  haveOf(who: Who, shas: unknown): string[] {
+    const want = (Array.isArray(shas) ? shas : []).map(String).filter((x) => HASH.test(x)).slice(0, 2000);
+    if (!who.key || !want.length) return [];
+    const mine = new Set((this.store.db.prepare("SELECT sha FROM hoard_files WHERE owner = ? AND place = 'own'").all(who.key) as { sha: string }[]).map((r) => r.sha));
+    return want.filter((x) => mine.has(x));
+  }
+  /** a photo (or any file) a phone backs up: into the uploader's own hoard, kept to themselves, a COPY. The same bytes
+   *  already in their own hoard are not kept twice -- said beforehand by its hash, or found once it has arrived */
+  async backup(body: Readable, ask: Ask & { taken?: unknown }, who: Who): Promise<{ file: ReturnType<Hoard["shown"]>; same: boolean }> {
+    if (!who.key || who.key === "here" || who.link) throw new HoardError(403, "a phone backs itself up into its own person's hoard");   // DRAFT
+    // before: one listed or in RECENTLY DELETED (a photo removed on purpose is not sent back); after: one listed
+    const ownWith = (sha: string, not = "", listed = false) => (this.store.db.prepare(`SELECT * FROM hoard_files WHERE owner = ? AND place = 'own' AND sha = ? AND id != ?${listed ? " AND gone IS NULL" : ""} ORDER BY gone IS NOT NULL, added LIMIT 1`)
+      .get(who.key, sha, not) as any) ?? null;
+    const said = typeof ask.sha === "string" && HASH.test(ask.sha) ? ask.sha : null;
+    const had = said ? ownWith(said) : null;
+    if (had) { body.resume(); return { file: this.shown(this.rowOf(had), who), same: true }; }
+    const taken = Number(ask.taken);
+    const meta = { backup: true, ...(Number.isFinite(taken) && taken > 0 ? { taken: Math.floor(taken) } : {}) };
+    const r = await this.take(body, { name: ask.name, mime: ask.mime, sha: said ?? undefined, size: ask.size, place: "own", share: "me", how: "copy", meta }, who, { replace: false });
+    const dup = ownWith(r.file.sha, r.file.id, true);
+    if (dup) { this.store.db.prepare("DELETE FROM hoard_files WHERE id = ?").run(r.file.id); this.replan(); return { file: this.shown(this.rowOf(dup), who), same: true }; }
+    return { file: r.file, same: false };
   }
 
   // ---- C-680: ROOM and LATELY ----

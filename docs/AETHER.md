@@ -12,6 +12,7 @@ THE AETHER holds three things, each its own page in the app's **AETHER** tab (C-
 | **SHARED** | what others have shared with you, and what you have shared | the app (`app/screens/aether/`) over THE HOARD's own requests |
 | **FRIENDS** | friends by invite code, to share with by name (C-644) | `server/src/aether/friends.ts` |
 | **LEFT AT A PLACE** | a hoard daemon left where you are, found within fifty metres (C-676) | `server/src/commons/exchange.ts`, THE HOARD's DAEMONS |
+| **BACK UP THIS PHONE** | a phone's photos into its owner's own hoard, at home and charging (C-678) | `server/src/hoard/hoard.ts` `backup`; `app/platform/backup.ts` |
 | **TIME CAPSULES** | a share that opens on a day to come (C-677) | `server/src/hoard/rules.ts` |
 | **LATELY** | what was put in or shared in the household, and its ROOM (C-680) | `server/src/hoard/hoard.ts` `roomOf`, `lately`; `app/screens/aether/Lately.tsx` |
 | **RECENTLY DELETED** | what was removed, kept thirty days; a file's earlier versions (C-679) | `server/src/hoard/hoard.ts`, THE HOARD's DELETED tab |
@@ -134,7 +135,25 @@ household's hoard. Deleting it (C-679) takes it from its place. `commons/exchang
   longitude are typed in (`app/platform/position.ts`). A position is only sent in a request's body, when the person asks.
 - **A device** (a watch with a GNSS) does not look around yet: its firmware would ask the hub with its fix (C-608).
 
-## 9. The requests
+## 9. BACK UP THIS PHONE (C-678)
+
+*DRAFT, 2026-12-01.* A switch in THE HOARD's FILES, **off** until its owner turns it on. The phone's photos go into **its
+owner's own hoard**, kept to them (only you; a COPY), and **each is kept once**: a hash the phone can say beforehand is
+asked of the hub first (`/api/hoard/backup/have`) and not sent; bytes that arrive and are already in their own hoard
+are let go (`/api/hoard/backup`). A photo removed on purpose is not sent back while it waits in RECENTLY DELETED. A
+backup is nobody else's news (LATELY leaves it out) and takes no earlier versions (two photos may share a name).
+
+It runs **only at home and only while charging** (`rules.ts mayBackUp`, the same answer the phone gives and the tests
+ask): home is the hub reached on the home network, not through the relay nor over the tailnet; charging is the battery's
+own word (expo-battery, already in the build).
+
+**The native half waits on a TestFlight build.** Reading the photo library needs `expo-media-library`, a native module
+this build does not have, and none was added: `app/platform/backup.ts` `photoSource()` is null, and the card says the
+build cannot read photos yet. A build that adds it gives a source of the same shape (each photo's file, name, kind and
+when it was taken) and nothing else changes. A photo's hash is made only where the runtime has `crypto.subtle`; without
+it the hub still finds the same bytes when they arrive. The site has no switch: only a phone backs itself up.
+
+## 10. The requests
 
 | | |
 |---|---|
@@ -148,6 +167,7 @@ household's hoard. Deleting it (C-679) takes it from its place. `commons/exchang
 | `GET /api/hoard/deleted`, `POST /api/hoard/deleted/<id>/restore\|purge` | C-679: RECENTLY DELETED |
 | `POST /api/hoard/upload?...&opens=`, `POST /api/hoard/files/<id>` (`{share, opens}`) | C-677: a time capsule |
 | `POST /api/trade/hoard/leave` (`{id, lat, lon, for}`), `.../callback` (`{id}`), `.../near` (`{lat, lon}`), `.../take` (`{id, lat, lon}`) | C-676: left at a place |
+| `POST /api/hoard/backup?name=&mime=&taken=&sha=` (the bytes), `POST /api/hoard/backup/have` (`{shas}`) | C-678: a phone backing itself up |
 | `GET /api/hoard/room` | C-680: ROOM -- THE HOARD, each member's own, the household's, the hub's disk |
 | `GET /api/hoard/lately?most=` | C-680: LATELY -- what was put in, made or shared, as the asker may read it |
 | `GET /api/hoard/files/<id>/versions`, `POST .../versions/<vid>/restore\|purge` | C-679: EARLIER VERSIONS |

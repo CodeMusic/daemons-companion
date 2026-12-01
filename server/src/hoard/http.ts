@@ -185,6 +185,15 @@ export async function hoardApi(H: Hoard, req: IncomingMessage, res: ServerRespon
     if (M && method === "GET" && path === "/api/hoard/jobs") { send(res, 200, M.list(who)); return true; }
     const job = /^\/api\/hoard\/jobs\/([0-9a-f]{16})\/(stop|again)$/.exec(path);
     if (M && job && method === "POST") { send(res, 200, job[2] === "stop" ? { ok: M.stop(job[1], who) } : { job: jobShown(M.again(job[1], who)) }); return true; }
+    // ---- C-678: a phone backing itself up ----
+    if (method === "POST" && path === "/api/hoard/backup/have") { send(res, 200, { have: H.haveOf(who, (await c.body(req))?.shas) }); return true; }
+    if (method === "POST" && path === "/api/hoard/backup") {
+      if (c.relayed) { send(res, 403, { error: "a phone backs itself up on the home network" }); return true; }   // DRAFT
+      const q = c.url.searchParams;
+      send(res, 200, await H.backup(req, { name: q.get("name") ?? undefined, mime: q.get("mime") ?? undefined, sha: q.get("sha") ?? undefined, taken: q.get("taken") ?? undefined,
+                                           size: req.headers["content-length"] ? Number(req.headers["content-length"]) : undefined }, who));
+      return true;
+    }
     // ---- C-680: ROOM and LATELY ----
     if (method === "GET" && path === "/api/hoard/room") { send(res, 200, H.roomOf(who)); return true; }
     if (method === "GET" && path === "/api/hoard/lately") { send(res, 200, { lately: H.lately(who, Number(c.url.searchParams.get("most")) || 50) }); return true; }

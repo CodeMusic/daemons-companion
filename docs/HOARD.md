@@ -179,6 +179,7 @@ what it liked best about being a fox, it answered aloud in that voice.
 | `GET /api/hoard/files?scope=mine\|household\|shared\|all` | the files the caller may read: your own, the household's (C-639), shared with you |
 | `POST /api/hoard/upload?name=&share=&friend=&minutes=&once=1&how=copy\|move&place=own\|household` | a file put in (its bytes as the body) |
 | `GET /api/hoard/files/<id>`, `POST` (name, share, how, protected), `POST .../remove` | one file; its owner's changes (C-679: remove keeps it thirty days) |
+| `POST /api/hoard/backup`, `POST /api/hoard/backup/have` | C-678: BACK UP THIS PHONE (`AETHER.md` 9) |
 | `GET /api/hoard/room`, `GET /api/hoard/lately` | C-680: ROOM and LATELY (`AETHER.md` 6) |
 | `GET /api/hoard/deleted`, `POST .../deleted/<id>/restore\|purge`; `GET .../files/<id>/versions`, `POST .../versions/<vid>/restore\|purge` | C-679 |
 | `POST /api/hoard/files/<id>/carry` (`{to, how}`) | C-639: copied or moved between your own hoard and the household's |

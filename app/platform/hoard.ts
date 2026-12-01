@@ -89,7 +89,7 @@ export async function reach(): Promise<{ base: string; near: Near } | null> {
     if (await pingAt(b) !== null) return { base: b, near: nearOf(b) };
   return null;
 }
-async function pluggedIn(): Promise<boolean> {
+export async function pluggedIn(): Promise<boolean> {   // C-678: BACK UP THIS PHONE asks it too
   if (!ON_PHONE) {                                          // a browser that can say (Chrome); one that cannot is a computer on the wall
     try { const b = await (navigator as unknown as { getBattery?: () => Promise<{ charging: boolean }> }).getBattery?.(); return b ? b.charging : true; }
     catch { return true; }
@@ -111,6 +111,8 @@ async function onWifi(): Promise<boolean> {
   if (isAway()) return false;
   return (await reach())?.near === "here";
 }
+/** C-678: at home -- the hub reached directly on the home network, not through the relay nor over the tailnet */
+export async function atHome(): Promise<boolean> { return !isAway() && (await reach())?.near === "here"; }
 /** may a file be sent now, and if not, what it waits for */
 export async function mayGoNow(): Promise<{ ok: boolean; why: string }> {
   const w = hoardKept().when;

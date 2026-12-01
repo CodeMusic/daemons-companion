@@ -5,6 +5,7 @@
 //               put in (HoardPut.tsx), and what waits to go
 //   JOBS        what the hub is making from a file, one at a time (HoardJobs.tsx)
 //   CREATIONS   what was made: texts read aloud, photos that speak, MAGIC VIDEOS (HoardVideo.tsx) and answers
+//   BACK UP     C-678: BACK UP THIS PHONE, in FILES -- photos into your own hoard, at home and charging (HoardBackup.tsx)
 //   DELETED     C-679: RECENTLY DELETED, kept thirty days to be brought back (HoardDeleted.tsx)
 //
 // A file opens on its own page (HoardFile.tsx). Nothing here is shown from what the phone kept: THE HOARD is asked
@@ -24,6 +25,7 @@ import { PutIn, WaitingList } from "./HoardPut";
 import { MakeVideo } from "./HoardVideo";
 import { HoardDaemons } from "./HoardDaemons";   // C-641
 import { RecentlyDeleted } from "./HoardDeleted";   // C-679
+import { BackupCard } from "./HoardBackup";   // C-678
 
 const ABOUT = "The household's own storage: files kept on your own machines, each with an owner and a share.";
 const OLDER = "This hub has no HOARD yet. Update it (the hub's deploy), then come back.";
@@ -118,6 +120,7 @@ export function HoardScreen({ ink, onClose }: { ink: string; onClose?: () => voi
       {seg === "files" ? (<>
         <Action label="PUT A FILE IN" ink={ink} onPress={() => setPage("put")} />
         <WaitingList ink={ink} onSent={load} />
+        <BackupCard ink={ink} onSent={load} />
         <Card>
           <Choice<Scope> value={scope} ink={ink} onPick={setScope} options={[["mine", "MINE"], ["household", "THE HOUSEHOLD'S"], ["shared", "SHARED WITH ME"]]} />
           {!files ? <Small color="$color8">{error ? "" : "…"}</Small>

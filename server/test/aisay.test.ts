@@ -1,0 +1,34 @@
+// E-29 (EUDAIMONIA's dashboard daemons speak): /api/ai/say thinks as any daemon of the INDEX, in its own persona, by the
+// house's own thinkers only -- never n8n's, since a public page asks it. Here no thinker is in the house, so it says so,
+// and n8n (set to an address nothing answers at) is never tried.
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { AddressInfo } from "node:net";
+import { makeServer } from "../src/api.js";
+import { DEFAULTS } from "../src/shared/config.js";
+
+const server = makeServer({ ...DEFAULTS, database: ":memory:", savePath: null,
+                            talk: { url: "http://10.255.255.1:5678/webhook", secretEnv: "NONE" } });
+let port = 0;
+beforeAll(async () => {
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
+  port = (server.address() as AddressInfo).port;
+});
+afterAll(() => server.close());
+const post = (p: string, body: unknown = {}) =>
+  fetch(`http://127.0.0.1:${port}${p}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+describe("E-29: a daemon's words in its own persona", () => {
+  it("asks for a daemon of the INDEX and how it is to answer", async () => {
+    expect((await post("/api/ai/say", { how: "One sentence." })).status).toBe(400);
+    expect((await post("/api/ai/say", { species: 99999, how: "One sentence." })).status).toBe(400);
+    expect((await post("/api/ai/say", { species: 1 })).status).toBe(400);
+  });
+
+  it("with no thinker in the house, says so at once rather than asking n8n", async () => {
+    const t0 = Date.now();
+    const r = await post("/api/ai/say", { species: 1, how: "Say one sentence, beginning 'Hi, I am'.", about: "You are working on E-29." });
+    expect(r.status).toBe(200);
+    expect((await r.json()).error).toMatch(/No thinker in the house/);
+    expect(Date.now() - t0).toBeLessThan(5_000);   // n8n's address would have taken its whole timeout
+  }, 20_000);
+});

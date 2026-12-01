@@ -75,7 +75,7 @@ import { keepLoaded, keepOf } from "./machine/tiinykeep.js";   // C-375
 import { pickQuick, pickThinker, standIn, unloaded, tiinyChat, tiinyEnhance, tiinyWhy, tiinyHear, tiinyIn, tiinyModels, tiinySpeak, tiinySpeakStream, tiinyUrl, tiinyView, STOPPED, type WriteJob } from "./machine/tiiny.js";   // C-249
 import { ENTRY_VOICE, INDEX_VOICE, voiceGeneration, voiceRecipe } from "./psyche/voices.js";   // C-251; C-303: the voices' generation; C-387: the INDEX's and the entry's too
 import { speakerNamed, voiceOf } from "./psyche/voiceof.js";   // C-323: a voice by name, from what is known of its speaker
-import { cardOf, dayFacts, personaOf, speciesFacts, type PersonaFacts } from "./psyche/personaof.js";   // C-329: a persona from what is known of a daemon
+import { cardOf, dayFacts, personaOf, speciesFacts, systemOf, type PersonaFacts } from "./psyche/personaof.js";   // C-329: a persona from what is known of a daemon
 import { recover as recoverDialogues, setDialogueThinker } from "./damagotchi/dialogue.js";   // C-329: DAEMONS IN DIALOGUE
 import { playerContextOf } from "./psyche/playervoice.js";        // C-323: the player's, from their save
 import { preferTiiny } from "./machine/tiinyfirst.js";   // C-249: the Tiiny first, for all the house's AI
@@ -3494,6 +3494,38 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         return answer(PRIORITY.inHand, async () => {
           const t0 = Date.now(), r = await talkOn({ ...talkPayload({ text: said, speak: false }), history: [] });
           return { said, answer: r.answer ?? null, provider: r.provider ?? null, error: r.error ?? null, ms: Date.now() - t0 };
+        });
+      }
+      // E-29 (EUDAIMONIA; the user, 2026-11-25, DAEMONS FRM/README.md "The dashboard's daemons speak"): any daemon's words in
+      // its own persona -- personaOf from its species (its telling and its record), the HOW and what it knows said by the
+      // caller -- so a lane's daemon on the dashboard is the same daemon the companion talks with. Thought by the house's
+      // own thinkers only, the Tiiny and then the hub's board, never n8n's: a public page asks it. Its voice is
+      // /api/ai/speak's {voice: "daemon:<species>"}. Never kept in a talk. {species, nickname?, how, about, ask?, tokens?}
+      if (req.method === "POST" && path === "/api/ai/say") {
+        const b = await body(req), species = Number(b.species);
+        const how = typeof b.how === "string" ? b.how.trim().slice(0, 2000) : "", about = typeof b.about === "string" ? b.about.trim().slice(0, 8000) : "";
+        if (!Number.isInteger(species) || !SPECIES[String(species)] || !how)
+          return send(res, 400, { error: "say {species, how, about?, ask?}: a daemon of the INDEX, and how it is to answer" });
+        const me = speciesFacts(species, typeof b.nickname === "string" ? b.nickname : "", ecfg.edition);
+        const setup = systemOf(personaOf(me, { roomy: true, person: "the people who read the site's dashboard" }),
+                               about ? `${how}\n\nWhat you know just now:\n${about}` : how);
+        const ask = typeof b.ask === "string" && b.ask.trim() ? b.ask.trim().slice(0, 600) : "Say it now.";
+        const tokens = Math.max(40, Math.min(600, Math.round(Number(b.tokens) || 160)));
+        return answer(PRIORITY.inHand, async () => {
+          const tiiny = tiinyIn((k) => store.getSetting(k));
+          if (tiiny) {
+            try {
+              const model = pickQuick(tiiny, TALK_HEALTH.tiiny?.models ?? []);
+              const said = await tiinyChat(tiiny, model, setup, [], ask, fetch, 45_000, tokens);
+              if (said.trim()) return { answer: said.trim(), provider: `tiiny:${model}` };
+            } catch { /* the hub's board, below */ }
+          }
+          if (house.any) {
+            const r = await house.talk({ text: ask, history: [], daemon: { nickname: me.nickname }, speak: false,
+                                         fixed: { setup, question: ask } }, null).catch(() => null);
+            if (r?.answer?.trim()) return { answer: r.answer.trim(), provider: r.provider };
+          }
+          return { error: "No thinker in the house answered." };                                       // DRAFT
         });
       }
       // C-329: words dictated on a watch -- its recording heard, and the words handed back, nothing answered (the opening of

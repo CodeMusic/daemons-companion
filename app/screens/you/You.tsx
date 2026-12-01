@@ -11,6 +11,7 @@ import { PlannerCard } from "./Planner";
 import { TradeScreen } from "./Trade";   // C-218, C-219
 import { GuardianCard } from "./Guardian";   // C-226
 import { BattleCard } from "./Battle";   // C-328
+import { SpeakAsk } from "./SpeakAsk";   // C-586
  // C-144: the badges are drawn for the paper -- in the dark each sits on a chip of it
 export function Badge({ n, size }: { n: number; size: number }) {
   const dark = useDark();
@@ -31,6 +32,7 @@ export function MarkPage({ n, w }: { n: number; w?: Wis }) {
         <Badge n={n} size={20} />
         <Text fontFamily="$mono" fontSize={17} fontWeight="800" letterSpacing={1} color="$color12">{m.title.toUpperCase()}</Text>
       </XStack>
+      <SpeakAsk kind="mark" i={n} title={m.title} words={paras} />{/* C-586 */}
       {paras.length ? <Para lead>{paras[0]}</Para> : null}
       {paras.length > 1 ? <Points lines={paras.slice(1)} /> : null}
       <Small color="$color10">{`From the BENCHMARK in ${m.found}.`}</Small>
@@ -67,6 +69,7 @@ export function RootPage({ i, marks, wisdom }: { i: number; marks: boolean[]; wi
   return (
     <Panel>
       <Text fontFamily="$mono" fontSize={17} fontWeight="800" letterSpacing={1} color={rgbOf(dark ? onNight(u.rgb) : u.rgb)}>{u.name}</Text>
+      <SpeakAsk kind="root" i={i} title={u.name} words={paras} />{/* C-586 */}
       {paras.length ? <Para lead>{paras[0]}</Para> : <Text fontSize={15} lineHeight={22} fontStyle="italic" color="$color10">Its lesson is still being written.</Text>}
       {paras.length > 1 ? <Points lines={paras.slice(1)} /> : null}
       {m && marks[n] ? (

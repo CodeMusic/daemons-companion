@@ -41,6 +41,7 @@ import { execFile, execFileSync } from "node:child_process";
 import { platform, tmpdir } from "node:os";
 import speciesJson from "../data/species.json" with { type: "json" };
 import irCodesJson from "../data/ir_codes.json" with { type: "json" };
+import marksJson from "../data/marks.json" with { type: "json" };   // C-586: a MARK or root asked about
 import { keepTrace, speeds, traceOf, traces } from "./machine/mindlog.js";   // C-307
 import { breakdown } from "./psyche/breakdown.js";
 import { asWav, Conversations, joinVoices, mp3Into, phoneAudio, streamParts, toDevicePcm, voicePieces, VoiceShelf, VoiceStreams, DEVICE_RATE, PIECE_MOST, TIINY_PIECE_MOST, wavOf } from "./machine/voice.js";
@@ -3529,6 +3530,28 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
             Object.assign(b, await heardAs(Buffer.from(b.audioBase64, "base64"), String(b.audioMime ?? "audio/mp4")));
           if (b.guide === true && !asGuide(b)) return { error: "Find the GUIDE first." };            // C-209, DRAFT
           return b.guide ? withAside(b, await toPage(b, await talkOn(talkPayload(b)))) : remember(b, await talkOn(talkPayload(b)));
+        });
+      }
+      // C-586 (the user, 2026-11-26: "press and hold to ask a question with the MARK or root as context"): a question about
+      // one MARK or root, spoken or typed -- heard first where it was spoken, then asked with that MARK's or root's own words
+      // before it, answered by whoever answers a talk, never spoken here (the app asks the INDEX voice for the answer, so
+      // its dots can show thinking, then the voice being made). Kept out of the daemon's talk. DRAFT.
+      if (req.method === "POST" && path === "/api/ai/ask-about") {
+        const b = await body(req);
+        const kind = b.about?.kind === "root" ? "root" : b.about?.kind === "mark" ? "mark" : null, i = Number(b.about?.i);
+        const M = marksJson as unknown as { marks: { title: string; lesson: string[] | null }[]; understandings: { name: string; lesson: string[] | null }[] };
+        const it = kind === "mark" ? M.marks[i] : kind === "root" ? M.understandings[i] : undefined;
+        if (!it || !Number.isInteger(i)) return send(res, 400, { error: "about: {kind: mark or root, i}" });
+        return answer(PRIORITY.inHand, async () => {
+          if (typeof b.audioBase64 === "string" && b.audioBase64)
+            Object.assign(b, await heardAs(Buffer.from(b.audioBase64, "base64"), String(b.audioMime ?? "audio/mp4")));
+          const asked = typeof b.text === "string" ? b.text.trim().slice(0, 400) : "";
+          if (!asked) return { error: "Nothing was heard. Hold, ask, then let go." };   // DRAFT
+          const name = "title" in it ? it.title : it.name, words = (it.lesson ?? []).join(" ").replace(/\s+/g, " ").slice(0, 700);
+          const text = `You are asked about ${kind === "mark" ? "the MARK" : "the root"} ${name}. What it teaches: ${words}\n` +
+                       `Answer this, in two or three sentences, from what it teaches: ${asked}`;
+          const r = await talkOn({ ...talkPayload({ text, speak: false }), history: [] });
+          return { heard: asked, answer: r.answer ?? null, provider: r.provider ?? null, error: r.error ?? null };
         });
       }
       // C-190 (the user, 2026-11-12, by multiple choice): THE HUB card's TRY THE AI -- one line through whoever answers

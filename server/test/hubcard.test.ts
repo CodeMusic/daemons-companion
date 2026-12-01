@@ -41,3 +41,19 @@ describe("C-190: THE HUB card's actions", () => {
     expect(v.said).toBe("x".repeat(200));
   }, 40_000);
 });
+
+// C-586: a question about one MARK or root -- refused without one, plainly answered (or why not) with one
+describe("C-586: asking about a MARK or a root", () => {
+  it("refuses a question about nothing it knows, and one with nothing asked", async () => {
+    expect((await post("/api/ai/ask-about", { text: "why?" })).status).toBe(400);
+    expect((await post("/api/ai/ask-about", { about: { kind: "mark", i: 99 }, text: "why?" })).status).toBe(400);
+    const v = await (await post("/api/ai/ask-about", { about: { kind: "root", i: 0 }, text: "   " })).json();
+    expect(v.error).toMatch(/Nothing was heard/);
+  });
+
+  it("asks with the MARK as context, and says what it heard and who answered or why not", async () => {
+    const v = await (await post("/api/ai/ask-about", { about: { kind: "mark", i: 0 }, text: "Why stone?" })).json();
+    expect(v.heard).toBe("Why stone?");
+    expect(v.answer ?? v.error).toBeTruthy();
+  }, 40_000);
+});

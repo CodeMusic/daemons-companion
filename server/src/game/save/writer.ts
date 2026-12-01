@@ -58,7 +58,8 @@ export interface Gift { species: number; name: string; level: number; personalit
 export interface TradeIn { id: string; out: number; record: Uint8Array | null; loan?: boolean; phase?: "swap" | "return"; give?: boolean;
                           ot?: number;    // C-223: the giver's daemon by who it is -- personality and its trainer's id, never a slot
                           item?: { id: number; count: number };   // C-223: an item given (give) or received (out 0), no record (save/items.ts)
-                          from?: string; kind?: string }          // C-261: who it came from and how, for RECEIVED (never written)
+                          from?: string; kind?: string;           // C-261: who it came from and how, for RECEIVED (never written)
+                          own?: boolean }                         // C-641: one's own daemon back from THE HOARD -- arrives as no trade
 
 
 const EV = eventsJson as unknown as { sb1_vars: number; vars_start: number };
@@ -357,8 +358,9 @@ export function syncSave(save: Uint8Array, opts: { link: boolean; met?: Meetings
         continue;
       }
       // C-223: a gift received -- nothing leaves; it arrives in the first empty box slot, as a trade's arrives
+      // C-641: one's own back from THE HOARD arrives as a RETURN does -- no TRADED_IN, no GIFTED, no marker: no trade evolution
       if (!t.out) {
-        const rec = t.record && arriving(t.record, l, { phase: "swap", gift: true }), incoming = rec && new DataView(rec.buffer).getUint32(0, true);
+        const rec = t.record && arriving(t.record, l, t.own ? { phase: "return" } : { phase: "swap", gift: true }), incoming = rec && new DataView(rec.buffer).getUint32(0, true);
         if (!rec || incoming == null) { tradeWaits.push({ id: t.id, why: "the daemon sent is damaged" }); continue; }   // DRAFT
         if (present(incoming)) { tradeWaits.push({ id: t.id, why: "that daemon is already in this save" }); continue; }   // DRAFT
         const at0 = free();

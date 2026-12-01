@@ -326,7 +326,8 @@ export function recall(store: Store, player: string, id: string): Result<Offer> 
 // ---- what a companion does at SYNC (tradelink.ts) ----
 // what this player's game receives now (each once it is written), and which borrowed daemons it is asked to hand back
 export interface Delivery { id: string; out: number; record: string; from: string; kind: Kind; phase: "swap" | "return" | "give"; ot?: number;   // give: C-223, the giver's
-                           item?: { id: number; count: number } }   // C-223: an item given (out 0, no record)
+                           item?: { id: number; count: number };   // C-223: an item given (out 0, no record)
+                           own?: boolean }                          // C-641: one's own daemon back from THE HOARD -- no trade
 // `locked`: this game's daemons in a trade now -- one on offer, one agreed and not yet gone, one borrowed that is on its
 // way home -- which the game must not bring home (TRADING, DAEMONS T-473)
 export function inbox(store: Store, player: string, game: GameKey): { deliveries: Delivery[]; handbacks: { id: string; personality: number }[]; locked: number[] } {
@@ -392,8 +393,13 @@ export function inbox(store: Store, player: string, game: GameKey): { deliveries
     if (h.state === "leaving" && h.from.player === player && gameId(h.from.game) === me && !h.written.includes(`${player}:give`))
       deliveries.push({ id: `${h.id}:give`, out: h.from.personality, record: "", from: "THE HOARD", kind: "gift", phase: "give",
                         ot: (() => { const b = fromB64(h.from.record), d = b && describe(b); return d ? d.otId : undefined; })() });
+    // C-641 (the user, 2026-12-01, by multiple choice): it is a trade only ACROSS players. Taken by another member it
+    // arrives as a gift received (TRADED_IN and GIFTED: it may trade-evolve); taken back by the one who put it in, it is
+    // their own coming home -- its names and trainer as they were, no trade mark, no trade evolution
     if (h.state === "arriving" && h.to && h.to.player === player && gameId(h.to.game) === me && !h.written.includes(`${player}:swap`))
-      deliveries.push({ id: `${h.id}:swap`, out: 0, record: sent(h.from.record, h.from.player), from: `THE HOARD (${name(h.from.player)}'s)`, kind: "gift", phase: "swap" });
+      deliveries.push(h.to.player === h.from.player
+        ? { id: `${h.id}:swap`, out: 0, record: h.from.record, from: "THE HOARD", kind: "gift", phase: "swap", own: true }   // DRAFT
+        : { id: `${h.id}:swap`, out: 0, record: sent(h.from.record, h.from.player), from: `THE HOARD (${name(h.from.player)}'s)`, kind: "gift", phase: "swap" });
   }
   return { deliveries, handbacks, locked };
 }

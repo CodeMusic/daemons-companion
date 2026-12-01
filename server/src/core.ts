@@ -78,7 +78,8 @@ export function today(h: Host, store: Store, now = new Date()) {
 // emergency return -- written only if something changed, after a backup, with the game closed. On any other save:
 // nothing is written; the app shows it, and says it belongs to a different game.
 // C-261: one thing a SYNC brought to the companion or the save -- RECEIVED shows each (the app's received.tsx)
-export type Arrival = { kind: "sent" | "trade" | "gift" | "item" | "companion"; nickname: string; species: number; slot?: number;
+// own: C-641, one's own daemon back from THE HOARD (no trade)
+export type Arrival = { kind: "sent" | "trade" | "gift" | "item" | "companion" | "own"; nickname: string; species: number; slot?: number;
                         where?: "party" | "box" | "bag" | "pc"; count?: number; from: string | null };
 export function sync(h: Host, store: Store, now = new Date()) {
   const file = h.save.read();
@@ -155,7 +156,7 @@ export function sync(h: Host, store: Store, now = new Date()) {
   const arrivals: Arrival[] = [
     ...r.answered.filter((a) => a.now === "away").map((a) => ({ kind: "sent" as const, nickname: a.nickname || a.name,
       species: sent.find((d) => d.slot === a.slot)?.species ?? 0, slot: a.slot, from: game.name })),
-    ...r.traded.filter((t) => !t.gave).map((t) => ({ kind: t.item ? "item" as const : how.get(t.id)?.kind === "gift" ? "gift" as const : "trade" as const,
+    ...r.traded.filter((t) => !t.gave).map((t) => ({ kind: t.item ? "item" as const : how.get(t.id)?.own ? "own" as const : how.get(t.id)?.kind === "gift" ? "gift" as const : "trade" as const,
       nickname: t.nickname, species: t.species, where: t.where, ...(t.item ? { count: t.item.count } : {}), from: how.get(t.id)?.from ?? null })),
     ...(r.gifted ? [{ kind: "companion" as const, nickname: HANDSHAKE.name, species: r.gifted.species, where: "box" as const, from: null }] : []),
   ];

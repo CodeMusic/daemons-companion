@@ -114,7 +114,13 @@ their own game. It is a gift split in two and held between (`server/src/commons/
 
 Only a HELD daemon can be taken, so it is never in two games; a LEAVING one cannot also be offered in a trade, and a restored
 save still holding it is refused. Its putter may call it off while LEAVING; its taker while ARRIVING (it goes back to HELD).
-It arrives as a gift does (GIFTED and TRADED_IN, so it trade-evolves, even taken back into the game it came from: DRAFT).
+**It is a trade only across players** (*the user, 2026-12-01, by multiple choice*). Taken by **another member** it
+arrives as a gift does -- GIFTED and TRADED_IN, so it trade-evolves, and under C-346's blank names when its putter is a
+profile and the taker not their friend. Taken back by **the one who put it in**, it is their own coming home: the record
+as it left, its names and original trainer kept, written as a loan's RETURN is (`arriving(..., { phase: "return" })`) --
+no TRADED_IN, no GIFTED, no marker, so no trade evolution. The exchange's delivery carries `own: true`, the SYNC's
+TradeIn `own`, and RECEIVED shows it as kind `own`, from THE HOARD (DRAFT). Which game it goes back into does not
+matter: the same player is the same trainer.
 On a home hub every player is the household; on THE COMMONS, only a home's own players. The companion's requests are
 `/api/trade/hoard/put` (`{personality}`), `.../take` (`{id}`) and `.../calloff`, and `GET /api/trade` carries `hoard`;
 the app's THE AETHER > THE HOARD > DAEMONS asks them. It needs the companion joined to THE EXCHANGE (YOU, TRADE).

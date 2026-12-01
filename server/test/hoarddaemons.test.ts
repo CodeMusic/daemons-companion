@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import speciesJson from "../data/species.json" with { type: "json" };
 import { expFor } from "../src/game/save/growth.js";
-import { readBoxes, readSave } from "../src/game/save/reader.js";
+import { blocks, LAYOUT, ORDERS, readBoxes, readSave, sectionSize, tradeBits } from "../src/game/save/reader.js";
 import { gameOf, toB64, tradeRecord } from "../src/game/save/trade.js";
 import * as X from "../src/commons/exchange.js";
 import { afterSync, beforeSync, exchangeRoute, localLink, remoteLink, tradeRoute, type Link } from "../src/game/tradelink.js";
@@ -38,6 +38,22 @@ async function sync(link: Link, store: Store, bytes: { save: Uint8Array }) {
   await afterSync(link, store);
   return r;
 }
+// a box record as the save holds it, its game's bits and all (tradeRecord clears them on the way to the exchange)
+const rawBox = (save: Uint8Array, personality: number) => {
+  const l = LAYOUT, { slot } = blocks(save, l), storage = new Uint8Array(l.storage_size);
+  for (let id = 5; id <= 13; id++) { const sec = slot.sections.get(id); if (sec) storage.set(sec.subarray(0, sectionSize(id, l)), (id - 5) * l.sector_data_size); }
+  for (let i = 0; i < 14 * 30; i++) {
+    const r = storage.slice(4 + i * l.box_pokemon_size, 4 + (i + 1) * l.box_pokemon_size);
+    if (r[l.flags_byte] & 0b10 && new DataView(r.buffer).getUint32(0, true) === personality >>> 0) return r;
+  }
+  throw new Error(`${personality} is not in a box`);
+};
+const tradeMarks = (r: Uint8Array) => {
+  const tb = tradeBits(LAYOUT), v = new DataView(r.buffer), personality = v.getUint32(0, true), key = (personality ^ v.getUint32(4, true)) >>> 0;
+  const misc = ORDERS[personality % 24].indexOf("M") * 12, word = v.getUint16(tb.at, true);
+  return { tradedIn: !!(word & tb.tradedIn), gifted: !!(word & tb.gifted), marker: !!((((v.getUint32(32 + misc + 8, true) ^ key) >>> 0) >>> 29) & 1),
+           ot: v.getUint32(4, true) >>> 0 };
+};
 const inGame = (save: Uint8Array, p: number) => readSave(save).party.some((d) => d.personality === p) || readBoxes(save).some((d) => d.personality === p);
 
 describe("THE HOARD holds daemons (C-641)", () => {
@@ -103,6 +119,37 @@ describe("THE HOARD holds daemons (C-641)", () => {
     await tradeRoute(kit, kitStore, B.save, "CONTEXT", "POST", "/api/trade/hoard/take", { id });
     await sync(kit, kitStore, B);
     expect(inGame(B.save, 2002)).toBe(true);
+  });
+
+  // C-641 (the user, 2026-12-01, by multiple choice): a trade only across players
+  it("taken by another member it arrives as a trade (it may trade-evolve); taken back by its putter it is their own, unmarked", async () => {
+    const hub = new Store(":memory:"), kitStore = new Store(":memory:");
+    const A = { save: saveA() }, B = { save: saveB() };
+    const rover = localLink(hub, KEYS), kit = remoteLink(kitStore, "http://daemons-hearth:4730", viaHub(hub));
+    await rover.join({ name: "ROVER" });
+    await kit.join({ name: "KIT", code: X.invite(hub, KEYS).code });
+    // KIT's 2002 into the hoard, then taken by ROVER: a trade -- TRADED_IN, GIFTED, the marker, KIT still its trainer
+    let id = ((await tradeRoute(kit, kitStore, B.save, "CONTEXT", "POST", "/api/trade/hoard/put", { personality: 2002 })).body as any).daemons[0].id;
+    await sync(kit, kitStore, B);
+    await tradeRoute(rover, hub, A.save, "CONTENT", "POST", "/api/trade/hoard/take", { id });
+    expect(X.inbox(hub, X.players(hub)[0].id, gameOf(A.save)).deliveries[0]).not.toHaveProperty("own");
+    const across = await sync(rover, hub, A);
+    expect(across.arrivals).toEqual([expect.objectContaining({ kind: "gift", from: "THE HOARD (KIT's)" })]);
+    expect(tradeMarks(rawBox(A.save, 2002))).toEqual({ tradedIn: true, gifted: true, marker: true, ot: B_ID });
+    // KIT's 2004 into the hoard and taken back by KIT: his own coming home -- nothing marked, nothing to evolve by
+    const kitAway = { save: buildSave({ player: "KIT", trainerId: B_ID, slots: [{ counter: 4, party: [mon(2001, B_ID, 7, 10)] }, { counter: 3, party: [] }],
+                                        boxes: [mon(2004, B_ID, 1, 20, { away: true })] }) };
+    id = ((await tradeRoute(kit, kitStore, kitAway.save, "CONTEXT", "POST", "/api/trade/hoard/put", { personality: 2004 })).body as any).daemons[0].id;
+    await sync(kit, kitStore, kitAway);
+    expect(inGame(kitAway.save, 2004)).toBe(false);
+    await tradeRoute(kit, kitStore, kitAway.save, "CONTEXT", "POST", "/api/trade/hoard/take", { id });
+    const kitId = X.players(hub).find((p) => p.name === "KIT")!.id;
+    expect(X.inbox(hub, kitId, gameOf(kitAway.save)).deliveries).toEqual([expect.objectContaining({ id: `${id}:swap`, own: true, from: "THE HOARD" })]);
+    const home = await sync(kit, kitStore, kitAway);
+    expect(home.arrivals).toEqual([expect.objectContaining({ kind: "own", from: "THE HOARD" })]);
+    expect(inGame(kitAway.save, 2004)).toBe(true);
+    expect(tradeMarks(rawBox(kitAway.save, 2004))).toEqual({ tradedIn: false, gifted: false, marker: false, ot: B_ID });
+    expect(readBoxes(kitAway.save).find((d) => d.personality === 2004)).toMatchObject({ nickname: SPECIES["1"].name, away: true });
   });
 
   it("on THE COMMONS, a home's hoard is its own players' only", () => {

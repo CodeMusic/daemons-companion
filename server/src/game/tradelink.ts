@@ -165,7 +165,7 @@ export function tradesToWrite(store: Store, game: GameKey): TradeIn[] {
     if (d.item) return [{ id: d.id, out: 0, record: null, item: d.item, ...who, ...(d.phase === "give" ? { give: true } : {}) } as TradeIn];   // C-223: an item given or received
     if (d.phase === "give") return [{ id: d.id, out: d.out, record: null, give: true, ...who, ...(d.ot !== undefined ? { ot: d.ot } : {}) } as TradeIn];   // C-223: a gift given -- it leaves
     const record = fromB64(d.record);
-    return record ? [{ id: d.id, out: d.out, record, loan: d.kind === "loan", phase: d.phase, ...who } as TradeIn] : [];
+    return record ? [{ id: d.id, out: d.out, record, loan: d.kind === "loan", phase: d.phase, ...who, ...(d.own ? { own: true } : {}) } as TradeIn] : [];   // C-641: own
   });
 }
 // What the game must keep AWAY (TRADING): this game's daemons in a trade, as the exchange said before this SYNC -- or

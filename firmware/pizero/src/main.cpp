@@ -38,6 +38,8 @@
 //   daemons-zero --caps                say which cap is fitted and what it offers, and stop (C-444, docs/CAPS.md)
 //   daemons-zero --mesh-listen 60      the uConsole AIO's SX1262 on 915, LISTENING only, for that many seconds: how many
 //                                      DAEMONS frames of each kind, how loud, and how much else was on the air (C-514)
+//   daemons-zero --hands               this device's actions (HANDS, C-462) as JSON: id, about, gate, argument
+//   daemons-zero --hands-do "louder"   which action HANDS would take for those words, and its gate; nothing is done
 //   daemons-zero --sdr-listen          an RTL-SDR's one sweep of 433 and of 902-928: how loud each is, nothing decoded (C-514)
 //   daemons-zero --band 315|433|915    set the CC1101's band, read the switch back, listen two seconds, and stop
 //   daemons-zero --kit                 the LLM630 Kit on the back: its link, agent, units and models; and stop (C-453)
@@ -67,6 +69,7 @@
 #include "caps/longwave.h"
 #include "caps/sx1262.h"
 #include "caps/sdr.h"
+#include "hands.h"
 #include "common/rollcall.h"
 #include "caps/mesh.h"
 #include "game/rom.h"
@@ -99,6 +102,8 @@ Page *thresholdPage();   // C-628
 Page *sanctumPage();
 Page *roomsPage();
 Page *mindPage();
+Page *summonPage();
+void summonFrom(PageId p);
 Page *networkPage();
 Page *programPage();
 Page *powerPage();
@@ -133,6 +138,7 @@ Page *pageFor(PageId id) {
     case PageId::Sanctum: return sanctumPage();
     case PageId::Rooms: return roomsPage();
     case PageId::Mind: return mindPage();
+    case PageId::Summon: return summonPage();
     case PageId::Network: return networkPage();
     case PageId::Program: return programPage();
     case PageId::Power: return powerPage();
@@ -222,6 +228,8 @@ int main(int argc, char **argv) {
   bool listGames = false, listCaps = false, kitStatus = false, listApps = false;
   bool sdrListen = false;   // C-514: an RTL-SDR's sweep, receive only
   int meshFor = 0; bool meshCall = false;   // C-446
+  bool handsManifest = false;   // C-462: this device's actions, as JSON, for the hub's mind
+  std::string handsAsked;       // C-462: what HANDS would do for these words -- said, never done
   int meshListen = 0;   // C-514: seconds to listen to THE MESH with a board's own SX1262
   bool pageSaid = false, appSaid = false;   // C-628: neither said, a board with the front starts on it
   std::string updateWhat;   // C-515: check, take or back
@@ -273,6 +281,8 @@ int main(int argc, char **argv) {
     else if (a == "--cap") caps::pretend(val());
     else if (a == "--caps") listCaps = true;
     else if (a == "--mesh-listen") meshListen = atoi(val().c_str());
+    else if (a == "--hands") handsManifest = true;
+    else if (a == "--hands-do") handsAsked = val();
     else if (a == "--mesh") meshFor = atoi(val().c_str());
     else if (a == "--mesh-call") meshCall = true;
     else if (a == "--sdr-listen") sdrListen = true;
@@ -398,6 +408,14 @@ int main(int argc, char **argv) {
     printf("sent %d; heard %d near; not ours %d; broken %d\n", mesh::sent(), (int)mesh::nearby().size(), mesh::others(), mesh::broken());
     mesh::stop();
     hub::end();
+    return 0;
+  }
+  if (handsManifest) { printf("%s\n", hands::manifestJson().c_str()); return 0; }
+  if (!handsAsked.empty()) {   // C-462: the choice and its gate, nothing run (over SSH, for checks)
+    hands::Choice c = hands::select(handsAsked);
+    if (!c.found) printf("no hand for it (no-go)\n");
+    else printf("%s (%s)%s%s -- %s; not done from the command line\n", c.action.id.c_str(), hands::gateName(c.action.gate),
+                c.arg.empty() ? "" : " ", c.arg.c_str(), c.action.about.c_str());
     return 0;
   }
   if (meshListen > 0) {   // C-514: THE MESH heard, never answered -- nothing here transmits (docs/CAPS.md)
@@ -572,7 +590,7 @@ int main(int argc, char **argv) {
   const std::map<std::string, PageId> pages{ { "home", PageId::Home }, { "play", PageId::Play }, { "make", PageId::Make }, { "games", PageId::Make }, { "link", PageId::Pair },
                                            { "care", PageId::Care }, { "step", PageId::Step }, { "party", PageId::Party }, { "say", PageId::Say }, { "story", PageId::Story },
                                            { "caps", PageId::Caps }, { "rollcall", PageId::RollCall }, { "mesh", PageId::Mesh }, { "talk", PageId::Talk }, { "kit", PageId::Kit }, { "engine", PageId::Engine }, { "dashboard", PageId::Dashboard }, { "account", PageId::Account },
-                                           { "threshold", PageId::Threshold }, { "sanctum", PageId::Sanctum }, { "rooms", PageId::Rooms }, { "mind", PageId::Mind }, { "network", PageId::Network },
+                                           { "threshold", PageId::Threshold }, { "sanctum", PageId::Sanctum }, { "rooms", PageId::Rooms }, { "mind", PageId::Mind }, { "summon", PageId::Summon }, { "network", PageId::Network },
                                            { "program", PageId::Program }, { "power", PageId::Power } };
   // C-628: THE THRESHOLD is the front of a board that starts in DAEMONS (board::THRESHOLD), unless this run is one app
   // (--app, a launcher's icon); the way back from every door then ends there. `--page threshold` shows it on any board.
@@ -588,6 +606,10 @@ int main(int argc, char **argv) {
     KeyEvent e;
     while (hal::poll(e)) {
       held[(size_t)e.key] = e.down;
+      if (e.key == Key::Summon) {   // C-462: the SUMMON key, from any page, to HANDS
+        if (e.down && now != PageId::Summon) { summonFrom(now); go(PageId::Summon); switched = true; p = pageFor(now); }
+        continue;
+      }
       if (!board::forPage(e, held, now == PageId::Play)) continue;   // C-457: a pad read as the pages' keys
       p->key(e);
       switched = true;

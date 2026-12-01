@@ -96,6 +96,7 @@ static Key keyOf(SDL_Keycode k) {
     case SDLK_LALT: case SDLK_RALT: return Key::Alt;
     case SDLK_F1: return Key::Sym;
     case SDLK_F2: return Key::Fn;
+    case SDLK_LGUI: case SDLK_RGUI: return Key::Summon;   // C-462: the Super key is the SUMMON key
     case SDLK_UP: return Key::Up;
     case SDLK_DOWN: return Key::Down;
     case SDLK_LEFT: return Key::Left;

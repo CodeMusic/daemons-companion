@@ -21,6 +21,7 @@
 #include "caps/sdr.h"
 #include "rooms.h"
 #include "levels.h"
+#include "hands.h"
 
 // patch: 576 bytes; target sha1 571603f8103cd9791fc11f5957a81c1d6944eaac, size 8692
 static const uint8_t PATCH[] = {
@@ -99,6 +100,21 @@ int main() {
     CHECK("levels: wpctl's volume", w.percent == 45 && !w.muted && m.percent == 30 && m.muted);
     levels::Level a = levels::fromAmixer("Simple mixer control 'Master',0\n  Mono: Playback 39 [61%] [-12.75dB] [on]\n");
     CHECK("levels: amixer's volume", a.percent == 61 && !a.muted);
+    {  // C-462: HANDS's match -- the words name an action; a room by its name; nothing named is no hand at all
+      using hands::Action; using hands::Gate;
+      const std::vector<Action> acts = {
+        { "volume.up", "", Gate::Go, "louder volume up sound loud" }, { "volume.down", "", Gate::Go, "softer quieter volume down quiet" },
+        { "daemons.again", "", Gate::Ask, "restart again reload daemons" }, { "page.power", "", Gate::Go, "power off shutdown shut reboot" },
+        { "room.open", "", Gate::Go, "open run launch start", true }, { "tell.cell", "", Gate::Go, "battery cell charge charged left" } };
+      const std::vector<std::string> rs = { "THE BROWSER", "THE LITANY", "FILES" };
+      auto pick = [&](const char *s) { hands::Choice c = hands::selectFrom(s, acts, rs); return c.found ? c.action.id + (c.arg.empty() ? "" : ":" + c.arg) : std::string("-"); };
+      CHECK("hands: volume up is louder", pick("turn the volume up") == "volume.up");
+      CHECK("hands: quieter please", pick("quieter please") == "volume.down");
+      CHECK("hands: restart daemons asks", pick("restart daemons") == "daemons.again" && hands::selectFrom("restart daemons", acts, rs).action.gate == Gate::Ask);
+      CHECK("hands: a room by its name", pick("open the browser") == "room.open:THE BROWSER" && pick("files") == "room.open:FILES");
+      CHECK("hands: how much battery is left", pick("how much battery is left") == "tell.cell");
+      CHECK("hands: nothing named is no hand", pick("delete everything") == "-" && pick("") == "-");
+    }
     CHECK("levels: nothing read is not known", levels::fromWpctl("").percent == -1 && levels::fromAmixer("x").percent == -1);
     CHECK("rooms: a name and its command", rs.size() == 2 && rs[0].name == "THE LITANY" && rs[0].command == "foot --title \"THE LITANY\"" && rs[1].name == "Files" && rs[1].command == "pcmanfm");
   }

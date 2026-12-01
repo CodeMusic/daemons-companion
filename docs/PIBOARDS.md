@@ -205,7 +205,8 @@ and cells already work under its desktop, so `tools/boards/uconsole.sh` adds onl
   `board::rawKey`, its cell from `hal/sysinfo.cpp`), so its build needs `libsdl2-dev` (install.sh, and GitHub's uconsole
   job only: SDL's headers would turn every other board's LovyanGFX to SDL; the volunteers' list leaves it out for now).
   **ROOMS** on THE THRESHOLD opens `~/.config/daemons/rooms.conf`'s programs full screen (THE LITANY `foot`, the browser,
-  SDR++, PCManFM at first); **SUPER + ESC** brings DAEMONS back with the room still running. The panel is turned by
+  SDR++, PCManFM at first); **SUPER + ESC** brings DAEMONS back with the room still running. **SUPER alone** is the
+  SUMMON key (C-462): what you want, typed, done by HANDS (`docs/ZEROKIT.md` 5). The panel is turned by
   `wlr-randr` in labwc's autostart (`UCONSOLE_TRANSFORM`, 90 until seen).
 - **The keys**: one USB HID from the keyboard's own chip -- the keys, the trackball as a mouse, and a joystick. A switch
   on its back sets A B X Y SELECT START to keys (A `j`, B `k`, X `u`, Y `i`, SELECT space, START enter) or to joystick

@@ -109,7 +109,12 @@ MESH, a goal due today, the hub back in reach -- one line on the strip, never a 
    is SUPER + ESC rather than a lone HOME key: HOME is the line's start in the terminal and the browser.
 3. **THE SANCTUM's new rows** (C-650) -- built (DRAFT, drawn on the Mac, not on a device): SOUND and THE SCREEN changed
    where they stand with LEFT and RIGHT, RADIOS to CAPS, THE MIND saying where each region runs; on every board.
-4. **HANDS on the uConsole** (C-462): the repertoire above, the SUMMON key, typed intents sent to the hub's mind first.
+4. **HANDS on the uConsole** (C-462) -- the device's half built (DRAFT, on the Mac, not on a device): the repertoire
+   (`src/hands_act.cpp`: pages, ROOMS, sound and screen a step, the cell and the time go; starting DAEMONS again and
+   DEPART ask; updating and powering open their own pages, which ask), the SUMMON key (Super) from any page to SUMMON,
+   typed words matched against each action's words (the low road's crudest form), the ask on the screen, every call in
+   `hands.log`, `--hands` (the manifest as JSON) and `--hands-do` (what it would do, nothing done). **The hub's mind
+   choosing from the manifest is C-695** (the hub's lane); speaking it is C-530's.
 5. **The low road on the body** (C-530): llama.cpp's small model for the typed questions and the short self, whisper,
    piper; offline talk; the cerebellum's timings.
 6. **The hippocampus offline** (C-651): the day's episodes kept as PRAXIS events and taken in at home.

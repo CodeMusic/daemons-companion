@@ -132,6 +132,10 @@ Redmine.* So this is one small layer for every Linux device of ours, not the Zer
   refused, is logged.
 - **The way across**: a small service on each device on the cable's address (and later the hub's), so the Kit's
   daemon calls the Zero's actions, and the hub's daemon can call RoverByte's.
+- **Built, the device's half** (C-462, 2026-11-30, DRAFT; the uConsole first, every Pi the same program):
+  `src/hands.h` -- the repertoire with each action's gate (go, ask, no-go), the match, the log
+  (`~/.local/share/daemons/hands.log`), STOP; the SUMMON page; `daemons-zero --hands` prints the manifest for the
+  hub's mind, which chooses by C-695. The Zero's own first set above (feed, water, a photo, a line said) is still to come.
 - **Later**: what large action models have tried (Rabbit's LAM; the "JEV" action model the user named, to be
   identified with them) read as research for how HANDS learns new actions, and a 0.5B model's tool calling measured
   before trusting it with any.

@@ -14,6 +14,7 @@ static const char *NAMES[] = {
   "UP", "DOWN", "LEFT", "RIGHT",
   "BTN A", "BTN B", "BTN X", "BTN Y", "BTN L", "BTN R", "START", "SELECT",
   "MARK",
+  "SUMMON",
 };
 static_assert(sizeof NAMES / sizeof NAMES[0] == (size_t)Key::Count, "a name for every key");
 

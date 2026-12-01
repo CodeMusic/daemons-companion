@@ -1,7 +1,7 @@
 // C-233 on the devices: THE PLAYER'S MANUAL as chapters of plain words, from DAEMONS' manual.md
 import { readFileSync, existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { fetchManualText, manualText } from "../src/library/manual.js";
+import { fetchManualText, manualBookOf, manualText } from "../src/library/manual.js";
 import { Store } from "../src/shared/db.js";
 
 const MD = `# Welcome to DAEMONS {#welcome .t-CONTEXT}
@@ -74,5 +74,21 @@ describe("THE PLAYER'S MANUAL, as words (C-233)", () => {
     expect(urls).toHaveLength(2);                                  // its own copy, never the manual's
     const at = `${process.env.HOME}/Projects/DAEMONS/docs/manual-textbook/manual.md`;
     if (existsSync(at)) expect(manualText(readFileSync(at, "utf8"), null, "PRINCIPLES OF MIND").chapters.length).toBeGreaterThan(6);
+  });
+
+  it("reads every book on the app's shelves by its key, each kept apart (C-137); an unknown book is the PLAYER'S MANUAL", async () => {
+    expect(manualBookOf("companion")).toBe("companion");
+    expect(manualBookOf("word")).toBe("word");
+    expect(manualBookOf("nonsense")).toBe("player");
+    expect(manualBookOf(null)).toBe("player");
+    const store = new Store(":memory:"), urls: string[] = [];
+    const f = (async (u: string) => { urls.push(u); return { status: 200, ok: true, headers: new Headers(), text: async () => "# One\n\nWords." }; }) as unknown as typeof fetch;
+    const w = await fetchManualText(store, f, 1, "word");
+    expect("title" in w && w.title).toBe("THE OLD WORD");
+    expect(urls[0]).toContain("/docs/manual-etymology/manual.md");
+    await fetchManualText(store, f, 1, "site");
+    expect(urls[1]).toContain("/docs/manual-eudaimonia/manual.md");
+    expect(store.getSetting("manual.text.word")).toBeTruthy();
+    expect(store.getSetting("manual.text")).toBeNull();
   });
 });

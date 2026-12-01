@@ -135,7 +135,7 @@ import { Backup, backupFile, freshHub, restoreBeside, setVault, vaultOf } from "
 import { readCode } from "./sealing.js";                                              // C-672: a recovery code typed on the site
 import { KEYS } from "./shared/keys.js";
 import { commonsFriend, commonsHome, commonsOf, homeRoute, linkCommons } from "./commons/commonslink.js";   // C-222: THE COMMONS
-import { fetchManualText } from "./library/manual.js";   // C-233 on the devices
+import { fetchManualText, manualBookOf } from "./library/manual.js";   // C-233 on the devices
 import { afterSync, beforeSync, localLink, remoteLink, setHub, TRADE_PATHS, tradeRoute, type Link } from "./game/tradelink.js";
 import { accountsRelay } from "./commons/accountslink.js";   // C-226
 import { BATTLE_PATHS, battleRoute } from "./game/battleroute.js";   // C-328
@@ -2305,8 +2305,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       // C-226: ACCOUNTS -- passed to the linked commons, the device's tokens with it (accountslink.ts)
       if (req.method === "POST" && path.startsWith("/api/accounts/")) { const r = await accountsRelay(store, path, await body(req)); return send(res, r.status, r.body); }
-      if (req.method === "GET" && path === "/api/manual")   // C-233: the manual as words, for a device; C-581: ?book=textbook, PRINCIPLES OF MIND
-        return send(res, 200, await fetchManualText(store, fetch, Date.now(), url.searchParams.get("book") === "textbook" ? "textbook" : "player"));
+      if (req.method === "GET" && path === "/api/manual")   // C-233: the manual as words, for a device; C-581: ?book=textbook; C-137: any book on the app's shelves
+        return send(res, 200, await fetchManualText(store, fetch, Date.now(), manualBookOf(url.searchParams.get("book"))));
       // C-328: BATTLE -- a request to any device online here (or a player on the exchange), turns, a winner (battleroute.ts)
       if (BATTLE_PATHS.includes(path)) {
         const h = hostOf(ecfg);

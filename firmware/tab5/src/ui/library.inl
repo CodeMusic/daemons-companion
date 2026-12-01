@@ -288,9 +288,56 @@ static lv_obj_t *manualLink(lv_obj_t *parent, const String &text, int to, bool o
   if (on) lv_obj_add_event_cb(b, tapManualAt, LV_EVENT_CLICKED, (void *)(long)to);
   return b;
 }
+// C-137: the other books on the app's shelves (the device manuals, THE OLD WORD, EMBODIED, THE SITE) are not kept: each is
+// asked of the companion as it opens (GET /api/manual?book=, net.h netWatch), held in memory while it is read ("held")
+static JsonDocument *heldManual = nullptr;
+static bool manualDoc(JsonDocument &m) {
+  if (strcmp(manualBook, "held")) return kept(manualBook, m);
+  if (!heldManual) return false;
+  m.set(*heldManual); return true;
+}
+static void manualContents(lv_obj_t *pg, JsonDocument &m) {
+  JsonArray chs = m["chapters"].as<JsonArray>();
+  label(pg, m["title"] | "THE PLAYER'S MANUAL", &lv_font_montserrat_40, INK, LV_PCT(100));
+  if (!m["release"].isNull()) label(pg, String("For v") + (const char *)m["release"] + ".", &lv_font_montserrat_20, QUIET);
+  label(pg, "CONTENTS", &lv_font_montserrat_20, DAY);
+  for (int i = 0; i < (int)chs.size(); i++) manualLink(pg, String(i + 1) + ".  " + (const char *)(chs[i]["title"] | "") + "   >", i);
+}
+static void manualArrived(lv_obj_t *box, JsonDocument &d) {
+  if (!d["chapters"].size()) { label(box, d["error"] | "This book could not be read just now.", &lv_font_montserrat_20, QUIET, LV_PCT(100)); return; }   // DRAFT
+  if (!heldManual) heldManual = new JsonDocument(PsramAllocator::instance());
+  heldManual->set(d); manualBook = "held"; manualAt = -1;
+  manualContents(box, *heldManual);
+}
+struct ShelfBook { const char *key, *title, *about; };
+static const ShelfBook SHELF_MANUALS[] = {             // the app's MANUALS shelf, its words (Manual.tsx); every one DRAFT
+  { "quick", "QUICK START", "What DAEMONS is, and how to play it." }, { "companion", "THE COMPANION", "Everything the companion does." },
+  { "watch", "THE WATCH", "Your daemon on your wrist." }, { "glass", "THE GLASSES", "Your daemon before your eye." },
+  { "cardputer", "THE CARDPUTERS", "Your daemon under your fingers." }, { "kodedot", "THE KODE DOT", "Every routine in your pocket." },
+  { "social", "PLAYING TOGETHER", "Trading, gifts, friends and THE COMMONS." }, { "tiiny", "A BIGGER MIND", "A Tiiny Pocket for the house's mind." },
+  { "site", "THE SITE", "EUDAIMONIA, the web site. Not a book of the game." },
+};
+static const ShelfBook SHELF_STUDY[] = { { "word", "THE OLD WORD", "How the Greek daimon branched, and why it is said DAY-mons." } };
+static const ShelfBook SHELF_DESIGNS[] = { { "embodied", "EMBODIED", "A daemon in a robot body: the design. Nothing in it is built yet." } };
+static void openShelfBook(lv_event_t *e) {
+  const ShelfBook *b = (const ShelfBook *)lv_event_get_user_data(e);
+  openWatched(b->title, String("/api/manual?book=") + b->key, manualArrived);
+}
+static void shelfCard(lv_obj_t *p, const char *name, const ShelfBook *books, int n) {
+  lv_obj_t *c = card(p);
+  label(c, name, &lv_font_montserrat_20, QUIET);
+  for (int i = 0; i < n; i++) {
+    lv_obj_t *r = row(c);
+    lv_obj_set_flex_align(r, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_t *t = column(r, displayPortrait() ? 420 : 560);
+    label(t, books[i].title, &lv_font_montserrat_28, INK, LV_PCT(100));
+    label(t, books[i].about, &lv_font_montserrat_16, QUIET, LV_PCT(100));
+    button(r, "READ", openShelfBook, (void *)&books[i], false);
+  }
+}
 static void showManual() {
   JsonDocument m = newDoc();
-  if (!kept(manualBook, m)) return;
+  if (!manualDoc(m)) return;
   JsonArray chs = m["chapters"].as<JsonArray>();
   int total = chs.size();
   if (manualAt >= total) manualAt = -1;
@@ -298,13 +345,7 @@ static void showManual() {
   button(o, "CLOSE", closeOverlay, nullptr, false);
   lv_obj_t *pg = column(o, LV_PCT(100));
   lv_obj_set_style_pad_all(pg, 24, 0); lv_obj_set_style_pad_row(pg, 12, 0);
-  if (manualAt < 0) {
-    label(pg, m["title"] | "THE PLAYER'S MANUAL", &lv_font_montserrat_40, INK, LV_PCT(100));
-    if (!m["release"].isNull()) label(pg, String("For v") + (const char *)m["release"] + ".", &lv_font_montserrat_20, QUIET);
-    label(pg, "CONTENTS", &lv_font_montserrat_20, DAY);
-    for (int i = 0; i < total; i++) manualLink(pg, String(i + 1) + ".  " + (const char *)(chs[i]["title"] | "") + "   >", i);
-    return;
-  }
+  if (manualAt < 0) { manualContents(pg, m); return; }
   JsonObject ch = chs[manualAt];
   label(pg, String(manualAt + 1) + " / " + String(total), &lv_font_montserrat_16, QUIET);
   label(pg, ch["title"] | "", &lv_font_montserrat_40, INK, LV_PCT(100));
@@ -509,6 +550,9 @@ static void drawLibrary(lv_obj_t *p) {
           &lv_font_montserrat_28, INK, LV_PCT(100));   // DRAFT
     button(mc, "READ", openManual, (void *)"manual");
   }
+  shelfCard(p, "MANUALS", SHELF_MANUALS, sizeof SHELF_MANUALS / sizeof *SHELF_MANUALS);   // C-137: as the app's shelves
+  shelfCard(p, "HISTORY AND STUDY", SHELF_STUDY, 1);
+  shelfCard(p, "DESIGNS", SHELF_DESIGNS, 1);
   JsonDocument gd = newDoc();
   if (kept("guide", gd) && (gd["held"] | false)) {
     lv_obj_t *gc = card(p);
@@ -600,3 +644,44 @@ static void drawLibrary(lv_obj_t *p) {
   button(pc, "SIT THE PAPER", tapSit);
 }
 
+
+// ---- C-589 on the Tab5 (the app's SharesBook): CONTENT SHARES -- each QR code the game's pages end on, once, with where
+// it goes (GET /api/shares, kept as "shares"); a share opens its own QR, large enough for a phone, since the Tab5 has no
+// browser. An address the list cannot read is shown as such and never drawn. Every word DRAFT.
+static const char *shareKind(const char *k) {
+  return !strcmp(k, "song") ? "A SONG" : !strcmp(k, "post") ? "A POST" : !strcmp(k, "text") ? "THE TEXT" : !strcmp(k, "episode") ? "AN EPISODE" : "A LINK";
+}
+static String shareFound(JsonObject s) {
+  String f;
+  for (JsonVariant t : s["found"].as<JsonArray>()) f += String(f.length() ? ", " : "") + t.as<String>();
+  int un = s["unfound"] | 0;
+  String out = f.length() ? "On " + f : String("");
+  if (un) out += String(out.length() ? "; " : "") + String(un) + (un == 1 ? " page" : " pages") + " not found yet";
+  return out;
+}
+static void tapShare(lv_event_t *e) {
+  JsonDocument d = newDoc();
+  if (!kept("shares", d)) return;
+  JsonObject s = d["shares"][(int)(long)lv_event_get_user_data(e)];
+  if (s.isNull()) return;
+  lv_obj_t *o = openOverlay();
+  button(o, "CLOSE", closeOverlay, nullptr, false);
+  label(o, s["name"] | "", &lv_font_montserrat_40, INK, LV_PCT(100));
+  String where = String(shareKind(s["kind"] | "")) + (strlen(s["where"] | "") ? String("  -  ") + (const char *)s["where"] : String("")) +
+                 "  -  " + (const char *)(s["book"] | "");
+  label(o, where, &lv_font_montserrat_20, QUIET, LV_PCT(100));
+  String found = shareFound(s);
+  if (found.length()) label(o, found, &lv_font_montserrat_20, INK, LV_PCT(100));
+  if (s["url"].isNull()) label(o, "No address to open: the page's code could not be read.", &lv_font_montserrat_20, QUIET, LV_PCT(100));
+  else qrFor(o, s["url"].as<String>(), lv_color_black(), lv_color_white());
+}
+static void sharesCard(lv_obj_t *p) {
+  JsonDocument d = newDoc();
+  if (!kept("shares", d)) return;
+  JsonArray all = d["shares"].as<JsonArray>();
+  lv_obj_t *c = card(p);
+  label(c, "CONTENT SHARES", &lv_font_montserrat_20, QUIET);
+  label(c, String(all.size()) + " QR codes end the game's pages; each opens one of these.", &lv_font_montserrat_20, INK, LV_PCT(100));
+  lv_obj_t *r = row(c);
+  for (int i = 0; i < (int)all.size(); i++) button(r, all[i]["name"] | "", tapShare, (void *)(long)i, false);
+}

@@ -10,11 +10,23 @@ import patchesJson from "../../data/patches.json" with { type: "json" };
 export const MANUAL_MD = "https://raw.githubusercontent.com/CodeMusic/DAEMONS/main/docs/manual/manual.md";
 // C-581: PRINCIPLES OF MIND, CALLOW SCHOOL's TEXTBOOK in full (DAEMONS T-520), read the same way for the Tab5's LIBRARY
 export const TEXTBOOK_MD = "https://raw.githubusercontent.com/CodeMusic/DAEMONS/main/docs/manual-textbook/manual.md";
-export type ManualBook = "player" | "textbook";
+// C-137: every book on the app's MANUALS, HISTORY AND STUDY and DESIGNS shelves, read the same way for the Tab5's LIBRARY
+// (the app shows each one's PDF; a Tab5 reads its words). The keys are the app's (Manual.tsx's Which); the titles its.
+const md = (folder: string) => `https://raw.githubusercontent.com/CodeMusic/DAEMONS/main/docs/${folder}/manual.md`;
+const OTHERS = {
+  quick: ["manual-quick", "QUICK START"], micro: ["manual-micro", "MICRO-START"], social: ["manual-social", "PLAYING TOGETHER"],
+  tiiny: ["manual-tiiny", "A BIGGER MIND"], word: ["manual-etymology", "THE OLD WORD"], companion: ["manual-companion", "THE COMPANION"],
+  watch: ["manual-watch", "THE WATCH"], glass: ["manual-glass", "THE GLASSES"], cardputer: ["manual-cardputer", "THE CARDPUTERS"],
+  kodedot: ["manual-kodedot", "THE KODE DOT"], embodied: ["manual-embodied", "EMBODIED"], site: ["manual-eudaimonia", "THE SITE"],
+} as const;
+export type ManualBook = "player" | "textbook" | keyof typeof OTHERS;
 const BOOKS: Record<ManualBook, { url: string; title: string; kept: string }> = {
   player: { url: MANUAL_MD, title: "THE PLAYER'S MANUAL", kept: "manual.text" },
   textbook: { url: TEXTBOOK_MD, title: "PRINCIPLES OF MIND", kept: "manual.text.textbook" },   // DRAFT (C-276's name)
-};
+  ...Object.fromEntries(Object.entries(OTHERS).map(([k, [folder, title]]) => [k, { url: md(folder), title, kept: `manual.text.${k}` }])),
+} as Record<ManualBook, { url: string; title: string; kept: string }>;
+/** The book a request names (?book=), or the PLAYER'S MANUAL. */
+export const manualBookOf = (b: string | null): ManualBook => (b && b in BOOKS ? (b as ManualBook) : "player");
 export type ManualSection = { title: string; paragraphs: string[] };
 export type ManualChapter = { title: string; sections: ManualSection[] };
 export interface ManualText { title: string; release: string | null; chapters: ManualChapter[] }

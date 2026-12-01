@@ -25,7 +25,10 @@ export type SongNote = [number, number, number];          // MIDI note, beats, t
 export interface SongPart {
   name: string; stage: number; type: string; key: string; tonic: number; minor: boolean; bpm: number;
   from: number; to: number; notes: SongNote[]; bass: [number, number][];
+  sung?: SungAt[];                                       // C-485 (T-610): its verse's words, each on the note its first syllable is sung on
 }
+/** C-485 (DAEMONS T-610): a word as a verse sings it -- the word (its punctuation with it), and the note its first syllable is on. */
+export type SungAt = [string, number];
 interface Songs {
   window: number; static: { candidates: number[]; floor: number; chord?: number; cents?: number; trueCents?: number }; colours: Record<string, string[]>; binary: string;
   keys: Record<string, { tonic: number; minor: boolean; name: string; why: string }>;
@@ -37,7 +40,7 @@ interface Songs {
 }
 /** T-613: one run of a final form's chorus -- in the key of the verse after it; `words` placeholders until T-599. */
 export interface ChorusRun { notes: [number, number][]; bass: [number, number][]; tonic: number; minor: boolean; key: string;
-                             bpm: number; words: string | null }
+                             bpm: number; words: string | null; sung?: SungAt[] }
 export const SONGS = songsJson as unknown as Songs;
 
 export const TRAINS_A_DAY = 3, TRAIN_DAYS = 14;
@@ -103,7 +106,8 @@ export function withChorus(parts: SongPart[], shares: number[]): { parts: SongPa
     const run = i > 0 ? runs[i - 1] : undefined;
     if (run) {
       out.push({ name: CHORUS, stage: 0, type: p.type, key: run.key, tonic: run.tonic, minor: run.minor, bpm: run.bpm,
-                 from: 0, to: 0, notes: run.notes.map(([m, b]) => [m, b, 0] as SongNote), bass: run.bass });
+                 from: 0, to: 0, notes: run.notes.map(([m, b]) => [m, b, 0] as SongNote), bass: run.bass,
+                 ...(run.sung ? { sung: run.sung } : {}) });
       sh.push(1);
     }
     out.push(p);
@@ -144,6 +148,27 @@ export function heardAt(part: SongPart, share: number): Heard[] {
     return { midi, beats, at, sure: near, candidates: [midi, ...cands.slice(0, keep).map((k) => step(midi, k))] };
   });
 }
+
+/**
+ * C-485 (DAEMONS T-610's app half; the user, 2026-11-23: "as it plays its song, you see the words of its quotation
+ * gradually appear as it sings ... the notes it does not know, the words that appear are scrambled"): a part's words as
+ * it sings them at `share` -- each on the note its first syllable is sung on, CLEAR only when every note it is sung on
+ * (up to the next word's first, or the part's end) is learned, as the game's src/daemon_song_words.c decides; under
+ * static, the candidates of those notes, whose colours a scrambled word cycles through. None for a part with no words.
+ */
+export interface SungWord { word: string; note: number; clear: boolean; candidates: number[] }
+export function wordsSung(part: SongPart, share: number): SungWord[] {
+  const words = part.sung ?? [];
+  if (!words.length) return [];
+  const heard = heardAt(part, share);
+  return words.map(([word, note], i) => {
+    const last = i + 1 < words.length ? words[i + 1][1] - 1 : heard.length - 1;
+    const its = heard.slice(note, Math.max(note, last) + 1);
+    return { word, note, clear: its.every((n) => n.sure >= 1), candidates: [...new Set(its.flatMap((n) => n.candidates))] };
+  });
+}
+/** C-485: the words a part is sung to, whole (its quotation, or what stands in for it until T-599 writes one). */
+export const wordsOf = (part: SongPart) => (part.sung ?? []).map(([w]) => w).join(" ");
 
 /** DAEMONS T-611: a static note as it sounds -- the true note first, then the candidates still kept that sound with it,
  *  each as a MIDI note with its cents (fractional) and its loudness against a learned note's. A candidate is `cents` a

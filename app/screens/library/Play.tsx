@@ -10,8 +10,8 @@
 // (octave and tempo do not count) join and it echoes; the right shape in another key is ALMOST. A heard song can be
 // practised here; only the game learns it. Every word DRAFT.
 // C-419 (3), DAEMONS T-598: PLAY FREELY also listens for a daemon's OPENING on its key's wheel -- one the INDEX has seen
-// comes, sings its part, and goes on its way: never caught, never a battle; kept (POST /api/play/summoned) so the INDEX
-// can say its QUOTATION once T-599 has written them.
+// comes, sings, and goes on its way: never caught, never a battle; kept (POST /api/play/summoned). C-485 (T-610): it
+// sings its whole line as it knows it, its words appearing as it sings them (Summoned.tsx).
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Image, PanResponder, Platform, View } from "react-native";
 import { createAudioPlayer, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder,
@@ -22,13 +22,14 @@ import { soundOf } from "../../sound/tuneSound";
 import { noteVoices, type NoteVoices } from "../../sound/noteVoices";
 import { Action, Art, Card, Eyebrow, PIXELATED, Small } from "../../shared/ui/ui";
 import { SONGS, summonHeard, summonsFor, type Summon } from "../../../server/src/damagotchi/ownsong";
-import { ownSongUri, partMs } from "../../sound/ownSong";
+import { Summoned, SUMMON_LEAD_MS, type Coming } from "./Summoned";
 import { api } from "../../platform/net";
 import { useApi } from "../../platform/useApi";
 
 type Song = { id: string; title: string; key: string; notes: string[]; frames: number[]; learned: boolean; heard: boolean };
 type PlayData = { instrument: "harp" | "flute"; unlocked: boolean; keys: string[]; keyColours: string[]; outline: string; songs: Song[];
-                  summonable?: number[]; summoned?: { species: number; at: string }[] };   // C-419 (3)
+                  summonable?: number[]; summoned?: { species: number; at: string }[];   // C-419 (3)
+                  knows?: Record<number, number>; shiny?: Record<number, boolean> };   // C-485: each held one's own verse, as known
 
 const SCALE = [0, 2, 4, 5, 7, 9, 11, 12];             // a major key's eight degrees
 const LETTER: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -161,6 +162,7 @@ function Instrument({ p, song, keyAt, onKey, onSongs }: { p: PlayData; song: Son
   // C-419 (3): the daemons that may come to their song here -- only while playing freely
   const summons = useMemo(() => (song ? [] : summonsFor(p.summonable ?? [])), [song, p.summonable]);
   const [came, setCame] = useState<{ species: number; ms: number } | null>(null);
+  const [coming, setComing] = useState<Coming | null>(null);   // C-485: its window, while it sings and after
   const cameRef = useRef(false);
 
   // the notes' sounds, made for this key and octave before they are needed (a tap must not wait for one to be made);
@@ -200,24 +202,19 @@ function Instrument({ p, song, keyAt, onKey, onSongs }: { p: PlayData; song: Son
     setSaid("");
     joinAndEcho(h.song);
   };
-  // C-419 (3): it flickers in over the instrument, sings its whole part (its notes rising from it in their colours), and
-  // goes on its way. Its QUOTATION is said here once T-599 has written them; until then, nothing is said for it.
+  // C-419 (3): it flickers in over the instrument and its window opens (C-485: Summoned.tsx) -- it sings its line as it
+  // knows it, each note rising from the instrument in its colour, its words appearing as it sings, and stays until it is
+  // let go on its way. A hub from before C-485 says nothing of what it knows: it sings its own verse whole, as it did.
   const summon = (c: Summon) => {
     heardRef.current = []; setPlayed([]); cameRef.current = true;
-    const part = SONGS.parts[String(c.species)], sung = part ? partMs(part) : 0, all = 900 + sung + 1600;
-    setCame({ species: c.species, ms: all }); setSaid(`${c.name} came to its song.`);
+    if (!SONGS.parts[String(c.species)]) { cameRef.current = false; return; }
+    setCame({ species: c.species, ms: SUMMON_LEAD_MS + 1600 }); setSaid(`${c.name} came to its song.`);
+    setComing({ species: c.species, name: c.name, share: p.knows ? (p.knows[c.species] ?? 0) : 1, shiny: !!p.shiny?.[c.species] });
     api("/api/play/summoned", { species: c.species }).catch(() => {});
-    setTimeout(() => {
-      const uri = part ? ownSongUri(part, 1) : null;
-      if (uri) { echo.current?.remove(); echo.current = createAudioPlayer({ uri }); echo.current.play(); }
-      let at = 0;
-      for (const [m, beats] of part?.notes ?? []) {
-        setTimeout(() => setFloats((f) => [...f.slice(-12), { id: nextId.current++, pcAt: pc(m), x: w / 2, y: H * 0.34 }]), at);
-        at += (beats * 60000) / part!.bpm;
-      }
-    }, 900);
-    setTimeout(() => { setSaid(`${c.name} went on its way.`); setCame(null); cameRef.current = false; }, all);
+    setTimeout(() => setCame(null), SUMMON_LEAD_MS + 1600);
   };
+  const risen = (m: number) => setFloats((f) => [...f.slice(-12), { id: nextId.current++, pcAt: pc(m), x: w / 2, y: H * 0.34 }]);
+  const gone = () => { if (coming) setSaid(`${coming.name} went on its way.`); setComing(null); cameRef.current = false; };
   const joinAndEcho = (s: Song) => {
     const tune: [number, number][] = s.notes.map((n, i) => [midiOf(n) ?? 60, Math.round(((s.frames[i] ?? 15) * 1000) / 60)]);
     setTimeout(() => {                                   // after the last note has rung a moment, as the game waits
@@ -312,6 +309,7 @@ function Instrument({ p, song, keyAt, onKey, onSongs }: { p: PlayData; song: Son
         })}
         {!shown.length ? <Small color="$color10">{harp ? "Draw a finger across the strings." : "Hold a hole and breathe into the microphone."}</Small> : null}
       </XStack>
+      {coming ? <Summoned key={`${coming.species}`} coming={coming} onNote={risen} onGone={gone} /> : null}{/* C-485 */}
       {/* the instrument */}
       <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: H, borderRadius: 8, backgroundColor: "#1d2026", overflow: "hidden" }}
             {...(harp ? harpTouch : flutePan.panHandlers)}>

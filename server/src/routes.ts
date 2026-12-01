@@ -55,7 +55,7 @@ import { ACTS, castsSince, sendCast, takeCast, type Via } from "./devices/broadc
 import { centreOf, checkNight, dayOfDream, dreamAuthors, dreamBooks, dreamsOf, keepNight, rested, titleOf, type Dream } from "./damagotchi/dreams.js";   // C-200; C-308: titleOf; T-531: dayOfDream; C-412: centreOf
 import { askFind, checkFix, fixesOf, walkedSince, keepFix, type Fix } from "./where.js";   // C-174
 import { bondAdd, evolvedOf } from "./damagotchi/evolve.js";
-import { boardSong, setTry, songOf, SONGS, summonsFor, triesOf } from "./damagotchi/ownsong.js";   // C-418; C-419 (3): summonsFor
+import { boardSong, setTry, songOf, SONGS, summonsFor, triesOf, wordsOf } from "./damagotchi/ownsong.js";   // C-418; C-419 (3): summonsFor
 import { WAKES, wakesBy } from "./damagotchi/life.js";   // C-293: the cares that wake it, one list
 import { faceOf, openMouthOf } from "./damagotchi/expressions.js";   // C-303: a species' open mouth, as patches; C-357: its eyes, for THE MASK
 import { thriveOf } from "./damagotchi/thrive.js";   // C-207
@@ -91,9 +91,10 @@ const ok = (body: unknown, status = 200): Reply => ({ status, body });
 const no = (status: number, error: string, more: object = {}): Reply => ({ status, body: { error, ...more } });
 const NO_SAVE = "no save named -- set it in Settings";
 
-// C-419 (3): the daemons that have come to their song in PLAY FREELY, each the first time
+// C-419 (3): the daemons that have come to their song in PLAY FREELY, each the first time; C-485: with the most of its
+// own verse it has known when it came (0..1), so THE BOOK OF QUOTATIONS (C-489) can show its words as far as they were sung
 const SUMMONED = "play.summoned";
-function summonedOf(store: Store): { species: number; at: string }[] {
+function summonedOf(store: Store): { species: number; at: string; share?: number }[] {
   try { const v = JSON.parse(store.getSetting(SUMMONED) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 
@@ -203,7 +204,11 @@ export function route(h: Host, store: Store, a: Ask, now = new Date()): Reply {
       // is as if held, not the INDEX) -- and those that have come to their song
       let seen: number[] = [];
       try { seen = indexOf(save, h.edition, now).entries.map((e) => e.species); } catch { seen = []; }
-      const summons = { summonable: seen, summoned: summonedOf(store) };
+      // C-485 (T-610): how much of its own verse each daemon the player holds knows -- a summoned one sings its line's
+      // earlier verses whole, then its own as far as it knows it (one nobody holds: as something not yet learned)
+      let knows: Record<number, number> = {}, shiny: Record<number, boolean> = {};
+      try { ({ share: knows, shiny } = indexSongsWith(h, store, deviceId, now)); } catch { /* none held: all unlearned */ }
+      const summons = { summonable: seen, summoned: summonedOf(store), knows, shiny };
       return ok(pv ? { ...p, instrument: pv === "flute" || pv === "harp" ? pv : p.instrument, unlocked: true,
                        songs: p.songs.map((x) => ({ ...x, learned: true, heard: false })), ...summons } : { ...p, ...summons });
     }
@@ -364,9 +369,16 @@ export function route(h: Host, store: Store, a: Ask, now = new Date()): Reply {
       let seen = false;
       try { seen = indexOf(save, h.edition, now).entries.some((e) => e.species === sp); } catch { seen = false; }
       if (!seen || !summonsFor([sp]).length) return no(400, "summoned {species}: a daemon the INDEX has seen, with a song");   // DRAFT
-      const all = summonedOf(store);
-      if (!all.some((x) => x.species === sp)) store.setSetting(SUMMONED, JSON.stringify([...all, { species: sp, at: now.toISOString() }]));
-      return ok({ species: sp, name: SONGS.parts[String(sp)]?.name ?? "", quotation: null, summoned: summonedOf(store) });   // T-599: no words yet
+      // C-485: how much of its own verse it knew as it came -- the hub's count, not the caller's
+      let share = 0;
+      try { share = indexSongsWith(h, store, deviceId, now).share[sp] ?? 0; } catch { share = 0; }
+      const all = summonedOf(store), was = all.find((x) => x.species === sp);
+      if (!was) store.setSetting(SUMMONED, JSON.stringify([...all, { species: sp, at: now.toISOString(), share }]));
+      else if ((was.share ?? 0) < share) store.setSetting(SUMMONED, JSON.stringify(all.map((x) => (x === was ? { ...x, share } : x))));
+      const part = SONGS.parts[String(sp)];
+      // its words whole only once its verse is (T-599's draft quotation, or its INDEX entry standing in until then)
+      return ok({ species: sp, name: part?.name ?? "", share, quotation: part && share >= 1 ? wordsOf(part) || null : null,
+                  summoned: summonedOf(store) });
     }
     if (path === "/api/household/swap" || path === "/api/household/together") {
       const one = typeof b?.a === "string" ? b.a : deviceId, two = typeof b?.b === "string" ? b.b : "";

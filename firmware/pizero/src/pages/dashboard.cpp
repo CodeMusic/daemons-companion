@@ -111,6 +111,7 @@ struct Dashboard : Page {
   }
   std::future<std::string> signingIn;
 
+  bool letters() override { return signing; }   // C-671
   void key(const KeyEvent &e) override {
     if (!e.down) return;
     drawn = false;

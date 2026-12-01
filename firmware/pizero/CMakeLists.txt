@@ -136,6 +136,7 @@ set(SRC
   src/apps.cpp
   src/sys.cpp
   src/wifi.cpp
+  src/letters.cpp
   src/pages/threshold.cpp
   src/pages/sanctum.cpp
   src/pages/network.cpp

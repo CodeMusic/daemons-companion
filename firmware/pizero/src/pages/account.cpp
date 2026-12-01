@@ -78,6 +78,7 @@ struct Account : Page {
     if (e.ch && isalpha((unsigned char)e.ch) && code.size() < 8) code += (char)toupper((unsigned char)e.ch);
   }
   bool drawn = false;
+  bool letters() override { return !commons::joined() && !where.empty(); }   // C-671: the code
   bool changed() override { if (drawn) return false; drawn = true; return true; }
   void draw() override {
     canvas.fillScreen(rgb(0x12, 0x18, 0x1a));

@@ -1,4 +1,5 @@
 // C-381: the shared drawing.
+#include "letters.h"
 #include "pages/parts.h"
 
 #include <algorithm>
@@ -62,6 +63,7 @@ void drawDen(const HubView &v, int x, int y, int w, int h) {
 }
 
 int lay::under = 0;
+int lay::lifted = 0;
 
 int drawStrip(const HubView &v, int y0, uint16_t day) {
   const int h = hal::H - y0;
@@ -184,7 +186,12 @@ const char *hint(const char *words) {
         if (j > i) {
           const std::string w = in.substr(i, j - i);
           Key k = w == "ENTER" ? Key::Enter : w == "ESC" ? Key::Esc : w == "TAB" ? Key::Tab : w == "BACKSPACE" ? Key::Backspace : Key::None;
-          out += k == Key::None ? w : board::word(k);
+          // C-671: while LETTERS is up for a page that is typing, A (or a tap) presses a key of the panel, so the
+          // page's ENTER is the pad's START, or on a touch screen the panel's own ENTER, NEXT and DEL
+          const char *own = !letters::typing() ? nullptr
+                          : k == Key::Enter ? (board::TOUCH ? "ENTER" : "START")
+                          : board::TOUCH && k == Key::Tab ? "NEXT" : board::TOUCH && k == Key::Backspace ? "DEL" : nullptr;
+          out += k == Key::None ? w : own ? own : board::word(k);
           i = j;
           done = true;
         }

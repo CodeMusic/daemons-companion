@@ -23,6 +23,8 @@
 //   daemons-zero --headless --frames N [--press 300:ENTER,420:L] [--shot out.bmp] [--every 100]
 //                                      run N frames unseen, keys pressed at those frames, a picture at the end
 //                                      (and every 100 frames: out_<frame>.bmp)
+//   daemons-zero --headless --tap 40:0.5:0.9,60:0.1:0.8
+//                                      a touch at those passes, each at X:Y from 0 to 1 across the screen (C-671)
 //   daemons-zero --bench N             run N frames of the game as fast as it goes and say the frames a second
 //   daemons-zero --pair CODE           pair with the hub (--hub, or the one kept) by the code it shows (C-380)
 //   daemons-zero --mirror send|read|off  the mirror: send (the device's default), read (a computer's: the hub's copy
@@ -79,6 +81,7 @@
 #include "kit/kit.h"
 #include "paths.h"
 #include "sound.h"
+#include "letters.h"
 #include "sys.h"
 
 Page *homePage();
@@ -148,6 +151,7 @@ Page *pageFor(PageId id) {
 void go(PageId id) {
   if (id != PageId::Play) hal::game(nullptr, 0, 0, 0, 0, 0);   // C-593: the game's picture leaves the screen with its page
   lay::under = 0;                                               // and the daemon's strip with its own (a page that has one says so as it is drawn)
+  lay::lifted = 0;                                              // C-671: and LETTERS' height: the next draw says it again
   now = id;
   switched = true;
   pageFor(id)->enter();
@@ -239,6 +243,7 @@ int main(int argc, char **argv) {
   int answerFor = 0;
   bool mirrorIn = false, sendSave = false, syncOnce = false, keepThere = false;
   std::map<uint64_t, std::vector<Key>> presses;
+  std::map<uint64_t, std::pair<double, double>> taps;   // C-671: --tap, a touch at a pass of the loop
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
     auto val = [&]() -> std::string { if (i + 1 >= argc) { fprintf(stderr, "%s needs a value\n", a.c_str()); exit(2); } return argv[++i]; };
@@ -306,6 +311,19 @@ int main(int argc, char **argv) {
           if (k != Key::None) presses[strtoull(part.c_str(), nullptr, 10)].push_back(k);
           else fprintf(stderr, "--press: no key in %s\n", part.c_str());
         }
+        if (comma == std::string::npos) break;
+        at = comma + 1;
+      }
+    } else if (a == "--tap") {   // C-671: FRAME:X:Y, each of X and Y from 0 to 1 across the screen; several with commas
+      std::string list = val();
+      size_t at = 0;
+      while (at < list.size()) {
+        size_t comma = list.find(',', at);
+        std::string part = list.substr(at, comma == std::string::npos ? std::string::npos : comma - at);
+        unsigned long long f = 0;
+        double x = 0, y = 0;
+        if (sscanf(part.c_str(), "%llu:%lf:%lf", &f, &x, &y) == 3) taps[f] = { x, y };
+        else fprintf(stderr, "--tap: FRAME:X:Y, not %s\n", part.c_str());
         if (comma == std::string::npos) break;
         at = comma + 1;
       }
@@ -601,6 +619,13 @@ int main(int argc, char **argv) {
 
   auto lastDraw = std::chrono::steady_clock::now();
   uint64_t loops = 0;
+  // C-671: a page drawn, with LETTERS over it where the board types through it: its height is known to the page
+  // first, so the page's last lines sit above the panel
+  auto drawPage = [&](Page *pg) {
+    lay::lifted = letters::lift(pg, now == PageId::Play);
+    pg->draw();
+    letters::draw();
+  };
   while (!quitting && !hal::closed()) {
     Page *p = pageFor(now);
     KeyEvent e;
@@ -610,6 +635,7 @@ int main(int argc, char **argv) {
         if (e.down && now != PageId::Summon) { summonFrom(now); go(PageId::Summon); switched = true; p = pageFor(now); }
         continue;
       }
+      if (letters::takes(e, p, now == PageId::Play)) { switched = true; p = pageFor(now); continue; }   // C-671: LETTERS' own
       if (!board::forPage(e, held, now == PageId::Play)) continue;   // C-457: a pad read as the pages' keys
       p->key(e);
       switched = true;
@@ -625,21 +651,30 @@ int main(int argc, char **argv) {
           if (want[(size_t)k] != held[(size_t)k]) {
             held[(size_t)k] = want[(size_t)k];
             KeyEvent s{ k, want[(size_t)k], want[(size_t)k] ? keyChar(k, false) : (char)0 };   // what it types, as a key would
+            if (letters::takes(s, p, now == PageId::Play)) { switched = true; p = pageFor(now); continue; }
             if (board::forPage(s, held, now == PageId::Play)) p->key(s);
             switched = true;
             p = pageFor(now);
           }
+      if (auto t = taps.find(loops); t != taps.end()) {   // C-671: a touch: LETTERS' if it lands there, else a tap, which is ENTER
+        if (!letters::tap(t->second.first, t->second.second, p, now == PageId::Play)) {
+          KeyEvent s{ Key::Enter, true, 0 };
+          if (board::forPage(s, held, now == PageId::Play)) p->key(s);
+        }
+        switched = true;
+        p = pageFor(now);
+      }
     }
     p->tick();
     if (headless && every > 0 && !shot.empty() && emu.loaded() && emu.frames() % every == 0 && emu.frames()) {
-      p->draw();
+      drawPage(p);
       std::string at = shot.substr(0, shot.rfind('.')) + "_" + std::to_string(emu.frames()) + ".bmp";
       canvasShot(at);
     }
     auto t = std::chrono::steady_clock::now();
     if (switched || p->changed() || t - lastDraw > std::chrono::seconds(1)) {
       switched = false;
-      p->draw();
+      drawPage(p);
       hal::present(canvasPixels());
       lastDraw = t;
     }
@@ -648,7 +683,7 @@ int main(int argc, char **argv) {
     if (!headless) std::this_thread::sleep_for(std::chrono::milliseconds(now == PageId::Play ? 1 : 8));
     else if (now != PageId::Play) std::this_thread::sleep_for(std::chrono::milliseconds(5));   // the hub has time to answer
   }
-  if (!shot.empty()) { pageFor(now)->draw(); if (canvasShot(shot)) printf("picture: %s\n", shot.c_str()); }
+  if (!shot.empty()) { drawPage(pageFor(now)); if (canvasShot(shot)) printf("picture: %s\n", shot.c_str()); }
   keepSave();   // a save the game had not finished settling is kept as it stands
   mirror::finish(2000);   // the save on its way to the hub gets two seconds (APPLaunch kills three after SIGINT)
   kit::end();

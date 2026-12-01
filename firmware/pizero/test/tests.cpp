@@ -14,6 +14,7 @@
 #include "kit/stackflow.h"
 #include "sys.h"
 #include "touch.h"
+#include "lettergrid.h"
 #include "wifi.h"
 #include "common/rollcall.h"
 #include "caps/mesh.h"
@@ -270,6 +271,48 @@ int main() {
                                                                     wifi::wantsPassphrase("Warning: password for '802-11-wireless-security.psk' not given") &&
                                                                     wifi::wantsPassphrase("802-11-wireless-security.key-mgmt: property is missing."));
     CHECK("wifi: and any other refusal is not", !wifi::wantsPassphrase("No network with SSID 'Far' found.") && !wifi::wantsPassphrase("It did not answer in time.") && !wifi::wantsPassphrase(""));
+  }
+
+  {  // C-671: LETTERS' keys -- everything a passphrase may hold can be typed, a point lands on the key drawn there
+    namespace lg = lettergrid;
+    bool have[128] = {};
+    int keys = 0;
+    for (int l = 0; l < lg::LAYERS; l++)
+      for (int r = 0; r < 2; r++)
+        for (int c = 0; c < lg::COLS; c++)
+          if (char ch = lg::charAt(l, r, c)) { CHECK("letters: no character twice", !have[(int)ch]); have[(int)ch] = true; keys++; }
+    bool all = true;
+    for (int ch = 0x21; ch <= 0x7e; ch++) all = all && have[ch];
+    CHECK("letters: every printable character has a key (94), and SPACE has its own", all && keys == 94 && lg::sent(lg::Cmd::Space).ch == ' ');
+    KeyEvent e = lg::typed('q');
+    CHECK("letters: a small letter is its key and itself", e.key == Key::Q && e.ch == 'q' && e.down);
+    e = lg::typed('Q');
+    CHECK("letters: a capital is the same key, typed large", e.key == Key::Q && e.ch == 'Q');
+    e = lg::typed('7');
+    CHECK("letters: a digit is its own key", e.key == Key::N7 && e.ch == '7');
+    e = lg::typed('/');
+    CHECK("letters: a mark is Key::Mark with the mark in it", e.key == Key::Mark && e.ch == '/');
+    CHECK("letters: DEL, NEXT and ENTER are the keys the pages listen for", lg::sent(lg::Cmd::Del).key == Key::Backspace && lg::sent(lg::Cmd::Next).key == Key::Tab &&
+                                                                         lg::sent(lg::Cmd::Enter).key == Key::Enter && !lg::sent(lg::Cmd::Enter).ch);
+    lg::Geo g = lg::geo(320, 240);
+    CHECK("letters: on 320x240 the panel takes the 70 rows over the first canvas's", g.h == 70 && g.y0 == 170 && g.rh == 22 && g.cw == 24);
+    CHECK("letters: on 480x320 its keys are a finger's size", lg::geo(480, 320).rh == 36 && lg::geo(480, 320).cw == 36 && lg::geo(480, 320).h == 112);
+    CHECK("letters: no panel where the canvas has no room (the boards with keyboards)", !lg::geo(320, 170).any() && !lg::geo(320, 180).any());
+    int r = -1, c = -1;
+    CHECK("letters: a point lands on its key", lg::hit(g, g.x0 + 5 * g.cw + 3, g.y0 + 2 + g.rh + 4, r, c) && r == 1 && c == 5 && lg::charAt(0, r, c) == 's');
+    CHECK("letters: above the panel is no key", !lg::hit(g, 100, g.y0 - 1, r, c) && !lg::hit(g, g.x0 - 1, g.y0 + 10, r, c));
+    CHECK("letters: the last row's wide keys by any of their columns", lg::wideAt(0).cmd == lg::Cmd::Shift && lg::wideAt(3).cmd == lg::Cmd::Marks && lg::wideAt(6).cmd == lg::Cmd::Space &&
+                                                                    lg::wideAt(8).cmd == lg::Cmd::Del && lg::wideAt(10).cmd == lg::Cmd::Next && lg::wideAt(12).cmd == lg::Cmd::Enter);
+    r = 0; c = 12;
+    lg::move(Dir::Right, r, c);
+    CHECK("letters: across wraps", r == 0 && c == 0);
+    lg::move(Dir::Up, r, c);
+    CHECK("letters: up from the first row is the last", r == 2 && c == 0);
+    lg::move(Dir::Left, r, c);
+    CHECK("letters: the last row moves a whole key at a time", c == 11 && lg::wideAt(c).cmd == lg::Cmd::Enter);
+    CHECK("letters: the layer keys lead where they say", lg::layerAfter(lg::Cmd::Shift, 0) == 1 && lg::layerAfter(lg::Cmd::Shift, 1) == 0 && lg::layerAfter(lg::Cmd::Shift, 3) == 0 &&
+                                                       lg::layerAfter(lg::Cmd::Marks, 0) == 2 && lg::layerAfter(lg::Cmd::Marks, 2) == 3 && lg::layerAfter(lg::Cmd::Marks, 3) == 2 &&
+                                                       std::string(lg::label(lg::Cmd::Marks, 2)) == "#+=" && std::string(lg::label(lg::Cmd::Shift, 0)) == "ABC");
   }
 
   printf(failed ? "%d FAILED\n" : "all passed\n", failed);

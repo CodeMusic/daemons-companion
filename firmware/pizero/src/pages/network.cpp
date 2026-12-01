@@ -1,10 +1,10 @@
 // C-628: NETWORK, in THE SANCTUM -- the Wi-Fi this board has joined and the ones it hears (wifi.h), and joining one:
 // up and down choose, ENTER joins (an open network, or one this card keeps the passphrase of, at once; any other asks
 // for its passphrase, typed on the keys and shown as it is typed, since these keys are small), R listens again, ESC
-// goes back. A board with no letters to type with (a pad, a touch screen) joins only what needs no typing, says so
-// when a network wants a passphrase it cannot be given here, and listens again on SPACE (a pad's X), since it has no
-// R. Nothing here is kept by this program: NetworkManager keeps the network, as it does when its console joins one.
-// Every word DRAFT.
+// goes back. A board with no letters of its own (a pad, a touch screen) types the passphrase through LETTERS (C-671,
+// letters.h), and listens again on SPACE (a pad's X) as well as R. A refusal for want of the right passphrase is
+// said as that, where NetworkManager says only that secrets were required. Nothing here is kept by this program:
+// NetworkManager keeps the network, as it does when its console joins one. Every word DRAFT.
 #include <algorithm>
 #include <chrono>
 #include <future>
@@ -16,6 +16,7 @@
 #include "canvas.h"
 #include "hal/hal.h"
 #include "hub/hub.h"
+#include "letters.h"
 #include "pages/parts.h"
 #include "wifi.h"
 
@@ -41,6 +42,7 @@ struct Network : Page {
     told = "JOINING " + ssid + "...";
     joining = std::async(std::launch::async, [ssid, pass] { return wifi::join(ssid, pass); });
   }
+  bool letters() override { return typing; }
   void enter() override {
     drawn = typing = false;
     told.clear();
@@ -59,7 +61,7 @@ struct Network : Page {
     if (joining.valid() && !busy(joining)) {
       const std::string why = joining.get();
       told = why.empty() ? "JOINED " + joiningTo + "."
-           : !board::KEYBOARD && wifi::wantsPassphrase(why) ? "It wants a passphrase and this board has no letters. Give it once over SSH (nmcli)."
+           : wifi::wantsPassphrase(why) ? "Not let in: its passphrase is wrong, or none was given."
            : why;
       if (why.empty()) hub::refresh();   // the hub may answer now
       look(false);
@@ -88,7 +90,7 @@ struct Network : Page {
       const wifi::Net &net = seen.nets[sel];
       if (net.joined) { told = "THIS BOARD IS ON IT NOW."; return; }
       told.clear();
-      if (net.open() || !board::KEYBOARD) join(net.ssid, "");   // no letters here: what the card keeps, or nothing
+      if (net.open() || !(board::KEYBOARD || letters::here())) join(net.ssid, "");   // no letters at all: what the card keeps, or nothing
       else { typing = true; typingFor = net.ssid; }
     }
   }

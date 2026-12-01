@@ -97,6 +97,7 @@ struct Talk : Page {
   }
   Pending pendingAfterHub = Pending::None;
 
+  bool letters() override { return pending == Pending::None; }   // C-671: its words
   void key(const KeyEvent &e) override {
     if (pending != Pending::None) {   // the charge question
       if (!e.down) return;

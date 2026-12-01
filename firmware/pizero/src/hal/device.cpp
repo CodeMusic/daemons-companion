@@ -54,6 +54,7 @@ static int touchFd = -1;
 static touch::Gestures gestures;
 static int touchX, touchY;
 static bool touchDown;
+static bool fromTouch;   // C-671: the key poll() last gave was a touch's
 
 static bool testBit(const unsigned long *bits, int n) { return (bits[n / (8 * sizeof(long))] >> (n % (8 * sizeof(long)))) & 1; }
 
@@ -324,8 +325,16 @@ static char markOf(int code, bool shift) {
   }
 }
 
+bool touched(double &x, double &y) {
+  if (!fromTouch) return false;
+  x = gestures.x();
+  y = gestures.y();
+  return true;
+}
+
 bool poll(KeyEvent &e) {
   input_event ev;
+  fromTouch = true;    // until a key from anything else is given
   if (gestures.next(e)) return true;
   if (touchFd >= 0) {
     while (read(touchFd, &ev, sizeof ev) == (ssize_t)sizeof ev) {
@@ -337,6 +346,7 @@ bool poll(KeyEvent &e) {
     if (touchDown) gestures.report(touchX, touchY, true, nowMs());   // a hold is told while the finger stays still
     if (gestures.next(e)) return true;
   }
+  fromTouch = false;
   if (!letGo.empty()) { e.key = letGo.back(); letGo.pop_back(); e.down = false; e.ch = 0; return true; }
   if (keyFds.empty() && !headlessMode && nowMs() - lookedMs >= 1000) {
     lookedMs = nowMs();

@@ -18,7 +18,8 @@ extern const int SCREEN_W, SCREEN_H;   // the screen as it is held: never smalle
 // C-593: the canvas the pages draw, shown a whole number of times over so its pixels stay square and sharp: 320x170 at
 // least. The Cardputer Zero's is its screen; the HackberryPi's 720x720 is a 360x360 canvas twice over.
 extern const int CANVAS_W, CANVAS_H;
-extern const bool KEYBOARD;        // letters to type with (false: a pad, and LINK is done with --pair over SSH)
+extern const bool KEYBOARD;        // letters to type with (false: a pad or a touch screen, given LETTERS, letters.h)
+extern const bool TOUCH;           // C-671: its own screen is touched (the DAEMICOM): LETTERS shows a tab to tap, and names its own keys
 // C-628: the program starts on THE THRESHOLD (apps.h), the front every app and the board's own settings are reached
 // from: for a board that starts in DAEMONS with no launcher of its own (every board but the Cardputer Zero, whose
 // launcher has an icon for each app). False: it starts on HOME, as it always has (`--page threshold` shows the front

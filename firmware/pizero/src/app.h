@@ -16,6 +16,7 @@ struct Page {
   virtual void tick() {}                        // each pass of the loop: the game runs its frames here
   virtual void draw() = 0;                      // the whole canvas
   virtual bool changed() { return false; }      // drawn again now (otherwise after a key, or each second)
+  virtual bool letters() { return false; }      // C-671: taking typed letters now: a board with none brings LETTERS up (letters.h)
 };
 
 Page *pageFor(PageId id);
@@ -34,7 +35,8 @@ void keepSave();                                // the game's save into its own 
 // more rows, and its last lines at its own bottom edge.
 namespace lay {
 extern int under;                                                  // the height the daemon's strip takes from the foot of the page in front (denUnder; 0 on most)
-inline int more() { return hal::H - 170 - under; }                 // the height this page has over the first canvas's
+extern int lifted;                                                 // C-671: the height LETTERS takes from the foot while it is up (letters.h; 0 when down). It lies over the daemon's strip, so the taller of the two counts
+inline int more() { return hal::H - 170 - (under > lifted ? under : lifted); }   // the height this page has over the first canvas's
 inline int cols(int x = 6) { return (hal::W - x - 6) / 6; }        // Font0 letters from x to the right margin: 51 from 6
 inline int across() { return (hal::W - 8) / 6; }                   // a whole line, edge to edge: 52
 inline int foot(int y) { return y + more(); }                      // a line counted from the bottom: the first canvas's y, here

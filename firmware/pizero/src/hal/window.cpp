@@ -105,11 +105,34 @@ static Key keyOf(SDL_Keycode k) {
   }
 }
 
+// C-671: on a computer, a board whose own screen is touched (board::TOUCH) takes a click of the mouse as a tap, so
+// LETTERS can be tried by hand; no other board's window reads the mouse (the uConsole's trackball is one)
+static bool fromTouch;
+static double touchX, touchY;
+bool touched(double &x, double &y) {
+  if (!fromTouch) return false;
+  x = touchX;
+  y = touchY;
+  return true;
+}
+
 bool poll(KeyEvent &e) {
+  fromTouch = false;
   if (headlessMode) return false;
   SDL_Event ev;
   while (SDL_PollEvent(&ev)) {
     if (ev.type == SDL_QUIT) { wasClosed = true; continue; }
+    if (board::TOUCH && (ev.type == SDL_MOUSEBUTTONDOWN || ev.type == SDL_MOUSEBUTTONUP) && ev.button.button == SDL_BUTTON_LEFT) {
+      int ww = 1, wh = 1;
+      SDL_GetWindowSize(win, &ww, &wh);
+      touchX = ww > 0 ? (double)ev.button.x / ww : 0;
+      touchY = wh > 0 ? (double)ev.button.y / wh : 0;
+      fromTouch = true;
+      e.key = Key::Enter;
+      e.down = ev.type == SDL_MOUSEBUTTONDOWN;
+      e.ch = 0;
+      return true;
+    }
 #if ZERO_DEVICE
     if (ev.type == SDL_JOYBUTTONDOWN || ev.type == SDL_JOYBUTTONUP) {   // button n as evdev numbers it: BTN_TRIGGER + n
       Key k = board::rawKey(0x120 + ev.jbutton.button);

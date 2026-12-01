@@ -26,6 +26,9 @@ int gameZoom();
 bool gameDirect();
 void game(const uint32_t *video, int stride, int w, int h, int canvasX, int canvasY);   // nullptr: no picture
 bool poll(KeyEvent &e);                       // the next key that went down or up; false when there is none
+// C-671: whether a touch made the key poll() last gave, and where it was -- 0 to 1 across the screen as held and
+// down it. A page never asks (touch.h reads a touch as keys); LETTERS does, to know which of its keys was tapped.
+bool touched(double &x, double &y);
 bool closed();                                // the window was closed
 void end();
 

@@ -31,7 +31,7 @@ Seen look(bool rescan);   // and the networks it hears (rescan: listen afresh fi
 // "" when joined, else why in NetworkManager's own words. An empty passphrase joins an open network, or one this card
 // already keeps the passphrase of.
 std::string join(const std::string &ssid, const std::string &passphrase);
-// join()'s refusal read: true when NetworkManager wanted a passphrase it was not given (so a board with no letters can
-// say what to do, where its own words -- "Secrets were required, but not provided" -- would not)
+// join()'s refusal read: true when NetworkManager wanted a passphrase it was not given, or was given a wrong one (its
+// own words for both are "Secrets were required, but not provided"), so the page can say that plainly
 bool wantsPassphrase(const std::string &why);
 }

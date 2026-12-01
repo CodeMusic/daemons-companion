@@ -112,7 +112,9 @@ DAEMONS with no launcher of its own (every board but the Cardputer Zero), the fi
 game, HOME, every app, and THE SANCTUM, the board's own NETWORK (Wi-Fi joined through NetworkManager), HUB (LINK),
 PROGRAM (the update, taken on the keys) and POWER (DAEMONS started again, the board restarted or turned off) -- and,
 where the board has letters, DEPART, the way out to its desktop or console. `--page threshold` (or `sanctum`,
-`network`, `program`, `power`) shows them on any board.
+`network`, `program`, `power`) shows them on any board. A board with no letters (a pad, a touch screen) types through
+**LETTERS** (C-671), a panel of keys that comes up under any page taking letters; START, or a tap on the band's ABC,
+brings it up for a single key.
 
 **CAPS (C-444, [docs/CAPS.md](../../docs/CAPS.md))**: which cap is on the EXT header -- the **CC1101 + NFC** or the
 **LoRa-1262** -- found by asking its chips (I2C 0x43, then the CC1101's PARTNUM and VERSION, read only), and what it

@@ -27,7 +27,7 @@ import { expFor, levelFromExp } from "./game/save/growth.js";
 import { tradeLocks, tradesToWrite, tradesWritten } from "./game/tradelink.js";   // C-219
 import { giftOf, giftToWrite, giftWritten, HANDSHAKE, offerGift } from "./damagotchi/gift.js";
 import { bondAdd, bondOf, bondScore, bondSeen, evolvedOf, evolutionWritten, judgeEvolution, AT_HOME } from "./damagotchi/evolve.js";
-import { lesson, shareOf, shinyOf, songOf, TRAINS_A_DAY, type Lesson } from "./damagotchi/ownsong.js";   // C-418; C-482: shinyOf
+import { lesson, shareOf, shinyOf, songOf, TRAINS_A_DAY, triedFor, triesOf, type Lesson } from "./damagotchi/ownsong.js";   // C-418; C-482: shinyOf
 import { carriedFor } from "./damagotchi/carry.js";
 import { validDeviceId } from "./devices/deviceid.js";
 import { shareCare, togetherView } from "./devices/household.js";
@@ -511,6 +511,7 @@ export function trainSong(h: Host, store: Store, deviceId = "", now = new Date()
   if (!s || !d) return null;
   const evolves = (SPECIES[String(s.species)]?.evolutions ?? []).length > 0;
   const l = lesson(s.species, s.total, s.growth, s.trainsToday, evolves, s.shiny);   // C-482: a shiny learns a shiny's part
+  if (l.part) l.tried = triedFor(l.part, l.before, triesOf(store));                       // C-587: the notes asked to be tried
   if (l.gain > 0) store.logInteraction("exp", `${d.personality} ${l.gain} train ${now.toISOString()}`);
   return { ...l, species: s.species };
 }

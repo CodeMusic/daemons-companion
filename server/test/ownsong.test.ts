@@ -270,6 +270,7 @@ describe("a shiny's song (C-482, DAEMONS T-602)", () => {
 });
 
 import { CHORUS, ringBeats, withChorus } from "../src/damagotchi/ownsong.js";
+import { boardSong, setTry, triedFor, triesOf } from "../src/damagotchi/ownsong.js";   // C-587
 describe("THE VERSES (DAEMONS T-613): the hidden chorus and the breath after a phrase", () => {
   it("sings the chorus between a line's verses only once its last verse is whole", () => {
     const parts = songOf(3);                                         // ROVERCUB, ROVERSEER, ROVERBYTE
@@ -307,5 +308,33 @@ describe("THE VERSES (DAEMONS T-613): the hidden chorus and the breath after a p
     const learned = chordOf({ ...far, sure: 1, candidates: [far.midi] });
     expect(learned).toEqual([{ midi: far.midi, loud: 1 }]);                 // the true note last, and in tune
     expect(SONGS.static.floor).toBe(0);                                    // the hiss it replaced
+  });
+});
+
+// C-587: a note it has not learned, tried as the player picked -- kept by the hub, sung by the next TRAIN
+describe("trying a note next time (C-587)", () => {
+  it("keeps a try only for a real part and note, and forgets it on null", () => {
+    const store = new Store(":memory:");
+    const part = songOf(1)[0];
+    expect(setTry(store, "NO SUCH PART", 0, 60)).toBe("no such part");
+    expect(setTry(store, part.name, 999, 60)).toBe("no such note in that part");
+    expect(setTry(store, part.name, 0, 7)).toBe("not a note it can sing");
+    expect(setTry(store, part.name, 2, 64)).toEqual({ [part.name]: { 2: 64 } });
+    expect(triesOf(store)).toEqual({ [part.name]: { 2: 64 } });
+    expect(setTry(store, part.name, 2, null)).toEqual({});
+  });
+
+  it("is sung by the next TRAIN while the note is still static and the pick still one of its candidates", () => {
+    const part = songOf(1)[0];
+    const heard = heardAt(part, 0), i = heard.findIndex((n) => n.sure < 1 && n.candidates.length > 1);
+    expect(i).toBeGreaterThanOrEqual(0);
+    const pickIt = heard[i].candidates[1], gone = 5;   // a pitch no candidate has
+    const tried = triedFor(part, 0, { [part.name]: { [i]: pickIt, [i + 1 < heard.length ? i + 1 : i]: gone } });
+    expect(tried[i]).toBe(pickIt);
+    expect(Object.values(tried)).not.toContain(gone);
+    const l = { ...lesson(1, 0, curve, 0, false), part, before: 0, tried };
+    const sung = boardSong(l, () => 0)!;
+    expect(sung.notes[i][0]).toBe(pickIt);
+    expect(sung.notes[i][2]).toBe(pickIt === heard[i].midi ? 1 : 0);
   });
 });

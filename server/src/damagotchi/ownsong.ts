@@ -170,7 +170,36 @@ export function trainGain(part: SongPart, growth: number): number {
  */
 export interface Adjusted { note: number; from: number; to: number; bits: string }
 export interface Lesson { part: SongPart | null; stage: number; before: number; after: number; gain: number; counted: boolean;
-                          adjusted: Adjusted[]; perfect: boolean; ready: boolean }
+                          adjusted: Adjusted[]; perfect: boolean; ready: boolean;
+                          tried?: Record<number, number> }   // C-587: the notes the player asked it to try, by note index
+
+// C-587 (the user, 2026-11-26: "'try this note next time?'"): a note it has not learned, tried as the player picked -- one
+// of its static's candidates, kept by the hub for each part (by its name) and note. The next TRAIN sings that one for it
+// (right if it was right); what it learns is unchanged. A pick it no longer has (the note learned, or the candidate gone
+// as the static closed) is passed over. DRAFT.
+export type Tries = Record<string, Record<number, number>>;
+type Kept = { getSetting(k: string): string | null; setSetting(k: string, v: string | null): void };
+export function triesOf(store: Pick<Kept, "getSetting">): Tries {
+  try { const t = JSON.parse(store.getSetting("song.tries") ?? "{}"); return t && typeof t === "object" ? t : {}; } catch { return {}; }
+}
+/** Keep (or with null, forget) a note to try; refuses a part, note or pitch the song does not have. */
+export function setTry(store: Kept, partName: string, note: number, midi: number | null): Tries | string {
+  const part = Object.values(SONGS.parts).find((p) => p.name === partName);
+  if (!part) return "no such part";
+  if (!Number.isInteger(note) || note < 0 || note >= part.notes.length) return "no such note in that part";
+  if (midi !== null && (!Number.isInteger(midi) || midi < 24 || midi > 108)) return "not a note it can sing";
+  const t = triesOf(store), mine = { ...(t[partName] ?? {}) };
+  if (midi === null) delete mine[note]; else mine[note] = midi;
+  if (Object.keys(mine).length) t[partName] = mine; else delete t[partName];
+  store.setSetting("song.tries", JSON.stringify(t));
+  return t;
+}
+/** The tries for a lesson's part that it can still use: a static note's, among its candidates now. */
+export function triedFor(part: SongPart, share: number, tries: Tries): Record<number, number> {
+  const out: Record<number, number> = {}, mine = tries[part.name] ?? {};
+  heardAt(part, share).forEach((n, i) => { const m = mine[i]; if (m !== undefined && n.sure < 1 && n.candidates.includes(m)) out[i] = m; });
+  return out;
+}
 export function lesson(species: number, exp: number, growth: number, trainsToday: number, evolves: boolean,
                        shiny = false): Lesson {
   const song = songOf(species, shiny), part = song[song.length - 1] ?? null;
@@ -200,8 +229,8 @@ export interface BoardSong { bpm: number; before: number; after: number; gain: n
 export function boardSong(l: Lesson, pick: () => number = Math.random): BoardSong | null {
   if (!l.part) return null;
   const msOf = (beats: number) => Math.round((beats * 60000) / Math.max(30, l.part!.bpm || 96));
-  const notes = heardAt(l.part, l.before).map(({ midi, beats, sure, candidates }): [number, number, number, number] => {
-    const sung = sure >= 1 ? midi : candidates[Math.floor(pick() * candidates.length)] ?? midi;
+  const notes = heardAt(l.part, l.before).map(({ midi, beats, sure, candidates }, i): [number, number, number, number] => {
+    const sung = sure >= 1 ? midi : l.tried?.[i] ?? candidates[Math.floor(pick() * candidates.length)] ?? midi;   // C-587: as the player asked
     return [sung, msOf(beats), sung === midi ? 1 : 0, parseInt((noteColours(sung)[0] ?? "#888888").slice(1), 16)];
   });
   const r2 = (x: number) => Math.round(x * 100) / 100;

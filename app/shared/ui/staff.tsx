@@ -150,7 +150,8 @@ function Sign({ acc, midi, cx, cy, g, faint = 1 }: { acc: -1 | 0 | 1; midi: numb
 const CLEF = { treble: { ch: "𝄞", size: 7.4, top: -2.75 }, bass: { ch: "𝄢", size: 4.1, top: -0.95 } };
 
 /** One part on its staff, as wide as it is given: `share` of it learned, `sung` the note being sung (null, not singing). */
-export function SongStaff({ part, share, sung = null, g = 8 }: { part: SongPart; share: number; sung?: number | null; g?: number }) {
+export function SongStaff({ part, share, sung = null, g = 8, onStatic }: { part: SongPart; share: number; sung?: number | null; g?: number;
+                            onStatic?: (note: number) => void }) {   // C-587: a static cluster tapped
   const [width, setWidth] = useState(0);
   const lay = useMemo(() => (width > 0 ? layStaff(part, share, width, g) : null), [part, share, width, g]);
   const s = g * 1.1, line = Math.max(1, g * 0.12);
@@ -206,6 +207,11 @@ export function SongStaff({ part, share, sung = null, g = 8 }: { part: SongPart;
                 </View>
               );
             })}
+            {onStatic ? sys.notes.filter((m) => m.cands.length).map((m) => {   // C-587: the cluster, a place to tap
+              const ys = m.cands.map((q) => q.cy), top = Math.min(...ys) - g * 1.1, bottom = Math.max(...ys) + g * 1.1;
+              return <YStack key={`tap${m.i}`} position="absolute" left={m.cx - g * 1.7} top={oy + top} width={g * 3.4} height={bottom - top}
+                             cursor="pointer" role="button" aria-label="a note it has not learned" onPress={() => onStatic(m.i)} />;
+            }) : null}
           </View>
         );
       })}
@@ -216,7 +222,8 @@ export function SongStaff({ part, share, sung = null, g = 8 }: { part: SongPart;
 /** Where a song stands while it is sung: which part, and which of its notes (-1 before its first). */
 export type SongAt = { part: number; note: number };
 /** A song's parts on their staves, each with its name and key, the earlier parts whole (DRAFT). */
-export function SongStaves({ parts: verses, shares: verseShares, at = null, g = 8 }: { parts: SongPart[]; shares: number[]; at?: SongAt | null; g?: number }) {
+export function SongStaves({ parts: verses, shares: verseShares, at = null, g = 8, onStatic }: { parts: SongPart[]; shares: number[]; at?: SongAt | null; g?: number;
+                              onStatic?: (part: SongPart, share: number, note: number) => void }) {
   const { parts, shares } = withChorus(verses, verseShares);   // T-613: its hidden chorus, once its last verse is whole
   return (
     <YStack gap={10}>
@@ -229,7 +236,7 @@ export function SongStaves({ parts: verses, shares: verseShares, at = null, g = 
               {p.name === CHORUS ? `CHORUS · ${p.key.toUpperCase()}`   /* T-613, DRAFT */
                 : `${p.name} · ${p.key.toUpperCase()}${share < 1 ? ` · ${Math.floor(share * 100)}% LEARNED` : ""}`}
             </Text>
-            <SongStaff part={p} share={share} sung={sung} g={g} />
+            <SongStaff part={p} share={share} sung={sung} g={g} onStatic={onStatic && share < 1 ? (n) => onStatic(p, share, n) : undefined} />
           </YStack>
         );
       })}

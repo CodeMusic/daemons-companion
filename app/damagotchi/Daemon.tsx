@@ -35,7 +35,7 @@ import { pretendLife, useDev } from "../state/dev";
 import { onLifeHeard } from "../state/lifeHeard";   // C-300
 import { GIVEN, phraseMs, PROVISIONS, type Serving } from "./Provision";   // C-302
 import { evolves, SongCard, songLine, type Singing } from "./OwnSong";    // C-418: TRAIN sings; C-419: ITS SONG
-import { lesson as lessonOf } from "../../server/src/damagotchi/ownsong";
+import { lesson as lessonOf, triedFor, type Tries } from "../../server/src/damagotchi/ownsong";
 import { ownSongUri } from "../sound/ownSong";
 // C-327: the household space, as /api/device/state carries it (server/src/devices/household.ts)
 type TogetherState = { device: string; side: "left" | "right"; since: string; until: string;
@@ -79,6 +79,7 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
   useDawnTone(dawn.tone, note);
   const dawnKept = useDawnKept(dawn.level > 0);             // C-314: this morning kept with it, toward THE EUDAIMON LAYER
   const player = useAudioPlayer(null);
+  const [tries] = useApi<{ tries: Tries }>("/api/song/tries");   // C-587: the notes the player asked it to try
   useDev();                                                 // C-269: drawn again as </> moves its sliders
   useEffect(() => {
     api<Life>("/api/daemon/life").then(setL).catch(() => {});
@@ -126,11 +127,12 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
     // companion will (server/src/damagotchi/ownsong.ts); its answer corrects the line under the den
     const s = what === "train" ? l.song : null;
     const sung = s ? lessonOf(s.species, s.total, s.growth, s.trainsToday, evolves(s.species)) : null;
+    if (sung?.part) sung.tried = triedFor(sung.part, sung.before, tries?.tries ?? {});   // C-587
     if (s && sung?.part) setSinging({ lesson: sung, at: Date.now(), species: s.species });
     if (ON_PHONE) {                                       // C-114: a phrase of the game's music, on the day's note
       try {
         if (what !== "wake" && soundLevel() > 0) {
-          const uri = (sung?.part ? ownSongUri(sung.part, sung.before) : null) ?? careSound(what, note);   // C-418: its song
+          const uri = (sung?.part ? ownSongUri(sung.part, sung.before, 1, sung.tried) : null) ?? careSound(what, note);   // C-418: its song
           await setAudioModeAsync({ playsInSilentMode: false }); player.replace({ uri });
           player.volume = soundLevel(); player.play();
         }

@@ -7,8 +7,8 @@
 // tending.ts's rule): its light sits at the centre's height, root at the foot and crown at the top; a vivid night paints in
 // a few broad strokes, a quiet one softly, a broken one in scattered pieces. The same dream always paints the same.
 // Every word DRAFT.
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Animated, Platform, View } from "react-native";
 import { Text, XStack, YStack } from "tamagui";
 import { Action, Art, Segments, Small, whenSaid } from "../../shared/ui/ui";
 import { Bookcase, type Shelf } from "./Bookcase";
@@ -18,10 +18,12 @@ import { DreamSymbol } from "../../damagotchi/Dreams";
 import { useDark } from "../../state/look";
 import { api } from "../../platform/net";   // C-484: a dream's signs asked of the house
 import week from "../../../server/data/week.json";   // C-484: the seven days' sections
+import { clearPart, crypticName, signUnclear } from "../../../server/src/damagotchi/dreams";   // C-486
 
 export type BookDream = { id: number; from: string; to: string; at: string; hours: number; tucked: boolean;
                           quality: "vivid" | "quiet" | "broken"; text: string; nickname: string; species: number;
-                          title: string; day: string; centre: number; dayColour: string; signs?: BookSigns };
+                          title: string; day: string; centre: number; dayColour: string; signs?: BookSigns;
+                          known?: number; side?: "REASON" | "INSTINCT"; view?: string };   // C-486
 // C-484: a dream's SIGNS & SYMBOLS (server/src/psyche/dreamsigns.ts)
 export type BookSigns = { signs: { sign: string; seen: string; reading: string; books: string[]; glyph: string; ink?: string }[];
                           thread: string; books: string[]; by: "thinker" | "lexicon" };
@@ -114,6 +116,20 @@ export function pagesOf(dreams: BookDream[]): Page[] {
   return out;
 }
 
+// C-486 (the user, 2026-11-23: "some flux event representing that"): what the daemon's song does not yet know of a dream
+// breathes -- slowly, never a flash -- in its own side's ink, and the signs read from it are cryptic. Every word DRAFT.
+const SIDE_INK = { REASON: "#C2413A", INSTINCT: "#3A6FC8" } as const;
+function Flux({ children }: { children: ReactNode }) {
+  const v = useRef(new Animated.Value(0.8)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(v, { toValue: 0.4, duration: 2600, useNativeDriver: Platform.OS !== "web" }),
+      Animated.timing(v, { toValue: 0.8, duration: 2600, useNativeDriver: Platform.OS !== "web" })]));
+    loop.start();
+    return () => loop.stop();
+  }, [v]);
+  return <Animated.View style={{ opacity: v }}>{children}</Animated.View>;
+}
 const asked = new Set<number>();   // a dream's signs asked of the house once a session, however often its page is shown
 function DreamSigns({ d, dark }: { d: BookDream; dark: boolean }) {
   const [s, setS] = useState(d.signs ?? null);
@@ -138,7 +154,20 @@ function DreamSigns({ d, dark }: { d: BookDream; dark: boolean }) {
         <Text fontFamily="$mono" fontSize={13} fontWeight="800" letterSpacing={2} color="$color12">SIGNS & SYMBOLS</Text>
         {s.books.length ? <Text fontFamily="$mono" fontSize={11} letterSpacing={1} color="$color10">{`read through ${s.books.join(", ")}`}</Text> : null}
       </XStack>
-      {s.signs.map((g) => (
+      {s.signs.map((g) => signUnclear(d.text, d.known, g.seen) ? (
+        // C-486: a sign from the part its song does not know: its glyph in flux, its name scrambled, no reading yet
+        <XStack key={g.sign} gap={12} alignItems="flex-start">
+          <Flux>
+            <YStack width={42} height={42} borderRadius={21} alignItems="center" justifyContent="center" backgroundColor={dark ? "#221c2c" : "#efe7d6"}>
+              <Text fontSize={20} color={d.side ? SIDE_INK[d.side] : (dark ? "#e2c27c" : "#5a4630")}>{`${g.glyph}\uFE0E`}</Text>
+            </YStack>
+          </Flux>
+          <YStack flex={1} gap={3}>
+            <Text fontFamily="$mono" fontSize={13} fontWeight="700" letterSpacing={1.5} color="$color10">{crypticName(g.sign)}</Text>
+            <Text fontSize={14} lineHeight={20} fontStyle="italic" color="$color10">{"Past what its song knows: not yet clear.  DRAFT"}</Text>
+          </YStack>
+        </XStack>
+      ) : (
         <XStack key={g.sign} gap={12} alignItems="flex-start">
           <YStack width={42} height={42} borderRadius={21} alignItems="center" justifyContent="center" backgroundColor={dark ? "#221c2c" : "#efe7d6"}>
             <Text fontSize={20} color={g.ink ?? (dark ? "#e2c27c" : "#5a4630")}>{`${g.glyph}\uFE0E`}</Text>
@@ -217,7 +246,14 @@ export function DreamBook({ v }: { v: DreamVolume }) {
             </XStack>
           </YStack>
           <YStack borderRadius={6} padding={14} backgroundColor={dark ? "rgba(16,13,10,0.55)" : "rgba(250,246,236,0.62)"}>
-            <Text fontSize={16} lineHeight={25} color={ink} fontStyle="italic">{p.d.text}</Text>
+            {(() => {   // C-486: clear as far as its song is known; past that, in its side's ink, in flux
+              const [clear, skew] = clearPart(p.d.text, p.d.known);
+              return (<>
+                {clear ? <Text fontSize={16} lineHeight={25} color={ink} fontStyle="italic">{clear}</Text> : null}
+                {skew ? <Flux><Text fontSize={16} lineHeight={25} fontStyle="italic"
+                                    color={p.d.side ? SIDE_INK[p.d.side] : ink}>{skew}</Text></Flux> : null}
+              </>);
+            })()}
           </YStack>
           <XStack justifyContent="space-between" alignItems="flex-end">
             <Text fontFamily="$mono" fontSize={11} color={ink} opacity={0.75}>{`${p.d.nickname}, woke ${whenSaid(p.d.to)}`}</Text>

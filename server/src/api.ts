@@ -92,6 +92,7 @@ import { sleepRecipe, sleepSaid, sleepAsk, cleanImage, moodMinor, reverieRecipe,
 import { driftFrom, driftFromMind, reverieAsk, REVERIE_SYSTEM, type ReverieKind, type ReverieSide } from "./psyche/reverie.js";   // C-554: REVERIE's MAKE
 import { journalThreads, museKey, museOf, paintPalette } from "./psyche/muse.js";   // C-386
 import { notesOf as threeNotesOf, passingNotes } from "./psyche/palette.js";   // C-490: what a daemon makes, in its own three notes
+import { balanceOf, typeSide } from "./psyche/lean.js";   // C-486: a dream's side and the player's view
 import { hemisphereOf } from "./psyche/months.js";   // C-386
 import { SleepTracks, sleepDoor, SLEEP_FILES, type SleepTrack } from "./machine/sleeptracks.js";   // C-334
 import { chooseDrift, chosenDrift, driftFile, driftList, keepMadeDrift, madeDriftsIn } from "./machine/drifts.js";   // C-506; C-554 made ones
@@ -122,7 +123,7 @@ import { beatsSaid, paintingCreation, sleepCreation, songCreation, uidOf, type C
 import { BookRecordings } from "./library/bookrecordings.js";   // C-331 (1)
 import { GameMusic } from "./gamemusic.js";   // C-332
 import { FirmwareImages } from "./devices/firmwareimages.js";   // C-335
-import { dayOf as dayBefore, dreamAsk, dreamById, dreamerSaid, dreamsOf, dreamTwice, keepDreamSigns, keepLenses, rewriteDream, titleOf, type Dreamer } from "./damagotchi/dreams.js";   // C-200; C-283: the day, the journal; C-293: the dreamer
+import { dayOf as dayBefore, dreamAsk, dreamById, dreamerSaid, dreamsOf, dreamTwice, keepDreamSigns, keepLenses, rewriteDream, titleOf, type Clarity, type Dreamer } from "./damagotchi/dreams.js";   // C-200; C-283: the day, the journal; C-293: the dreamer
 import { checkModules, House, modulesIn, setModules, type TalkAsk } from "./machine/house.js";
 import { MEET_SETUP, meetOnTheirOwn, meetQuestion, setMeetTalker } from "./together.js";
 import { checkCommand, COMMAND_SETUP, commandPatch, commandQuestion, commandSaid, commandWords, ruleCommand } from "./commands.js";   // C-244   // C-220
@@ -1838,7 +1839,14 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         // C-319 later: its three writes are its parts -- the left telling, the right, and the two made whole (in the order asked)
         const parts = ["the left hemisphere's telling", "the right hemisphere's telling", "the two made whole"];   // DRAFT
         let n = 0;
-        const made = await dreamTwice(dream, day, who, (s, u, most) => w.part(parts[n++] ?? "a telling")(s, u, most)).catch(() => null);
+        // C-486: as clear as its song is known, skewing past that to its type's side; named by the player's view
+        let clarity: Clarity | null = null;
+        try {
+          const song = core.songNow(hostOf(ecfg), store, deviceId, new Date()), bytes = hostOf(ecfg).save.read();
+          clarity = { known: song ? song.share : 1, side: typeSide(SPECIES[String(d.species)]?.types ?? []),
+                      view: bytes ? balanceOf(readProfile(bytes)).view : "HARMONIA" };
+        } catch { /* told whole */ }
+        const made = await dreamTwice(dream, day, who, (s, u, most) => w.part(parts[n++] ?? "a telling")(s, u, most), clarity).catch(() => null);
         if (!w.live()) return;                                 // stopped: the written dream stays
         if (made && keepLenses(store, dream.id, made)) { w.end("done"); return; }
       }

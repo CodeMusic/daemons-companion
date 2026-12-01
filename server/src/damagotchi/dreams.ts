@@ -10,6 +10,7 @@
 // runs on the phone, hosting alone).
 import type { DreamSigns } from "../psyche/dreamsigns.js";   // C-484
 import type { Store } from "../shared/store.js";
+import type { Side, View } from "../psyche/lean.js";   // C-486
 
 export type Night = { from: string; to: string; hours: number; stirs: number; tucked: boolean };
 export type Quality = "vivid" | "quiet" | "broken";
@@ -17,7 +18,8 @@ export type Dream = Night & { id: number; at: string; quality: Quality; text: st
                               nickname: string; species: number; personality: number | null; device: string;
                               title?: string; left?: string; right?: string;   // C-308: its title, and the two tellings it was made from
                               centre?: number;   // C-412: the body centre the dream lived in, 0 root .. 6 crown, named by its writer
-                              signs?: DreamSigns };   // C-484: its SIGNS & SYMBOLS as the house's mind read them
+                              signs?: DreamSigns;   // C-484: its SIGNS & SYMBOLS as the house's mind read them
+                              known?: number; side?: Side; view?: View };   // C-486: how clear its whole telling is, and whose
 
 // the night as the watch tells it: two times, an hour or more apart and at most sixteen; its stirs; tucked in or not
 export function checkNight(b: any): Night | string {
@@ -201,13 +203,57 @@ const LENS: Record<Lens, string> = {
   right: "Tell it as it arrived: all at once, the whole of it before any part. No clock and no order -- one image becoming " +
          "another, things that rhyme with each other, the feeling first and then what it was like.",
 };
-export type Lenses = { title: string; left: string; right: string; text: string; centre?: number };
+export type Lenses = { title: string; left: string; right: string; text: string; centre?: number } & Partial<Clarity>;
+// C-486 (the user, 2026-11-23; T-609): a dream is as clear as its daemon's song is known. Its two tellings are always
+// whole; the telling made of them is whole only as far as the song is known (half the song: the first half), and past
+// that it skews toward the daemon's own side -- its first type's, REASON the in-order telling, INSTINCT the all-at-once.
+// The made-whole telling is named by the player's view: HARMONIA in balance, else TECHNE or SOPHROSYNE by the title's
+// choice. Never a number to the daemon or on a screen. Every word DRAFT.
+export type Clarity = { known: number; side: Side | null; view: View };
+const PART = (k: number) => k >= 0.875 ? "nearly all of it" : k >= 0.625 ? "the first three quarters of it" : k >= 0.375 ? "the first half of it"
+                          : k >= 0.125 ? "the first quarter of it" : "";
+/** C-486: a made-whole telling split where its clear part ends -- at the sentence nearest how much of the song is known
+ *  (all of it clear when the song is whole or not known, none when it is barely known). */
+export function clearPart(text: string, known: number | undefined): [string, string] {
+  if (known === undefined || !(known < 0.875)) return [text, ""];
+  if (known < 0.125) return ["", text];
+  const ends = [...text.matchAll(/[.!?…]["'”)]*\s+/g)].map((m) => (m.index ?? 0) + m[0].length);
+  if (!ends.length) return [text, ""];
+  const want = known * text.length, at = ends.reduce((b, e) => (Math.abs(e - want) < Math.abs(b - want) ? e : b), ends[0]);
+  return [text.slice(0, at).trimEnd(), text.slice(at).trimStart()];
+}
+/** C-486 (the user, 2026-11-23: "for the parts it does not know, the signs and symbols that appear are cryptic too"): a
+ *  sign read from the unclear part of a dream -- its quoted words found only past where the clear part ends. */
+export function signUnclear(text: string, known: number | undefined, seen: string): boolean {
+  const [clear, skew] = clearPart(text, known);
+  if (!skew) return false;
+  const at = seen ? text.toLowerCase().indexOf(seen.toLowerCase()) : -1;
+  return at >= clear.length;
+}
+/** A cryptic sign's name: its letters in a fixed scramble, the same each time it is shown. */
+export function crypticName(name: string): string {
+  const letters = [...name];
+  let h = 2166136261;
+  for (const c of name) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  for (let i = letters.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 13), 1103515245) >>> 0; const j = h % (i + 1); [letters[i], letters[j]] = [letters[j], letters[i]]; }
+  return letters.join("");
+}
+/** What the merge is told of how far the dream is clear; "" when the song is whole (or not known). */
+export function clarityAsk(c: Clarity | null | undefined): string {
+  if (!c || !(c.known < 1)) return "";
+  const lead = c.side === "REASON" ? "the in-order telling" : c.side === "INSTINCT" ? "the all-at-once telling" : null;
+  const rest = lead ? `let ${lead} lead and the other fall away, as a half-remembered dream does`
+                    : "let it blur, as a half-remembered dream does";
+  const part = PART(c.known);
+  return part ? `\nYou remember only part of it clearly: keep ${part} whole, both tellings joined; from there on, ${rest}.`
+              : `\nYou remember little of it clearly: from the start, ${rest}.`;
+}
 export type Write = (system: string, user: string, most: number) => Promise<string | null>;
-export function mergeAsk(left: string, right: string, w: Dreamer | null = null): string {
+export function mergeAsk(left: string, right: string, w: Dreamer | null = null, clarity?: Clarity | null): string {
   const trainer = w?.trainer || "your trainer";
   return `You told last night's dream two ways.\nIN ORDER: ${left}\nALL AT ONCE: ${right}\n` +
     "Now tell it once, whole: keep what the in-order telling knows of what came after what, and what the all-at-once " +
-    "telling knows of images and feeling, and let each correct the other. Begin with the words \"I dreamt\", first person, " +
+    "telling knows of images and feeling, and let each correct the other." + clarityAsk(clarity) + " Begin with the words \"I dreamt\", first person, " +
     `past tense, four or five sentences, under 420 characters, told to ${trainer} in your own voice. Then give it a title: ` +
     "two to five words that are the dream itself -- an image from it, not a summary and not a moral. " +
     "And name the one body centre the dream lived in, the one it was most about: ROOT (safety, ground, home), SACRAL " +
@@ -235,16 +281,17 @@ export function readMerged(raw: string | null | undefined): { title: string; dre
 }
 // The two tellings at once, then the one made of them -- null when any of the three does not come (the written dream
 // stays, and the night may be told the old way). Never throws.
-export async function dreamTwice(n: Night, day: string | null, w: Dreamer, write: Write): Promise<Lenses | null> {
+export async function dreamTwice(n: Night, day: string | null, w: Dreamer, write: Write, clarity?: Clarity | null): Promise<Lenses | null> {
   const self = dreamerSaid(w);
   const tell = (lens: Lens) => write(self, dreamAsk(n, day, w, "day", lens), 400).then((x) => (x ? asDreamt(x, 480) : "")).catch(() => "");
   // one after the other: the Tiiny answers one at a time, and two at once, thinking on, put one past its five minutes
   // (2026-11-12: the left telling aborted at 300 s while the right took six and a half minutes)
   const left = await tell("left"), right = left ? await tell("right") : "";
   if (!left || !right) return null;
-  const made = readMerged(await write(self, mergeAsk(left, right, w), 500).catch(() => null));
+  const made = readMerged(await write(self, mergeAsk(left, right, w, clarity), 500).catch(() => null));
   if (!made) return null;
-  return { left, right, text: made.dream, title: made.title, ...(made.centre !== undefined ? { centre: made.centre } : {}) };   // no title: titleOf gives the game's for its image
+  return { left, right, text: made.dream, title: made.title, ...(made.centre !== undefined ? { centre: made.centre } : {}),
+           ...(clarity ? { known: Math.max(0, Math.min(1, clarity.known)), side: clarity.side ?? undefined, view: clarity.view } : {}) };   // C-486   // no title: titleOf gives the game's for its image
 }
 // C-293: a telling kept as the daemon telling it -- "I dreamt ..." -- whatever the talker began with, cut at a sentence
 export function asDreamt(text: string, most = 360): string {
@@ -354,7 +401,8 @@ export function keepLenses(store: Store, id: number, l: Lenses): Dream | null {
   const list = dreamsOf(store), d = list.find((x) => x.id === id);
   if (!d || !l.text) return null;
   Object.assign(d, { text: l.text, left: l.left, right: l.right, by: "module" }, l.title ? { title: l.title } : {},
-                l.centre !== undefined ? { centre: l.centre } : {});   // C-412
+                l.centre !== undefined ? { centre: l.centre } : {},   // C-412
+                l.known !== undefined ? { known: l.known } : {}, l.side ? { side: l.side } : {}, l.view ? { view: l.view } : {});   // C-486
   keep(store, list);
   return d;
 }

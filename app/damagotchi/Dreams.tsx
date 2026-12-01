@@ -32,12 +32,14 @@ export function DreamSymbol({ day, centre, colour, size, dark }: { day: string; 
 import { VoiceButton } from "../shared/ui/voiceButton";
 import { SleepSoundsCard } from "./SleepSounds";   // C-334
 import { useFresh } from "../platform/useApi";   // C-344
+import { clearPart } from "../../server/src/damagotchi/dreams";   // C-486
 
 type Dream = { id: number; at: string; to: string; hours: number; stirs: number; tucked: boolean;
                quality: "vivid" | "quiet" | "broken"; text: string; by: "module" | "words"; nickname: string;
                title?: string; left?: string; right?: string;     // C-308
                day?: string;      // DAEMONS T-531: the night's day, for its symbol (ring and horizon, bible 9.21)
-               centre?: number; dayColour?: string };   // C-412: the centre the dream lived in, 0 root .. 6 crown
+               centre?: number; dayColour?: string;   // C-412: the centre the dream lived in, 0 root .. 6 crown
+               known?: number; side?: "REASON" | "INSTINCT"; view?: "HARMONIA" | "TECHNE" | "SOPHROSYNE" };   // C-486
 const NIGHT = { vivid: "A deep night", quiet: "A quiet night", broken: "A restless night" };   // DRAFT
 
 // C-308 (the user, 2026-11-08): a dream made of two tellings is read through two lenses -- red the one told in order,
@@ -100,11 +102,21 @@ export function DreamsScreen({ ink }: { ink?: string }) {
             <XStack gap={8} alignItems="center">
               <LensKey side="left" lit={lit.left} onPress={() => tap(d.id, "left")} />
               <LensKey side="right" lit={lit.right} onPress={() => tap(d.id, "right")} />
-              {lit.left && lit.right ? <Small color={LENS.both.ink}>{LENS.both.word}</Small> : null}
+              {lit.left && lit.right ? <Small color={LENS.both.ink}>{d.view ?? LENS.both.word}</Small> : null}{/* C-486: named by the player's view */}
             </XStack>
           ) : null}
-          <Text fontSize={15} color="$color12" borderLeftWidth={view.ink ? 3 : 0} borderColor={view.ink ?? undefined}
-                paddingLeft={view.ink ? 10 : 0}>{view.text}</Text>
+          {/* C-486: the made-whole telling is clear only as far as the song is known; past that it skews to the daemon's
+              own side, drawn in that side's ink, a little faded -- never a number */}
+          {(() => {
+            const [clear, skew] = lit.left && lit.right && view.ink ? clearPart(view.text, d.known) : [view.text, ""];
+            const toward = d.side === "REASON" ? LENS.left.ink : d.side === "INSTINCT" ? LENS.right.ink : "$color10";
+            return (
+              <Text fontSize={15} color="$color12" borderLeftWidth={view.ink ? 3 : 0} borderColor={view.ink ?? undefined}
+                    paddingLeft={view.ink ? 10 : 0}>
+                {clear}{clear && skew ? " " : ""}{skew ? <Text fontSize={15} color={toward} opacity={0.78} fontStyle="italic">{skew}</Text> : null}
+              </Text>
+            );
+          })()}
           <Small color="$color10">{`${d.nickname || "Your daemon"}, woke ${whenSaid(d.to)}`}</Small>
           <XStack gap={8} flexWrap="wrap">
             {/* the user, 2026-10-28: a dream read aloud, in the INDEX voice -- 2026-11-07: made in the background, and kept */}

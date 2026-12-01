@@ -2733,7 +2733,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const b = await body(req), id = String(b.id ?? ""), err = typeof b.error === "string" ? b.error.slice(0, 200) : undefined;
           const node = b.node === "phone" && bearer ? `phone-${createHash("sha256").update(bearer).digest("hex").slice(0, 10)}` : String(b.node ?? "");
           if (MESH.thoughts.has(id)) return send(res, MESH.thought(id, node, b.ok === true, typeof b.text === "string" ? b.text.slice(0, 20000) : undefined, err) ? 200 : 404, { ok: true });
-          return send(res, MESH.done(id, node, b.ok === true, err) ? 200 : 404, { ok: true });
+          return send(res, MESH.done(id, node, b.ok === true, err, b.handedBack === true) ? 200 : 404, { ok: true });   // C-627
         }
         const io = path.match(/^\/api\/mesh\/(in|out)\/([0-9a-f]{24})\/([A-Za-z0-9._-]{1,40})$/);
         if (io && io[1] === "in" && req.method === "GET") {

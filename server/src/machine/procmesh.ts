@@ -267,19 +267,21 @@ export class ProcMesh {
     const p = j?.outputs[name];
     return p && j.given.some((g) => g.node === nodeId) && j.state !== "done" ? `${p}.${nodeId.replace(/[^A-Za-z0-9_-]/g, "")}` : null;
   }
-  done(jobId: string, nodeId: string, ok: boolean, error?: string) {
+  // handedBack (C-627): the node's owner needed the machine back, so it gave the job up to run elsewhere -- not a
+  // failure, so its reliability is kept; the job goes on as a failed one would (another able node, the hub last)
+  done(jobId: string, nodeId: string, ok: boolean, error?: string, handedBack = false) {
     const j = this.jobs.get(jobId);
     if (!j || !j.given.some((g) => g.node === nodeId)) return false;
     const n = this.nodes.get(nodeId);
     if (n && !n.here) n.holds = Math.max(0, n.holds - 1);
-    this.finish(j, nodeId, ok, error);
+    this.finish(j, nodeId, ok, error, handedBack);
     return true;
   }
-  private finish(j: ProcJob, nodeId: string, ok: boolean, error?: string) {
+  private finish(j: ProcJob, nodeId: string, ok: boolean, error?: string, handedBack = false) {
     const n = this.nodes.get(nodeId);
     const part = (p: string) => `${p}.${nodeId.replace(/[^A-Za-z0-9_-]/g, "")}`;
     if (j.state === "done") { for (const p of Object.values(j.outputs)) rmSync(part(p), { force: true }); return; }   // another won
-    if (n) n.history = marked(n.history, ok);
+    if (n && !(handedBack && !ok)) n.history = marked(n.history, ok);
     if (ok && Object.values(j.outputs).every((p) => existsSync(part(p)))) {
       for (const p of Object.values(j.outputs)) renameSync(part(p), p);
       j.state = "done"; j.winner = nodeId;

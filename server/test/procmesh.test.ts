@@ -61,6 +61,16 @@ describe("routing", () => {
     expect(existsSync(join(d, "x.wav"))).toBe(true);
     expect(mesh.nodes.get("seer")!.history).toEqual([false]);
   });
+  it("takes a job handed back by a strained node elsewhere, and does not hold it against that node (C-627)", async () => {
+    const d = dir(), mesh = new ProcMesh(null, { speed: 1 });
+    mesh.heard({ id: "seer", caps: ["ffmpeg"], cores: 12, speed: 8 });
+    const p = mesh.ffmpeg(tone, {}, { wav: join(d, "y.wav") }, { title: "y" });
+    const j = mesh.take("seer")!;
+    mesh.done(j.id, "seer", false, "handed back: its owner's use reached 86%", true);   // the hub makes it instead
+    await p;
+    expect(existsSync(join(d, "y.wav"))).toBe(true);
+    expect(mesh.nodes.get("seer")!.history).toEqual([]);
+  });
   it("throws a hedged loser's copy away", async () => {
     const d = dir(), mesh = new ProcMesh(null, { speed: 1 });
     mesh.heard({ id: "a", caps: ["ffmpeg"], cores: 12, speed: 8 });

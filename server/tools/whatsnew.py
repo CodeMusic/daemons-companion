@@ -28,7 +28,7 @@ SETUP = ROOT / "server/data/whatsnew_setup.json"     # C-339: each ticket's setu
 PATHS = ["app", "server/src", "server/data"]          # what reaches a build: the app, the rules it runs, its data
 FIRST = 930                                           # the first TestFlight build
 # C-210 names most builds' commits in its own words; these it names another way
-KNOWN = {932: "a449dbc", 951: "0b6a659"}
+KNOWN = {932: "a449dbc", 951: "0b6a659", 998: "3e65c32", 999: "ec81aac"}   # 998, 999: recorded in prose
 # a build's own notes commit ("WHAT'S NEW for build N") is the notes, never a line in them (C-210, build 990)
 SKIP = re.compile(r"^(C-210|TODO|TestFlight|README|wiki|LAYOUT|TEMPORARY|WHAT'S NEW)\b|\buploaded\b|\barchived\b", re.I)
 
@@ -39,7 +39,7 @@ def git(*a: str) -> str:
 
 def builds_from_todo(todo: str) -> dict[int, str]:
     row = next(l for l in todo.splitlines() if l.startswith("| **C-210**"))
-    out = {int(m.group(1)): m.group(2) for m in re.finditer(r"\*\*(9\d\d)\*\*[^(]{0,80}?\(([0-9a-f]{7})", row)}
+    out = {int(m.group(1)): m.group(2) for m in re.finditer(r"\*\*(\d{3,4})\*\*[^(]{0,80}?\(([0-9a-f]{7})", row)}
     out.update(KNOWN)
     return dict(sorted(out.items()))
 

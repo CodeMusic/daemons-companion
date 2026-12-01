@@ -1,9 +1,98 @@
 {
- "latest": 999,
+ "latest": 1000,
  "builds": [
   {
+   "build": 1000,
+   "commit": "643ae158",
+   "date": "2026-11-30",
+   "sections": [
+    {
+     "ticket": "C-582",
+     "title": "Tab5: the DAEMON tab draws its sprite, and FEED, WATER and TRAIN show their animations and new songs",
+     "lines": [
+      "The Tab5's DAEMON tab draws its sprite, and shows its care"
+     ]
+    },
+    {
+     "ticket": "C-581",
+     "title": "Tab5: the LIBRARY shows the DIPLOMA, THE TEXTBOOK and every book the app has",
+     "lines": [
+      "The Tab5's LIBRARY draws the DIPLOMA and opens THE TEXTBOOK"
+     ]
+    },
+    {
+     "ticket": "C-561",
+     "title": "The Pi devices take their builds from the hub when its source is volunteers",
+     "lines": [
+      "The Pi devices take their builds from the hub when its source is volunteers",
+      "A second volunteer's build compared — THE SHELF marks a board checked, or refuses it when two builds differ"
+     ]
+    },
+    {
+     "ticket": "C-569",
+     "title": "THE WIRE: POST /api/wire/line, and the nightly gamifying job, on the hub",
+     "lines": [
+      "(part): THE WIRE's line on the hub — POST /api/wire/line, with its settings and queue"
+     ]
+    },
+    {
+     "ticket": "C-629",
+     "title": "C-629",
+     "lines": [
+      "Two tongues in the journal — WORDS, or EMOJI ALONE (the user, 2026-11-30)"
+     ]
+    },
+    {
+     "ticket": "C-631",
+     "title": "C-631",
+     "lines": [
+      "NOTES beside the journals, and C-622 JOURNEY PROGRESSION shown like a game (the user, 2026-11-29)"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "ALSO",
+     "lines": [
+      "DAEMONS T-611: an unlearned note sounds as a detuned chord, not a hiss — the true note and its two nearest candidates held together, each out of tune (9 cents a step, sharp above and flat below; the true note 6 flat), coming into tune as it closes; chordOf in ownsong.ts, used by the app's ownSong.ts and the widget's SongMath.chord; songs.json carries chord, cents and trueCents, floor 0 (DRAFT)",
+      "EMBODIED heard in the LIBRARY: LISTEN on the DESIGNS shelf's book, in workshop (the user's pick; DAEMONS T-634) (DRAFT)"
+     ]
+    }
+   ]
+  },
+  {
    "build": 999,
-   "commit": "cbcc8a93",
+   "commit": "ec81aac",
+   "date": "2026-11-29",
+   "sections": [
+    {
+     "ticket": "C-518",
+     "title": "THE BRAIN's nightly refactor: research, review, approve, then move",
+     "lines": [
+      "Night 4 (b1): THE BRAIN's header lines checked — layout.test.ts reads every BRAIN line in a code file by BRAIN.md 8's grammar (head, verbs or regions, reason, place, 120 characters), gives every MACHINE file one and no MIND file one; the nine it found since night 1 fixed (pibuilds none, seeing cortex.visual, photovoice's line gone as MIND, tiiny's reason, reverierenders, bookrecordings, me, songs and sleeptracks none)",
+      "Night 4 (r1): the ESP32's brain.h/cpp are kit.h/cpp — host kit, as the Pi Zero's kit/ is (kitLoad, kitSet, kitConfigured, kitDescribe, kitTurn); the cable command is KIT, BRAIN still answered in the word it was sent in; the flash namespace kept, so no handheld forgets its link; LLM630, LORA, ZEROKIT and app/AGENTS.md follow, and BRAIN.md and BRAIN-MAPPING.md 9 record the night (T-Embed builds, exit 0; nothing flashed)"
+     ]
+    },
+    {
+     "ticket": "C-585",
+     "title": "Widget: EAT and DRINK make no sound and show no animation; TRAIN is slow",
+     "lines": [
+      "The widget's care press says what became of its sound — which process played it (the app, as an AudioPlaybackIntent should, or the widget, which iOS keeps silent), the phone's own volume, each audio step's error (the session tried twice), whether the player started and at what level — kept in the App Group and shown under This phone's widget in YOUR DEVICES (DRAFT). The user, 2026-11-29: the buttons animate but make no sound, in no focus or silent mode. Also prepareToPlay before play. Not yet on a phone: needs a TestFlight build"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "ALSO",
+     "lines": [
+      "PRAXIS AND ARETE on the LIBRARY's MANUALS shelf — EUDAIMONIA's manual (DAEMONS a487088d, 29 pages, DRAFT)",
+      "THE SITE: EUDAIMONIA's manual retitled on the MANUALS shelf, the user's pick (DRAFT)",
+      "THE SITE heard in the LIBRARY: LISTEN on EUDAIMONIA's manual, in clerk (the user's pick; DAEMONS 1574a1f6, 21.3 min) (DRAFT)"
+     ]
+    }
+   ]
+  },
+  {
+   "build": 998,
+   "commit": "3e65c32",
    "date": "2026-11-29",
    "sections": [
     {
@@ -213,21 +302,6 @@
      ]
     },
     {
-     "ticket": "C-518",
-     "title": "THE BRAIN's nightly refactor: research, review, approve, then move",
-     "lines": [
-      "Night 4 (b1): THE BRAIN's header lines checked — layout.test.ts reads every BRAIN line in a code file by BRAIN.md 8's grammar (head, verbs or regions, reason, place, 120 characters), gives every MACHINE file one and no MIND file one; the nine it found since night 1 fixed (pibuilds none, seeing cortex.visual, photovoice's line gone as MIND, tiiny's reason, reverierenders, bookrecordings, me, songs and sleeptracks none)",
-      "Night 4 (r1): the ESP32's brain.h/cpp are kit.h/cpp — host kit, as the Pi Zero's kit/ is (kitLoad, kitSet, kitConfigured, kitDescribe, kitTurn); the cable command is KIT, BRAIN still answered in the word it was sent in; the flash namespace kept, so no handheld forgets its link; LLM630, LORA, ZEROKIT and app/AGENTS.md follow, and BRAIN.md and BRAIN-MAPPING.md 9 record the night (T-Embed builds, exit 0; nothing flashed)"
-     ]
-    },
-    {
-     "ticket": "C-585",
-     "title": "Widget: EAT and DRINK make no sound and show no animation; TRAIN is slow",
-     "lines": [
-      "The widget's care press says what became of its sound — which process played it (the app, as an AudioPlaybackIntent should, or the widget, which iOS keeps silent), the phone's own volume, each audio step's error (the session tried twice), whether the player started and at what level — kept in the App Group and shown under This phone's widget in YOUR DEVICES (DRAFT). The user, 2026-11-29: the buttons animate but make no sound, in no focus or silent mode. Also prepareToPlay before play. Not yet on a phone: needs a TestFlight build"
-     ]
-    },
-    {
      "ticket": null,
      "title": "THE GAME",
      "lines": [
@@ -242,10 +316,7 @@
       "T-604: stage 11, the last — sixteen later forms colour in, their art and shiny songs (engine 641be6567), DRAFT",
       "T-604: stage 12, a touch-up — the six forms' art and SINGULAR's shiny notes again (a later push from a stale tree had undone 3c9c7091), DRAFT",
       "T-604: stage 13, the backs — sixteen forms, their art and shiny notes (engine 64e873566), DRAFT",
-      "The daemon page: HOLD TO TALK right under the daemon, above ITS SONG (the user, 2026-11-29)",
-      "PRAXIS AND ARETE on the LIBRARY's MANUALS shelf — EUDAIMONIA's manual (DAEMONS a487088d, 29 pages, DRAFT)",
-      "THE SITE: EUDAIMONIA's manual retitled on the MANUALS shelf, the user's pick (DRAFT)",
-      "THE SITE heard in the LIBRARY: LISTEN on EUDAIMONIA's manual, in clerk (the user's pick; DAEMONS 1574a1f6, 21.3 min) (DRAFT)"
+      "The daemon page: HOLD TO TALK right under the daemon, above ITS SONG (the user, 2026-11-29)"
      ]
     }
    ]

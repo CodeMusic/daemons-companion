@@ -289,6 +289,14 @@ soon to give way to something easier for new players and stay as a fallback; a r
   ARETE, the journals, tending, working memory, research and the rest that C-432 and C-433 moved onto it.
 - **A new hub from the code alone** (`server/src/restore_main.ts`): the keyring opened, every space's events and blobs
   taken back, and the new hub made the keeper of each space, so it numbers what comes next; the backup carries on.
+- **The same on the site** (C-672, 2026-11-30, DRAFT): a hub that holds nothing of the household's yet (`fresh`: no item
+  in any HOME or SHARED space -- a new hub has only the empty LIFE it made as it started) offers RESTORE on SETTINGS,
+  BACKUP, at home only: the recovery code, typed. It restores into `restored/` beside the database, never over it, then
+  the server exits (75) and its supervisor starts it again (systemd's Restart=always on the hub, launchd's KeepAlive on a
+  Mac); as it starts, `takeRestored` puts the restore in the database's place, its backup.json and blobs with it, and
+  keeps the database it replaces as `<name>.before-restore-<when>` -- never deleted. A restore cut short is dropped and
+  nothing is touched. The hub's "open to my network" setting is carried over; the card follows until the hub answers
+  with the backup on.
 - **The backup proved** (C-662, 2026-11-30, DRAFT): a backup is only as good as a restore, so once a week (and on PROVE
   NOW on the card) the hub takes everything the vault keeps for it back into memory -- never to disk -- and checks it:
   the newest keyring opens under the kept wrapping key (so the recovery code would restore), every space's sealed events

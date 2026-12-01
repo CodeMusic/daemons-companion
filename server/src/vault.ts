@@ -78,7 +78,7 @@ export function makeVault(dir: string): Server {
     return null;
   };
 
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     try {
       const path = (req.url ?? "/").split("?")[0];
       if (path === "/vault/status" && req.method === "GET") {
@@ -134,6 +134,11 @@ export function makeVault(dir: string): Server {
       return send(res, 500, { error: String((e as Error)?.message ?? e) });
     }
   });
+  // C-672: an idle connection is kept longer than a client keeps one (undici's four seconds), so a hub never sends on a
+  // socket the vault is closing that moment (ECONNRESET); seen when the vault's process was busy
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
+  return server;
 }
 
 /** a new household: its name and a fresh token, the token shown once (only its SHA-256 is kept) */

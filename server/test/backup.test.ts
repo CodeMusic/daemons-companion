@@ -4,10 +4,10 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync, mkdtempSync, mkdirSync, existsSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fromBase64, keyringName, sealedName } from "@daemons/praxis";
-import { Backup, backupFile, PROVE_EVERY_MS, restore } from "../src/backup.js";
+import { Backup, backupFile, freshHub, PROVE_EVERY_MS, restore, restoreBeside, restoredDir, takeRestored } from "../src/backup.js";
 import { blobsBeside } from "../src/shared/blobstore.js";
 import { Store } from "../src/shared/db.js";
 import { LIFE } from "../src/lifemanagement/goals.js";
@@ -46,7 +46,7 @@ describe("the recovery code", () => {
     expect(readCode("too short")).toBeNull();
     expect(Buffer.from(wrappingKey(c)).equals(Buffer.from(wrappingKey(c.toLowerCase())))).toBe(true);
     expect(() => wrappingKey("nope")).toThrow();
-  });
+  }, SLOW);
 });
 
 describe("where the vault is", () => {
@@ -263,3 +263,118 @@ describe("C-662: the backup proved", () => {
     shut(hub);
   }, SLOW);
 });
+
+// C-672: a new hub, everything back from THE VAULT with the recovery code, asked for on the site -- restored beside the
+// database and taken as the server starts again, the database it replaces kept aside. Its own household at the scratch vault.
+describe("C-672: a restore asked for on the site", () => {
+  const TOKEN3 = "a-third-scratch-household";
+  const fromDb = join(dir, "c672-old", "companion.sqlite"), newDb = join(dir, "c672-new", "companion.sqlite");
+  const vault3 = () => ({ url, token: TOKEN3 });
+  let code = "";
+
+  beforeAll(async () => {
+    const book = JSON.parse(readFileSync(join(vaultDir, "vault.json"), "utf8"));
+    book.households.third = { token: tokenFor(TOKEN3), since: "2026-11-30T00:00:00Z" };
+    writeFileSync(join(vaultDir, "vault.json"), JSON.stringify(book));
+    mkdirSync(dirname(fromDb), { recursive: true });
+    mkdirSync(dirname(newDb), { recursive: true });
+    const old = new Store(fromDb);
+    const g = old.addGoal("Paint the shed", plan("Sand it", "Prime it"));
+    old.completeStep(g.subitems[0].steps[0].id);
+    expect(freshHub(old)).toBe(false);
+    code = await new Backup(old, blobsBeside(fromDb), backupFile(fromDb), vault3()).turnOn();
+    shut(old);
+  }, SLOW);
+
+  it("is offered only on a hub that holds nothing of the household's yet", () => {
+    const s = new Store(newDb);
+    expect(freshHub(s)).toBe(true);                             // its own LIFE space, made as it started, and nothing in it
+    expect(new Backup(s, blobsBeside(newDb), backupFile(newDb), vault3()).status()).toMatchObject({ on: false, fresh: true });
+    shut(s);
+  });
+
+  it("restores beside the database, never over it, and drops a wrong code without a trace", async () => {
+    await expect(restoreBeside({ database: newDb, vault: vault3(), code: recoveryCode() })).rejects.toThrow(/no keyring/);
+    expect(existsSync(restoredDir(newDb))).toBe(false);
+    const r = await restoreBeside({ database: newDb, vault: vault3(), code, carry: { host: "0.0.0.0" } });
+    expect(r).toMatchObject({ spaces: 1, generation: 0, carry: { host: "0.0.0.0" } });
+    expect(r.events).toBeGreaterThan(0);
+    const s = new Store(newDb);                                 // the hub as it runs meanwhile: untouched
+    expect(s.goals()).toEqual([]);
+    expect(existsSync(backupFile(newDb)!)).toBe(false);
+    shut(s);
+  }, SLOW);
+
+  it("takes the database's place as the server starts again, the old one kept aside, and the backup carries on", async () => {
+    const old = new Store(fromDb), goals = old.goals();
+    const t = takeRestored(newDb)!;
+    expect(t).toMatchObject({ spaces: 1, carry: { host: "0.0.0.0" } });
+    expect(existsSync(t.aside!)).toBe(true);
+    expect(existsSync(restoredDir(newDb))).toBe(false);
+    expect(takeRestored(newDb)).toBeNull();                     // once
+    const s = new Store(newDb);
+    expect(s.goals()).toEqual(goals);
+    expect(freshHub(s)).toBe(false);
+    const b = new Backup(s, blobsBeside(newDb), backupFile(newDb), null);
+    expect(b.status()).toMatchObject({ on: true, vault: url });
+    expect(await b.run()).toMatchObject({ unread: 0 });
+    expect((await b.prove()).ok).toBe(true);
+    shut(old, s);
+  }, SLOW);
+
+  it("is refused on the site without a vault, with a bad code or on a hub that holds anything; on a new hub it restores beside it and asks to start again", async () => {
+    const { makeServer, lifecycle } = await import("../src/api.js");
+    const { DEFAULTS } = await import("../src/shared/config.js");
+    const db = join(dir, "c672-route", "companion.sqlite");
+    mkdirSync(dirname(db), { recursive: true });
+    const store = new Store(db);
+    const server = makeServer({ ...DEFAULTS, database: db, savePath: null, watchSave: false }, store);
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
+    const at = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const post = (p: string, b: unknown, h: Record<string, string> = {}) =>
+      fetch(`${at}${p}`, { method: "POST", headers: { "content-type": "application/json", ...h }, body: JSON.stringify(b) });
+    let restarts = 0;
+    const was = lifecycle.restart;
+    lifecycle.restart = () => { restarts++; };
+    try {
+      expect(await (await fetch(`${at}/api/settings/backup`)).json()).toMatchObject({ on: false, fresh: true });
+      expect((await post("/api/settings/backup/restore", { code })).status).toBe(409);                        // no vault yet
+      expect((await post("/api/settings/backup/vault", { url, token: TOKEN3 })).status).toBe(200);
+      expect((await post("/api/settings/backup/restore", { code: "not a code" })).status).toBe(400);
+      expect((await post("/api/settings/backup/restore", { code: recoveryCode() })).status).toBe(409);        // not this household's
+      expect((await post("/api/settings/backup/restore", { code }, { "x-companion-relay": "a guess" })).status).toBe(403);   // never through the relay
+      expect(existsSync(restoredDir(db))).toBe(false);
+      expect(restarts).toBe(0);
+      const r = await post("/api/settings/backup/restore", { code: code.toLowerCase() });
+      expect(r.status).toBe(200);
+      expect(await r.json()).toMatchObject({ restarting: true, restored: { spaces: 1 } });
+      expect(restarts).toBe(1);
+      expect(store.goals()).toEqual([]);                        // the running hub untouched until it starts again
+    } finally {
+      lifecycle.restart = was;
+      server.close();
+      shut(store);
+    }
+    expect(takeRestored(db)!.spaces).toBe(1);
+    const back = new Store(db);
+    expect(back.goals().map((g) => g.title)).toEqual(["Paint the shed"]);
+    // and a hub that holds something of its own is never offered it
+    const other = new Store(join(dir, "c672-old", "companion.sqlite"));
+    expect(new Backup(other, blobsBeside(fromDb), backupFile(fromDb), vault3()).status().fresh).toBeUndefined();   // on: not asked
+    expect(freshHub(other)).toBe(false);
+    shut(back, other);
+  }, 4 * SLOW);                                                 // a whole server, and three codes through scrypt
+
+  it("drops a restore cut short, touching nothing", () => {
+    const db = join(dir, "c672-cut", "companion.sqlite");
+    mkdirSync(join(restoredDir(db)), { recursive: true });
+    writeFileSync(join(restoredDir(db), "companion.sqlite"), "half");
+    const s = new Store(db);
+    s.addGoal("Still here", plan("Yes"));
+    shut(s);
+    expect(takeRestored(db)).toBeNull();
+    expect(existsSync(restoredDir(db))).toBe(false);
+    expect(new Store(db).goals().map((g) => g.title)).toEqual(["Still here"]);
+  });
+});
+

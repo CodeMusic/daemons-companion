@@ -128,7 +128,8 @@ import * as X from "./commons/exchange.js";                               // C-2
 import { takeBlob } from "@daemons/praxis";
 import { blobsBeside, sha256 as sha256hex } from "./shared/blobstore.js";   // C-431: PRAXIS's blobs, by their SHA-256
 import { praxisRoute } from "./shared/praxissync.js";                      // C-431: PRAXIS's SYNC
-import { Backup, backupFile, setVault, vaultOf } from "./backup.js";                    // C-434: the backup to THE VAULT, sealed
+import { Backup, backupFile, freshHub, restoreBeside, setVault, vaultOf } from "./backup.js";   // C-434: the backup to THE VAULT, sealed
+import { readCode } from "./sealing.js";                                              // C-672: a recovery code typed on the site
 import { KEYS } from "./shared/keys.js";
 import { commonsFriend, commonsHome, commonsOf, homeRoute, linkCommons } from "./commons/commonslink.js";   // C-222: THE COMMONS
 import { fetchManualText } from "./library/manual.js";   // C-233 on the devices
@@ -810,7 +811,7 @@ async function findRokus(wait = 2000): Promise<{ host: string; name: string }[]>
 const LOCAL_ONLY = ["/api/pair/code", "/api/pair/phones", "/api/pair/forget", "/api/settings/network",
                     "/api/settings/pick", "/api/settings/reveal", "/api/settings/relay", "/api/settings/home",
                     "/api/settings/backup", "/api/settings/backup/on", "/api/settings/backup/now", "/api/settings/backup/vault",   // C-434
-                    "/api/settings/backup/prove"];   // C-662
+                    "/api/settings/backup/prove", "/api/settings/backup/restore"];   // C-662, C-672
 // C-56: the user's n8n carries a phone's requests here from anywhere, marking each with the relay's secret. A relayed
 // request is an INTERNET request: a paired phone's key for everything (the device's own door included), no pairing,
 // nothing that is this machine's alone.
@@ -930,6 +931,10 @@ export class Pairing {
     return true;
   }
 }
+
+/** C-672: how the server starts again once a restore waits beside its database -- it exits, and its supervisor (systemd's
+ *  Restart=always on the hub, launchd's KeepAlive on a Mac) starts it, and main.ts takes the restore. Tests replace it. */
+export const lifecycle = { restart: () => { setTimeout(() => process.exit(75), 500); } };
 
 export function makeServer(cfg: Config, store = new Store(cfg.database), hub = new DeviceHub(), pairing = new Pairing()): Server {
   useLanInterface(cfg.lanInterface);                           // C-180: never the Module LLM's link
@@ -2191,6 +2196,21 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (!backup.on) return send(res, 409, { error: "the backup is off", ...backup.status() });   // DRAFT
         const proof = await backup.prove();
         return send(res, 200, { ...backup.status(), proof, proofs: backup.proofs() });
+      }
+      if (req.method === "POST" && path === "/api/settings/backup/restore") {   // C-672: a new hub, everything back from the code
+        if (backup.on) return send(res, 409, { error: "the backup is on: this hub is the household's already", ...backup.status() });   // DRAFT
+        if (!freshHub(store)) return send(res, 409, { error: "this hub holds goals, journals or the like already: restore on a new hub", ...backup.status() });   // DRAFT
+        const vault = cfg.vault ?? vaultOf(store);
+        if (!vault) return send(res, 409, { error: "no vault is set for this hub", ...backup.status() });   // DRAFT
+        const code = readCode(String((await body(req)).code ?? ""));
+        if (!code) return send(res, 400, { error: "a recovery code is 28 letters, in seven groups of four" });   // DRAFT
+        const host = store.getSetting("host");
+        try {
+          const restored = await restoreBeside({ database: cfg.database, vault, code, carry: host ? { host } : {} });
+          send(res, 200, { restored, restarting: true });
+          lifecycle.restart();                          // the server starts again (its supervisor), and takes it (main.ts)
+          return;
+        } catch (e) { return send(res, 409, { error: String((e as Error)?.message ?? e), ...backup.status() }); }
       }
       if (req.method === "POST" && path === "/api/settings/backup/vault") {   // where the vault is, and this household's token
         if (cfg.vault) return send(res, 409, { error: "this hub's config.json names its vault", ...backup.status() });   // DRAFT

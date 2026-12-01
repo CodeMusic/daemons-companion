@@ -15,8 +15,8 @@
 // on disk: the keyring kept at the vault opens under the kept wrapping key (so the recovery code would restore), every
 // space's sealed events come back and open, they reach as far as the hub held when the proof began, and the vault holds
 // every file the hub's spaces name -- a few fetched back and opened whole. The last proofs are kept in the hub's settings.
-import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import {
   fromBase64, keyringName, local, newKey, openBlob, Praxis, sealedName, syncSealed, toBase64, unwrapKeys, wrapKeys,
@@ -33,6 +33,7 @@ export interface VaultConfig { url: string; token: string }
 interface Kept { vault: string; token?: string; wrapping: string; keys: Record<string, string>; generation: number; since: string }
 export interface BackupStatus {
   on: boolean; vault: string | null; since?: string; spaces?: number;
+  fresh?: boolean;         // C-672: off, and nothing of the household's here yet -- so a restore may be offered
   last?: string; sent?: number; taken?: number; unread?: number; blobs?: number; error?: string;
   proved?: Proof | null;   // C-662: the last proof, when the backup has been proved
 }
@@ -75,6 +76,13 @@ function write(file: string, kept: Kept) {
   chmodSync(file, 0o600);
 }
 
+/** C-672: whether this hub holds nothing of the household's yet -- no item, archived or not, in any HOME or SHARED space
+ *  (a new hub makes its LIFE space empty as it first starts) -- so a restore would set nothing of anyone's aside */
+export function freshHub(store: Store): boolean {
+  const px = store.life.px;
+  return px.spaces().every((s) => !BACKED.includes(s.reach) || !px.items(s.id).length);
+}
+
 export class Backup {
   private kept: Kept | null;
   private busy = false;
@@ -95,7 +103,7 @@ export class Backup {
 
   status(): BackupStatus {
     const k = this.kept;
-    return { on: !!k, vault: k?.vault ?? this.vault?.url ?? null, ...(k ? { since: k.since, spaces: Object.keys(k.keys).length } : {}), ...this.last,
+    return { on: !!k, vault: k?.vault ?? this.vault?.url ?? null, ...(k ? { since: k.since, spaces: Object.keys(k.keys).length } : { fresh: freshHub(this.store) }), ...this.last,
              ...(k ? { proved: this.proofs()[0] ?? null } : {}) };
   }
 
@@ -288,4 +296,57 @@ export async function restore(o: { database: string; vault: VaultConfig; code: s
   } finally {
     db.close();
   }
+}
+
+// ---- C-672: a restore asked for on the site, taken as the server starts again ----------------------------------------
+// A running hub holds its database open, and a new one has made its LIFE space already, so the restore goes into a folder
+// beside the database (restoreBeside) and the server, started again, takes it in place of the database it had
+// (takeRestored), keeping that one aside under a name of its own -- never deleted.
+
+/** where a restore waits beside a database for the server to start again */
+export const restoredDir = (database: string) => join(dirname(database), "restored");
+const READY = "READY.json";
+/** what a restore says when it is taken: what came back, and the settings it carries over from the hub it replaces */
+export interface Restored { at: string; spaces: number; events: number; blobs: number; generation: number; carry: Record<string, string>; aside?: string }
+
+export async function restoreBeside(o: { database: string; vault: VaultConfig; code: string; carry?: Record<string, string>; f?: typeof fetch }):
+  Promise<Restored> {
+  if (o.database === ":memory:") throw new Error("this hub keeps its database in memory: there is nothing to restore into");   // DRAFT
+  const dir = restoredDir(o.database);
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  try {
+    const r = await restore({ database: join(dir, basename(o.database)), vault: o.vault, code: o.code, f: o.f });
+    const done: Restored = { ...r, at: new Date().toISOString(), carry: o.carry ?? {} };
+    writeFileSync(join(dir, READY), JSON.stringify(done, null, 2) + "\n", { mode: 0o600 });
+    return done;
+  } catch (e) {
+    rmSync(dir, { recursive: true, force: true });
+    throw e;
+  }
+}
+
+/** as the server starts, before it opens its database: a restore that finished takes the database's place, its
+ *  backup.json and its blobs with it; the database it replaces is kept beside it as <name>.before-restore-<when>. A restore
+ *  cut short is dropped and nothing is touched. */
+export function takeRestored(database: string): Restored | null {
+  if (database === ":memory:") return null;
+  const dir = restoredDir(database), staged = join(dir, basename(database));
+  if (!existsSync(dir)) return null;
+  if (!existsSync(join(dir, READY)) || !existsSync(staged)) { rmSync(dir, { recursive: true, force: true }); return null; }
+  const done = JSON.parse(readFileSync(join(dir, READY), "utf8")) as Restored;
+  const aside = `${database}.before-restore-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+  for (const x of ["", "-wal", "-shm"]) if (existsSync(database + x)) renameSync(database + x, aside + x);
+  for (const x of ["-wal", "-shm"]) if (existsSync(staged + x)) renameSync(staged + x, database + x);
+  renameSync(staged, database);
+  const kept = backupFile(database)!;
+  if (existsSync(kept)) renameSync(kept, `${aside}.backup.json`);
+  renameSync(join(dir, "backup.json"), kept);
+  const from = join(dir, "blobs"), to = join(dirname(database), "blobs");
+  if (existsSync(from)) for (const sub of readdirSync(from)) for (const name of readdirSync(join(from, sub))) {
+    mkdirSync(join(to, sub), { recursive: true });
+    if (!existsSync(join(to, sub, name))) renameSync(join(from, sub, name), join(to, sub, name));
+  }
+  rmSync(dir, { recursive: true, force: true });
+  return { ...done, aside };
 }

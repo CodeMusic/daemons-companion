@@ -1912,8 +1912,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const r = await homeRoute(store, KEYS, player, name, req.method === "GET" ? {} : b);   // and THE COMMONS through it
         return send(res, r?.error === "not found" ? 404 : r?.error ? 400 : 200, r);
       }
-      if (!isLoopback(req.socket.remoteAddress) && !phone && !(req.method === "POST" && path === "/api/pair") &&
-          !DEVICE_DOOR.some((d) => d(req.method ?? "", path)))
+      if (!isLoopback(req.socket.remoteAddress) && !phone && !(req.method === "POST" && path === "/api/pair") && !isHoardSignIn(path) &&
+          !DEVICE_DOOR.some((d) => d(req.method ?? "", path)))   // C-648: and THE HOARD's sign-in, which a browser does before it has a key
         return send(res, 403, { error: "only the device's endpoints answer the network -- pair this phone first" });
       // C-212 (the review, 2026-10-28): what was said in a meeting, or to a voice note, is private -- through the device's
       // door only with the board's own key (handed down its cable), a paired phone carrying it, or this machine; never on

@@ -86,6 +86,7 @@ Page *carePage();
 Page *stepPage();
 Page *partyPage();
 Page *sayPage();
+Page *storyPage();   // C-633
 Page *capsPage();
 Page *rollCallPage();
 Page *meshPage();
@@ -119,6 +120,7 @@ Page *pageFor(PageId id) {
     case PageId::Step: return stepPage();
     case PageId::Party: return partyPage();
     case PageId::Say: return sayPage();
+    case PageId::Story: return storyPage();   // C-633
     case PageId::Caps: return capsPage();
     case PageId::RollCall: return rollCallPage();
     case PageId::Mesh: return meshPage();
@@ -568,7 +570,7 @@ int main(int argc, char **argv) {
   kit::begin();   // C-453: the Kit on the back, asked on a thread of its own
   caps::find();   // C-444: once at start; a cap is never fitted while the Zero is on
   const std::map<std::string, PageId> pages{ { "home", PageId::Home }, { "play", PageId::Play }, { "make", PageId::Make }, { "games", PageId::Make }, { "link", PageId::Pair },
-                                           { "care", PageId::Care }, { "step", PageId::Step }, { "party", PageId::Party }, { "say", PageId::Say },
+                                           { "care", PageId::Care }, { "step", PageId::Step }, { "party", PageId::Party }, { "say", PageId::Say }, { "story", PageId::Story },
                                            { "caps", PageId::Caps }, { "rollcall", PageId::RollCall }, { "mesh", PageId::Mesh }, { "talk", PageId::Talk }, { "kit", PageId::Kit }, { "engine", PageId::Engine }, { "dashboard", PageId::Dashboard }, { "account", PageId::Account },
                                            { "threshold", PageId::Threshold }, { "sanctum", PageId::Sanctum }, { "rooms", PageId::Rooms }, { "mind", PageId::Mind }, { "network", PageId::Network },
                                            { "program", PageId::Program }, { "power", PageId::Power } };

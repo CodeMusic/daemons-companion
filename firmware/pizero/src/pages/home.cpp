@@ -48,6 +48,7 @@ struct Home : Page {
     items.push_back({ "PARTY", PageId::Party });
     items.push_back({ "TALK", PageId::Talk });   // C-461   // DRAFT
     items.push_back({ "SAY", PageId::Say });
+    items.push_back({ "STORYBOOK", PageId::Story });   // C-633   // DRAFT
     items.push_back({ hasGame ? "GAMES" : "MAKE THE GAME", PageId::Make });   // C-395
     // C-380: a SYNC (C-397: of the one save, whichever game is played)
     if (hub::paired() && mirror::mode() == mirror::Mode::Send && hasGame) items.push_back({ "SYNC", PageId::Home });

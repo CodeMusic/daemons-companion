@@ -118,6 +118,7 @@ set(SRC
   src/pages/make.cpp
   src/pages/pair.cpp
   src/pages/parts.cpp
+  src/pages/story.cpp
   src/pages/care.cpp
   src/pages/step.cpp
   src/pages/party.cpp

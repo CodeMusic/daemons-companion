@@ -162,6 +162,7 @@ import { buildPersona, personaFresh, readPersona, signatureOf, skyLine, todayOf,
 import { imagePromptOf, paintAsk, paintStyle, PAINT_SYSTEM, readPainting } from "./psyche/easel.js";   // C-338
 import { comfyPaint, EASEL_HOST } from "./machine/comfy.js";   // C-387: the image door the painter is rendered through
 import { OWN_KIND, kindOf as storyKindOf, pageAsk, PAGE_SYSTEM, pictureOf, readPage, readSeed, seedAsk, SEED_SYSTEM, STORY_PAGES, STORY_PROMPT_MOST } from "./library/storybook.js";   // C-633
+import { BOARD_COLOURS, BOARD_PX, dropSmallStories, smallStory, TAB5_COLOURS, TAB5_PX } from "./storypics.js";   // C-633: a page as a device draws it
 import { setWeatherCity, weatherLoop, weatherPlace } from "./weather.js";
 import { guidePages, guidePassages, keptToPage } from "./library/guideask.js";   // C-209
 import { answerOf, dayOf, groundedIn, guideAside, keepAnswer, subtleLine, subtlePages, todaysQuestion } from "./library/subtleask.js";   // C-229, C-230
@@ -1421,7 +1422,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const forgetStory = (id: string) => {
     const r = storyOf(id);
     store.setSetting("storybook.stories", JSON.stringify(stories().filter((x) => x.id !== id)));
-    for (let n = 0; n < (r?.pages.length ?? 0); n++) if (existsSync(storyPicture(id, n))) unlinkSync(storyPicture(id, n));
+    for (let n = 0; n < (r?.pages.length ?? 0); n++) { dropSmallStories(storyPicture(id, n)); if (existsSync(storyPicture(id, n))) unlinkSync(storyPicture(id, n)); }
   };
   // a story cut off by a restart is not left writing forever: its page says so, and NEXT asks for it again
   for (const r of stories()) if (r.state === "planning" || r.pages.some((p) => p.state === "writing" || p.state === "painting"))
@@ -4283,6 +4284,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
                           : raw && e ? repaint(raw, (pal) => shadePalette(pal, e), SHADED.first) : raw);
           return png ? send(res, 200, { png }) : send(res, 404, { error: "no art for that slot" });
         }
+        if (q.has("story")) {   // C-633: a STORYBOOK page's picture, small, for the Tab5 (storypics.ts)
+          const small = await smallStory(storyPicture(String(q.get("story")), Number(q.get("page") ?? 0)), TAB5_PX, TAB5_COLOURS);
+          return small ? send(res, 200, { png: readFileSync(small).toString("base64") }) : send(res, 404, { error: "no such picture" });
+        }
         if (q.has("species")) {
           const season = q.get("season");   // C-310: a seasonal form's picture
           if (season !== null && !SEASON_NAMES.includes(season)) return send(res, 400, { error: "season: winter, spring, summer or autumn" });
@@ -4430,6 +4435,12 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       if (req.method === "GET" && path === "/api/stories") {   // and who would tell one here: the daemon this device carries
         const teller = carriedDaemon({ ...cfg, savePath: savePathOf(cfg, store) }, store, deviceId)?.nickname ?? null;
+        // C-633: ?brief=1, small enough for a handheld -- the newest story whole, the five before it by title only
+        if (url.searchParams.get("brief") === "1") {
+          const [story, ...rest] = stories();
+          return send(res, 200, { teller, story: story ?? null, others: rest.slice(0, 5).map((r) => ({ id: r.id, title: r.title, nickname: r.nickname,
+                                  pages: r.pages.filter((p) => p.state === "done").length, of: r.outline.length })) });
+        }
         return send(res, 200, { stories: stories(), teller });
       }
       if (req.method === "GET" && path.startsWith("/api/stories/")) {
@@ -4506,6 +4517,13 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         return send(res, 200, { species: Number(sp), ...deviceArt(body) });
       }
       if (req.method === "GET" && path === "/api/device/art") {   // C-36: the carried daemon, as a device draws it
+        if (url.searchParams.has("story")) {   // C-633: a STORYBOOK page, sixteen colours, as a board draws a sprite
+          const id = String(url.searchParams.get("story")), page = Math.max(0, Number(url.searchParams.get("page") ?? 0) | 0);
+          const small = await smallStory(storyPicture(id, page), BOARD_PX, BOARD_COLOURS);
+          if (!small) return send(res, 404, { error: "no such picture" });
+          try { return send(res, 200, { artKey: `story-${id.slice(0, 16)}-${page}`, ...deviceArt(readFileSync(small)) }); }
+          catch { return send(res, 404, { error: "that picture could not be made small" }); }
+        }
         const slot = url.searchParams.get("slot");                          // C-149: or a party daemon, for the CASINO's reels
         if (slot !== null) {
           const n = Number(slot);

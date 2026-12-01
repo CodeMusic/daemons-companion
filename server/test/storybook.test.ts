@@ -132,6 +132,9 @@ describe("the hub's STORYBOOK (C-633)", () => {
     expect((await end.json()).error).toBe("THE END.");
 
     expect((await fetch(`${base}/api/stories`).then((x) => x.json())).stories[0].id).toBe(s.id);
+    const dev = await fetch(`${base}/api/stories?brief=1`).then((x) => x.json());   // a handheld's: the newest whole, the rest by title
+    expect(dev).toMatchObject({ teller: "SPARK", story: { id: s.id, title: "The Kite" }, others: [] });
+    expect((await fetch(`${base}/api/device/art?story=${s.id}&page=9`)).status).toBe(404);   // no such page
     expect((await post("/api/stories/forget", { id: s.id })).status).toBe(200);
     expect((await fetch(`${base}/art/stories/${s.id}-0.png`)).status).toBe(404);
   });

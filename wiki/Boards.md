@@ -20,6 +20,7 @@ parts, with sources: [docs/HARDWARE.md](https://github.com/CodeMusic/daemons-com
 | **LilyGO T-Glass** | 126x126, seen through its prism (a 126x294 AMOLED) | one touch button and BOOT; a vibration motor | -- (a microphone, not yet used) | -- | -- | voltage | `t-glass` | built, not yet on the glasses -- [The T-Glass](The-T-Glass) |
 | **LilyGO T-Deck, T-Deck Plus** | 320x240 | keyboard and trackball -- it **types** | yes (two mics) | -- | LoRa (MESH); GPS on the Plus, not yet used | voltage | `t-deck` | **runs** |
 | **LilyGO T-Display-S3 Pro** | 480x222 touch | touch, its home key, three buttons | -- (no microphone) | -- | -- | charger (voltage) | `t-display-pro` | **runs** |
+| **LilyGO T5 E-Paper S3 Pro** | 960x540 e-ink touch | touch, BOOT | -- (no microphone) | -- | LoRa | gauge + charger | `t5-epaper` | **built**, not yet tried on the board |
 | **LilyGO T-Display-S3 AMOLED 1.91** | 536x240, touch on the touch version | touch and BOOT, or two buttons | -- (no microphone) | -- | -- | voltage | `t-display-amoled` | **runs** |
 | **M5StickS3** | 240x135 | two buttons | yes (hold the face) | -- | IR | power chip | `m5-sticks3` | **runs** |
 | **M5StickC-Plus 1.1** | 240x135 | two buttons | yes (hold the face); a buzzer, not a voice | -- | IR out; **GLOW** with its Thermal HAT | power chip | `m5-stickc-plus` | **runs** |
@@ -112,6 +113,10 @@ only on its top button, so a pocket cannot wake it.
   glass goes home -- and three buttons on its side, which work as the M5GO's A, B and C (below): the left (BOOT) is A,
   the lower right B, the upper right C. At home its footer says what they do: **A care, B routines, C index**, and
   **A+C: menu**. Asleep, any of the three wakes it. No microphone or speaker.
+- **T5 E-Paper S3 Pro**: a touch screen on 4.7" e-ink -- swipe to choose, tap to open; BOOT taps to press and, held,
+  goes back. E-ink is slow by nature: a change shows in about half a second, a moving daemon becomes a few frames a
+  second, and now and then the page flashes black and white once to wipe its ghosts. It hears and sends LoRa. No
+  microphone or speaker; its second button, GPS and front light are not used yet.
 - **T-Display-S3 AMOLED 1.91**: the touch version swipes on the screen, BOOT alone presses and, held, goes back. The
   version without touch has a second button: it presses, BOOT turns, and held goes back (two seconds, sleeps). No
   microphone or speaker. The touch's way round is still to be checked in the hand.

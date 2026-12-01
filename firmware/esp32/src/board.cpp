@@ -163,6 +163,40 @@ void boardBegin() {
   Wire.begin(board.sda, board.scl);
 }
 
+#elif defined(BOARD_T5EPAPER)
+
+// C-691: the LilyGO T5 E-Paper S3 Pro (H752-01) -- an ESP32-S3 (16 MB flash, 8 MB octal PSRAM) behind a 4.7" ED047TC1
+// e-ink panel (960x540) on an 8-bit parallel bus, its high voltages from a TPS651851 (0x68) switched through a PCA9535
+// expander (0x20) -- FastEPD's BB_PANEL_EPDIY_V7, as LilyGO's own FastEPD examples drive it (display.cpp); a GT911 touch
+// screen (0x5D, INT 3, RST 9); an SX1262 LoRa radio and a microSD on one SPI bus (SCK 14, MISO 21, MOSI 13; LoRa CS 46,
+// RST 1, BUSY 47, DIO1 10; SD CS 12); a GPS on 43/44 (an L76K or a MIA-M10Q; not read yet); a BQ25896 charger (0x6B) and
+// a BQ27220 gauge (0x55) -- the T-Embed CC1101's pair; a PCF8563 clock (0x51); a front light (BL_EN 11); BOOT (0) and a
+// second button on the expander (IO1_2; not read yet). No speaker or microphone. Everything I2C is on 39/40. The radio
+// and the GPS share one 3.3 V rail, switched by the expander's IO0_0 (LORA_EN). Pins from LilyGO's T5S3-4.7-e-paper-PRO
+// (docs/pinmap.md, examples/factory/main/utilities.h). The screens are drawn at 480x270 and shown twice as large
+// (board.zoom): at 960x540 the companion's 16 px font would be letters 2 mm high.
+static void pcaWrite(uint8_t reg, uint8_t v) { Wire.beginTransmission(0x20); Wire.write(reg); Wire.write(v); Wire.endTransmission(); }
+void boardBegin() {
+  board.kind = BoardKind::T5EPaper; board.id = "t5-epaper"; board.name = "T5 E-Paper S3 Pro";
+  board.width = 480; board.height = 270; board.rotation = 0; board.zoom = 2;
+  board.lcdBl = 11;                                                // the front light (display.cpp: off unless asked)
+  board.encKey = 0;                                                // BOOT alone: a tap presses, held goes back; the screen swipes
+  board.touch = true;
+  board.sda = 39; board.scl = 40;
+  board.power = Power::GaugeBQ27220;
+  board.lora = true; board.loraChip = LoraChip::SX1262;
+  board.loraCs = 46; board.loraRst = 1; board.loraBusy = 47; board.loraDio1 = 10;
+  board.loraSck = 14; board.loraMiso = 21; board.loraMosi = 13;
+  board.sdCs = 12;
+  pinMode(board.sdCs, OUTPUT); digitalWrite(board.sdCs, HIGH);     // the card off the radio's bus
+  pinMode(board.lcdBl, OUTPUT); digitalWrite(board.lcdBl, LOW);
+  Wire.begin(board.sda, board.scl);
+  // LORA_EN (IO0_0) an output, high: the radio's rail on. FastEPD sets up only the expander's second port (the panel's
+  // IO1_x, its registers 3 and 7), so the first port keeps this.
+  pcaWrite(0x02, 0x01); pcaWrite(0x06, 0xFE);
+  delay(10);
+}
+
 #elif defined(BOARD_TDISPLAY_PRO)
 
 // C-105: the LilyGO T-Display-S3 Pro -- an ESP32-S3R8 (16 MB flash, 8 MB octal PSRAM) behind a 2.33" ST7796U IPS screen,

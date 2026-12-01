@@ -7,8 +7,8 @@
 #include <SensorDRV2605.hpp>                               // C-176: both watches have the DRV2605 (0x5A)
 #endif
 
-#if defined(BOARD_CORES3) || defined(BOARD_DIAL) || defined(BOARD_TDISPLAY_PRO) || defined(BOARD_TDISPLAY_AMOLED)
-#define MAIN_BUS_TOUCH 1                                  // C-102: the Dial reads its touch as the CoreS3 does; C-105 the T-Display-S3 Pro
+#if defined(BOARD_CORES3) || defined(BOARD_DIAL) || defined(BOARD_TDISPLAY_PRO) || defined(BOARD_TDISPLAY_AMOLED) || defined(BOARD_T5EPAPER)
+#define MAIN_BUS_TOUCH 1                                  // C-691: the T5 E-Paper's GT911 too                                  // C-102: the Dial reads its touch as the CoreS3 does; C-105 the T-Display-S3 Pro
 #endif
 
 #if !defined(BOARD_TWATCH_S3) && !defined(MAIN_BUS_TOUCH)
@@ -78,6 +78,11 @@ SensorBMA423 *watchAccel() { return haveAccelS3 ? &accel : nullptr; }
 #include <TouchDrvCSTXXX.hpp>
 static TouchDrvCSTXXX touchPanel;
 static volatile bool homeKey = false;
+#elif defined(BOARD_T5EPAPER)
+// C-691: the T5 E-Paper S3 Pro's GT911 (0x5D, RST 9, INT 3), set up as LilyGO's factory firmware sets it: its points are
+// the panel's own 960x540, upright in landscape, and the canvas is half that (board.zoom, touchRead)
+#include <TouchDrvGT911.hpp>
+static TouchDrvGT911 touchPanel;
 #elif defined(MAIN_BUS_TOUCH)
 // C-98: the CoreS3 SE's touch answers with a maker's id SensorLib does not know (0x20, not FocalTech's 0x11) and so was
 // refused, though it speaks the FT5x06 registers as M5GFX reads them (Touch_FT5x06): how many fingers at 0x02, the first
@@ -262,6 +267,9 @@ void watchBegin() {
 #endif
     touchPanel.setHomeButtonCallback([](void *) { homeKey = true; });
   }
+#elif defined(BOARD_T5EPAPER)
+  touchPanel.setPins(9, 3);
+  haveTouch = touchPanel.begin(touchWire, GT911_SLAVE_ADDRESS_L, board.sda, board.scl);
 #elif defined(BOARD_TWATCH_ULTRA)
   // C-173: the CST9217 answers at 0x1A (some at 0x5A, as LilyGO asks); its coordinates are the portrait screen's own.
   // No step counter yet: the BHI260AP needs its firmware loaded first (a later ticket).
@@ -398,6 +406,11 @@ static uint8_t touchRead(int16_t *x, int16_t *y) {
   int16_t rx[1], ry[1];
   if (touchPanel.getPoint(rx, ry, 1) <= 0) return 0;
   x[0] = ry[0]; y[0] = 239 - rx[0];
+  return 1;
+#elif defined(BOARD_T5EPAPER)
+  // asked every loop, as the CoreS3's is: its INT pulses in whichever mode its config holds, too short to be polled
+  if (touchPanel.getPoint(x, y, 1) <= 0) return 0;
+  x[0] = (int16_t)(x[0] / board.zoom); y[0] = (int16_t)(y[0] / board.zoom);   // the panel's pixels to the canvas's
   return 1;
 #elif defined(BOARD_TWATCH_S3)
   // C-161: as a finger lifts the watch's FT6336 often gives one false point at the very edge -- x or y 0 or 239 (seen

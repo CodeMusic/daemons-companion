@@ -6,7 +6,12 @@
 #endif
 
 Display tft;
+#if BOARD_T5EPAPER
+LGFX_Sprite canvas;                          // C-691: no LovyanGFX panel under it -- paper.cpp shows it
+void paperBegin(); void paperPresent(); void paperLoop(uint32_t now); void paperLight(bool on);
+#else
 LGFX_Sprite canvas(&tft);
+#endif
 int W = 320, H = 170;
 
 #if BOARD_TGLASS
@@ -173,7 +178,7 @@ void Display::configure() {                 // C-135: LovyanGFX 1.2.19's own set
   }
   setPanel(&panel);
 }
-#elif !BOARD_CORES3 && !BOARD_DIAL
+#elif !BOARD_CORES3 && !BOARD_DIAL && !BOARD_T5EPAPER
 // M5GFX's list for the ILI9342E (lgfx/v1/panel/Panel_ILI9342.hpp in M5Stack's fork): its own EXTC (DDh), power and
 // gamma registers. The C's list must not be sent to it.
 const uint8_t *Panel_ILI9342E::getInitCommands(uint8_t listno) const {
@@ -276,6 +281,9 @@ void panelRest(bool rest) {
 #endif
 }
 void backlight(bool on) {
+#if BOARD_T5EPAPER
+  paperLight(on); return;                                 // C-691: the e-ink needs no light; its front light (paper.cpp)
+#endif
   if (board.pmuBacklight) { pmuBacklight(on); return; }   // C-75: the CoreS3's is its power chip's
 #if BOARD_TGLASS
   tft.setBrightness(on ? glassBright : 0); return;        // C-262: the AMOLED's register (0x51)
@@ -298,6 +306,9 @@ volatile int screenOY = 0;
 // rows at a time while the band before goes out by DMA; a face (faceRows high) is centred in the canvas's height, and
 // what lies above and below it is the face's own black.
 void present(int faceRows) {
+#if BOARD_T5EPAPER
+  paperPresent(); return;                                 // C-691: the canvas to the e-ink, when it has settled
+#endif
 #if BOARD_TGLASS
   // C-262: the 126 square turned as GLASS TURN says, into the rows the prism shows (GLASS ROW)
   static lgfx::swap565_t *gbuf = (lgfx::swap565_t *)heap_caps_malloc(126 * 126 * 2, MALLOC_CAP_DMA);
@@ -337,8 +348,20 @@ void present(int faceRows) {
   tft.endWrite();
 }
 
+void displayLoop(uint32_t now) {
+#if BOARD_T5EPAPER
+  paperLoop(now);
+#endif
+}
+
 void displayBegin() {
   W = board.width; H = board.height;
+#if BOARD_T5EPAPER
+  paperBegin();                                           // C-691: FastEPD, the panel cleared to white
+  canvas.setColorDepth(16); canvas.setPsram(true); canvas.createSprite(W, H);
+  backlight(true);
+  return;
+#endif
   tft.configure();
   tft.init();
 #if BOARD_CORES3

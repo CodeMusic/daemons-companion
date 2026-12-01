@@ -42,6 +42,7 @@ The names `--board` takes:
 | `t-glass` | the T-Glass |
 | `t-deck` | the T-Deck and T-Deck Plus |
 | `t-display-pro` | the T-Display-S3 Pro |
+| `t5-epaper` | the T5 E-Paper S3 Pro |
 | `t-display-amoled` | the T-Display-S3 AMOLED 1.91 |
 | `m5-sticks3` | the M5StickS3 |
 | `m5-stickc-plus` | the M5StickC-Plus 1.1 |

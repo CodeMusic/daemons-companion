@@ -13,6 +13,7 @@
 | **T-Watch S3** | 240x240 touch | touch, the crown | PDM mic | I2S speaker | -- | LoRa, IR | PMU | Wi-Fi, USB cable, phone; LoRa later | runs (C-71); the crown and swipes C-161, its faces C-162, its care C-163 |
 | **T-Deck / T-Deck Plus** | 320x240 (touch, unused) | keyboard, trackball | two mics (ES7210) | I2S speaker | -- | **LoRa**; GPS on the Plus | voltage only | Wi-Fi, USB cable, phone; **LoRa to other boards** | runs (C-104) |
 | **T-Display-S3 Pro** | 480x222 touch | touch, its home key, three buttons | -- | -- | green LED (unused) | -- (light sensor, unused) | charger's voltage | Wi-Fi, USB cable, phone | runs (C-105) |
+| **T5 E-Paper S3 Pro** | 960x540 e-ink, touch (drawn at 480x270, twice as large) | touch, BOOT (a second button unused) | -- | -- | front light (off) | **LoRa**; GPS (unused) | gauge + charger | Wi-Fi, USB cable, phone; **LoRa to other boards** | built, untried on the board (C-691) |
 | **the phone** | -- | touch | its mic | its speaker | -- | -- | -- | Wi-Fi at home, the relay away | runs |
 | **the phone's widget** (`iphone-widget-…`) | home screen, small or medium | FEED, WATER, TRAIN | -- | -- | -- | -- | -- | as the phone: Wi-Fi at home, the relay away | built (C-100) |
 | M5 StickS3, Cores, Tab5 | various | various | yes | yes | -- | -- | PMU | Wi-Fi | C-74, C-75 |

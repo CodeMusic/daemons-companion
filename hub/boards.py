@@ -23,7 +23,7 @@ import time
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FW = os.path.join(HERE, "firmware", "esp32")
 KEPT = os.path.expanduser("~/Library/Application Support/daemons-hands/boards.json")
-ENVS = {"t-embed", "t-watch-s3", "t-watch-ultra", "t-glass", "t-deck", "t-display-pro", "t-display-amoled", "m5-sticks3",
+ENVS = {"t-embed", "t-watch-s3", "t-watch-ultra", "t-glass", "t-deck", "t-display-pro", "t-display-amoled", "t5-epaper", "m5-sticks3",
         "m5-stickc-plus", "m5-cardputer", "m5-cores3", "m5-core", "m5-dial", "m5-tab5"}
 
 
@@ -32,7 +32,7 @@ def env_for(board_id):
     b = re.sub(r"-[0-9a-f]{6}$", "", board_id or "")
     for prefix, env in [("t-embed", "t-embed"), ("t-watch-s3", "t-watch-s3"), ("t-watch-ultra", "t-watch-ultra"),
                         ("t-glass", "t-glass"), ("t-deck", "t-deck"), ("t-display-amoled", "t-display-amoled"),
-                        ("t-display", "t-display-pro"), ("m5-sticks3", "m5-sticks3"), ("m5-stickc-pl", "m5-stickc-plus"),
+                        ("t-display", "t-display-pro"), ("t5-epaper", "t5-epaper"), ("m5-sticks3", "m5-sticks3"), ("m5-stickc-pl", "m5-stickc-plus"),
                         ("m5-cardputer", "m5-cardputer"), ("m5-cores3", "m5-cores3"), ("m5-dial", "m5-dial"),
                         ("m5-core", "m5-core"), ("m5-fire", "m5-core"), ("m5go", "m5-core"), ("m5-tab5", "m5-tab5")]:
         if b.startswith(prefix):                       # the list is ordered so a longer kind is tried first
@@ -200,7 +200,8 @@ def selftest():
         print(("ok  " if ok else "BAD ") + f"{args} -> {env} {why or ''}")
     for bid, env in [("t-display-amoled-d373b4", "t-display-amoled"), ("t-display-pro-8770a8", "t-display-pro"),
                      ("m5-cardputer-adv-e80a9c", "m5-cardputer"), ("t-deck-plus-0a0b0c", "t-deck"),
-                     ("m5-stickc-plus-80cfdc", "m5-stickc-plus"), ("t-embed-si4732-8a1508", "t-embed"), ("m5-tab5-fb02fe", "m5-tab5")]:
+                     ("m5-stickc-plus-80cfdc", "m5-stickc-plus"), ("t-embed-si4732-8a1508", "t-embed"), ("m5-tab5-fb02fe", "m5-tab5"),
+                     ("t5-epaper-0a0b0c", "t5-epaper")]:
         ok = env_for(bid) == env
         bad += not ok
         print(("ok  " if ok else "BAD ") + f"{bid} -> {env_for(bid)}")

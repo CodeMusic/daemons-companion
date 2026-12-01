@@ -92,6 +92,13 @@ DEVICES = {
         r(2.5, 10.5, 25, 11, "#05070a", 0.5), r(3.2, 11.2, 23.6, 9.6, "#5b8cff"),
         r(29, 11, 2, 2.5, KEY, 0.5), r(29, 18.5, 2, 2.5, KEY, 0.5),
     ]),
+    # the T5 E-Paper S3 Pro (C-691): a dark slab round a wide 4.7" e-ink, pale and unlit, a line of its dark ink on it
+    "t5-epaper": ("LilyGO", "T5 E-Paper S3 Pro", [
+        r(0, 6, 32, 20, "#26272b", 2),
+        r(2, 8, 28, 16, "#bdbab0", 0.5), r(2.6, 8.6, 26.8, 14.8, "#dedbd1"),
+        r(5, 12, 12, 1.4, "#3a3a3a"), r(5, 15, 18, 1, "#7a7a76"), r(5, 17.5, 14, 1, "#7a7a76"),
+        r(31.2, 12, 0.8, 3, KEY, 0.3),
+    ]),
     # ---- M5Stack -----------------------------------------------------------------------------------------------------
     # the Cardputer (C-136): a light grey card, the screen at the top left, the Stamp's orange corner, four rows of keys
     "m5-cardputer": ("M5Stack", "Cardputer", [

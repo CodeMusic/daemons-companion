@@ -91,6 +91,7 @@ and M5Stack boards are supported**, and with more than one, each can host a diff
 | **LilyGO T-Watch Ultra** | **knows when you sleep, and dreams** -- and walks with you (steps, the distance, where it went), wakes you gently, reads you its books and the INDEX (kept on its card, so they open offline), takes meetings and voice notes, holds a card to its NFC, pairs your phone with a touch, and plays your game's HARP or FLUTE by touch ([The T-Watch Ultra](https://github.com/CodeMusic/daemons-companion/wiki/The-T-Watch-Ultra)) |
 | **LilyGO T-Glass** | stands before one eye, on one screen chosen in the app's GLASSES -- the time and the next step, a note a page at a time, the daemon, or nothing at all -- with a care's moment laid over it ([The T-Glass](https://github.com/CodeMusic/daemons-companion/wiki/The-T-Glass)) |
 | **LilyGO T-Display-S3 Pro**, **T-Display-S3 AMOLED** | spreads out across a wide screen |
+| **LilyGO T5 E-Paper S3 Pro** | stays on the page: a 4.7" e-ink that holds the day with no power, and hears LoRa |
 | **M5Stack** StickS3, CoreS3, M5GO, Fire, Dial | fits a pocket, a desk, a palm -- the Dial reads cards held to its face; the M5GO and Fire hear LoRa with a module |
 | **M5StickC-Plus** with its Thermal HAT | **sees heat**: GLOW, a routine type of its own -- the warmest thing in the room, and when someone is there |
 | **M5Stack Cardputer / Cardputer ADV** | a keyboard in a pocket; the ADV's cap speaks LoRa |

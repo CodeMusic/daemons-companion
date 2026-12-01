@@ -289,6 +289,47 @@ yet**: the light sensor, the backlight's 16 steps, the LED, the SD card, the shi
 examples/Cellphone/utilities.h; examples/Arduino_GFX_HelloWorld for the panel's size and offset; examples/CapacitiveTouch
 for the touch's orientation; examples/AdjustBacklight; examples/PMU_Example for the SY6970).*
 
+## The T5 E-Paper S3 Pro (C-691)
+
+LilyGO's **H752-01**: an **ESP32-S3** (16 MB flash, 8 MB octal PSRAM) behind a **4.7" ED047TC1 e-ink panel, 960x540**
+(16 greys), on an **8-bit parallel bus**; its high voltages come from a **TPS651851** (0x68), switched through a
+**PCA9535** expander (0x20). A **GT911** touch screen, an **SX1262** LoRa radio, a **GPS** (an L76K or a u-blox
+MIA-M10Q -- the same footprint, told apart only by asking), a microSD, a **BQ25896** charger and **BQ27220** gauge (the
+T-Embed CC1101's pair), a **PCF8563** clock with a coin cell, a front light, BOOT and one more button. **No speaker and
+no microphone.** (The *Lite* is the same board without LoRa or GPS; the older *H752* has no TPS65185 and is not this.)
+
+| | pins | notes |
+|---|---|---|
+| e-ink | D0-D7 5, 6, 7, 15, 16, 17, 18, 8; CKH 4, STV 45, CKV 48, STH 41, LE 42 | OE, MODE and VCOM through the expander and the TPS |
+| expander | PCA9535, 0x20, INT 38 | IO0_0 **LORA_EN** (the radio's and the GPS's 3.3 V rail); IO1_0 OE, IO1_1 MODE, IO1_2 the **button**, IO1_3 TPS PWRUP, IO1_4 VCOM_CTRL, IO1_5 TPS WAKEUP, IO1_6 PWR_GOOD, IO1_7 TPS INT |
+| touch | GT911, 0x5D; INT 3, RST 9 | its points are the panel's own 960x540, upright in landscape |
+| SPI | SCK 14, MISO 21, MOSI 13 | LoRa and the SD card share it |
+| LoRa | SX1262: CS 46, RST 1, BUSY 47, DIO1 10 | its rail is LORA_EN, raised at start |
+| microSD | CS 12 | held HIGH, off the bus |
+| GPS | ESP32 TX 43 -> GPS RX, RX 44 <- GPS TX | L76K at 9600, MIA-M10Q at 38400; on LORA_EN's rail; not read yet |
+| I2C | SDA 39, SCL 40 | everything: the expander, the TPS, the touch, the clock, the gauge, the charger |
+| battery | BQ27220 gauge 0x55, BQ25896 charger 0x6B | read as the T-Embed CC1101's |
+| clock | PCF8563, 0x51, INT 2 | a coin cell behind it |
+| front light | BL_EN 11 | a PT4103 driven by PWM at 1 kHz or less |
+| buttons | **BOOT 0**; the second on the expander (IO1_2) | the second not read yet |
+
+**Its own build** (`env:t5-epaper`, `BOARD_T5EPAPER`): the screens are drawn into the same LovyanGFX canvas as every
+other board, at **480x270**, and shown **twice as large** -- at 960x540 the companion's fonts would be 2 mm high.
+`src/paper.cpp` turns the canvas into the panel's greys through **FastEPD 2.2.0** (bitbank2), as LilyGO's own FastEPD
+examples drive this board (`BB_PANEL_EPDIY_V7` at 26.67 MHz, 960x540 -- **not** FastEPD's `BB_PANEL_LILYGO_T5PRO`,
+which is the older shift-register T5). It runs at 2 bits a pixel, each canvas pixel a 2x2 block dithered between the
+four greys (seven in all), because FastEPD's **partial update** -- only the changed pixels, a few hundred
+milliseconds, no flash -- works at 1 or 2 bits. A frame identical to the one shown is dropped; a changed one is shown at
+once if the panel has been still 350 ms, else held and the newest shown when that time is up (a moving daemon becomes a
+few frames a second, and the loop is never stuck behind the panel); after 40 partial updates, or 20 seconds still after
+any, a full update wipes the ghosts. The touch is read through `watch.cpp` as the CoreS3's (SensorLib's GT911); BOOT
+alone presses and, held, goes back; the screen swipes. LoRa as the T-Deck's, on its own SPI bus. **Not yet**: the
+second button, the GPS, the SD card, the front light's level (it stays off), sleep that leaves the last screen up.
+
+*Sources: github.com/Xinyuan-LilyGO/T5S3-4.7-e-paper-PRO (docs/pinmap.md, compiled from the V1.0 24-12-24 schematic;
+examples/factory/main/utilities.h and main.cpp for the touch; examples/FastEPD/* for the panel); bitbank2/FastEPD 2.2.0
+(src/FastEPD.inl: the EPDiy V7 board, its PCA9535 and TPS65185).*
+
 ## The T-Display-S3 AMOLED 1.91 (C-135)
 
 An **ESP32-S3R8** (16 MB flash, 8 MB octal PSRAM) behind an **RM67162 AMOLED, 240x536**, on a **QSPI** bus (CS 6, SCK 47,

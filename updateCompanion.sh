@@ -4,7 +4,7 @@
 #   ./updateCompanion.sh                  find the boards plugged in, ask each what it is, flash the right build
 #   ./updateCompanion.sh --all            ... every board found, without asking which
 #   ./updateCompanion.sh --board t-watch-s3   say what it is (a board with no companion firmware on it yet):
-#                                             t-embed, t-watch-s3, t-watch-ultra, t-glass, t-deck, t-display-pro, t-display-amoled, m5-sticks3, m5-stickc-plus, m5-cardputer (and ADV), m5-cores3, m5-core (M5GO, Fire), m5-dial, m5-tab5
+#                                             t-embed, t-watch-s3, t-watch-ultra, t-glass, t-deck, t-display-pro, t-display-amoled, t5-epaper, m5-sticks3, m5-stickc-plus, m5-cardputer (and ADV), m5-cores3, m5-core (M5GO, Fire), m5-dial, m5-tab5
 #   ./updateCompanion.sh --port /dev/cu.usbmodem1101   only this one
 #   ./updateCompanion.sh --link           ... then link it to the server (./linkCompanion.sh)
 #   ./updateCompanion.sh --build          only build every board's firmware, to check it compiles (no board needed)
@@ -55,6 +55,7 @@ env_for() {                     # a board's id -> its build
     t-deck*)    echo t-deck ;;      # C-104: the T-Deck and T-Deck Plus
     t-display-amoled*) echo t-display-amoled ;;   # C-135
     t-display*) echo t-display-pro ;;   # C-105: the T-Display-S3 Pro
+    t5-epaper*) echo t5-epaper ;;     # C-691: the T5 E-Paper S3 Pro
     m5-sticks3) echo m5-sticks3 ;;
     m5-stickc-plus) echo m5-stickc-plus ;;   # C-148: the original ESP32, its own build
     m5-cardputer*) echo m5-cardputer ;;   # C-136: the Cardputer and the ADV, one build
@@ -76,6 +77,7 @@ BOARDS=(
   "LilyGO|T-Deck or T-Deck Plus|t-deck"
   "LilyGO|T-Display-S3 Pro|t-display-pro"
   "LilyGO|T-Display-S3 AMOLED 1.91|t-display-amoled"
+  "LilyGO|T5 E-Paper S3 Pro|t5-epaper"
   "M5Stack|StickS3|m5-sticks3"
   "M5Stack|StickC-Plus|m5-stickc-plus"
   "M5Stack|Cardputer or Cardputer ADV|m5-cardputer"

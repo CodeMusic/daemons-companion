@@ -79,6 +79,7 @@ void loop() {
   readDeck();                               // C-104: the T-Deck's keyboard and trackball
   uint32_t now = millis();
   watchLoop(now);                           // C-71
+  displayLoop(now);                         // C-691: the e-ink's last frame, once the screen is still
   nightLoop(now);                           // C-200
   gpsLoop(now);                             // C-174
   intuitionLoop(now);                       // C-203

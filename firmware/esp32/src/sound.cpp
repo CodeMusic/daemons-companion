@@ -25,7 +25,7 @@
 #include "leds.h"
 #include "../../common/tunes.h"              // C-94: the same notes as every device
 // C-164: the instrument's samples (about 160 KB of flash) only in the builds whose boards have an I2S speaker
-#if defined(BOARD_M5CORE) || defined(BOARD_STICKC_PLUS) || defined(BOARD_DIAL) || defined(BOARD_TDISPLAY_PRO) || defined(BOARD_TDISPLAY_AMOLED)
+#if defined(BOARD_M5CORE) || defined(BOARD_STICKC_PLUS) || defined(BOARD_DIAL) || defined(BOARD_TDISPLAY_PRO) || defined(BOARD_TDISPLAY_AMOLED) || defined(BOARD_T5EPAPER)
 #define SAMPLED 0
 #else
 #define SAMPLED 1

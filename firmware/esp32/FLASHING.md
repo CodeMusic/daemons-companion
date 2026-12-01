@@ -31,6 +31,11 @@ asleep, only the lower right held wakes it. It has no microphone or speaker. Lef
 half a second to wake it. The first flash needs its download mode:
 hold BOOT, press and release RESET, let go of BOOT.
 
+**The T5 E-Paper S3 Pro** (C-691, `env:t5-epaper`) is a touch screen on e-ink: swipe to choose, tap to open; BOOT taps
+to press and held goes back. The panel is slow by nature -- a change shows in about half a second, a moving daemon
+becomes a few frames a second, and now and then the screen flashes black and white once to wipe its ghosts. It has no
+microphone or speaker. The first flash needs its download mode: hold BOOT, press and release RESET, let go of BOOT.
+
 On the T-Deck the keyboard types a Wi-Fi password straight in (Enter joins), and a word to a daemon nearby in MESH / NEARBY.
 
 The pages: TODAY (press: the step is done; back undoes it for fifteen seconds), DAEMON (press: CARE, and its INDEX

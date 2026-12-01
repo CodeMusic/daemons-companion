@@ -46,6 +46,30 @@ class Display : public lgfx::LGFX_Device {
  public:
   void configure();
 };
+#elif BOARD_T5EPAPER
+// C-691: the T5 E-Paper S3 Pro's 4.7" e-ink (960x540) -- not a LovyanGFX panel: FastEPD drives its parallel bus and its
+// TPS651851, and present() turns the canvas into the panel's four greys (display.cpp). The canvas stays LovyanGFX's, so
+// every screen draws as on the other boards; `tft` is what the rest of the firmware asks of a screen, and no more.
+#define LGFX_USE_V1
+#include <LovyanGFX.hpp>
+#include <FastEPD.h>
+class Display {
+ public:
+  FASTEPD epd;
+  void configure() {}
+  static uint16_t color565(uint8_t r, uint8_t g, uint8_t b) { return lgfx::color565(r, g, b); }
+  void waitDMA() {}
+  void sleep() {}
+  void wakeup() {}
+  // what display.cpp's LCD paths name, never reached on this board (present and displayBegin return first)
+  void init() {}
+  void setRotation(int) {}
+  void fillScreen(uint16_t) {}
+  void startWrite() {}
+  void endWrite() {}
+  template <typename T> void pushImageDMA(int, int, int, int, const T *) {}
+};
+using LGFX_Sprite = lgfx::LGFX_Sprite;
 #elif BOARD_CORES3 || BOARD_DIAL   // C-102: the Dial's round GC9A01 too, which M5GFX knows
 // C-98: the CoreS3's screen, started by M5Stack's own M5GFX -- its autodetect reads the panel back to tell the ILI9342C
 // from the E (the later boards), resets it through the AW9523 and inverts it, as the board needs.
@@ -84,3 +108,4 @@ extern int W, H;      // the screen as the app draws it (landscape on the T-Embe
 
 void displayBegin();          // configure, init, rotate, clear, and make the sprite
 void backlight(bool on);
+void displayLoop(uint32_t now);  // C-691: the e-ink's frame held back by present(), shown once it has settled; elsewhere nothing

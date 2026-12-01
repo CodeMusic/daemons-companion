@@ -548,7 +548,7 @@ ACTS.cforget = async () => {
 // what this computer last flashed it as, FLASH (the build asked only of one that says nothing) and LINK. hub/boards.py
 // checks again on the computer: NEVER_FLASH, and the board's own HELLO against the build named here. Every word DRAFT.
 const BUILDS = [["t-embed", "T-Embed (any)"], ["t-watch-s3", "T-Watch S3"], ["t-watch-ultra", "T-Watch Ultra"], ["t-glass", "T-Glass"],
-  ["t-deck", "T-Deck"], ["t-display-pro", "T-Display-S3 Pro"], ["t-display-amoled", "T-Display-S3 AMOLED"], ["m5-sticks3", "StickS3"],
+  ["t-deck", "T-Deck"], ["t-display-pro", "T-Display-S3 Pro"], ["t-display-amoled", "T-Display-S3 AMOLED"], ["t5-epaper", "T5 E-Paper S3 Pro"], ["m5-sticks3", "StickS3"],
   ["m5-stickc-plus", "StickC-Plus"], ["m5-cardputer", "Cardputer"], ["m5-cores3", "CoreS3"], ["m5-core", "M5GO or Fire"],
   ["m5-dial", "Dial"], ["m5-tab5", "Tab5"]];
 async function cableCard() {

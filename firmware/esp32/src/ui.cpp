@@ -25,10 +25,10 @@ static String hint(String s) {
     s.replace("hold the dial", "hold the daemon"); s.replace("turn:", "swipe:"); s.replace("press:", "tap:");
     return s;
   }
-  if (board.kind == BoardKind::TDisplayPro) {   // C-105: the touch screen first -- its three buttons do the same (DRAFT)
+  if (board.kind == BoardKind::TDisplayPro || isPaper()) {   // C-691: the T5 E-Paper too (BOOT is its one button); C-105: the touch screen first -- its three buttons do the same (DRAFT)
     s.replace("top button: back", "hold: back"); s.replace("top button: stop", "touch: stop");
     s.replace("top button: undo", "hold: undo"); s.replace("top: delete", "hold: delete");
-    s.replace("hold the dial", "hold the lower right button"); s.replace("turn:", "swipe:"); s.replace("press:", "tap:");
+    s.replace("hold the dial", isPaper() ? "hold BOOT" : "hold the lower right button"); s.replace("turn:", "swipe:"); s.replace("press:", "tap:");
     return s;
   }
   if (board.threeKeys()) {                    // C-75: the M5GO and Fire -- A and C turn, B presses, held A goes back
@@ -725,7 +725,7 @@ String stepsWords(long steps) {
 void draw() {
   if (isGlass()) { glassDraw(); return; }                  // C-262: the glasses' one screen, in place of all of these
   // C-173: on the Ultra a face keeps the 240 square it was drawn for, centred in the taller canvas (present)
-  const bool faceShown = board.zoom != 1 && screen == HOME && page == FACE_PAGE && !dreamShowing();
+  const bool faceShown = board.zoom != 1 && !isPaper() && screen == HOME && page == FACE_PAGE && !dreamShowing();
   const int fullH = H;
   if (faceShown) H = 240;
   uint16_t day = hex565(st.menu), ink = lightColour(st.menu) ? INK : PAPER;   // C-37

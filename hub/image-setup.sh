@@ -20,7 +20,7 @@ install -o root -g root -m 0755 "$CODE/hub/image.sh" /usr/local/sbin/daemons-hea
 install -m 0644 "$CODE/hub/systemd/daemons-hearth-image.service" "$CODE/hub/systemd/daemons-hearth-image.timer" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable -q --now daemons-hearth-image.timer
-systemctl list-timers daemons-hearth-image.timer --no-pager | head -2
+systemctl list-timers daemons-hearth-image.timer --no-pager 2>/dev/null | head -2 || true   # head closes the pipe: never let pipefail end the script here
 echo
 echo "image-setup: add this line to roverbyteseer's ~/.ssh/authorized_keys (and copy hub/image-receive.sh to ~/bin/hearth-image-receive there):"
 echo "command=\"\$HOME/bin/hearth-image-receive\",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty $(cat /root/.ssh/hearth_image.pub)"

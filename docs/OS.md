@@ -1,4 +1,4 @@
-# DAEMONS as an operating system: the uConsole first (C-646)
+# THE GRIMOIRE: DAEMONS as an operating system, the uConsole first (C-646)
 
 *DRAFT, 2026-11-30. The shape below is the user's choice, by multiple choice; every name and every verb in it is DRAFT,
 and nothing past step 1 is built. The board itself is `docs/PIBOARDS.md`; its radios are `docs/CAPS.md`; the mind's
@@ -48,8 +48,8 @@ one program (`hal/device.cpp`, `hal/window.cpp`); the board file is the same.
 Its doors today (C-628): EVOCATION (the game), the apps (DAEMONS, ENGINE ROOM, DASHBOARD, ACCOUNT, CAPS, TALK), THE
 SANCTUM and DEPART. The OS adds:
 
-- **ROOMS** -- a door to the Linux apps: a short list kept by the user (the browser, THE LITANY, the SDR tool, the file
-  manager), each opened full screen. A room's window is the app's own; HOME comes back; the room is still there.
+- **ROOMS** -- a door to the Linux apps: a short list kept by the user, at first THE LITANY, Chromium, SDR++ and
+  PCManFM (the user's choice), each opened full screen. A room's window is the app's own; HOME comes back; the room is still there.
 - **THE LITANY** -- the terminal (the DAEMICOM plan's name), a room: `foot` with our font and colours, INCANTATIONS typed.
 - **THE SANCTUM** grows: NETWORK, HUB, PROGRAM, POWER (C-628), and here also SOUND, THE SCREEN (brightness, the turn),
   RADIOS (CAPS's built-in list, C-514) and THE MIND (which regions run here, which go home, the ring; section 4).
@@ -81,7 +81,7 @@ cell low, a LoRa frame heard, the network gone, a goal due); *context* is the da
 goals in PRAXIS; it *attends* by salience (the thalamus's order: a person waiting first); it acts, sees what happened,
 and that is the *feedback* the next turn starts from.
 
-**Calling it**: one key held (**the SUMMON key**, DRAFT; which key is the user's), then typed or spoken; or TALK. Its
+**Calling it**: **the SUMMON key**, the Super (menu) key held (the user's choice), then typed or spoken; or TALK. Its
 answer is words on the strip under the page and, when it acts, the action named before it runs.
 
 **What it can do: the OS's repertoire** (HANDS, C-462: a manifest of named actions, each with its class):
@@ -110,4 +110,7 @@ MESH, a goal due today, the hub back in reach -- one line on the strip, never a 
 6. **The hippocampus offline** (C-651): the day's episodes kept as PRAXIS events and taken in at home.
 7. **The image** (C-652): a flashable DAEMONS OS card built by `pi-gen` from steps 1-6, with its own boot picture.
 
-**Still the user's**: the OS's name; the SUMMON key; which rooms are on the door at first.
+**Chosen by the user, 2026-11-30**: the name **THE GRIMOIRE**, "for now" (DRAFT: DAEMONS OS was liked too, and THE
+GRIMOIRE can carry it as its plain description, *THE GRIMOIRE, a DAEMONS OS*); **the SUMMON key is the Super (menu)
+key**, held; **the first ROOMS** are THE LITANY (`foot`), a web browser (Chromium), an SDR tool (SDR++, receive only)
+and a file manager (PCManFM).

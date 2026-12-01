@@ -8,13 +8,18 @@
 // nowhere: with it alone a new hub gets everything back (restore()). Once a minute the hub and the vault exchange what
 // the other lacks, sealed (@daemons/praxis syncSealed).
 //
-// What it keeps is what is on PRAXIS: GOALS and their ARETE today; the journals, tending and the rest as they move onto it
-// (C-432, C-433).
+// What it keeps is what is on PRAXIS: GOALS and their ARETE, the journals, tending, working memory and every other space of
+// reach HOME or SHARED (C-432, C-433 moved them onto it).
+//
+// C-662: a backup is only as good as a restore, so once a week (and on PROVE NOW) the hub PROVES it, in memory and never
+// on disk: the keyring kept at the vault opens under the kept wrapping key (so the recovery code would restore), every
+// space's sealed events come back and open, they reach as far as the hub held when the proof began, and the vault holds
+// every file the hub's spaces name -- a few fetched back and opened whole. The last proofs are kept in the hub's settings.
 import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import {
-  fromBase64, keyringName, local, newKey, Praxis, syncSealed, toBase64, unwrapKeys, wrapKeys,
+  fromBase64, keyringName, local, newKey, openBlob, Praxis, sealedName, syncSealed, toBase64, unwrapKeys, wrapKeys,
   type BlobPeer, type BlobStore, type Db, type Peer, type Reach,
 } from "@daemons/praxis";
 import { blobsBeside } from "./shared/blobstore.js";
@@ -29,7 +34,20 @@ interface Kept { vault: string; token?: string; wrapping: string; keys: Record<s
 export interface BackupStatus {
   on: boolean; vault: string | null; since?: string; spaces?: number;
   last?: string; sent?: number; taken?: number; unread?: number; blobs?: number; error?: string;
+  proved?: Proof | null;   // C-662: the last proof, when the backup has been proved
 }
+/** C-662: one proof of the backup -- what came back from the vault and opened, and, when it did not all, what did not */
+export interface Proof {
+  at: string; ok: boolean;
+  spaces: number;          // the spaces the keyring holds a key for
+  events: number;          // events taken back from the vault and opened
+  files: number;           // files the hub's spaces name that the vault holds
+  opened: number;          // of those, fetched back and opened whole (a few each time)
+  wrong: string[];         // what did not come back or open, in words; empty when ok
+}
+/** a proof's age before the next is due */
+export const PROVE_EVERY_MS = 7 * 24 * 3600_000;
+const PROOFS = "backup.proofs", KEEP_PROOFS = 12;
 
 /** the reaches a backup keeps */
 export const BACKED: readonly Reach[] = ["home", "shared"];
@@ -60,6 +78,7 @@ function write(file: string, kept: Kept) {
 export class Backup {
   private kept: Kept | null;
   private busy = false;
+  private proving: Promise<Proof> | null = null;
   private last: Omit<BackupStatus, "on" | "vault" | "since" | "spaces"> = {};
 
   /** `vault`: where this hub's vault is -- config.json's, or the one set on the site (vaultOf) -- read at each use */
@@ -73,7 +92,24 @@ export class Backup {
 
   status(): BackupStatus {
     const k = this.kept;
-    return { on: !!k, vault: k?.vault ?? this.vault?.url ?? null, ...(k ? { since: k.since, spaces: Object.keys(k.keys).length } : {}), ...this.last };
+    return { on: !!k, vault: k?.vault ?? this.vault?.url ?? null, ...(k ? { since: k.since, spaces: Object.keys(k.keys).length } : {}), ...this.last,
+             ...(k ? { proved: this.proofs()[0] ?? null } : {}) };
+  }
+
+  /** C-662: the last proofs, newest first */
+  proofs(): Proof[] {
+    try { return JSON.parse(this.store.getSetting(PROOFS) ?? "[]") as Proof[]; } catch { return []; }
+  }
+  /** whether a proof is due: the backup is on and none has been made this week */
+  get due(): boolean {
+    const p = this.proofs()[0];
+    return !!this.kept && (!p || this.store.now() - Date.parse(p.at) >= PROVE_EVERY_MS);
+  }
+  /** what the hub runs once a minute: an exchange, and a proof when one is due */
+  async tick(): Promise<void> {
+    if (!this.kept) return;
+    await this.run();
+    if (this.due) await this.prove().catch(() => {});
   }
 
   /** the vault this backup began with (and the token it was given then), or the one set now */
@@ -130,6 +166,78 @@ export class Backup {
       this.busy = false;
     }
     return this.status();
+  }
+
+  /** C-662: prove the backup -- everything the vault keeps for this hub taken back into memory and opened with the keys
+   *  the recovery code's keyring holds, and checked against what this hub holds. Nothing is written but the proof. `sample`:
+   *  how many files are fetched back and opened whole (each one named is checked as held either way). */
+  prove(sample = 3): Promise<Proof> {
+    if (!this.kept) return Promise.reject(new Error("the backup is off"));   // DRAFT
+    this.proving ??= this.proveNow(sample).finally(() => { this.proving = null; });
+    return this.proving;
+  }
+
+  private async proveNow(sample: number): Promise<Proof> {
+    await this.run();                                  // the vault brought up to now first
+    const kept = this.kept!, px = this.store.life.px;
+    const proof: Proof = { at: new Date(this.store.now()).toISOString(), ok: false, spaces: 0, events: 0, files: 0, opened: 0, wrong: [] };
+    try {
+      const vault = this.peer(), wrapping = fromBase64(kept.wrapping)!;
+      // the keyring, as the recovery code alone would find it: the newest generation the vault holds
+      let ring: Uint8Array | null = null;
+      for (let g = kept.generation; ; g++) {
+        const b = await vault.blob(keyringName(wrapping, g));
+        if (!b) break;
+        ring = b;
+      }
+      const keys = ring && unwrapKeys(ring, wrapping, chacha);
+      if (!keys) { proof.wrong.push(ring ? "the keyring at the vault does not open" : "the vault holds no keyring for this hub"); return this.keep(proof); }   // DRAFT
+      proof.spaces = keys.size;
+      for (const [space, k] of Object.entries(kept.keys))
+        if (!keys.has(space) || toBase64(keys.get(space)!) !== k) proof.wrong.push(`the keyring lacks a space's key (${space})`);   // DRAFT
+
+      const spaces = px.spaces().filter((s) => BACKED.includes(s.reach) && keys.has(s.id)).map((s) => s.id);
+      const want = px.have(spaces);                    // as far as the hub held when the proof began
+      const db = new DatabaseSync(":memory:");
+      try {
+        const copy = new Praxis(db as unknown as Db);
+        const r = await syncSealed(local(copy), vault, { keys, cipher: chacha }, { spaces, blobs: false });
+        proof.events = r.toA;
+        if (r.unread) proof.wrong.push(`${r.unread} sealed event(s) did not open`);   // DRAFT
+        const got = copy.have(spaces);
+        let behind = 0;
+        for (const [space, by] of Object.entries(want))
+          for (const [replica, hlc] of Object.entries(by)) if (!((got[space]?.[replica] ?? "") >= hlc)) behind++;
+        if (behind) proof.wrong.push(`${behind} run(s) of events did not come back as far as this hub holds them`);   // DRAFT
+      } finally {
+        db.close();
+      }
+
+      // the files: every one this hub holds and its spaces name, held at the vault; a few fetched back and opened whole
+      const named = spaces.flatMap((space) => px.blobs([space]).filter((h) => this.blobs.has(h))
+        .map((hash) => ({ hash, key: keys.get(space)!, name: sealedName(keys.get(space)!, hash) })));
+      const held = new Set(named.length ? await vault.holds(named.map((n) => n.name)) : []);
+      const there = named.filter((n) => held.has(n.name));
+      proof.files = new Set(there.map((n) => n.hash)).size;
+      const lacking = new Set(named.filter((n) => !held.has(n.name)).map((n) => n.hash)).size;
+      if (lacking) proof.wrong.push(`${lacking} file(s) are not at the vault yet`);   // DRAFT
+      for (const n of [...there].sort(() => Math.random() - 0.5).slice(0, sample)) {
+        const bytes = await vault.blob(n.name);
+        if (bytes && openBlob(bytes, n.hash, n.key, chacha)) proof.opened++;
+        else proof.wrong.push("a file fetched back from the vault did not open");   // DRAFT
+      }
+      proof.ok = !proof.wrong.length;
+    } catch (e) {
+      proof.wrong.push(String((e as Error)?.message ?? e));
+    }
+    return this.keep(proof);
+  }
+
+  /** a proof kept with the last few, newest first */
+  private keep(proof: Proof): Proof {
+    this.store.setSetting(PROOFS, JSON.stringify([proof, ...this.proofs()].slice(0, KEEP_PROOFS)));
+    console.log(`backup: ${proof.ok ? "proved" : "NOT proved"} -- ${proof.spaces} space(s), ${proof.events} event(s), ${proof.files} file(s), ${proof.opened} opened${proof.wrong.length ? `; ${proof.wrong.join("; ")}` : ""}`);
+    return proof;
   }
 }
 

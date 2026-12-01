@@ -273,10 +273,16 @@ soon to give way to something easier for new players and stay as a fallback; a r
   key for every HOME and SHARED space and a **recovery code** (28 letters, 140 bits) shown once and kept nowhere; the
   keys live in `backup.json` beside the database (mode 600, never in it) and travel only wrapped under the code's key,
   as a keyring at the vault (the next generation each time a space is added). Then once a minute the hub and the vault
-  exchange what the other lacks. **What it keeps is what is on PRAXIS**: GOALS and their ARETE today; the journals,
-  tending and the rest as C-432 and C-433 move them onto it.
+  exchange what the other lacks. **What it keeps is what is on PRAXIS**: every HOME and SHARED space -- GOALS and their
+  ARETE, the journals, tending, working memory, research and the rest that C-432 and C-433 moved onto it.
 - **A new hub from the code alone** (`server/src/restore_main.ts`): the keyring opened, every space's events and blobs
   taken back, and the new hub made the keeper of each space, so it numbers what comes next; the backup carries on.
+- **The backup proved** (C-662, 2026-11-30, DRAFT): a backup is only as good as a restore, so once a week (and on PROVE
+  NOW on the card) the hub takes everything the vault keeps for it back into memory -- never to disk -- and checks it:
+  the newest keyring opens under the kept wrapping key (so the recovery code would restore), every space's sealed events
+  come back and open, they reach as far as the hub held when the proof began, and the vault holds every file the hub's
+  spaces name, a few fetched back and opened whole. The card says when it was last proved, or what did not open; the
+  last twelve proofs are kept in the hub's settings, and each is a line in the hub's log.
 - **Not yet:** the phone talking to the vault itself (its keys from the hub at pairing, a pure-JS cipher; **C-477**),
   membership of SHARED spaces, and the vault behind a public address.
 

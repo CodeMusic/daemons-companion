@@ -429,7 +429,9 @@ export function RelayCard({ ink }: { ink: string }) {
 
 // ---- C-434, on the site: THE BACKUP -- every HOME and SHARED space kept sealed at THE VAULT, which holds no key. Off until
 // turned on; the recovery code is in the answer to turning it on, shown here once and kept nowhere (the user, 2026-11-22). ----
-type BackupStatus = { on: boolean; vault: string | null; since?: string; spaces?: number; last?: string; error?: string };
+// C-662: once a week (and on PROVE NOW) the hub proves it -- everything taken back from the vault into memory and opened.
+type Proof = { at: string; ok: boolean; spaces: number; events: number; files: number; opened: number; wrong: string[] };
+type BackupStatus = { on: boolean; vault: string | null; since?: string; spaces?: number; last?: string; error?: string; proved?: Proof | null };
 export function BackupCard({ ink }: { ink: string }) {
   const [b, setB] = useState<BackupStatus | null>(null);
   const [code, setCode] = useState<string | null>(null), [said, setSaid] = useState(""), [busy, setBusy] = useState(false);
@@ -439,6 +441,12 @@ export function BackupCard({ ink }: { ink: string }) {
   const setVault = async () => {
     try { setB(await api<BackupStatus>("/api/settings/backup/vault", { url, token })); setToken(""); setSaid(""); }
     catch (e) { setSaid((e as Error).message); }
+  };
+  const prove = async () => {
+    setBusy(true);
+    try { setB(await api<BackupStatus>("/api/settings/backup/prove", {})); setSaid(""); }
+    catch (e) { setSaid((e as Error).message); }
+    finally { setBusy(false); }
   };
   const turnOn = async () => {
     setBusy(true);
@@ -459,10 +467,16 @@ export function BackupCard({ ink }: { ink: string }) {
           <Action label="Save" ink={ink} onPress={setVault} />
         </>
         : !b.on ? <>
-          <Small>{`Keeps your goals and their ARETE sealed at THE VAULT (${b.vault}), which can never read them. You get a recovery code once: with it alone, a new hub gets everything back. DRAFT`}</Small>
+          <Small>{`Keeps your goals and their ARETE, your journals and the rest of what is the household's sealed at THE VAULT (${b.vault}), which can never read them. You get a recovery code once: with it alone, a new hub gets everything back. DRAFT`}</Small>
           <Action label={busy ? "Turning on..." : "Turn on"} ink={ink} onPress={turnOn} />
         </>
-        : <Small>{`On since ${when(b.since)}: ${b.spaces ?? 0} space(s) kept sealed at ${b.vault}.${b.last ? ` Last kept ${when(b.last)}.` : ""}${b.error ? ` ${b.error}` : ""} DRAFT`}</Small>}
+        : <>
+          <Small>{`On since ${when(b.since)}: ${b.spaces ?? 0} space(s) kept sealed at ${b.vault}.${b.last ? ` Last kept ${when(b.last)}.` : ""}${b.error ? ` ${b.error}` : ""} DRAFT`}</Small>
+          <Small>{!b.proved ? "Not proved yet. Once a week the hub takes everything back from the vault, opens it and checks it against what it holds: a backup is only as good as a restore. DRAFT"
+                  : b.proved.ok ? `Proved ${when(b.proved.at)}: every space came back from the vault and opened -- ${b.proved.events} event(s), ${b.proved.files} file(s) held, ${b.proved.opened} opened whole. DRAFT`
+                  : `Not proved ${when(b.proved.at)}: ${b.proved.wrong.join("; ")}. DRAFT`}</Small>
+          <Action label={busy ? "Proving..." : "Prove now"} ink={ink} onPress={prove} />
+        </>}
       {code ? <>
         <Small>Your recovery code. Write it down now: it is shown only this once, and kept nowhere. DRAFT</Small>
         <Text fontFamily="$mono" fontSize={17} color="$color12" {...(Platform.OS === "web" ? { userSelect: "text" } : { selectable: true })}>{code}</Text>

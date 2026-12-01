@@ -1,14 +1,17 @@
 // C-434: THE VAULT and the hub's BACKUP -- every HOME and SHARED space kept sealed at a vault that holds no key, a recovery
 // code shown once, and a new hub that gets everything back from the code alone. All on scratch databases.
-import { readdirSync, readFileSync, statSync, mkdtempSync, existsSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, statSync, mkdtempSync, mkdirSync, existsSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Backup, backupFile, restore } from "../src/backup.js";
+import { fromBase64, keyringName, sealedName } from "@daemons/praxis";
+import { Backup, backupFile, PROVE_EVERY_MS, restore } from "../src/backup.js";
 import { blobsBeside } from "../src/shared/blobstore.js";
 import { Store } from "../src/shared/db.js";
 import { LIFE } from "../src/lifemanagement/goals.js";
+import { RESEARCH } from "../src/lifemanagement/research.js";
 import { hubPeer } from "../src/shared/praxissync.js";
 import { readCode, recoveryCode, wrappingKey } from "../src/sealing.js";
 import { makeVault, tokenFor } from "../src/vault.js";
@@ -25,6 +28,8 @@ beforeAll(async () => {
 });
 afterAll(() => vault.close());
 
+// a recovery code's key is scrypt's (N = 2^15): slow by design, and slower on a machine busy with builds
+const SLOW = 30_000;
 const plan = (...steps: string[]) => ({ subitems: [{ title: "", steps }] });
 const shut = (...s: Store[]) => { for (const x of s) (x.db as unknown as { close(): void }).close(); };
 /** every byte the vault keeps, as one string: what anyone holding its disk could read */
@@ -115,7 +120,7 @@ describe("C-434: the backup to THE VAULT", () => {
     hub.completeStep(g.subitems[0].steps[2].id);
     expect((await backup.run()).sent).toBeGreaterThan(0);
     shut(hub);
-  });
+  }, SLOW);
 
   it("gives a new hub everything back from the code alone, and that hub carries the backup on", async () => {
     const before = new Store(hubDb);
@@ -145,7 +150,7 @@ describe("C-434: the backup to THE VAULT", () => {
     // into a database that holds events already, never
     await expect(restore({ database: freshDb, vault: { url, token: TOKEN }, code })).rejects.toThrow(/new database only/);
     shut(before, fresh);
-  });
+  }, SLOW);
 
   it("keeps a new space's key in the next generation of the keyring", async () => {
     const hub = new Store(hubDb);
@@ -161,5 +166,100 @@ describe("C-434: the backup to THE VAULT", () => {
     mkdirSync(join(dir, "again"), { recursive: true });
     expect(await restore({ database: again, vault: { url, token: TOKEN }, code })).toMatchObject({ spaces: 2, generation: 1 });
     shut(hub);
+  }, SLOW);
+});
+
+// C-662: a backup is only as good as a restore -- the hub proves what the vault keeps opens and matches, in memory, once a
+// week and on PROVE NOW. Its own household at the same scratch vault, so the C-434 tests above are untouched.
+describe("C-662: the backup proved", () => {
+  const TOKEN2 = "a-second-scratch-household";
+  const proveDb = join(dir, "proved", "companion.sqlite");
+  const sha = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
+  let t = Date.parse("2026-11-30T12:00:00Z");
+  /** the vault's file for a sealed name, found on its disk */
+  const atVault = (name: string) => join(vaultDir, "households", "second-blobs", name.slice(0, 2), name);
+
+  beforeAll(() => {
+    const book = JSON.parse(readFileSync(join(vaultDir, "vault.json"), "utf8"));
+    book.households.second = { token: tokenFor(TOKEN2), since: "2026-11-30T00:00:00Z" };
+    writeFileSync(join(vaultDir, "vault.json"), JSON.stringify(book));
+    mkdirSync(join(dir, "proved"), { recursive: true });
   });
+
+  it("is off until the backup is on, then proves every space's events and files open, and keeps the proof", async () => {
+    const hub = new Store(proveDb, { now: () => t });
+    const g = hub.addGoal("Mend the gate", plan("Find the hinge", "Oil it"));
+    hub.completeStep(g.subitems[0].steps[0].id);
+    // a space that names a file: a study's source, its bytes held beside the database
+    const blobs = blobsBeside(proveDb), bytes = new TextEncoder().encode("a page about hinges"), h = sha(bytes);
+    blobs.put(h, bytes);
+    const study = hub.life.px.makeSpace({ title: "Hinges", form: RESEARCH, reach: "home" });
+    hub.life.px.make(study, "source", { title: "a page", blob: h, mime: "text/plain", size: bytes.length });
+
+    const backup = new Backup(hub, blobs, backupFile(proveDb), { url, token: TOKEN2 });
+    await expect(backup.prove()).rejects.toThrow(/off/);
+    expect(backup.status().proved).toBeUndefined();
+    await backup.turnOn();
+    expect(backup.status().proved).toBeNull();
+    expect(backup.due).toBe(true);
+
+    const p = await backup.prove();
+    expect(p).toMatchObject({ ok: true, spaces: 2, files: 1, opened: 1, wrong: [] });
+    expect(p.events).toBe(hub.life.px.missing({}, { reaches: ["home", "shared"] }).length);
+    expect(backup.status().proved).toEqual(p);
+    expect(backup.due).toBe(false);
+    // a hub started again reads the proof back; nothing of it went to the vault but what the backup sends anyway
+    expect(new Backup(hub, blobs, backupFile(proveDb), { url, token: TOKEN2 }).status().proved).toEqual(p);
+
+    // a step ticked since: the proof brings the vault up to now first, and still holds
+    hub.completeStep(g.subitems[0].steps[1].id);
+    expect(await backup.prove()).toMatchObject({ ok: true, wrong: [] });
+    expect(backup.proofs()).toHaveLength(2);
+    shut(hub);
+  }, SLOW);
+
+  it("is due again a week on, and tick() proves it then", async () => {
+    const hub = new Store(proveDb, { now: () => t });
+    const backup = new Backup(hub, blobsBeside(proveDb), backupFile(proveDb), { url, token: TOKEN2 });
+    await backup.tick();
+    expect(backup.proofs()).toHaveLength(2);                   // not due: nothing proved
+    t += PROVE_EVERY_MS;
+    expect(backup.due).toBe(true);
+    await backup.tick();
+    expect(backup.proofs()).toHaveLength(3);
+    expect(backup.proofs()[0]).toMatchObject({ ok: true, at: new Date(t).toISOString() });
+    shut(hub);
+  }, SLOW);
+
+  it("says so when a file at the vault will not open, and when the keyring will not", async () => {
+    const hub = new Store(proveDb, { now: () => t });
+    const backup = new Backup(hub, blobsBeside(proveDb), backupFile(proveDb), { url, token: TOKEN2 });
+    const kept = JSON.parse(readFileSync(backupFile(proveDb)!, "utf8"));
+    const study = hub.life.px.spaces().find((s) => s.title === "Hinges")!.id;
+    const file = atVault(sealedName(fromBase64(kept.keys[study])!, hub.life.px.blobs([study])[0]));
+    const good = readFileSync(file);
+    writeFileSync(file, Buffer.concat([good.subarray(0, good.length - 1), Buffer.from([good[good.length - 1] ^ 1])]));
+    expect(await backup.prove()).toMatchObject({ ok: false, files: 1, opened: 0, wrong: ["a file fetched back from the vault did not open"] });
+    writeFileSync(file, good);
+    expect((await backup.prove()).ok).toBe(true);
+
+    const ring = atVault(keyringName(fromBase64(kept.wrapping)!, kept.generation));
+    const r = readFileSync(ring);
+    writeFileSync(ring, Buffer.from(r).fill(0, 20, 30));
+    expect(await backup.prove()).toMatchObject({ ok: false, wrong: ["the keyring at the vault does not open"] });
+    writeFileSync(ring, r);
+    expect((await backup.prove()).ok).toBe(true);
+    expect(backup.proofs()).toHaveLength(7);
+    shut(hub);
+  }, SLOW);
+
+  it("keeps the last twelve proofs, newest first", async () => {
+    const hub = new Store(proveDb, { now: () => t });
+    const backup = new Backup(hub, blobsBeside(proveDb), backupFile(proveDb), { url, token: TOKEN2 });
+    for (let i = 0; i < 6; i++) { t += 1000; await backup.prove(); }
+    const all = backup.proofs();
+    expect(all).toHaveLength(12);
+    expect(all[0].at > all[11].at).toBe(true);
+    shut(hub);
+  }, SLOW);
 });

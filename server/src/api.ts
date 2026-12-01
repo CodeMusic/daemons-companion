@@ -805,7 +805,8 @@ async function findRokus(wait = 2000): Promise<{ host: string; name: string }[]>
 }
 const LOCAL_ONLY = ["/api/pair/code", "/api/pair/phones", "/api/pair/forget", "/api/settings/network",
                     "/api/settings/pick", "/api/settings/reveal", "/api/settings/relay", "/api/settings/home",
-                    "/api/settings/backup", "/api/settings/backup/on", "/api/settings/backup/now", "/api/settings/backup/vault"];   // C-434
+                    "/api/settings/backup", "/api/settings/backup/on", "/api/settings/backup/now", "/api/settings/backup/vault",   // C-434
+                    "/api/settings/backup/prove"];   // C-662
 // C-56: the user's n8n carries a phone's requests here from anywhere, marking each with the relay's secret. A relayed
 // request is an INTERNET request: a paired phone's key for everything (the device's own door included), no pairing,
 // nothing that is this machine's alone.
@@ -931,7 +932,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const blobs = blobsBeside(cfg.database);                     // C-431: PRAXIS's blobs, in blobs/ beside the database
   // C-434: the backup to THE VAULT -- off until turned on (on this machine or a paired ENGINE ROOM), then once a minute
   const backup = new Backup(store, blobs, backupFile(cfg.database), () => cfg.vault ?? vaultOf(store));
-  setInterval(() => { if (backup.on) void backup.run(); }, 60_000).unref();
+  // C-662: and once a week it proves what the vault keeps opens and matches (tick)
+  setInterval(() => { if (backup.on) void backup.tick(); }, 60_000).unref();
   const devices = new Devices(store);                          // C-80: every device by its own name (devices.ts)
   const widgetOwners = new Map<string, string>();               // which paired phone each widget is on (by its name)
   weatherLoop(store);                                          // C-158: the real weather, while a city is set on the site
@@ -2169,6 +2171,11 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // paired ENGINE ROOM, never through the relay (LOCAL_ONLY); the recovery code is in the answer to turning it on, once.
       if (req.method === "GET" && path === "/api/settings/backup") return send(res, 200, backup.status());
       if (req.method === "POST" && path === "/api/settings/backup/now") return send(res, 200, await backup.run());
+      if (req.method === "POST" && path === "/api/settings/backup/prove") {   // C-662: PROVE NOW
+        if (!backup.on) return send(res, 409, { error: "the backup is off", ...backup.status() });   // DRAFT
+        const proof = await backup.prove();
+        return send(res, 200, { ...backup.status(), proof, proofs: backup.proofs() });
+      }
       if (req.method === "POST" && path === "/api/settings/backup/vault") {   // where the vault is, and this household's token
         if (cfg.vault) return send(res, 409, { error: "this hub's config.json names its vault", ...backup.status() });   // DRAFT
         if (backup.on) return send(res, 409, { error: "the backup is on: its vault stays the one it began with", ...backup.status() });   // DRAFT

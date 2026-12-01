@@ -1,0 +1,11 @@
+[Unit]
+Description=The hub's weekly image of its own card, to the household's backup drive (C-618)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/daemons-companion/hub/image.sh
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=4h

@@ -1,0 +1,10 @@
+[Unit]
+Description=The hub's weekly image of itself (C-618)
+
+[Timer]
+OnCalendar=Sun *-*-* 03:30
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

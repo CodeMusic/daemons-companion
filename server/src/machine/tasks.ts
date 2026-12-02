@@ -28,6 +28,7 @@ export const TASK_KINDS = {
   work: { colour: "#7a7f8a", said: "WORK" },   // C-455: MENTIONS
   hoard: { colour: "#9fb8a0", said: "THE HOARD" },   // C-605: a making's words -- a picture's, a text's voice, a file's answer
   story: { colour: "#e3b778", said: "STORYBOOK" },   // C-633: a story told and painted a page at a time
+  signal: { colour: "#5b8def", said: "SIGNALS" },   // C-533, C-518 night 8: a device's signal through THE BRAIN's door (DRAFT)
 } as const satisfies Record<string, { colour: string; said: string }>;
 export type TaskKind = keyof typeof TASK_KINDS;
 export const kindSaid = (k: string) => (TASK_KINDS as Record<string, { colour: string; said: string }>)[k] ?? { colour: TASK_KINDS.work.colour, said: k.toUpperCase() };

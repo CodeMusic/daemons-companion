@@ -84,7 +84,9 @@ import { cardOf, dayFacts, personaOf, speciesFacts, systemOf, type PersonaFacts 
 import { recover as recoverDialogues, setDialogueThinker } from "./damagotchi/dialogue.js";   // C-329: DAEMONS IN DIALOGUE
 import { playerContextOf } from "./psyche/playervoice.js";        // C-323: the player's, from their save
 import { preferTiiny } from "./machine/tiinyfirst.js";   // C-249: the Tiiny first, for all the house's AI
-import { connectome } from "./machine/brain/connectome.js";   // C-533, C-518 night 7
+import { connectome, isAddress } from "./machine/brain/connectome.js";   // C-533, C-518 night 7
+import { admit, isTheHub, Slots, type Sender } from "./machine/brain/door.js";   // C-533, C-518 night 8: THE BRAIN's door
+import type { Response } from "./machine/brain/signal.js";
 import { cerebellum } from "./machine/thoughtroute.js";   // the router's cerebellum, which the connectome reads
 import { chatOn, checkEndpoints, plainChat, endpointsIn, endpointsNow, endpointsView, forgetEndpoint, keepEndpoint, moveEndpoint, type EndpointHealth } from "./machine/endpoints.js";   // C-280 (1)
 import { bondTrend, feelingsSaid, keepBondDay, selfOf, SELF_INSTRUCTIONS, type SelfFacts, type SelfLength } from "./damagotchi/self.js";   // C-252
@@ -1018,6 +1020,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
               () => store.getSetting("mind.choose") === "1");
   // C-319: THE MIND's ledger of work (ai/tasks.ts), and which mind a write-up goes to first -- as house.write tries them
   const TASKS = new Tasks((k) => store.getSetting(k), (k, v) => store.setSetting(k, v));
+  const SIGNALS = new Slots();   // C-518 night 8: the signals running through THE BRAIN's door, by sender
   // C-360: THE MESH for processing -- the hub and every node that dials in (procmesh.ts); each job a task in the ledger,
   // its node the mind it ran on. Made where a test makes a server too, but its speed measured only once (it takes ~0.3 s)
   const INPLAY = new InPlay();   // C-478: every game in play the hub has heard from, in memory
@@ -1088,7 +1091,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     const t = tiinyNow();
     return t ? tiinyEnhance(t.at, scene, fetch, 60_000, store.getSetting("tiiny.enhancer") || t.at.model) : scene;
   };
-  const writerNow = (): string | null => tiinyNow() ? "the Tiiny" : endpointsNowAll(false)[0]?.e.name || (house.any ? "the house's module" : null);
+  // C-518 night 8: a home ring's writer is a home mind -- never named after an endpoint in the world it cannot reach
+  const writerNow = (homeOnly = false): string | null => tiinyNow() ? "the Tiiny" : endpointsNowAll(homeOnly)[0]?.e.name || (house.any ? "the house's module" : null);
   // C-319 next: every write-up the hub does is a task -- stoppable for real (its AbortController, held here while it
   // runs, reaches the Tiiny's or the board's request), named by the mind that took it, sized in and out, its tokens kept.
   // The work is given `write` (house.write, counted) and says how it ended with `end`.
@@ -1096,15 +1100,17 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const PRIVATE_KINDS = new Set(["journal", "meeting", "memory", "dream", "research", "hoard", "story"]);   // C-633: a story is told from its memories   // C-454: a study is the person's own too; C-605: so is a person's file
     // C-480: the person's own words, or their daemon's nights
   const ledgered = (o: { kind: TaskKind; title: string; user?: string; device?: string; retry?: boolean; mind?: string; parent?: string; plan?: string;
-                         quick?: boolean }) => {   // C-338: quick -- someone stands waiting: the quick thinker, thinking off
+                         quick?: boolean;   // C-338: quick -- someone stands waiting: the quick thinker, thinking off
+                         ring?: "home" | "world" }) => {   // C-518 night 8: THE BRAIN's ring -- "home": home minds only, choosing on or off
     const ctl = new AbortController();
-    const task = TASKS.open({ kind: o.kind, title: o.title, user: o.user, device: o.device, mind: o.mind ?? writerNow() ?? undefined,
+    const task = TASKS.open({ kind: o.kind, title: o.title, user: o.user, device: o.device, mind: o.mind ?? writerNow(o.ring === "home") ?? undefined,
                               state: "thinking", can: { stop: true, retry: !!o.retry }, parent: o.parent, plan: o.plan });
     RUNNING.set(task.id, ctl);
     let sizeIn = 0, sizeOut = 0;
     const job: WriteJob = { signal: ctl.signal, spent: (t) => { TASKS.update(task.id, { tokens: t }); },
                             by: (m) => TASKS.hop(task.id, m), fell: (e) => TASKS.fell(task.id, e), quick: o.quick,
-                            private: PRIVATE_KINDS.has(o.kind),   // C-480: the person's own -- home minds only, when the daemon chooses
+                            private: PRIVATE_KINDS.has(o.kind) || o.ring === "home",   // C-480: the person's own -- home minds only, when the daemon chooses
+                            ring: o.ring,
                             named: (m) => TASKS.named(task.id, m) };   // C-402   // C-319 later: its hand-offs
     // quick (C-383): this one write by the quick thinker, thinking off, whatever the task's own
     const write = async (system: string, user: string, most?: number, quick?: boolean) => {
@@ -1121,7 +1127,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     };
     // C-319 later: a part of this task -- its own child task (drawn under it, stopped with it), written with its own count
     const part = (title: string) => async (system: string, user: string, most?: number) => {
-      const c = ledgered({ kind: o.kind, title, user: o.user, device: o.device, parent: task.id });
+      const c = ledgered({ kind: o.kind, title, user: o.user, device: o.device, parent: task.id, ring: o.ring });   // C-518 night 8: a part keeps its ring
       const stop = () => c.abort();
       ctl.signal.addEventListener("abort", stop, { once: true });
       try { const t = await c.write(system, user, most); c.end(t?.trim() ? "done" : "failed", t?.trim() ? {} : { error: "no words came" }); return t; }   // DRAFT
@@ -2128,6 +2134,50 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           return send(res, 403, { error: "that is done at home, on the computer the companion runs on" });
         if (ADMIN_HOME_ONLY.some((d) => d(req.method ?? "", path)))   // C-330: the house is run from home or the tailnet
           return send(res, 403, { error: "that is THE ENGINE ROOM's, on the home network and the tailnet only" });   // DRAFT
+      }
+      // ---- C-533's second half, C-518 night 8: THE BRAIN's door -- a device asks the house's brain with a signal
+      // (docs/BRAIN.md 3). Who: a paired phone, a linked board at home (the outside door and the relay refused a board's
+      // key above), or the hub itself; never the keyless device door. Known by the key before a byte is read; what it may
+      // ask, how far and how many at once are brain/door.ts's. Every signal is home at most tonight.
+      if (path === "/api/brain/signal") {
+        if (req.method !== "POST") return send(res, 405, { error: "a signal is POSTed" });
+        const who: Sender | null = phone ? { kind: "phone", name: phone.name } : board ? { kind: "board", name: board }
+          : !relayed && isTheHub(req.socket.remoteAddress, req.headers) ? { kind: "hub", name: "the hub" } : null;
+        if (!who) return send(res, 401, { error: "a signal comes from a paired phone, a linked board or the hub itself" });   // DRAFT
+        const a = admit(await body(req, 3 * 1024 * 1024), who, SIGNALS);
+        if (!a.ok) return send(res, a.status, a.response);
+        const s = a.signal, t0 = Date.now(), give = SIGNALS.take(who);
+        const l = ledgered({ kind: "signal", title: `${s.from}: ${s.region} ${s.verb}`.slice(0, 80), device: who.kind === "board" ? who.name : undefined,
+                             quick: true, ring: s.ring === "world" ? "world" : "home" });   // door.ts: home, tonight
+        let late = false, gone = false;
+        const timer = setTimeout(() => { late = true; l.abort(); }, a.deadlineMs);
+        const left = () => { if (!res.writableEnded) { gone = true; l.abort(); } };
+        res.on("close", left);
+        const answer = (status: number, r: Omit<Response, "id" | "ms">) => gone ? undefined : send(res, status, { id: s.id, ms: Date.now() - t0, ...r });
+        // the mind that answered, as the connectome names it -- never an address
+        const shown = (m: string | null | undefined) => !m ? "the house" : isAddress(m) ? "an endpoint at home" : m.slice(0, 60);
+        try {
+          let out: unknown = null;
+          if (a.speak) {
+            const t = await l.write(a.speak.system ?? "", a.speak.said, a.speak.most);
+            if (t?.trim()) out = { said: t.trim() };
+          } else if (a.hear) {
+            const t = await house.transcribe(new Uint8Array(Buffer.from(a.hear.wav, "base64")), l.signal);
+            if (t?.trim()) out = { heard: t.trim() };
+          }
+          if (late || gone || l.signal.aborted) {
+            l.end("failed", { error: late ? "past its deadline" : "stopped" });   // DRAFT
+            return late ? answer(504, { ok: false, by: "thalamus", error: "past its deadline" }) : answer(503, { ok: false, by: "thalamus", error: "stopped" });   // DRAFT
+          }
+          const mind = TASKS.find(l.task.id)?.mind;
+          if (!out) { l.end("failed", { error: "no mind answered" }); return answer(503, { ok: false, by: "thalamus", error: "no mind answered" }); }   // DRAFT
+          l.end("done");
+          return answer(200, { ok: true, by: shown(mind), body: out });
+        } catch (e) {
+          l.end("failed", { error: late ? "past its deadline" : (e as Error)?.message?.slice(0, 120) });
+          return late ? answer(504, { ok: false, by: "thalamus", error: "past its deadline" })   // DRAFT
+                      : answer(503, { ok: false, by: "thalamus", error: "no mind answered" });   // DRAFT
+        } finally { clearTimeout(timer); res.off("close", left); give(); }
       }
       // C-55: "phone" is the companion app carrying the device's link over Bluetooth -- a paired phone speaking for it.
       const asked = url.searchParams.get("via");

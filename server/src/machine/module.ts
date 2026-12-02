@@ -109,13 +109,17 @@ export async function speak(base: string, model: string, text: string, voice?: s
 }
 
 // A recording to words
-export async function hear(base: string, model: string, wav: Buffer, timeoutMs = 60000): Promise<Heard> {
+export async function hear(base: string, model: string, wav: Buffer, timeoutMs = 60000, outer?: AbortSignal): Promise<Heard> {   // C-518 night 8: outer stops it
   const t0 = performance.now();
   const form = new FormData();
   form.append("model", model);
   form.append("language", "en");   // without it M5's whisper fails to load ("Model loading failed") and holds its slot: busy after
   form.append("file", new Blob([new Uint8Array(wav)], { type: "audio/wav" }), "said.wav");
-  const r = await fetch(`${trim(base)}/v1/audio/transcriptions`, { method: "POST", body: form, signal: AbortSignal.timeout(timeoutMs) });
+  const stop = new AbortController(), whole = setTimeout(() => stop.abort(), timeoutMs), out = () => stop.abort();
+  if (outer?.aborted) stop.abort(); else outer?.addEventListener("abort", out, { once: true });
+  let r: Awaited<ReturnType<typeof fetch>>;
+  try { r = await fetch(`${trim(base)}/v1/audio/transcriptions`, { method: "POST", body: form, signal: stop.signal }); }
+  finally { clearTimeout(whole); outer?.removeEventListener("abort", out); }
   if (!r.ok) throw new Error(`the module's hearing answered ${r.status}: ${(await r.text().catch(() => "")).slice(0, 200)}`);
   const j = await r.json().catch(() => ({})) as { text?: string };
   return { text: j.text ?? "", ms: performance.now() - t0 };

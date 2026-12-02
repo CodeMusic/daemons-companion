@@ -443,3 +443,32 @@ path. Tested both ways, and shown to fail without the fix. Nothing sets it yet: 
 choosing is on; whether they should always stay home is the user's (C-670). An endpoint at home that forwards to the
 cloud (roverbyteseer's LiteLLM) still counts as home (C-669).
 
+## 13. Night 8 (2026-12-01): b3's second half, the door, reviewed cold, GO WITH CHANGES
+
+**The door** (`POST /api/brain/signal`, `server/src/api.ts`; its rules `server/src/machine/brain/door.ts`, `thalamus
+(gate)`, phone-safe). Research: the thalamic reticular nucleus gates what reaches cortex by modality and by state, and a
+relay has a finite capacity -- who, how far and how many are the gate's; on the systems side a typed RPC door checks
+the request before any work, takes identity from the credential, never the payload, limits each client's calls at once
+(429), and keeps the deadline itself, cancelling on disconnect (gRPC's model).
+
+The review's changes, all made:
+- **Placed after the outside and relay blocks**, so a board's key from outside or through the relay is refused before it;
+  the key is known before a byte of the body is read (at most 3 MB, 413 beyond).
+- **The hub is an explicit loopback** (`127.0.0.1`, `::1`, `::ffff:127.0.0.1`; never the empty address a closed socket
+  leaves) **with no forwarding header of any kind** (`x-forwarded-for`, `forwarded`, `x-real-ip`, `cf-connecting-ip`,
+  `tailscale-user-login`, `x-forwarded-host`): a proxy on this machine makes a stranger's request arrive from loopback.
+- **Slots by credential**: two a key, six for the devices together, the hub apart (and a phone named "the hub" is not
+  the hub); taken on admission, given back once, when the work settles. A bad signal never takes one.
+- **Every device signal is home at most tonight**; a device asking the world gets its own ticket, with a budget.
+- **The ledger stays true**: an aborted signal ends its task `failed` ("past its deadline" or "stopped"); `ledgered`
+  takes a `ring`, passes it to its parts and names a home ring's mind among home minds only (`endpointsNowAll(true)`).
+- **Hearing is abortable**: `house.transcribe(wav, signal)` reaches the Tiiny's ear (`tiinyHear`'s `outer`) and the
+  module's (`hear`'s), and stops waiting for a free module.
+- **`by`** is the mind that answered, named as the connectome names it (an address never); **`ms`** the hub's wall time.
+- **speak uses the quick thinker**: a device waiting is a person waiting.
+- A new task kind **SIGNALS** (`signal`, its own colour).
+
+Tested (`server/test/brain_door.test.ts`): each rule of `admit`, the slots, the hub's address, hearing stopped at both
+ears, and the door over HTTP (the hub answered, forwarding refused, the relay refused, body and unserved refused, 413,
+POST only, the home network without a key). Fifteen limits were each removed in turn and the tests failed every time.
+The ring's own wall (a home write never reaching a world endpoint) is night 7's test. Nothing on a device sends yet.

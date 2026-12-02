@@ -245,7 +245,7 @@ export function lastHearing(text: string): string {
   return [parts[w], ...parts.slice(w + 1)].join(" ");
 }
 
-export async function tiinyHear(at: TiinyAt, wav: Uint8Array, f: typeof fetch = fetch, ms = 30_000): Promise<string | null> {
+export async function tiinyHear(at: TiinyAt, wav: Uint8Array, f: typeof fetch = fetch, ms = 30_000, outer?: AbortSignal): Promise<string | null> {   // C-518 night 8: outer stops it
   if (!at.asr) return null;
   try {
     return await timed(ms, async (signal) => {
@@ -258,7 +258,7 @@ export async function tiinyHear(at: TiinyAt, wav: Uint8Array, f: typeof fetch = 
       noteHeld(at.asr);
       const text = hearAs(lastHearing(String((await r.json())?.text ?? "")));   // C-369: the game's words put right
       return text || null;
-    });
+    }, outer);
   } catch { return null; }
 }
 

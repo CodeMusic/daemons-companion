@@ -89,7 +89,7 @@ type Signal = {
   ring: Ring;
   from: string;          // the host that sent it ("cardputer-zero", "hub", ...)
   at: string;            // ISO time
-  deadlineMs?: number;   // when an answer stops being useful (a person waiting: short)
+  deadlineMs?: number;   // how long an answer stays useful, from when it is sent: a duration (a person waiting: short)
   salience?: number;     // 0..1, set by the low road; the thalamus attends to the highest first
   body: unknown;         // the verb's own arguments
 };
@@ -106,6 +106,16 @@ leaves the house", made one field.
 map of the house, a paired phone or the hub itself only, names only -- never an address, a key or a model's path), or the board's HELLO, answers with the
 regions it serves, each with its verbs, its POWER and its ring. THE MESH's nodes (C-360, `procmesh.ts`) already say
 their CAPS, cores, speed and load: a connectome entry is that, named by region. The hub's thalamus keeps them all.
+
+**A device asks through one door: `POST /api/brain/signal`** (built on night 8, `brain/door.ts`, the thalamus's gate).
+A paired phone, a linked board at home, or the hub itself (this machine, nothing passing the request on); never the
+keyless device door. The sender is named by its key, never by its own `from`. The ring is about **where the hub sends
+the work**, not how the sender reached the hub: every signal through the door is `home` at most for now (a device asking
+the world is its own ticket, with a budget), and a `body` signal is refused -- it never leaves its device. Served so far:
+`cortex.language` *speak* (the quick thinker) and `cortex.auditory` *hear*; anything else answers 501. Two signals a
+key at once and six for the house's devices together (429 beyond); a deadline of two minutes at most, kept by the hub,
+and a sender that hangs up stops its work. Each signal is a task in THE MIND AT WORK (SIGNALS); `by` names the mind
+that answered as the connectome does, `ms` is the hub's own time.
 
 *Proprioception* is RoverByte's word for the body's own state (its cell, its heat); neuroscience would call that
 interoception. The word is kept, as the user's.
@@ -417,6 +427,13 @@ the cerebellum has learned -- a name that is an address hidden, a model named by
 holds with choosing off**: a write asked for at home (`WriteJob.ring`) reaches home minds only, choosing on or off; the
 door that will ask for it (POST /api/brain/signal) is the next night's. The review's further finds are C-669 (an endpoint
 at home that forwards to the cloud) and C-670 (a person's own write-ups home with choosing off: the user's question).
+
+**Night 8, approved and run 2026-12-01**: b3's second half (C-533; BRAIN-MAPPING.md 13). **The door**: `POST
+/api/brain/signal` (section 3), its rules a pure module of their own (`brain/door.ts`) so each is tested apart from
+HTTP: who sent it (by key; the hub only by its own address with no forwarding header of any kind), how far (home at
+most, body refused), what (speak and hear), how many (two a key, six for the devices) and how long (two minutes). Hearing
+can now be stopped part-way (`transcribe(wav, signal)`), so a deadline or a sender gone frees the ear. Every limit is
+pinned by a test shown to fail without it. Nothing on a device sends signals yet: b4 gives the Pi devices the C++ signal.
 
 **How the user answers**: each night's plan is put as a question on its ticket (`tickets.py ask`, *Approve* or
 *Defer*), which EUDAIMONIA's dashboard draws as buttons. A pass runs only on an *Approve* given for that night.

@@ -66,10 +66,11 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
     if (t?.at.tts) { const v = await tiinySpeak(t.at, text, recipe || indexRecipe()); if (v) return { audio: v.audio, provider: `tiiny:${t.at.tts}` }; }
     return was.voice(text, recipe);
   };
-  house.transcribe = async (wav: Uint8Array) => {
+  house.transcribe = async (wav: Uint8Array, signal?: AbortSignal) => {   // C-518 night 8: signal stops it, at either ear
     const t = now();
-    if (t?.at.asr) { const heard = await tiinyHear(t.at, wav, fetch, 120_000); if (heard) return heard; }
-    const heard = await was.transcribe(wav);
+    if (t?.at.asr) { const heard = await tiinyHear(t.at, wav, fetch, 120_000, signal); if (heard) return heard; }
+    if (signal?.aborted) return null;
+    const heard = await was.transcribe(wav, signal);
     return heard ? hearAs(heard) : heard;   // C-369: whichever ear heard it
   };
   const MODULE_WRITE_MOST = 1800, PHONE_WRITE_MOST = 9000;   // characters, system and user together

@@ -298,9 +298,10 @@ export class House {
 
   // C-212: background work -- a meeting heard and written up. It waits its turn rather than going elsewhere: the first
   // module free that can do it, asked again every two seconds for up to `waitMs` while every one is busy.
-  private async turn<T>(can: (h: Held) => boolean, job: (m: ModuleAt, h: Held) => Promise<T>, waitMs = 300000): Promise<T | null> {
+  private async turn<T>(can: (h: Held) => boolean, job: (m: ModuleAt, h: Held) => Promise<T>, waitMs = 300000, signal?: AbortSignal): Promise<T | null> {
     const until = this.now() + waitMs;
     for (;;) {
+      if (signal?.aborted) return null;
       for (const m of this.modules()) {
         if (this.busy.has(m.url)) continue;
         const h = await this.models(m);
@@ -313,8 +314,9 @@ export class House {
     }
   }
   // a recording's words (a part of a meeting: half a minute, 16 kHz); null when no module can hear
-  async transcribe(wav: Uint8Array): Promise<string | null> {
-    return this.turn((h) => !!h.stt, async (m, h) => (await hear(m.url, h.stt!, Buffer.from(wav), 120000)).text.trim());
+  // C-518 night 8: `signal` stops it -- waiting for a free module, or hearing
+  async transcribe(wav: Uint8Array, signal?: AbortSignal): Promise<string | null> {
+    return this.turn((h) => !!h.stt, async (m, h) => (await hear(m.url, h.stt!, Buffer.from(wav), 120000, signal)).text.trim(), 300000, signal);
   }
   // words written to a prompt, at length (a write-up, a day-dream); null when no module can think
   async write(system: string, user: string, maxTokens = 400, job?: WriteJob): Promise<string | null> {

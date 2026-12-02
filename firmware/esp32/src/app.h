@@ -184,7 +184,7 @@ extern Screen screen;
 extern int careAt, remoteAt, typeAt, routineAt, partyAt, moveAt;
 extern uint32_t hopUntil;
 extern bool menuOpen;                     // C-117: three-button boards -- A and C together open it
-void mealsOpen(int kind);                 // C-635 (meals.cpp): 0 a meal, 1 a drink -- the day's three, asked of the hub
+void mealsOpen(int kind);                 // C-635 (meals.cpp): 0 a meal, 1 a drink, 2 both (the three buttons' held B) -- the day's three, asked of the hub
 int mealsCount(); String mealsTitle(); String mealsRow(int i); String mealsSaid();
 void mealsStep(int step); void mealsPress();
 extern int mealAt;

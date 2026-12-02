@@ -595,6 +595,7 @@ void readKeyCore() {
         else if (k == 0) { screen = CARE_KEYS; dirty = true; }
         else { screen = INDEX_ENTRY; entryTop = 0; dirty = true; }
       }
+      else if (quickScreen() && screen == CARE_KEYS && k == 1 && held >= 500 && st.carrying) mealsOpen(2);   // the user, 2026-12-01: B held, the day's menu
       else if (quickScreen() && screen == CARE_KEYS) { careDo(k == 0 ? 1 : k == 1 ? 0 : bed ? 3 : 2); goHome(); }
       else if (quickScreen()) {                                  // its INDEX entry: A aloud, B more, C home
         if (k == 0) { if (talkCan()) talkReadEntry(); else say("No voice on this board"); }   // DRAFT

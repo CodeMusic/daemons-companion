@@ -7,9 +7,12 @@
 #include "app.h"
 
 void careGive(int kind, const String &detail);       // input.cpp: careDo with its detail
-static const int MEALS_MOST = 4;
+// The user, 2026-12-01 (option 2 of the three-button guide): on the M5GO and the Fire, B held on CARE opens one list
+// -- the day's meals, DESSERT, then its drinks -- each given as its own care (mealsOpen(2)).
+static const int MEALS_MOST = 8;
 static String mealId[MEALS_MOST], mealName[MEALS_MOST], mealSays[MEALS_MOST];
-static int mealsN = 0, mealsKind = 0;                // careDo's kind: 0 FEED, 1 DRINK
+static int mealKindOf[MEALS_MOST];
+static int mealsN = 0, mealsKind = 0;                // careDo's kind: 0 FEED, 1 DRINK; 2 both, from CARE's held B
 static String mealsMenu, mealsWhy;
 int mealAt = 0;
 
@@ -25,11 +28,11 @@ static String saysOf(JsonObject f) {
   }
   return g.length() ? g : "nothing much";
 }
-static void take(JsonObject f) {
+static void take(JsonObject f, int kind) {
   if (mealsN >= MEALS_MOST || f.isNull()) return;
   String id = f["id"] | "";
   if (!id.length() || id.length() > 34) return;      // the outbox's detail holds "device meal:" and 34 more
-  mealId[mealsN] = id; mealName[mealsN] = f["name"] | ""; mealName[mealsN].toUpperCase(); mealSays[mealsN] = saysOf(f);
+  mealKindOf[mealsN] = kind; mealId[mealsN] = id; mealName[mealsN] = f["name"] | ""; mealName[mealsN].toUpperCase(); mealSays[mealsN] = saysOf(f);
   mealsN++;
 }
 
@@ -41,25 +44,31 @@ void mealsOpen(int kind) {
   String r = http("GET", "/api/meals", "", &ok);
   JsonDocument d;
   if (!ok || deserializeJson(d, r)) { mealsWhy = "The menu did not come. Try again in a moment."; return; }
-  JsonObject side = d[kind == 0 ? "feed" : "water"];
-  mealsMenu = side["menu"] | ""; mealsMenu.toUpperCase();
-  for (JsonObject f : side["choices"].as<JsonArray>()) take(f);
-  if (kind == 0) take(d["dessert"]);
+  for (int k = 0; k < 2; k++) {
+    if (kind != 2 && kind != k) continue;
+    JsonObject side = d[k == 0 ? "feed" : "water"];
+    if (kind != 2) { mealsMenu = side["menu"] | ""; mealsMenu.toUpperCase(); }
+    int had = mealsN;
+    for (JsonObject f : side["choices"].as<JsonArray>()) if (mealsN < had + 3) take(f, k);   // the day's three of each
+    if (k == 0) take(d["dessert"], 0);
+  }
   if (!mealsN) mealsWhy = "Nothing on the menu just now.";
 }
 int mealsCount() { return mealsN; }
-String mealsTitle() { return String(mealsKind == 0 ? "FEED" : "DRINK") + (mealsMenu.length() ? "  -  " + mealsMenu : ""); }
+String mealsTitle() { if (mealsKind == 2) return "THE DAY'S MENU";   // DRAFT
+  return String(mealsKind == 0 ? "FEED" : "DRINK") + (mealsMenu.length() ? "  -  " + mealsMenu : ""); }
 String mealsRow(int i) { return i >= 0 && i < mealsN ? mealName[i] : ""; }
 String mealsSaid() { return mealsN ? mealSays[constrain(mealAt, 0, mealsN - 1)] : mealsWhy; }
 void mealsStep(int step) { if (mealsN) { mealAt = (mealAt + mealsN + step) % mealsN; dirty = true; } }
 void mealsPress() {
   if (!mealsN) { careMenuBack(); return; }
-  careGive(mealsKind, "device meal:" + mealId[mealAt]);
-  if (gridLists()) goHomeNow();                                  // the watch: to the face, as its other tiles go
+  careGive(mealKindOf[mealAt], "device meal:" + mealId[mealAt]);
+  if (gridLists() || mealsKind == 2) goHomeNow();               // the watch, and CARE's held B: home, as their cares go                                  // the watch: to the face, as its other tiles go
   else { screen = HOME; page = DAEMON; dirty = true; }
 }
 void careMenuBack() {
   if (gridLists()) { screen = CARE_GRID; careGridPage = 1; }        // the watch: its second page of tiles
+  else if (mealsKind == 2) screen = CARE_KEYS;                  // the three buttons: back to their CARE
   else screen = CARE;
   dirty = true;
 }

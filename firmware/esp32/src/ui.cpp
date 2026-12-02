@@ -811,11 +811,11 @@ void draw() {
     int sc = H >= 200 ? 2 : 1, side = 64 * sc;
     drawArt(W / 2 - side / 2, under ? 46 : 40, sc);
     canvas.setTextColor(QUIET); canvas.setTextDatum(TC_DATUM);
-    canvas.drawString("fed " + String(st.daemon.fed) + "/3  water " + String(st.daemon.watered) + "/3", W / 2, under ? H - 46 : H - 34);
+    canvas.drawString("fed " + String(st.daemon.fed) + "/3  water " + String(st.daemon.watered) + "/3" + (under ? "    hold B: the menu" : ""), W / 2, under ? H - 46 : H - 34);   // DRAFT; the user, 2026-12-01
     canvas.setTextDatum(TL_DATUM);
     if (under) keyLabels(day, ink);
     else { canvas.setTextFont(1); canvas.setTextColor(QUIET); canvas.setTextDatum(BL_DATUM);
-           footer(bedKeys() ? "A drink  B feed  C sleep    hold A: back" : "A drink  B feed  C train    hold A: back"); }   // DRAFT
+           footer(bedKeys() ? "A drink  B feed  C sleep    hold B: menu" : "A drink  B feed  C train    hold B: menu"); }   // DRAFT; the user, 2026-12-01
   } else if (screen == INDEX_ENTRY) {                         // C-36: its INDEX entry, in the edition's voice
     canvas.setTextFont(2); canvas.setTextColor(readable(day)); canvas.setTextDatum(TL_DATUM);
     canvas.drawString("INDEX  " + st.daemon.name, 10, 32);

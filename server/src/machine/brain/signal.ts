@@ -57,7 +57,8 @@ export type Answer = { p?: number; choice?: string; probs?: Record<string, numbe
 export function checkSignal(x: any): Signal | string {
   if (!x || typeof x !== "object") return "not a signal";
   if (typeof x.id !== "string" || !x.id) return "no id";
-  if (!(x.region in REGIONS)) return `no region ${x.region}`;
+  // its own key, never one every object inherits ("toString", "constructor", "__proto__": the night 9 review)
+  if (typeof x.region !== "string" || !Object.prototype.hasOwnProperty.call(REGIONS, x.region)) return `no region ${x.region}`;
   if (!(REGIONS[x.region as Region] as readonly string[]).includes(x.verb)) return `${x.region} has no verb ${x.verb}`;
   if (!MODES.includes(x.mode)) return `no mode ${x.mode}`;
   if (!RINGS.includes(x.ring)) return `no ring ${x.ring}`;

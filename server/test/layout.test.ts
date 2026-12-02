@@ -106,7 +106,7 @@ describe("THE BRAIN's header lines", () => {
   let files: string[] = [];
   try { files = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter((f) => CODE.test(f)); } catch { /* no git */ }
   const lines = (f: string) => { try { return readFileSync(join(ROOT, f), "utf8").split("\n"); } catch { return []; } };
-  const isRegion = (w: string) => w in REGIONS;
+  const isRegion = (w: string) => Object.prototype.hasOwnProperty.call(REGIONS, w);
   const BARE = new Set(["bridge", "connectome", "interface", "none"]);
 
   // what is wrong with one line, or "" when nothing is

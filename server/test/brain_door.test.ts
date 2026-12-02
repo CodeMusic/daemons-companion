@@ -22,6 +22,10 @@ describe("the door's rules (door.ts)", () => {
     expect(a.ok).toBe(false);
     if (!a.ok) expect(a.status).toBe(400);
   });
+  it("refuses a region every object inherits, never crashing on it", () => {
+    for (const region of ["toString", "constructor", "__proto__", "hasOwnProperty"])
+      expect((admit(sig({ region }), phone, none) as any).status).toBe(400);
+  });
   it("never carries a body signal off its device", () => {
     const a = admit(sig({ ring: "body" }), phone, none);
     expect(!a.ok && a.status).toBe(400);

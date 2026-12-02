@@ -1,9 +1,285 @@
 {
- "latest": 1001,
+ "latest": 1002,
  "builds": [
   {
+   "build": 1002,
+   "commit": "da2dccb",
+   "date": "2026-12-01",
+   "sections": [
+    {
+     "ticket": "C-518",
+     "title": "THE BRAIN's nightly refactor: research, review, approve, then move",
+     "lines": [
+      "Night 7 (7a, C-533): THE BRAIN's connectome and the ring it needs — GET /api/brain/connectome answers a paired phone or the hub itself with every machine's minds (the Tiiny's thinker, quick, hearing and voice; each endpoint; each phone lending; the house's module), their regions, power, ring and the cerebellum's record, never an address, URL, key or model path (brain/connectome.ts, tested); a write asked for at home (WriteJob.ring) reaches home minds only, the house's choosing on or off (tested both ways, failing without the fix); LAYOUT.md, BRAIN.md 3 and 10, BRAIN-MAPPING.md 12"
+     ]
+    },
+    {
+     "ticket": "C-477",
+     "title": "THE VAULT on the phone: its keys at pairing, its own backup",
+     "lines": [
+      "THE VAULT on the phone — the hub hands a paired phone the household's keys (GET /api/backup/keys, Backup.forPhone: the vault, its token, every HOME and SHARED space's key and their generation; a paired phone only, never through the relay); the phone keeps them sealed in its documents under a key in its keychain (app/platform/vault.ts) and, when the hub cannot be reached, its copy (C-666) exchanges with the vault itself (vaultseal.ts: ChaCha20-Poly1305 in pure JS, @noble/ciphers, byte for byte Node's; a strong random from expo-crypto, a new native module — a build without it keeps the copy but never seals). What it ticked away reaches the hub through the vault and the daemon is given its share once (Backup.arrived); arrivedSince counts only another copy's finish, never one the hub paid itself mid-exchange. Re-pairing forgets the keys. Tested in Node (phone_vault.test.ts: the two seals both ways; a tick through the vault to the hub and back; the vault's disk holds no word). PROJECTS.md 5, LAYOUT.md, today's loop. DRAFT; not run on a phone; the user's backup is off"
+     ]
+    },
+    {
+     "ticket": "C-672",
+     "title": "RESTORE on a new hub's site: everything back from THE VAULT with the recovery code, no terminal",
+     "lines": [
+      "RESTORE on a new hub's site — a hub that holds nothing of the household's yet (fresh: no item in any HOME or SHARED space) offers, on SETTINGS, BACKUP at home only, the recovery code typed: restored into restored/ beside the database, never over it; the server exits (75) for its supervisor to start it again (systemd's Restart=always on the hub), and as it starts takeRestored puts the restore in the database's place with its backup.json and blobs, keeping the database it replaces as <name>.before-restore-<when>, never deleted. A restore cut short is dropped, touching nothing; the hub's open-to-the-network setting is carried over; the card waits until the hub answers with the backup on. The card's buttons each say their own busy word. THE VAULT keeps an idle connection longer than a client does (65 s), so a busy vault never resets one mid-request. Every word DRAFT"
+     ]
+    },
+    {
+     "ticket": "C-586",
+     "title": "Each MARK and each root speaks, in the INDEX's grown voice, with PRESS AND HOLD TO ASK",
+     "lines": [
+      "Each MARK and root speaks in the INDEX voice, with PRESS AND HOLD TO ASK",
+      "A question about a MARK or root asked of the house's quick thinker, with it as the whole brief"
+     ]
+    },
+    {
+     "ticket": "C-633",
+     "title": "STORYBOOK: tell a story with your daemon, a picture a page",
+     "lines": [
+      "STORYBOOK on the Linux boards (Cardputer Zero, GamePi20, Game HAT, HackberryPi, uConsole), and a page's picture as a device draws it. HOME's STORYBOOK lists READ, the newest story, the seven kinds and YOUR OWN typed on the keys; a story is read a page at a time, its picture (96px, sixteen colours) beside its words, or above them on a square screen; LEFT and RIGHT turn the pages told, ENTER asks for the next; the hub asked again every ten seconds while a page is told and painted, every wait on a thread of its own. On the hub: GET /api/stories?brief=1 (the newest story whole, the five before it by title — small enough for a handheld; not ?device=, which names a device away from home), /api/device/art?story=&page= (sixteen colours, packed as a board's sprite) and /api/art?story=&page= (a 256px PNG of 64 colours, for the Tab5), each made once by ffmpeg and kept beside the painting (storypics.ts), let go with it. Built and drawn headless on the Mac for the Cardputer Zero and the HackberryPi against a scratch hub; not yet on a device (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-673",
+     "title": "THE AETHER: the household's cloud, holding THE HOARD (files), FIND MY DAEMON and FRIENDS",
+     "lines": [
+      "THE HOARD's pages move from app/screens/places/ to app/screens/aether/, THE AETHER's own folder — a move only, its imports fixed (DRAFT)",
+      "A test's hoard folder is removed when its server closes, not only at process exit — vitest's workers often end without \"exit\", so every makeServer on \":memory:\" left a hoard-* folder in the temp directory (thousands of them filled the disk on 2026-11-30); hoardsite.test.ts removes the room it offers too"
+     ]
+    },
+    {
+     "ticket": "C-639",
+     "title": "THE HOARD: your own hoard and the household's, copied or moved between them",
+     "lines": [
+      "THE HOARD — your own hoard beside the household's, anything copied or moved between them, back and forth. A file is in its owner's own hoard (shared as they say) or the household's (every member's to open); POST /api/hoard/files/<id>/carry {to, how} copies (a second row over the same bytes, so no more room) or moves it — its owner sends their own to the household's, any member takes one from the household's into their own — and a file can be put straight into the household's. The app: MINE / THE HOUSEHOLD'S / SHARED WITH ME, INTO WHOSE HOARD when a file is put in, and COPY or MOVE on a file's page (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-644",
+     "title": "Friends by invite code: entered once, a lasting friend you can share with and revoke",
+     "lines": [
+      "FRIENDS by invite code — a member MAKES A CODE (eight letters, one use, a week), whoever ENTERS it once is their friend until either REVOKES it (server/src/aether/friends.ts, /api/aether/friends/...); a member enters it as themselves, someone from outside with a name, and is handed a lasting key kept only as its hash. A file's share is now yourself, the household, a friend's link, or NAMED FRIENDS (rules.ts canRead, hoard.ts friendsOf): a friend reads it while named and still a friend, a revoked friendship opens nothing, and who else it is shared with is its owner's to know. The app: THE AETHER's FRIENDS page (make a code, enter one, revoke) and FRIENDS in WHO IT IS SHARED WITH. How a friend from outside reaches a file is left to C-613 (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-642",
+     "title": "FIND MY DAEMON: where each daemon is, on a map",
+     "lines": [
+      "FIND MY DAEMON — each daemon's place now, worked out from what the hub already knows (server/src/aether/findmy.ts): the device that carries it (the watch, the phone's widget, a handheld; damagotchi/carry.ts) and the newest fix that device told (C-174's where, the walks' GNSS), or at home with the hub, on the map once a keeper says where home is. A daemon is CLAIMED by a member; its place is its owner's alone unless they SHOW THE HOUSEHOLD, never a friend's or a link's, and one no one owns is listed with no place, to be claimed (/api/aether/find, .../claim, letgo, show, home). The app: THE AETHER's FIND MY DAEMON page, a sketched map with no tiles fetched (as the walk's trail), each daemon's card with OPEN IN MAPS (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-675",
+     "title": "FIND MY DAEMON: PLAY A SOUND and LOST mode",
+     "lines": [
+      "FIND MY DAEMON's PLAY A SOUND and LOST — the server side and the app's controls. PLAY A SOUND asks FIND (C-174's where.ts askFind) on every device that carries the daemon, and STOP takes it back; it is anyone's who may see where the daemon is. LOST is its owner's alone: each carrying device is marked (where.ts markLost) and its own state carries `lost` — a message and a way home for its screen — until FOUND IT; the hub shows whether the device has been heard from since it was marked, and where its next fix puts it (/api/aether/find/sound, .../lost). No firmware changed: a T-Watch Ultra (the board with a GNSS) sounds for FIND today; a board draws the LOST message only once its firmware learns `lost` (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-641",
+     "title": "THE HOARD holds daemons: one put in the household's hoard leaves your game",
+     "lines": [
+      "THE HOARD holds daemons — one put in the household's hoard MOVES there, by THE EXCHANGE's own road (TRADE and LEND's, C-219; a gift split in two, C-223): LEAVING, still in its game and kept AWAY until that game's SYNC writes a give and it leaves; HELD, in no game, the LEDGER saying it left (a restored save is refused); ARRIVING, reserved for the one game that took it; ARRIVED at that game's SYNC, in its first empty box. Only a held daemon is taken, so one daemon is in exactly one place at every step; either side calls it off before its SYNC (exchange.ts toHoard, fromHoard, hoardCallOff; /api/trade/hoard/put, take, calloff; GET /api/trade carries hoard). On THE COMMONS a home's hoard is its own players'. The app: THE HOARD's DAEMONS — take one, put one of yours in behind a second tap, and what is on its way (DRAFT)",
+      "A daemon from THE HOARD is a trade only across players — taken back by its putter it comes home as its own"
+     ]
+    },
+    {
+     "ticket": "C-643",
+     "title": "THE HOARD on every surface: what each device can do with it",
+     "lines": [
+      "THE AETHER on every surface — what each kind of device can do with it (list, fetch, upload from its Files, play, its place, sound, LOST), as its hardware allows and as is BUILT today, in one table (server/src/aether/abilities.ts) that docs/AETHER.md shows (a test keeps the two the same), and the hub reports each device it has heard with its row at GET /api/aether/abilities. docs/AETHER.md: THE AETHER whole — FRIENDS, FIND MY DAEMON, PLAY A SOUND and LOST, the table and its requests; HOARD.md links to it (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-674",
+     "title": "THE AETHER in the app: its own tab, the tab bar redrawn to make room",
+     "lines": [
+      "THE AETHER as its own tab — AETHER after PLACES, holding THE HOARD, FIND MY DAEMON, SHARED (what others shared with you, and what you shared, each opening on its file's page) and FRIENDS under one header (app/screens/aether/Aether.tsx). PLACES drops THE HOARD's card. The tab strip now fits eight on a phone: it measures itself and sets its type to fit the width — the gap, then the letters' spacing, then the size, never under 10.5 — before it scrolls, with the open tab marked by a short rounded bar under its word (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-691",
+     "title": "The LilyGO T5 E-Paper S3 Pro (H752-01): a build of its own -- the 4.7\" e-ink, GT911 touch, SX1262 LoRa, BQ27220 gauge, PCF8563 clock",
+     "lines": [
+      "The LilyGO T5 E-Paper S3 Pro, a build of its own (env:t5-epaper, DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-364",
+     "title": "One save, and its trail in THE ENGINE ROOM",
+     "lines": [
+      "A save is Sent only when the companion names the save it now holds"
+     ],
+     "setup": {
+      "title": "ONE SAVE, AND ITS TRAIL",
+      "where": "THE ENGINE ROOM › SAVES, on the hub at /admin/",
+      "needs": [
+       "the hub, paired (SETTINGS)",
+       "THE ENGINE ROOM, paired once (its own SET UP)"
+      ],
+      "steps": [
+       "Nothing to do to play: with a hub paired, the game's save is one save wherever it is played, and the hub keeps a copy each time it moves.",
+       "To see the trail, open {hub}/admin/ and choose SAVES: every save that moved, newest first, with where it came from.",
+       "WHEN BOTH MOVED chooses whose save goes on when a device and the hub both saved since they last agreed: THE COMPANION'S (the default) or THE DEVICE'S. The other is set aside in the trail, never lost.",
+       "GO BACK TO THIS is rarely wanted: it undoes the game since, and is for two saves made at once. The device takes it the next time its game opens."
+      ],
+      "wiki": "The-hub-and-its-AI",
+      "book": "companion",
+      "draft": true
+     }
+    },
+    {
+     "ticket": "C-693",
+     "title": "THE VAULT's notice on TODAY: a failed proof, or a backup gone quiet, told where you look",
+     "lines": [
+      "THE VAULT's notice on TODAY (the user, 2026-11-30, by multiple choice: \"Yes, on TODAY\") — while the backup is on, a card at the top of TODAY when the last proof did not open everything (what did not, and PROVE AGAIN on the hub's site at home) or when the hub has not reached the vault for a day (since when, and why); it goes by itself once a proof or an exchange succeeds, and nothing is told while all is well or the backup is off. GET /api/backup/notice, to any device that shows TODAY: no address, token or key in it. The last good exchange kept across restarts (backup.last, written at most every ten minutes). The Server API page gains THE BACKUP's routes (C-434, C-662, C-672). Every word DRAFT"
+     ]
+    },
+    {
+     "ticket": "C-137",
+     "title": "The Tab5 catches up: GAME EVENTS, GROVES, the MARKS' wisdom, and a SCHOOL tab",
+     "lines": [
+      "The Tab5's LIBRARY catches up with the app's shelves — MANUALS, HISTORY AND STUDY, DESIGNS and CONTENT SHARES"
+     ]
+    },
+    {
+     "ticket": "C-697",
+     "title": "THE EARS: every device that hears a meeting, one pipeline",
+     "lines": [
+      "THE EARS — an Omi pendant heard over Bluetooth, its meeting down the phone's road, and one meeting when two devices heard it"
+     ]
+    },
+    {
+     "ticket": "C-499",
+     "title": "THE ENGINE ROOM reachable from the outside world, behind a password, without Tailscale",
+     "lines": [
+      "THE ENGINE ROOM from outside no longer loops between the hub key and the door's password"
+     ],
+     "setup": {
+      "title": "THE ENGINE ROOM FROM AWAY",
+      "where": "THE ENGINE ROOM, at its public address",
+      "needs": [
+       "the hub",
+       "the public address and its password, set up by whoever runs the house"
+      ],
+      "steps": [
+       "At home, open THE ENGINE ROOM as before and open KEYS; it makes a pairing code for use away from home.",
+       "Away from home, open THE ENGINE ROOM's public address and give its password.",
+       "Pair once with the code from KEYS. Only a paired key opens it from outside; Tailscale is not needed."
+      ],
+      "wiki": "The-hub-and-its-AI",
+      "draft": true
+     }
+    },
+    {
+     "ticket": "C-698",
+     "title": "A DAEMONS board on the Seeed XIAO ESP32-S3 Sense, in its own case",
+     "lines": [
+      "A DAEMONS board on the Seeed XIAO ESP32-S3 Sense — its own headless firmware: a meeting at the press of its button, the light on the whole time, and the beacon every board sends"
+     ]
+    },
+    {
+     "ticket": "C-486",
+     "title": "A dream as clear as its song is known; each type's lean; TECHNE, SOPHROSYNE, HARMONIA",
+     "lines": [
+      "A dream as clear as its song is known (the user, 2026-11-23; T-609) — its two tellings always whole; the one made of them is told to keep only as much whole as the carried daemon's song knows (the first quarter, half, three quarters), and past that to let its own type's side lead (REASON the in-order telling, INSTINCT the all-at-once), or from the start when little is known; the dream keeps how far (known), its side and the player's view, which names the made-whole lens (HARMONIA, TECHNE, SOPHROSYNE) in the journal; past the clear part it is drawn in its side's ink, and in the DREAM-BOOK that part breathes slowly (the flux) and a sign read from it is cryptic — its glyph in flux, its name scrambled, no reading yet. Never a number (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-679",
+     "title": "A deleted thing waits 30 days, and each file keeps its versions",
+     "lines": [
+      "RECENTLY DELETED and EARLIER VERSIONS — a file removed from THE HOARD, or a daemon deleted from the household's hoard, is kept thirty days to be brought back or deleted now; a file put in again under its name keeps the one before as a version to restore; THE SWEEP lets go of what is older, and what was removed goes first when the hoard is full. DRAFT"
+     ]
+    },
+    {
+     "ticket": "C-680",
+     "title": "Room per member, and what the household added lately",
+     "lines": [
+      "ROOM and LATELY — THE AETHER's LATELY page: what was put in, made or shared where someone besides its owner may open it, each item only to those who may read it (never who opened what); above it ROOM: THE HOARD's room, each member's own hoard and the household's by name, what RECENTLY DELETED keeps, and the hub's own disk read by api.ts. DRAFT"
+     ]
+    },
+    {
+     "ticket": "C-677",
+     "title": "Time capsules: a file or daemon shared to open on a date",
+     "lines": [
+      "TIME CAPSULES — a share may carry the day it opens; until then whoever it is shared with sees its name, who it is from and that day only, and nothing can be fetched (doors, words, makings, a link's download; the link's page says the day); its owner always can. WHEN IT OPENS in the share editor; a shut capsule's own page. DRAFT"
+     ]
+    },
+    {
+     "ticket": "C-676",
+     "title": "Daemons left at a place for friends to find",
+     "lines": [
+      "DAEMONS LEFT AT A PLACE — a daemon held in the household's hoard is left at a latitude and longitude by the one who put it in, for the household or their friends too; whoever is within fifty metres finds it (NEAR YOU) and takes it there, a move as any take is; only its owner sees where it is and calls it back. The site asks the browser where it is; the phone types it until a build has a location module. DRAFT"
+     ]
+    },
+    {
+     "ticket": "C-678",
+     "title": "THE AETHER keeps the household's phones backed up: photos into THE HOARD on their own",
+     "lines": [
+      "BACK UP THIS PHONE, the hub's half and the switch — photos into the uploader's own hoard, kept to them, each kept once (a hash asked first, or the same bytes found on arrival; one removed on purpose is not sent back); the switch in THE HOARD's FILES runs only at home and charging (rules.ts mayBackUp). The photo library's native half (expo-media-library) waits on a TestFlight build: no native module added. DRAFT"
+     ]
+    },
+    {
+     "ticket": "C-635",
+     "title": "THE MEALS: the picker -- hold FEED or DRINK (app, Tab5, handhelds), the widget's MENU key in emoji",
+     "lines": [
+      "THE MEALS on the handhelds and the Pi boards (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-708",
+     "title": "Tab5: THE SITES -- the public DAEMONS sites reached from the Tab5",
+     "lines": [
+      "EUDAIMONIA's board on the Tab5 through the hub — at home the house's router does not loop *.daemons.codemusic.ca back in"
+     ]
+    },
+    {
+     "ticket": "C-613",
+     "title": "A friend outside the household reaches a file shared with them: which door",
+     "lines": [
+      "A friend outside the household reaches a shared file on THE AETHER's site, signed in with a passkey made from their invite"
+     ]
+    },
+    {
+     "ticket": "C-711",
+     "title": "DAEMONS Server keeps the household's game saves: the trail backed up on each host, and GO BACK from its dashboard",
+     "lines": [
+      "GET /api/saves/history/<id> — one save of the trail, whole, for a DAEMONS Server host that keeps the household's saves backed up (DRAFT)"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "THE GAME",
+     "lines": [
+      "Data: patches.json lists v11.422.2 (T-657 batch 2, the islands in pictures)",
+      "Data: patches.json lists v11.422.3 (T-657 batch 3, THREE ISLAND in pictures)"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "ALSO",
+     "lines": [
+      "E-29: /api/ai/say in the Server API's table, and EUDAIMONIA's speaking dashboard named among the speech paths that respell daemon (app/AGENTS.md)",
+      "T-613 step 3: songs.json set to T-599's picked quotes so far (GROWTH, SIGNAL, LATENT, the first slice's samples): 59 forms' parts re-set, 58 summons moved, all unique (DAEMONS f57c8455, engineGba 2cff1aefb; DRAFT)",
+      "THE MEALS (C-635, C-636; C-620's emoji): hold FEED or DRINK for the day's three, and HEALTH, ENERGY and MANA",
+      "THE AETHER's sign-in forgets a signed-out browser's line in the people (C-648)",
+      "THE CARDPUTERS' shelf cover, reprinted with the book (DAEMONS e4840af3, C-393)",
+      "T-662 (DAEMONS' COPILOT in Redmine): /api/ai/say takes a conversation's history — its last six {said, answer} turns, kept by the caller (EUDAIMONIA), so a daemon answers within a conversation in its own persona; turns of any other shape are dropped",
+      "T-613 step 3: songs.json set to all 400 of T-599's quotations (294 hooks moved, all unique; engineGba f847aef2d; DRAFT), and the TODO mirror from Redmine",
+      "TEXTING: a daemon you can text — the hub's door and the switchboard (docs/TEXTING.md)",
+      "TEXTING: the night reads the day's texts (docs/TEXTING.md 3.3)",
+      "Each daemon its own memory: YESTERDAY, THE MONTH and KEPT by personality (docs/TEXTING.md ticket 5)"
+     ]
+    }
+   ]
+  },
+  {
    "build": 1001,
-   "commit": "f608719b",
+   "commit": "cbb7406",
    "date": "2026-11-30",
    "sections": [
     {
@@ -50,7 +326,8 @@
      "title": "THE HOARD's own site: the household's gallery at /hoard/, signed into with a name and a passkey, at hoard.daemons.codemusic.ca",
      "lines": [
       "THE HOARD's own site — the household's gallery at /hoard/, signed into with a name and a passkey (the user, 2026-11-30, by multiple choice)",
-      "THE HOARD's sign-in answers the network before a key — a browser at home or on the tailnet signs in before it has one (it was refused at the device door; seen on the hub, where the tests' loopback had hidden it)"
+      "THE HOARD's sign-in answers the network before a key — a browser at home or on the tailnet signs in before it has one (it was refused at the device door; seen on the hub, where the tests' loopback had hidden it)",
+      "THE AETHER — the user's choice, 2026-11-30, by multiple choice: the umbrella over THE HOARD, FIND MY DAEMON and FRIENDS. The site's public name is aether.daemons.codemusic.ca (ether.daemons to redirect to it at the proxy); the page says THE AETHER, with THE HOARD as this part of it, and a passkey is made for THE AETHER (DRAFT)"
      ]
     },
     {
@@ -106,14 +383,14 @@
     },
     {
      "ticket": "C-662",
-     "title": "C-662",
+     "title": "THE VAULT proved: the hub opens what the vault holds, weekly and on asking",
      "lines": [
       "THE VAULT proved — once a week and on PROVE NOW the hub takes everything the vault keeps for it back into memory (never to disk) and checks it: the newest keyring opens under the kept wrapping key, so the recovery code would restore; every space's sealed events come back, open, and reach as far as the hub held when the proof began; the vault holds every file the hub's spaces name, a few fetched back and opened whole. The BACKUP card says when it was last proved or what did not open; the last twelve proofs kept in the hub's settings, each a line in its log. The scrypt tests get a longer timeout (they ran past 5 s on a busy machine). Every word DRAFT"
      ]
     },
     {
      "ticket": "C-666",
-     "title": "C-666",
+     "title": "A paired phone keeps its own copy of the household's GOALS",
      "lines": [
       "A paired phone keeps its own copy of the household's GOALS — copy.db (apart from companion.db), kept in step with the hub both ways (praxissync.ts keepInStep: at open after any hand-over, every three minutes, after a GOALS write, when home answers again; never through the relay); GOALS answered from it when the hub cannot be reached (local.ts fromCopy, asked by net.ts before what was kept): the goal, its steps, a step ticked or undone and paid there. The hub, receiving a copy's exchange, gives the daemon what each new finish gives, once, for the daemon the phone carries (core.ts finishesArrived; goals.ts finishKeys/arrivedSince); a hand-over gives nothing (the phone's own daemon had it). Re-pairing sends what the copy holds, then drops it. PROJECTS.md 5 says what is built and what is not; today's loop in TODO. DRAFT; not yet run on a phone"
      ]

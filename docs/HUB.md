@@ -258,7 +258,7 @@ Everything that makes the hub is in this repo; what is not is listed after.
    `hub/phase2.sh cutover <it>` -- or, moving from a computer, "The cut-over" above.
 
 **Or from its weekly image** (C-618): once `hub/image-setup.sh` has run, the hub streams an image of its whole card to
-roverbyteseer's backup drive every Sunday at 03:30 (`CODE_Backup/daemons-hearth/images/`, the newest four kept), over
+roverbyteseer's backup drive every Sunday at 03:30 (`ROVER_DATA/ARCHIVES/HUB IMAGES/`, the newest four kept), over
 its own key, which there can only run `hub/image-receive.sh`. Write the newest to a card of 32 GB or more
 (`zstd -dc hearth-<date>.img.zst | sudo dd of=/dev/rdiskN bs=4m` on a Mac) and the hub boots as it was that Sunday.
 It is taken while the hub runs, so its data folder may be mid-write: restore the store from the newest backup (step

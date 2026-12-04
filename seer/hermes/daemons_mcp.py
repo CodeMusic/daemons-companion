@@ -198,6 +198,79 @@ def ticket_new(project: str, title: str, body: str, asked_by: str) -> dict:
     return {"opened": out}
 
 
+def _tickets_module():
+    """DAEMONS' tools/tickets.py as a module, for what it has no command for (its rules stay there)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("daemons_tickets", REPO / "tools" / "tickets.py")
+    if not spec or not (REPO / "tools" / "tickets.py").exists():
+        raise HubError(f"no tickets tool at {REPO / 'tools' / 'tickets.py'}: set DAEMONS_REPO")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def waiting_on_you() -> dict:
+    """The questions the lanes have put to the user (tickets.py ask) that nobody has answered yet."""
+    t = _tickets_module()
+    try:
+        rm = t.Redmine(lane=LANE if has_lane_key() else None)
+        waiting = [w for w in t.waiting_questions(rm) if w[2]["to"] == "user"]
+    except SystemExit as e:                               # tickets.py stops with SystemExit on Redmine's errors
+        raise HubError(str(e))
+    return {"questions": [{"ticket": key, "title": i["subject"][:140], "asked_by": q["from"] or q["by"],
+                           "asked": q["at"][:10], "question": q["words"][:400], "choices": q["choices"]}
+                          for key, i, q in waiting]}
+
+
+def brief() -> str:
+    """C-699: the morning brief, written here and not by a model -- Hermes's job only delivers it (`--no-agent`), so
+    nothing of a meeting reaches any model on its way to the user (C-726)."""
+    now = datetime.datetime.now()
+    out = [f"Good morning. {now.strftime('%A %-d %B')}."]
+    try:
+        d = today().get("day") or {}
+        if d.get("cue"):
+            out[0] += f" {d['cue']}."
+    except HubError:
+        pass
+    try:
+        recent = meetings(days=7, limit=50)["meetings"]
+        yday = (now - datetime.timedelta(days=1)).date()
+        def local_day(m):
+            return datetime.datetime.fromisoformat(m["began"].replace("Z", "+00:00")).astimezone().date()
+        new = [m for m in recent if local_day(m) >= yday]
+        if new:
+            out.append(f"\nMEETINGS since yesterday ({len(new)}):")
+            for m in new:
+                summary = " ".join((m["summary"] or "").split())
+                out.append(f"- {m['title'] or 'Untitled'}" + (f": {summary[:280]}" if summary else ""))
+                out += [f"   [ ] {a['text']}" for a in m["open_actions"]]
+        else:
+            out.append("\nNo meetings since yesterday.")
+        older = [(m, a) for m in recent if local_day(m) < yday for a in m["open_actions"]]
+        if older:
+            out.append(f"\nSTILL OPEN this week ({len(older)}):")
+            out += [f"   [ ] {a['text']} ({m['title'] or 'a meeting'}, {local_day(m).strftime('%a')})" for m, a in older[:10]]
+            if len(older) > 10:
+                out.append(f"   and {len(older) - 10} more in MEETINGS")
+    except HubError:
+        out.append("\nThe hub did not answer, so no meetings today.")
+    try:
+        qs = waiting_on_you()["questions"]
+        if qs:
+            out.append(f"\nWAITING ON YOU in Redmine ({len(qs)}):")
+            for q in qs[:12]:
+                words = " ".join(q["question"].split())
+                out.append(f"- {q['ticket']}: {words[:150]}" + ("..." if len(words) > 150 else ""))
+            if len(qs) > 12:
+                out.append(f"  and {len(qs) - 12} more on the dashboard")
+        else:
+            out.append("\nNothing waiting on you in Redmine.")
+    except HubError:
+        out.append("\nRedmine did not answer, so no questions today.")
+    return "\n".join(out)
+
+
 # ---- MCP ----------------------------------------------------------------------------------------------------------
 def _schema(props: dict, required: list[str] | None = None) -> dict:
     return {"type": "object", "properties": props, "required": required or []}
@@ -228,6 +301,9 @@ TOOLS = {
                                     "title": {"type": "string"}, "body": {"type": "string"},
                                     "asked_by": {"type": "string", "description": "who asked and when, e.g. 'the user, 2026-12-01'"}},
                                    ["project", "title", "body", "asked_by"])),
+    "daemons_waiting_on_you": (waiting_on_you, "The questions the lanes have put to the user in Redmine that are still "
+                               "unanswered, each with its choices. Read only: the user answers them on the dashboard.",
+                               _schema({})),
 }
 
 
@@ -297,6 +373,8 @@ if __name__ == "__main__":
             sys.exit(str(e))
     elif sys.argv[1:] == ["check"]:
         sys.exit(check())
+    elif sys.argv[1:] == ["brief"]:
+        print(brief())
     elif not sys.argv[1:]:
         serve()
     else:

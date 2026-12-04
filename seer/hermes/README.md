@@ -13,6 +13,7 @@ DAEMONS: an MCP server over stdio, with no dependencies beyond Python 3.9.
 | `daemons_today` | the day as the app's front page shows it: the carried daemon, the day, the season | no |
 | `daemons_ticket` | one ticket from Redmine | no |
 | `daemons_lane_tickets` | a lane's open tickets | no |
+| `daemons_waiting_on_you` | the questions the lanes have put to you in Redmine, still unanswered | no |
 | `daemons_action` | a meeting's action item ticked done, or open again | **on the hub** |
 | `daemons_ticket_new` | a new ticket, as lane `hermes` | **in Redmine**, and only with its own lane key |
 
@@ -39,7 +40,16 @@ or a message sent on your behalf. Nothing personal goes into a ticket.
 Settings, from the environment: `DAEMONS_HUB` (default `http://daemons-hearth:4730`), `DAEMONS_REPO` (default
 `~/Projects/DAEMONS`, for `tools/tickets.py`), `DAEMONS_HERMES_KEYFILE`. Its log is `~/.hermes/logs/daemons-mcp.log`.
 
-## Next (C-699)
+## The morning brief
 
-A morning brief as one of Hermes's scheduled jobs -- yesterday's meetings and their open action items, and the lanes'
-tickets waiting on you -- sent over Hermes's own messaging gateway, once you say where it should go.
+Every day at 07:30 Hermes sends a text to its iMessage home chat (BlueBubbles): the day, the meetings since yesterday
+with their open action items, what is still open from earlier in the week, and the questions waiting on you in Redmine.
+**No model writes it**: `daemons_mcp.py brief` writes the words, and the job delivers them as they are (`--no-agent`), so
+nothing of a meeting goes to any model on the way (C-726). Try it with `python3 seer/hermes/daemons_mcp.py brief`.
+
+Set it up (once, on roverbyteseer):
+```sh
+cp seer/hermes/daemons_brief.py ~/.hermes/scripts/
+hermes cron create "30 7 * * *" --name "DAEMONS morning brief" --script daemons_brief.py --no-agent --deliver bluebubbles
+```
+`hermes cron list` shows it; `hermes cron pause <id>` stops it.

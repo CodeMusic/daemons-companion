@@ -27,29 +27,20 @@ func presume(_ kind: CareKind, _ s: inout Snapshot) {
   s.said = kind.said; s.did = kind.rawValue; s.at = Date()
 }
 
+// C-738 (the user, 2026-12-04: "mom likes to use it and u hit it and... sometimes it doesnt respond"): the press answers at
+// once. iOS redraws an interactive widget for certain only when the button's intent returns, and this one used to wait
+// for the companion first (half a minute and more, away from home) and then for the whole phrase. Now the press is kept
+// before anything else -- so it is never lost, even before the widget has drawn a daemon -- counted on screen, its phrase
+// started, and the intent returns; the kept presses are sent after it (Companion.sendSoon), and the companion's answer
+// corrects the counts and redraws it (Shared.correct). The phrase plays on under the app's background audio.
 func care(_ kind: CareKind) async {
-  guard var s = Shared.snapshot, s.carries else { return }
-  presume(kind, &s)
-  Shared.snapshot = s
+  guard Shared.paired else { return }
+  Shared.keep(kind.rawValue)                         // C-87: kept first, sent after -- nothing lost
+  if var s = Shared.snapshot, s.carries { presume(kind, &s); Shared.snapshot = s }
   WidgetCenter.shared.reloadAllTimelines()          // drawn now, not after the companion answers
   CareSound.play(kind)
-  if Shared.alone { Shared.keep(kind.rawValue); await CareSound.finish(); return }   // C-111: tended when the app opens
-  do {
-    let l: Life = try await Companion.call("/api/daemon/\(kind.rawValue)", post: true)
-    if var now = Shared.snapshot {                   // a second press may have landed meanwhile: correct the counts only
-      now.word = l.word; now.fed = l.fed.today; now.watered = l.watered.today; now.trained = l.trained; now.tired = l.tired
-      now.cue = l.cue; now.wakesAt = isoDate(l.wakesAt)   // C-300
-      if let r = l.care?.rest { now.rest = r }       // C-279
-      if let lv = l.level { now.level = lv }
-      if let g = l.song, now.song != nil {           // C-418: where its song stands, now the companion has taught it
-        now.song?.share = g.share; now.song?.ready = g.ready; now.song?.trainsToday = g.trainsToday
-      }
-      Shared.snapshot = now
-    }
-  } catch {
-    Shared.keep(kind.rawValue)                       // C-87: nothing lost -- the app sends it from home
-  }
-  await CareSound.finish()
+  if !Shared.alone { Companion.sendSoon() }          // C-111: alone, the app tends it with the kept presses when it opens
+  await CareSound.finish(atMost: 1.5)                // long enough for the phrase to be under way; it plays on after
 }
 
 // C-122: each care's phrase of DAEMONS' music, as the app (careSound.ts) and the boards (tunes.h TUNE_FED ...) play it -- a
@@ -215,9 +206,11 @@ enum CareSound {
   }
 
   // The intent's process may end the moment perform() returns, so it waits for the phrase to finish first.
-  static func finish() async {
+  // C-738: at most `most` seconds -- the intent returns then, so the widget is redrawn, and the app's background audio
+  // (expo-audio's UIBackgroundModes) carries the rest of the phrase
+  static func finish(atMost most: Double = .infinity) async {
     guard let p = player, p.isPlaying else { return }
-    let left = max(0, length - p.currentTime)
+    let left = min(most, max(0, length - p.currentTime))
     try? await Task.sleep(nanoseconds: UInt64(left * 1_000_000_000))
   }
 }

@@ -42,13 +42,24 @@ export function takeOpen(): string | null {
 }
 
 // C-87: buttons pressed on the home screen while the companion was out of reach, sent in order once it answers.
+// C-738: the send had been commented out (the comment ran over it), so the app emptied the queue and sent nothing; now each
+// is sent oldest first and taken off as it goes, and the first that fails stops it, it and those after staying kept. It
+// waits while the widget is sending (the "sending" lease, Shared.swift claimSending), so no press is sent twice.
+type Kept = { path: string; at?: string; id?: string };
+const CARE = /^\/api\/daemon\/(feed|water|train|sleep|wake)$/;   // C-301: and WAKE
+const readKept = (): Kept[] => { try { return JSON.parse(shared.get("queue") ?? "[]"); } catch { return []; } };
+const same = (a: Kept, b: Kept) => (a.id && b.id ? a.id === b.id : a.path === b.path && a.at === b.at);
 export async function sendWidgetKept(api: <T>(path: string, body?: unknown) => Promise<T>) {
-  if (!ON_IOS) return;
-  let kept: { path: string }[] = [];
-  try { kept = JSON.parse(shared.get("queue") ?? "[]"); } catch { return; }
-  if (!kept.length) return;
-  shared.remove("queue");
-  for (const k of kept) if (/^\/api\/daemon\/(feed|water|train|sleep|wake)$/.test(k.path))   // C-301: and WAKE await api(k.path, {}).catch(() => {});
+  if (!ON_IOS || !readKept().length) return;
+  const lease = shared.get("sending");
+  if (lease && Date.now() - Date.parse(lease) < 60_000) return;
+  shared.set("sending", new Date().toISOString().replace(/\.\d{3}Z$/, "Z"));   // as Swift's ISO8601DateFormatter reads it
+  try {
+    for (let k = readKept()[0]; k; k = readKept()[0]) {
+      if (CARE.test(k.path)) { try { await api(k.path, {}); } catch { break; } }
+      shared.set("queue", JSON.stringify(readKept().filter((x) => !same(x, k))));
+    }
+  } finally { shared.remove("sending"); }
   ExtensionStorage.reloadWidget();
 }
 

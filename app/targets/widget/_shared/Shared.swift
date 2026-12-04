@@ -200,27 +200,67 @@ enum Shared {
   // C-111: the snapshot the app drew, and every button pressed since, counted on top until the app tends the daemon
   // with them (the queue below) and draws it again.
   static var alonePicture: Snapshot? {
-    guard var s = string("aloneSnapshot").flatMap({ try? JSONDecoder().decode(Snapshot.self, from: Data($0.utf8)) }) else { return nil }
+    guard let s = string("aloneSnapshot").flatMap({ try? JSONDecoder().decode(Snapshot.self, from: Data($0.utf8)) }) else { return nil }
     let iso = ISO8601DateFormatter()
-    for k in kept where (k["at"] as? String).flatMap(iso.date(from:)).map({ $0 > s.at }) ?? true {
-      let path = (k["path"] as? String) ?? ""
-      if let kind = CareKind(rawValue: String(path.dropFirst("/api/daemon/".count))), path.hasPrefix("/api/daemon/") {
-        let at = s.at, said = s.said, did = s.did
-        presume(kind, &s)                                    // C-122: the same rule as the press -- tended, it wakes
-        s.at = at; s.said = said; s.did = did
-      }
-    }
+    return countedOn(s, kept.filter { (($0["at"] as? String).flatMap(iso.date(from:)).map { $0 > s.at }) ?? true })
+  }
+
+  // C-122: presses still kept counted on top of what the companion said, by the same rule as the press -- tended, it wakes
+  // -- without becoming the last press shown
+  static func countedOn(_ snap: Snapshot, _ presses: [[String: Any]]) -> Snapshot {
+    var s = snap
+    let at = s.at, said = s.said, did = s.did
+    for k in presses { if let kind = kindOf(k) { presume(kind, &s) } }
+    s.at = at; s.said = said; s.did = did
     return s
   }
+  static func kindOf(_ k: [String: Any]) -> CareKind? {
+    guard let path = k["path"] as? String, path.hasPrefix("/api/daemon/") else { return nil }
+    return CareKind(rawValue: String(path.dropFirst("/api/daemon/".count)))
+  }
+
   static var kept: [[String: Any]] {
     (string("queue").flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) } as? [[String: Any]]) ?? []
   }
+  static func setKept(_ q: [[String: Any]]) {
+    if q.isEmpty { defaults?.removeObject(forKey: "queue") }
+    else if let d = try? JSONSerialization.data(withJSONObject: q) { defaults?.set(String(decoding: d, as: UTF8.self), forKey: "queue") }
+  }
 
-  // C-87: a button pressed with the companion out of reach is kept, and the app sends it when it next reaches home.
+  // C-87: every press is kept, and sent from here (Companion.sendKept) or by the app when it next reaches home. C-738: each
+  // carries its own id, so the one sent is the one taken off, even while another press is being added.
   static func keep(_ care: String) {
-    var q = (string("queue").flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) } as? [[String: Any]]) ?? []
-    q.append(["path": "/api/daemon/\(care)", "at": ISO8601DateFormatter().string(from: Date())])
-    if let d = try? JSONSerialization.data(withJSONObject: q) { defaults?.set(String(decoding: d, as: UTF8.self), forKey: "queue") }
+    setKept(kept + [["path": "/api/daemon/\(care)", "at": ISO8601DateFormatter().string(from: Date()), "id": UUID().uuidString]])
+  }
+  static func sent(_ k: [String: Any]) {
+    func same(_ a: [String: Any]) -> Bool {
+      if let x = a["id"] as? String, let y = k["id"] as? String { return x == y }
+      return a["path"] as? String == k["path"] as? String && a["at"] as? String == k["at"] as? String   // the app's keepForLater has no id
+    }
+    setKept(kept.filter { !same($0) })
+  }
+
+  // C-738: one sender at a time across the widget, the app's intent and the app (platform/widget.ts sendWidgetKept reads
+  // it too), so a press is not sent twice. A lease, not a lock: a sender that dies lets it lapse in a minute.
+  static func claimSending() -> Bool {
+    let iso = ISO8601DateFormatter()
+    if let t = string("sending").flatMap(iso.date(from:)), Date().timeIntervalSince(t) < 60 { return false }
+    defaults?.set(iso.string(from: Date()), forKey: "sending")
+    return true
+  }
+  static func releaseSending() { defaults?.removeObject(forKey: "sending") }
+
+  // C-738: the companion's answer to a press sent, over what is drawn: its counts, with any press still kept on top
+  static func correct(with l: Life) {
+    guard var now = snapshot, now.carries else { return }
+    now.word = l.word; now.fed = l.fed.today; now.watered = l.watered.today; now.trained = l.trained; now.tired = l.tired
+    now.cue = l.cue; now.wakesAt = isoDate(l.wakesAt)   // C-300
+    if let r = l.care?.rest { now.rest = r }           // C-279
+    if let lv = l.level { now.level = lv }
+    if let g = l.song, now.song != nil {               // C-418: where its song stands, now the companion has taught it
+      now.song?.share = g.share; now.song?.ready = g.ready; now.song?.trainsToday = g.trainsToday
+    }
+    snapshot = countedOn(now, kept)
   }
 }
 
@@ -229,11 +269,15 @@ struct Unreachable: Error {}
 // The app's own way (App.tsx, apiLive): home first, briefly, then the way from away -- which carries the request as
 // JSON {method, path, body} to the user's relay. Every request names this widget as its device (?device=).
 enum Companion {
-  static func call<T: Decodable>(_ path: String, post: Bool = false) async throws -> T {
-    guard let server = Shared.string("server"), let token = Shared.string("token"), let device = Shared.string("device")
+  // C-738: `quick` for what the widget only reads, inside the few seconds iOS gives it to draw: shorter waits and no second
+  // try at home. A press is never sent quick -- one given up on that had in fact arrived would be sent, and counted, twice.
+  static func call<T: Decodable>(_ path: String, post: Bool = false, quick: Bool = false) async throws -> T {
+    guard let server = Shared.string("server"), let token = Shared.string("token"), let device = Shared.string("device"),
+          let homeURL = URL(string: server + path + (path.contains("?") ? "&" : "?") + "device=\(device)")
     else { throw Unreachable() }
     let full = path + (path.contains("?") ? "&" : "?") + "device=\(device)"
-    var home = URLRequest(url: URL(string: server + full)!, timeoutInterval: Shared.string("away") == nil ? 8 : 2.5)
+    let wait: Double = Shared.string("away") == nil ? (quick ? 4 : 8) : (quick ? 2 : 2.5)
+    var home = URLRequest(url: homeURL, timeoutInterval: wait)
     home.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
     if post {
       home.httpMethod = "POST"; home.httpBody = Data("{}".utf8)
@@ -246,12 +290,13 @@ enum Companion {
     // C-109: at home a slow answer (the .local name looked up) can miss home's short wait, and the relay cannot reach
     // the companion from there either -- so when the relay fails, home is asked once more, in full
     func homeAgain() async throws -> T {
+      if quick { throw Unreachable() }
       home.timeoutInterval = 8
       guard let (data, r) = try? await URLSession.shared.data(for: home), let h = r as? HTTPURLResponse, h.statusCode == 200
       else { throw Unreachable() }
       return try JSONDecoder().decode(T.self, from: data)
     }
-    var relay = URLRequest(url: url, timeoutInterval: 20)
+    var relay = URLRequest(url: url, timeoutInterval: quick ? 6 : 20)
     relay.httpMethod = "POST"
     relay.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
     relay.setValue("application/json", forHTTPHeaderField: "content-type")
@@ -265,38 +310,62 @@ enum Companion {
 
   // C-122: presses kept while the companion was out of reach are sent by the widget itself the next time it asks, in
   // order, so it does not wait for the app to be opened -- the ones that still do not go through stay kept.
+  // C-738: oldest first, each taken off as the companion takes it, each answer laid over what is drawn; the first that does
+  // not go through stops it, and it and those after stay kept. One sender at a time (Shared.claimSending).
   static func sendKept() async {
-    let q = Shared.kept
-    guard !q.isEmpty else { return }
-    var left: [[String: Any]] = []
-    for (i, k) in q.enumerated() {
-      guard let path = k["path"] as? String, path.hasPrefix("/api/daemon/") else { continue }
-      do { let _: Life = try await call(path, post: true) } catch { left = Array(q[i...]); break }
+    guard !Shared.kept.isEmpty, Shared.claimSending() else { return }
+    defer { Shared.releaseSending() }
+    while let k = Shared.kept.first {
+      guard let path = k["path"] as? String, Shared.kindOf(k) != nil else { Shared.sent(k); continue }   // nothing a widget sends
+      do { let l: Life = try await call(path, post: true); Shared.sent(k); Shared.correct(with: l) } catch { break }
     }
-    let now = Shared.kept                                    // a press made meanwhile stays kept as well
-    left += now.dropFirst(q.count)
-    if left.isEmpty { Shared.defaults?.removeObject(forKey: "queue") }
-    else if let d = try? JSONSerialization.data(withJSONObject: left) { Shared.defaults?.set(String(decoding: d, as: UTF8.self), forKey: "queue") }
+  }
+
+  // C-738: the kept presses sent straight after a press, with the time iOS grants work that must finish -- the intent's
+  // process may be let go the moment it returns. Whatever is not sent stays kept for the next refresh, or the app.
+  static func sendSoon() {
+    ProcessInfo.processInfo.performExpiringActivity(withReason: "DAEMONS: the care sent to the companion") { expired in
+      guard !expired else { return }
+      let done = DispatchSemaphore(value: 0)
+      Task.detached {
+        await sendKept()
+        WidgetCenter.shared.reloadAllTimelines()
+        done.signal()
+      }
+      done.wait()
+    }
+  }
+
+  static func fetched<T: Decodable>(_ path: String?) async -> T? {
+    guard let path else { return nil }
+    return try? await call(path, quick: true)
   }
 
   // The daemon this widget carries, its day and its picture -- the picture fetched again only when its art would change.
+  // C-738: read quick, the picture and the song together, so it is drawn inside the time iOS gives a widget; and a press
+  // made while it was asking is newer than its answer, so the answer never overwrites it.
   static func refresh() async -> Snapshot? {
     guard Shared.paired else { return nil }
     if Shared.alone { let s = Shared.alonePicture; Shared.snapshot = s; return s }   // C-111: nothing to ask
     await sendKept()
+    let asked = Date()
     do {
-      let st: DeviceState = try await call("/api/device/state")
+      let st: DeviceState = try await call("/api/device/state", quick: true)
       guard let d = st.daemon else { let s = Snapshot(carries: false); Shared.snapshot = s; return s }
       let old = Shared.snapshot
       let look = d.expression?.name ?? "awake", key = "\(d.artKey)/\(look)"     // C-119: its picture in its expression's shade
-      var png = old?.artKey == key ? old?.png : nil
-      if png == nil { png = (try? await call("/api/art?party=\(d.slot)" + (look == "awake" ? "" : "&expression=\(look)")) as Art)?.png }
+      let png = old?.artKey == key ? old?.png : nil
+      async let art: Art? = fetched(png != nil ? nil : "/api/art?party=\(d.slot)" + (look == "awake" ? "" : "&expression=\(look)"))
+      async let song: SongSnap? = fetched("/api/daemon/song")   // C-418: an older companion has none, and TRAIN hops as before
       var s = Snapshot(carries: true, name: d.nickname.isEmpty ? d.name : d.nickname, level: d.level, word: d.life.word,
                        fed: d.life.fed.today, watered: d.life.watered.today, trained: d.life.trained, tired: d.life.tired,
                        cue: d.life.cue, png: png, artKey: key, said: nil, den: d.den, expr: d.expression, at: Date(),
                        sound: st.settings?.sound, volume: st.settings?.volume, edition: st.edition, rest: d.life.care?.rest,
                        wakesAt: isoDate(d.life.wakesAt), sky: st.sky)
-      s.song = try? await call("/api/daemon/song") as SongSnap   // C-418: an older companion has none, and TRAIN hops as before
+      if s.png == nil { s.png = await art?.png }
+      s.song = await song
+      if let now = Shared.snapshot, now.said != nil, now.at > asked { return now }   // pressed meanwhile: the press stands
+      s = Shared.countedOn(s, Shared.kept)                   // presses the companion has not had yet, still counted
       Shared.snapshot = s
       return s
     } catch {

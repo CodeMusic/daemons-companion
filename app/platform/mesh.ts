@@ -199,6 +199,16 @@ export async function meshTalk(o: { kind: Kind; name: string; recording?: string
   return { heard, answer: t.answer, provider: t.by, trail, ring, ms, covered: t.covered, failed: t.failed, voice };
 }
 
+// C-739: only HEARD -- this phone's ear where it has one, else the hub's (POST /api/ai/hear) -- so TALK's wave can read the
+// first word for a trigger before anything is thought or said
+export async function meshHear(recording: string, audioBase64: () => Promise<string>): Promise<string> {
+  const s = await sense();
+  if (s.phone.hear) { try { const h = (await hearHere(recording)).trim(); if (h) return h; } catch { /* the hub */ } }
+  if (!s.hub.there || OFFLINE) throw new Error("Nothing could hear it: this phone cannot, and the hub is out of reach.");   // DRAFT
+  const r = await apiLater<{ heard?: string; error?: string }>("/api/ai/hear", { audioBase64: await audioBase64(), audioMime: "audio/mp4" });
+  return (r.heard ?? "").trim();
+}
+
 // "heard here · thought on the Tiiny · said by the hub"
 export function trailSaid(t: Trail): string {
   const on = (w?: string) => (w === "here" ? "here" : w ? (w.startsWith("by ") ? w : `on ${w}`) : "");

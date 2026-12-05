@@ -75,7 +75,7 @@ export function WidgetSettings({ onClose }: { onClose: () => void }) {
           <Pick label="A SITE'S HOME BUTTON GOES TO" value={c.home} options={placeOptions("home")} onPick={(p) => set({ home: p })} />
           <YStack gap={10}>
             <Eyebrow>THE LOCK SCREEN</Eyebrow>
-            <Small color="$color10">Add DAEMONS' first and second keys to the lock screen; each opens what you choose here. One place, one key.</Small>
+            <Small color="$color10">{"Add DAEMONS' first and second keys to the lock screen; each opens what you choose here. One place, one key."}</Small>
             {[0, 1].map((i) => (
               <Pick key={i} label={i === 0 ? "FIRST LOCK KEY" : "SECOND LOCK KEY"} value={c.lock[i]} options={free(c.lock, i, locks)}
                     onPick={(p) => set({ lock: c.lock.map((x, j) => (j === i ? p : x)) })} />))}
@@ -83,13 +83,13 @@ export function WidgetSettings({ onClose }: { onClose: () => void }) {
               <YStack gap={4}>
                 <Text fontFamily="$mono" fontSize={10} letterSpacing={1.5} color="$color10">TALK ON THE LOCK SCREEN (BETA)</Text>
                 <Choice value={c.lockTalk} options={[[false, "OPEN THE APP"], [true, "STAY ON THE LOCK SCREEN"]]} onPick={(v) => set({ lockTalk: v })} />
-                <Small color="$color10">TALK, from the lock screen's controls. Staying on the lock screen listens and answers without unlocking.</Small>
+                <Small color="$color10">{"TALK, from the lock screen's controls. Staying on the lock screen listens and answers without unlocking."}</Small>
               </YStack>) : null}
           </YStack>
           <YStack gap={4}>
             <Eyebrow>SOUND EFFECTS</Eyebrow>
             <Choice value={c.sfx} options={[[true, "ON"], [false, "OFF"]]} onPick={(v) => set({ sfx: v })} />
-            <Small color="$color10">The jingles for sites and buttons. The care's own phrases, the music and its voice always play: mute the phone for quiet.</Small>
+            <Small color="$color10">{"The jingles for sites and buttons. The care's own phrases, the music and its voice always play: mute the phone for quiet."}</Small>
           </YStack>
         </ScrollView>
       </YStack>

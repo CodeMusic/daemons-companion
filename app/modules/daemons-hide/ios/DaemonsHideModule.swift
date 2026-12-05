@@ -4,6 +4,7 @@
 // TestFlight builds are not reviewed); docs/WIDGET-SITES.md says so.
 import ExpoModulesCore
 import UIKit
+import WidgetKit
 
 public class DaemonsHideModule: Module {
   public func definition() -> ModuleDefinition {
@@ -13,6 +14,10 @@ public class DaemonsHideModule: Module {
         let away = NSSelectorFromString("suspend")
         if UIApplication.shared.responds(to: away) { UIApplication.shared.perform(away) }
       }
+    }
+    // C-739: the lock screen's TALK control drawn again after WIDGET SETTINGS change (the beta on or off)
+    Function("reloadControls") {
+      if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
     }
   }
 }

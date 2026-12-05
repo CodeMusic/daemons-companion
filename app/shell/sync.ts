@@ -29,7 +29,7 @@ export function useDeepLinks(setTab: (t: (typeof TABS)[number]) => void) {
       const s = siteOf(p), t = tabOf(p);
       if (s) openSite(s); else if (t) setTab(t);
     };
-    const fromWidget = () => go(WIDGET?.takeOpen() ?? null);
+    const fromWidget = () => { go(WIDGET?.takeOpen() ?? null); const said = WIDGET?.takePending(); if (said) openTalk(said); };
     const looks: ReturnType<typeof setTimeout>[] = [];
     const look = () => { fromWidget(); [400, 1200].forEach((ms) => looks.push(setTimeout(fromWidget, ms))); };
     look();

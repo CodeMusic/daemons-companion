@@ -2,5 +2,5 @@
 // will just hide the app - same as if you hit the home button on your phone"). Null on the site and in an older build.
 import { requireOptionalNativeModule } from "expo-modules-core";
 
-type Hide = { hide(): void };
+type Hide = { hide(): void; reloadControls(): void };
 export default requireOptionalNativeModule<Hide>("DaemonsHide");

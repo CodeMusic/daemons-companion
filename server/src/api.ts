@@ -3102,6 +3102,27 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const r = sing(who, mode, request, styleGuide, voice, phone?.name ?? (deviceId || undefined));
         return "error" in r ? send(res, 409, r) : send(res, 200, { song: r });
       }
+      // C-739 (the user, 2026-12-04: "'sing your song about {prompt}' then it uses its song as it knows it as the melody with
+      // words"): one line of words for each phrase of its own song, `lines` long in syllables, about what was asked -- written
+      // by the house's quick writer as the daemon itself. The phone plays the melody and says each line at its phrase (TALK's
+      // wave). Never kept in the daemon's talk. DRAFT
+      if (req.method === "POST" && path === "/api/sing/words") {
+        const b = await body(req);
+        const about = typeof b.about === "string" ? b.about.replace(/\s+/g, " ").trim().slice(0, 200) : "";
+        const lines = Array.isArray(b.lines) ? b.lines.slice(0, 16).map((n: unknown) => Math.max(2, Math.min(16, Math.round(Number(n) || 6)))) : [];
+        if (!about || !lines.length) return send(res, 400, { error: "What to sing about, and its song's phrases." });   // DRAFT
+        if (!house.any) return send(res, 503, { error: "Nothing in the house can write words just now." });            // DRAFT
+        const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
+        const who = carriedDaemon(ecfg, store, deviceId)?.nickname ?? "a daemon";
+        const w = ledgered({ kind: "work", title: `words for ${who}'s own song`, quick: true });   // DRAFT
+        const system = `You are ${who}, a small creature who lives with the player. You are putting words to your own song's melody. ` +
+                       `Write exactly ${lines.length} short lines, one per line, no numbering, no title, about what the player asks. ` +
+                       `Line lengths in syllables, in order: ${lines.join(", ")}. Plain words, warm, a little playful.`;
+        const t = await w.write(system, about, 300).catch(() => null);
+        const out = (t ?? "").split("\n").map((l) => l.replace(/^[\s\d.)*-]+/, "").trim()).filter(Boolean).slice(0, lines.length);
+        w.end(out.length ? "done" : "failed", out.length ? {} : { error: "no words came" });
+        return out.length ? send(res, 200, { lines: out }) : send(res, 503, { error: "No words came." });   // DRAFT
+      }
       if (req.method === "GET" && path === "/api/songs") return send(res, 200, { songs: songs().list() });
       // C-413: a song's small cover (256px JPEG), for a page that shows many -- the painting itself when none can be made
       const songSmall = req.method === "GET" && path.match(/^\/api\/song\/([0-9a-f]{32})\/cover-small\.jpg$/);

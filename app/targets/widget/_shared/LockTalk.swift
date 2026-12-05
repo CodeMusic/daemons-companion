@@ -19,24 +19,24 @@ struct TalkAttributes: ActivityAttributes {
   var name: String
 }
 
-/// a TALK pressed while the beta is on: this, instead of opening the app
-@available(iOS 18.0, *)
-struct NothingMore: AppIntent {
-  static var title: LocalizedStringResource = "Done"   // DRAFT
-  static var isDiscoverable: Bool = false
-  func perform() async throws -> some IntentResult { .result() }
-}
-
+/// TALK, from the lock screen's control. With TALK ON THE LOCK SCREEN on (BETA), heard and answered right here; with it
+/// off, the app is asked to come forward (unlocked first) on TALK's wave -- from iOS 26, where an intent may ask that; on
+/// iOS 18 to 25 there is no way for it to, so it talks here either way.
 @available(iOS 18.0, *)
 struct TalkIntent: AudioRecordingIntent {
   static var title: LocalizedStringResource = "Talk with your daemon"   // DRAFT
   static var description = IntentDescription("Opens DAEMONS listening, or, with TALK ON THE LOCK SCREEN on, listens and answers right there.")   // DRAFT
-  func perform() async throws -> some IntentResult & OpensIntent {
-    guard Shared.config.lockTalk, Shared.paired, !Shared.alone else {
-      return .result(opensIntent: OpenURLIntent(URL(string: "daemons://open?to=talk")!))
+  @available(iOS 26.0, *)
+  static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
+  func perform() async throws -> some IntentResult {
+    let here = Shared.config.lockTalk && Shared.paired && !Shared.alone
+    if !here, #available(iOS 26.0, *) {
+      Shared.defaults?.set("talk", forKey: "open")
+      try await continueInForeground(nil, alwaysConfirm: false)
+      return .result()
     }
     await LockTalk.run()
-    return .result(opensIntent: NothingMore())
+    return .result()
   }
 }
 
@@ -47,6 +47,7 @@ enum LockTalk {
 
   static func run() async {
     let name = Shared.snapshot?.name.isEmpty == false ? Shared.snapshot!.name : "Your daemon"
+    guard Shared.paired, !Shared.alone else { return }
     let activity = try? Activity.request(attributes: TalkAttributes(name: name),
                                          content: .init(state: .init(stage: "listening", words: ""), staleDate: nil))
     func show(_ stage: String, _ words: String) async {

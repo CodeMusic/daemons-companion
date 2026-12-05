@@ -65,3 +65,11 @@ describe("C-739: only heard", () => {
     expect((await post("/api/ai/hear", { audioBase64: "" })).status).toBe(400);
   });
 });
+
+// C-739: its own song with new words -- refused without what to sing about or the song's phrases
+describe("C-739: words for its own song", () => {
+  it("needs what to sing about and the phrases", async () => {
+    expect((await post("/api/sing/words", { lines: [6, 6] })).status).toBe(400);
+    expect((await post("/api/sing/words", { about: "the sea" })).status).toBe(400);
+  });
+});

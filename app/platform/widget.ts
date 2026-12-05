@@ -38,6 +38,14 @@ export function shareConfig(c: object) {
   if (!ON_IOS) return;
   shared.set("widgetConfig", JSON.stringify(c));
   ExtensionStorage.reloadWidget();
+  try { (require("../modules/daemons-hide").default as { reloadControls(): void } | null)?.reloadControls(); } catch { /* an older build */ }
+}
+// C-739: a trigger word the lock screen heard ("paint ...") that the app does when it opens (LockTalk.swift) -- taken once
+export function takePending(): string | null {
+  if (!ON_IOS) return null;
+  const t = (shared.get("pendingCommand") as string | undefined) ?? null;
+  if (t) shared.remove("pendingCommand");
+  return t;
 }
 // C-739: SITES or CARE on the widget. ✕ in the site pane leaves it in SITES (keepSites); the app going away any other way
 // puts it back to CARE

@@ -30,7 +30,8 @@
         "NSCalendarsUsageDescription": "THE CALENDAR shows your calendar's events by month, week and day, and adds, changes or removes the ones you ask it to. They stay on this phone.",
         "NSCalendarsFullAccessUsageDescription": "THE CALENDAR shows your calendar's events by month, week and day, and adds, changes or removes the ones you ask it to. They stay on this phone.",
         "NSRemindersUsageDescription": "DAEMONS never reads or changes your reminders. Only THE CALENDAR's events are shown.",
-        "NSRemindersFullAccessUsageDescription": "DAEMONS never reads or changes your reminders. Only THE CALENDAR's events are shown."
+        "NSRemindersFullAccessUsageDescription": "DAEMONS never reads or changes your reminders. Only THE CALENDAR's events are shown.",
+        "NSSupportsLiveActivities": true
       },
       "entitlements": {
         "com.apple.security.application-groups": [

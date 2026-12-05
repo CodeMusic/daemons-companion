@@ -312,8 +312,82 @@ struct Buttons: View {
         CareButton(intent: TrainIntent(), label: "Train", symbol: "figure.strengthtraining.traditional", compact: compact, den: den,
                    done: s.trained, k: k, pressed: pressed("train"), hop: hop && pressed("train"))
       }
-      JourneyButton(compact: compact, den: den, k: k)   // C-301
+      PlaceButton(place: Shared.config.fourth, compact: compact, den: den, k: k)   // C-301; C-739: the place WIDGET SETTINGS names
     }
+  }
+}
+
+// C-739: a place key -- the fourth care key, or a site in SITES -- drawn as JOURNEY's is, in the den's ink outlined. A site
+// shows its own pixel icon; NONE is an empty, quieter key that does nothing.
+struct PlaceButton: View {
+  let place: String
+  let compact: Bool
+  let den: Den
+  var k: CGFloat = 1
+  var body: some View {
+    let site = Place.site(place)
+    let face = Group {
+      if let site {
+        Image("site-\(site)").resizable().interpolation(.none).scaledToFit().frame(width: (compact ? 20 : 24) * k, height: (compact ? 20 : 24) * k)
+      } else if compact || place == "none" {
+        Image(systemName: Place.symbol(place)).font(.system(size: 13 * k, weight: .bold))
+      } else {
+        Label(place == "tab:journey" ? "Journey" : Place.name(place).capitalized, systemImage: Place.symbol(place))
+          .font(.system(size: 12 * k, weight: .semibold)).labelStyle(.titleAndIcon).lineLimit(1).minimumScaleFactor(0.6)   // DRAFT
+      }
+    }
+    .frame(maxWidth: .infinity, minHeight: (compact ? 26 : 30) * k)
+    Group {
+      if place == "none" {
+        face.opacity(0.35).accessibilityLabel("No place chosen")   // DRAFT
+      } else {
+        Button(intent: PlaceIntent(place: place)) { face }.buttonStyle(.plain).accessibilityLabel("Open \(Place.name(place))")   // DRAFT
+      }
+    }
+    .foregroundStyle(Color(hex: den.glow))
+    .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: den.deep).opacity(0.55)))
+    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: den.glow), lineWidth: 1.5))
+  }
+}
+
+// C-739: the four sites, in SITES' place
+struct SiteKeys: View {
+  let s: Snapshot
+  let compact: Bool
+  var k: CGFloat = 1
+  var body: some View {
+    let den = s.den ?? PLAIN, sites = Shared.config.sites
+    HStack(spacing: 6 * k) {
+      ForEach(0..<4, id: \.self) { i in PlaceButton(place: i < sites.count ? sites[i] : "none", compact: true, den: den, k: k) }
+    }
+  }
+}
+
+// C-739: the chip at the widget's top -- SITES while the care shows, CARE while the sites do
+struct ModeChip: View {
+  let den: Den
+  var k: CGFloat = 1
+  var body: some View {
+    Button(intent: ModeIntent()) {
+      Text(Shared.sitesShown ? "CARE" : "SITES").font(.system(size: 9 * k, weight: .bold, design: .monospaced)).tracking(1)   // DRAFT
+        .padding(.horizontal, 6 * k).padding(.vertical, 2 * k)
+    }
+    .buttonStyle(.plain)
+    .foregroundStyle(Color(hex: den.glow))
+    .overlay(Capsule().stroke(Color(hex: den.glow).opacity(0.8), lineWidth: 1))
+    .accessibilityLabel(Shared.sitesShown ? "Show the care keys" : "Show your sites")   // DRAFT
+  }
+}
+
+// the bottom row: the care, or the sites
+struct Keys: View {
+  let s: Snapshot
+  let compact: Bool
+  var k: CGFloat = 1
+  var entry: Entry? = nil
+  var body: some View {
+    if Shared.sitesShown { SiteKeys(s: s, compact: compact, k: k) }
+    else { Buttons(s: s, compact: compact, k: k, entry: entry) }
   }
 }
 
@@ -398,9 +472,9 @@ struct DaemonWidgetView: View {
   // Small: the name, the den and the buttons. Its word and its answers are the den's to show (the mark, the z).
   func small(_ s: Snapshot, _ k: CGFloat) -> some View {
     VStack(spacing: 5 * k) {
-      HStack { name(s, 11 * k); Spacer(minLength: 0) }
+      HStack { name(s, 11 * k); Spacer(minLength: 0); ModeChip(den: s.den ?? PLAIN, k: k) }   // C-739
       stage(s).frame(maxHeight: .infinity)
-      Buttons(s: s, compact: true, k: k, entry: entry)
+      Keys(s: s, compact: true, k: k, entry: entry)
     }
   }
 
@@ -408,12 +482,12 @@ struct DaemonWidgetView: View {
     HStack(spacing: 10 * k) {
       stage(s).frame(maxWidth: .infinity)
       VStack(alignment: .leading, spacing: 4 * k) {
-        name(s, 14 * k)
+        HStack(alignment: .firstTextBaseline) { name(s, 14 * k); Spacer(minLength: 0); ModeChip(den: s.den ?? PLAIN, k: k) }   // C-739
         Text(s.word).font(.system(size: 15 * k, weight: .semibold)).foregroundStyle(INK).lineLimit(1).minimumScaleFactor(0.7)
         Pips(s: s, glow: Color(hex: (s.den ?? PLAIN).glow), size: 5 * k)
         line(s, 11 * k)
         Spacer(minLength: 0)
-        Buttons(s: s, compact: true, k: k, entry: entry)
+        Keys(s: s, compact: true, k: k, entry: entry)
       }
       .frame(width: 148 * k)
     }
@@ -425,11 +499,12 @@ struct DaemonWidgetView: View {
         name(s, 15 * k)
         Spacer(minLength: 6)
         Text(s.word).font(.system(size: 13 * k, weight: .semibold)).foregroundStyle(SOFT).lineLimit(1).minimumScaleFactor(0.7)
+        ModeChip(den: s.den ?? PLAIN, k: k)   // C-739
       }
       stage(s).frame(maxHeight: .infinity)
       Pips(s: s, glow: Color(hex: (s.den ?? PLAIN).glow), size: 7 * k)
       line(s, 12 * k)
-      Buttons(s: s, compact: false, k: k, entry: entry)
+      Keys(s: s, compact: Shared.sitesShown, k: k, entry: entry)
     }
   }
 
@@ -460,12 +535,19 @@ struct DaemonWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: KIND, provider: Provider()) { DaemonWidgetView(entry: $0) }
       .configurationDisplayName("Your daemon")
-      .description("The daemon this phone hosts, in its den: FEED, DRINK, TRAIN or SLEEP as the day goes, and JOURNEY.")   // DRAFT
+      .description("The daemon this phone hosts, in its den: FEED, DRINK, TRAIN or SLEEP as the day goes, a place of your choosing, and SITES for your four sites.")   // DRAFT
       .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular])
   }
 }
 
 @main
 struct DaemonWidgets: WidgetBundle {
-  var body: some Widget { DaemonWidget() }
+  // C-739: the two lock-screen keys, TALK's Live Activity, and (iOS 18) TALK as a lock-screen control
+  var body: some Widget {
+    DaemonWidget()
+    LockKeyOne()
+    LockKeyTwo()
+    TalkActivity()
+    if #available(iOS 18.0, *) { TalkControl() }
+  }
 }

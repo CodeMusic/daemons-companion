@@ -3771,6 +3771,19 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           return b.guide ? withAside(b, await toPage(b, await talkOn(talkPayload(b)))) : remember(b, await talkOn(talkPayload(b)));
         });
       }
+      // C-739: only HEARD -- what was said, put right against the lexicon (hotwords.ts), nothing thought or spoken and never
+      // kept in the daemon's talk. TALK's wave asks this where the phone cannot hear for itself, so it can read the first
+      // word ("paint ...", "sing about ...", "open ...") before deciding whether it is a conversation at all.
+      if (req.method === "POST" && path === "/api/ai/hear") {
+        const b = await body(req);
+        if (typeof b.audioBase64 !== "string" || !b.audioBase64) return send(res, 400, { error: "Nothing to hear." });   // DRAFT
+        if (!house.any) return send(res, 503, { error: "Nothing in the house can hear just now." });                       // DRAFT
+        return answer(PRIORITY.inHand, async () => {
+          const w = await heardAs(Buffer.from(b.audioBase64, "base64"), String(b.audioMime ?? "audio/mp4"));
+          const heard = ((await house.transcribe(new Uint8Array(Buffer.from(w.audioBase64, "base64"))).catch(() => null)) ?? "").trim();
+          return heard ? { heard } : { error: "Nothing was heard." };                                                       // DRAFT
+        });
+      }
       // C-586 (the user, 2026-11-26: "press and hold to ask a question with the MARK or root as context"): a question about
       // one MARK or root, spoken or typed -- heard first where it was spoken, then asked with that MARK's or root's own words
       // before it, answered by whoever answers a talk, never spoken here (the app asks the INDEX voice for the answer, so

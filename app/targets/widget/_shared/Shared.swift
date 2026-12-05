@@ -144,7 +144,9 @@ enum Aurora {
 }
 
 // C-301: the watches of the day the care key turns on -- server/src/damagotchi/life.ts DUSK and DAWN (context.ts watchOf)
-let DUSK_HOUR = 18, DAWN_HOUR = 5
+// C-739: dusk is now the hour WIDGET SETTINGS sets (SLEEP FROM, 18 unless chosen)
+let DAWN_HOUR = 5
+var DUSK_HOUR: Int { Shared.config.sleepFrom }
 func isNight(_ d: Date) -> Bool { let h = Calendar.current.component(.hour, from: d); return h >= DUSK_HOUR || h < DAWN_HOUR }
 // the next dusk or dawn after this moment -- when the care key would change by itself
 func nextTurn(after d: Date) -> Date {

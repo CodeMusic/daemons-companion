@@ -57,3 +57,11 @@ describe("C-586: asking about a MARK or a root", () => {
     expect(v.answer ?? v.error).toBeTruthy();
   }, 40_000);
 });
+
+// C-739: TALK's wave asks the hub only to hear -- refused with nothing to hear, never a conversation
+describe("C-739: only heard", () => {
+  it("refuses nothing to hear", async () => {
+    expect((await post("/api/ai/hear", {})).status).toBe(400);
+    expect((await post("/api/ai/hear", { audioBase64: "" })).status).toBe(400);
+  });
+});

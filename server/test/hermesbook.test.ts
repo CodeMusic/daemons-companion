@@ -137,4 +137,21 @@ describe("HermesBook", () => {
     book.saveType({ ...book.types()[2], name: "Pal" }); const v5 = book.version(); expect(v5).toBeGreaterThan(v4);
     book.removePerson(p.id); expect(book.version()).toBeGreaterThan(v5);
   });
+
+  it("does not let one book's saveType change the defaults of another", () => {
+    const a = make().book;
+    a.saveType({ ...a.types()[3], id: "extra", name: "Extra" });
+    a.saveType({ ...a.types()[2], name: "Pal" });
+    expect(make().book.types().map((x) => [x.id, x.name])).toEqual(
+      [["owner", "Owner"], ["family", "Family"], ["friend", "Friend"], ["acquaintance", "Acquaintance"]]);
+  });
+
+  it("refuses to save Owner, or a type with bad tools or memory", () => {
+    const { book } = make(), ok = book.types()[3];
+    expect(() => book.saveType({ ...book.types()[0], tools: "chat" })).toThrow();
+    expect(book.types()[0].tools).toBe("owner");
+    expect(() => book.saveType({ ...ok, id: "x", tools: "bogus" as never })).toThrow();
+    expect(() => book.saveType({ ...ok, id: "x", memory: "bogus" as never })).toThrow();
+    expect(book.types().some((t) => t.id === "x")).toBe(false);
+  });
 });

@@ -49,7 +49,7 @@ export class HermesBook {
   constructor(private store: Store, private texts: Texts) {}
 
   private read<T>(key: string, fallback: T): T {
-    try { const v = this.store.getSetting(key); return v ? (JSON.parse(v) as T) : fallback; } catch { return fallback; }
+    try { const v = this.store.getSetting(key); return v ? (JSON.parse(v) as T) : structuredClone(fallback); } catch { return fallback; }
   }
   private write(key: string, v: unknown) {
     this.store.setSetting(key, JSON.stringify(v));
@@ -60,6 +60,8 @@ export class HermesBook {
   // ---- types
   types(): HType[] { return this.read<HType[]>("hermes.types", DEFAULT_TYPES); }
   saveType(t: HType) {
+    if (t.id === "owner") throw new Error("the Owner type cannot be edited");
+    if (!(t.tools in TOOLS_RANK) || !(t.memory in MEMORY_RANK)) throw new Error("a type needs valid tools and memory");
     const all = this.types(), i = all.findIndex((x) => x.id === t.id);
     if (i < 0) all.push(t); else all[i] = t;
     this.write("hermes.types", all);

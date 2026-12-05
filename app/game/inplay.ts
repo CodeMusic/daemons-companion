@@ -4,7 +4,7 @@
 // the emulator's own PNG), and goodbye when it is left (POST /api/games/<id>/over). The hub answers {end: true} when GAME
 // MANAGEMENT ended it; the game then goes back to its title. Only with a hub: a phone on its own reports to no one.
 // Never a ROM: a save and a picture of the screen (server/src/game/inplay.ts).
-import { ALONE, api, homeBase, ON_PHONE, TOKEN } from "../platform/net";
+import { ALONE, api, authHeader, homeBase, ON_PHONE } from "../platform/net";
 
 export const BEAT_MS = 5000, FRAME_MS = 10000;
 type Frame = { b64: string; type: "image/png" | "image/jpeg" } | null;
@@ -14,7 +14,7 @@ const bytesOf = (b64: string) => { const s = atob(b64), u = new Uint8Array(s.len
 // a picture as bytes to the hub (the phone's fetch sends bytes only through expo/fetch)
 async function postFrame(id: string, f: NonNullable<Frame>): Promise<boolean> {
   const send: typeof fetch = ON_PHONE ? (require("expo/fetch").fetch as typeof fetch) : fetch;
-  const auth: Record<string, string> = TOKEN ? { authorization: `Bearer ${TOKEN}` } : {};
+  const auth = authHeader();
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 8000);
   try {
     const r = await send(`${homeBase()}/api/games/${encodeURIComponent(id)}/frame`,

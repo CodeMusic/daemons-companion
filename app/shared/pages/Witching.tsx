@@ -16,7 +16,7 @@ import { auroraForced, dawnForced, hourForced, onSession } from "../../state/dev
 import { auroraShows, auroraWeight, skyBands } from "../../../server/src/psyche/aurora";   // C-305, C-306
 import { dayRoot, soundLevel, soundOf } from "../../sound/tuneSound";
 import { dawnTone } from "../../sound/dawnTone";            // T-519: THE CREATOR'S HOUR's tone
-import { Action, Small } from "../ui/ui";
+import { Action, Eyebrow, Small } from "../ui/ui";
 
 // in the hour or not, looked at again each half minute -- or as </> sets it (C-275: on any time, read only, its count the
 // clock's own minutes; or off in the hour itself)
@@ -106,7 +106,7 @@ export function HourCount() {
   return (
     <YStack position="absolute" top={8} left={10} pointerEvents="none">
       <Text fontFamily="$mono" fontSize={22} fontWeight="700" color={EMERALD.lit}>{`${minutesLeft()} min left`}</Text>
-      <Text fontFamily="$mono" fontSize={11} letterSpacing={1.5} color={EMERALD.lit}>{hourDate()}</Text>
+      <Eyebrow color={EMERALD.lit}>{hourDate()}</Eyebrow>
     </YStack>
   );
 }
@@ -148,7 +148,7 @@ export function WitchingHour({ nickname, species, note }: { nickname: string; sp
   };
   return (
     <YStack gap={4} paddingTop={6}>
-      <Text fontFamily="$mono" fontSize={11} letterSpacing={1.5} color={EMERALD.lit}>THE HOUR</Text>
+      <Eyebrow color={EMERALD.lit}>THE HOUR</Eyebrow>
       <Action label={routine} onPress={run} ink={pulseNow(0.85)} />
       {said ? <Small color={EMERALD.lit}>{said}</Small> : <Small color="$color9">Only now, between three and four.</Small>}
     </YStack>
@@ -226,7 +226,7 @@ export function HalloweenNote({ h, masked, name }: { h: HalloweenT; masked: bool
   if (!h.on) return null;
   return (
     <YStack gap={4} paddingTop={6}>
-      <Text fontFamily="$mono" fontSize={11} letterSpacing={1.5} color={EMERALD.lit}>HALLOWEEN</Text>
+      <Eyebrow color={EMERALD.lit}>HALLOWEEN</Eyebrow>
       {h.costume ? <Small color="$color11">{masked ? `${name} went as ${h.costume.name}, what it fears. Tap it to take the mask off.`
                                                  : `${name}, unmasked. Tap it to put ${h.costume.name} back on.`}</Small> : null}
       {(h.treats ?? []).slice(0, 5).map((t, i) => <Small key={i} color={EMERALD.lit}>{t.text}</Small>)}

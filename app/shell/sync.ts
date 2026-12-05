@@ -11,7 +11,7 @@ import { lifeHeard } from "../state/lifeHeard";     // C-300
 import type { Arrival } from "../../server/src/core";
 import type { TABS } from "../state/types";
 import { siteOf, tabOf } from "../state/places";   // C-739
-import { openSite } from "../shared/ui/SitePane";
+import { openSite } from "../state/siteOpen";
 import { openTalk } from "../state/talkOpen";
 
 // C-176 (the user chose "the watch shows, the phone taps"): the Ultra's tag holds daemons://link?device=<id> -- the

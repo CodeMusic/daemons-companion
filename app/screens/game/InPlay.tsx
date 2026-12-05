@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Image, Platform } from "react-native";
 import { Text, XStack, YStack } from "tamagui";
-import { ALONE, api, homeBase, TOKEN } from "../../platform/net";
+import { ALONE, api, authHeader, homeBase } from "../../platform/net";
 import { Action, Art, Card, Eyebrow, Small, whenSaid } from "../../shared/ui/ui";
 
 type Party = { species: number; name: string; nickname: string; level: number }[];
@@ -25,7 +25,7 @@ function Screen({ g, wide }: { g: InPlayGame; wide: number }) {
   useEffect(() => {
     if (Platform.OS !== "web" || !g.frame) return;
     let on = true;
-    fetch(src, { headers: TOKEN ? { authorization: `Bearer ${TOKEN}` } : {} }).then((r) => (r.ok ? r.blob() : null)).then((b) => {
+    fetch(src, { headers: authHeader() }).then((r) => (r.ok ? r.blob() : null)).then((b) => {
       if (!on || !b) return;
       const u = URL.createObjectURL(b);
       if (was.current) URL.revokeObjectURL(was.current);
@@ -38,7 +38,7 @@ function Screen({ g, wide }: { g: InPlayGame; wide: number }) {
     <YStack width={wide} height={h} borderRadius={4} backgroundColor="#0f1115" alignItems="center" justifyContent="center">
       <Small color="#8b90a0">no picture yet</Small>
     </YStack>);
-  const headers: Record<string, string> = TOKEN ? { authorization: `Bearer ${TOKEN}` } : {};
+  const headers = authHeader();
   const source = Platform.OS === "web" ? (url ? { uri: url } : null) : { uri: src, headers };
   return source ? <Image source={source} style={{ width: wide, height: h, borderRadius: 4, backgroundColor: "#0f1115" }} resizeMode="contain"
                          {...(Platform.OS === "web" ? {} : { fadeDuration: 0 })} />

@@ -11,7 +11,7 @@ import { FileSystemUploadType, uploadAsync } from "expo-file-system/legacy";
 import { mayBackUp } from "../../server/src/hoard/rules";
 import { hoardKept } from "../state/hoard";
 import { atHome, pluggedIn, Refused } from "./hoard";
-import { apiLive, asThisDevice, homeBase, ON_PHONE, TOKEN } from "./net";
+import { apiLive, asThisDevice, authHeader, homeBase, ON_PHONE } from "./net";
 
 /** a photo as a source hands it over: a file this app may read, its name, kind and when it was taken (ms) */
 export type Photo = { id: string; uri: string; name: string; mime: string; taken: number };
@@ -61,7 +61,7 @@ export async function backUpNow(source = photoSource(), o: { since?: number; mos
         const q = new URLSearchParams({ name: p.name, mime: p.mime, taken: String(p.taken), ...(sha ? { sha } : {}) });
         const url = homeBase().replace(/\/+$/, "") + await asThisDevice(`/api/hoard/backup?${q}`);
         const r = await uploadAsync(url, p.uri, { httpMethod: "POST", uploadType: FileSystemUploadType.BINARY_CONTENT,
-                                                 headers: { "content-type": p.mime, ...(TOKEN ? { authorization: `Bearer ${TOKEN}` } : {}) } });
+                                                 headers: { "content-type": p.mime, ...authHeader() } });
         if (r.status < 200 || r.status >= 300) throw new Refused(`the hub answered ${r.status}`);
         if ((JSON.parse(r.body) as { same?: boolean }).same) same++; else sent++;
       } catch { failed++; }

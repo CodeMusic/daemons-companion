@@ -8,7 +8,7 @@ import { api, apiLater } from "./net";
 import { voiceFile } from "./voiceFile";
 import { ownSongUri } from "../sound/ownSong";
 import { siteOf, tabOf, SITES, placeName } from "../state/places";
-import { openSite } from "../shared/ui/SitePane";
+import { openSite } from "../state/siteOpen";
 import type { TABS } from "../state/types";
 
 type Ctx = { name: string; setTab: (t: (typeof TABS)[number]) => void; close: () => void };

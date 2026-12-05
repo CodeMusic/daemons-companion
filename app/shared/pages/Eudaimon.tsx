@@ -7,7 +7,7 @@
 // the lead daemon's SPIRITS chose, set apart so it can be seen to be read by someone (GET /api/eudaimon). Every word DRAFT.
 // The decks' dawn readings, the mending at DAEMON TOWER and BALANCE come later (C-297's row).
 import { useEffect, useState, type ReactNode } from "react";
-import { Cards } from "../../screens/library/Arcana";   // C-313: the dawn readings, its own deck
+import { Cards } from "../ui/cards";   // C-313: the dawn readings, its own deck
 import { Text, XStack, YStack } from "tamagui";
 import { EMERALD, goldBreathOf } from "../../../server/src/psyche/witching";
 import { SCREEN } from "../../state/data";

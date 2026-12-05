@@ -11,7 +11,7 @@ import { Art } from "../../shared/ui/ui";
 import { TurningPicture } from "../../shared/ui/bookPicture";   // C-299: shared with the third book
 import { ReadAloud } from "../../shared/ui/readAloud";   // C-208
 import { AskSubtle, TodaysQuestion } from "./AskSubtle";   // C-229, C-230
-import { Cards } from "./Arcana";   // C-232
+import { Cards } from "../../shared/ui/cards";   // C-232
 import { Listen } from "../../shared/ui/bookAudio";   // C-277
 import { usePlace } from "../../state/place";   // C-309
 import { SpokenPara } from "../../shared/ui/spoken";   // C-309

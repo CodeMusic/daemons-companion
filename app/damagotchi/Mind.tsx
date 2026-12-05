@@ -11,7 +11,7 @@ import { Text, XStack, YStack } from "tamagui";
 import { api, apiLater } from "../platform/net";
 import type { Spoken } from "../state/types";
 import { Action, Art, Card, Eyebrow, Segments, Small, whenSaid } from "../shared/ui/ui";
-import { useVoice } from "./Daemon";
+import { useVoice } from "../shared/ui/useVoice";
 import { useFresh } from "../platform/useApi";   // C-344
 
 type FeltName = "GLAD" | "MAD" | "SAD" | "CALM" | "AFRAID" | "RESTLESS";

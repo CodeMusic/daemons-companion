@@ -39,6 +39,8 @@ export let SERVER = linked ?? served ?? (built !== "origin" ? built : undefined)
 export let ALONE = false;
 
 export let TOKEN: string | null = null;
+// C-752: this device's key as a request carries it -- every fetch that is not api() asks here, not by hand
+export const authHeader = (): Record<string, string> => (TOKEN ? { authorization: `Bearer ${TOKEN}` } : {});
 
 // C-56: away from home, the phone reaches the companion through the user's n8n (docs/REMOTE.md). Home is tried first,
 // briefly; whichever way answered is kept for a minute, so a walk does not pay the wait on every request.
@@ -273,7 +275,7 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
     if (r.status >= 400) throw new Error((r.body as { error?: string })?.error ?? `the phone answered ${r.status}`);
     return r.body as T;
   }
-  const auth: Record<string, string> = TOKEN ? { authorization: `Bearer ${TOKEN}` } : {};
+  const auth = authHeader();
   const init: RequestInit = body === undefined ? { headers: auth }
     : { method: "POST", headers: { "content-type": "application/json", ...auth }, body: JSON.stringify(body) };
   let r: Response | undefined;

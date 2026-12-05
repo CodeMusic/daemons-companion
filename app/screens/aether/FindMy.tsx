@@ -191,7 +191,7 @@ export function FindMyPage({ ink }: { ink: string }) {
       {order.map((d) => <DaemonCard key={d.personality} d={d} ink={ink} onNow={keep} picked={picked === String(d.personality)} />)}
       {open.length ? (
         <YStack gap={10}>
-          <Text fontFamily="$mono" fontSize={11} letterSpacing={1.5} color="$color10">{"NO ONE'S YET"}</Text>
+          <Eyebrow color="$color10">{"NO ONE'S YET"}</Eyebrow>
           {open.map((d) => <DaemonCard key={d.personality} d={d} ink={ink} onNow={keep} picked={false} />)}
         </YStack>
       ) : null}

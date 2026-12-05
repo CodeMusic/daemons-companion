@@ -164,9 +164,12 @@ function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 }
 
 // THE WEB: positions on two rings around the hub, a spark for each task thinking now
-function Web({ tasks, minds, devices, w, tick, pick, queued, open, focus }: { tasks: Task[]; minds: { name: string; ok: boolean | null }[]; devices: string[];
-                                                                 w: number; tick: number; pick: (t: Task) => void; queued: number;
+function Web({ tasks, minds, devices, w, moving, pick, queued, open, focus }: { tasks: Task[]; minds: { name: string; ok: boolean | null }[]; devices: string[];
+                                                                 w: number; moving: boolean; pick: (t: Task) => void; queued: number;
                                                                  open: (f: Focus) => void; focus: Focus | null }) {
+  // C-752: the sparks' clock lives here, so ten times a second redraws THE WEB and not the whole screen around it
+  const [tick, setTick] = useState(0);
+  useEffect(() => { if (!moving) return; const id = setInterval(() => setTick((n) => n + 1), 100); return () => clearInterval(id); }, [moving]);
   const H = 250, cx = w / 2, cy = H / 2, r1 = Math.min(cx, cy) * 0.5, r2 = Math.min(cx - 34, cy - 18);
   const at = (i: number, n: number, r: number, turn = 0) => {
     const a = -Math.PI / 2 + turn + (2 * Math.PI * i) / Math.max(1, n);
@@ -285,7 +288,6 @@ export function MindAtWork({ ink }: { ink: string }) {
   const [v, setV] = useState<View | null>(null);   // C-330: only MINE here -- everyone's is THE ENGINE ROOM's
   const [win, setWin] = useState<(typeof WINDOWS)[number][0]>("hour");
   const [w, setW] = useState(320);
-  const [tick, setTick] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);   // C-363
   const [note, setNote] = useState("");
@@ -298,7 +300,6 @@ export function MindAtWork({ ink }: { ink: string }) {
   useEffect(() => { whoAmI().then(setMine); read(); }, []);
   const anyLive = !!v?.tasks.some(LIVE);
   useEffect(() => { const id = setInterval(read, anyLive ? 2000 : 5000); return () => clearInterval(id); }, [anyLive]);
-  useEffect(() => { if (!anyLive) return; const id = setInterval(() => setTick((n) => n + 1), 100); return () => clearInterval(id); }, [anyLive]);
   const now = Date.now(), span = WINDOWS.find((x) => x[0] === win)![1];
   const shown = useMemo(() => (v?.tasks ?? []).filter((t) => t.user === mine), [v, mine]);
   const inWindow = shown.filter((t) => t.state !== "scheduled" && (LIVE(t) || Date.parse(t.ended ?? t.at) >= now - span));
@@ -335,7 +336,7 @@ export function MindAtWork({ ink }: { ink: string }) {
                                `${v.load.waiting ? ` · ${v.load.waiting} in the hub's queue` : ""}`}</Small>
       <Small color="$color10">{`Yours${mine ? ` (${mine})` : ""}.`}</Small>
       <YStack marginTop={8} onLayout={(e: any) => setW(Math.max(240, e.nativeEvent.layout.width))}>
-        <Web tasks={inWindow} minds={minds} devices={devices} w={w} tick={tick} pick={(t) => setPicked(t.id)} queued={v.load.waiting}
+        <Web tasks={inWindow} minds={minds} devices={devices} w={w} moving={anyLive} pick={(t) => setPicked(t.id)} queued={v.load.waiting}
              open={(f) => { setFocus(focus && focus.type === f.type && focus.id === f.id ? null : f); setPicked(null); }} focus={focus} />
       </YStack>
       {mesh ? <Mesh m={mesh} /> : null}

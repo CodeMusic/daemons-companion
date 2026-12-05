@@ -21,7 +21,7 @@ import { Listen } from "../ui/bookAudio";
 import { usePlace } from "../../state/place";   // C-309
 import { BookCover, CoverCrop, TurningPicture } from "../ui/bookPicture";   // C-299: the game's own cover and pictures
 import { Art, Card } from "../ui/ui";
-import { Cards } from "../../screens/library/Arcana";
+import { Cards } from "../ui/cards";
 import { toneHex, type Tone } from "../ui/tone";
 import { DAWN, DawnBack, LayerPages, type Entry, type EudaimonT, type LayerPalette } from "./Eudaimon";
 

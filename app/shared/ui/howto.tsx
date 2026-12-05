@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { Text, XStack, YStack } from "tamagui";
 import type { Which } from "../../state/manual";
-import { BookPdf } from "../../screens/library/Manual";
+import { BookPdf } from "./bookPdf";
 
 export type HowTo = "closed" | "choose" | Which;
 let now: HowTo = "closed";

@@ -5,27 +5,18 @@
 // hub's sites (THE ENGINE ROOM, THE HOARD) are reached as engineRoom.tsx reaches them: home first, else the tailnet, and
 // this phone's key handed to the page before it loads. Every word DRAFT.
 import { useEffect, useState } from "react";
-import { Image, Linking, Modal, Platform, Pressable } from "react-native";
+import { Image, Modal, Platform, Pressable } from "react-native";
 import { WebView } from "react-native-webview";
 import { Text, XStack, YStack } from "tamagui";
 import type { SiteId } from "../../../server/src/shared/places";
 import { SITES, tabOf } from "../../state/places";
+import { closeSite, onSite, siteAsked } from "../../state/siteOpen";   // C-752
 import { widgetConfig } from "../../state/widgetConfig";
 import { ALONE, ON_PHONE, TOKEN, WIDGET } from "../../platform/net";
 import { jingle } from "../../sound/jingles";
 import HIDE from "../../modules/daemons-hide";
 import { engineRoomBase } from "./engineRoom";
 import type { TABS } from "../../state/types";
-
-// the site asked for, from anywhere (the widget, a lock-screen key, TALK's "open ...")
-let asked: SiteId | null = null;
-const heard = new Set<(s: SiteId | null) => void>();
-export function openSite(s: SiteId) {
-  if (Platform.OS === "web") { const u = SITES[s].url; if (u) Linking.openURL(u).catch(() => {}); return; }
-  asked = s; heard.forEach((f) => f(s));
-  jingle(`site:${s}`);
-}
-const closeSite = () => { asked = null; heard.forEach((f) => f(null)); };
 
 type Where = { uri: string; inject?: string } | { why: string } | null;
 async function whereIs(s: SiteId): Promise<Where> {
@@ -39,9 +30,9 @@ async function whereIs(s: SiteId): Promise<Where> {
 }
 
 export function SitePane({ setTab }: { setTab: (t: (typeof TABS)[number]) => void }) {
-  const [site, setSite] = useState<SiteId | null>(asked);
+  const [site, setSite] = useState<SiteId | null>(siteAsked());
   const [where, setWhere] = useState<Where>(null);
-  useEffect(() => { heard.add(setSite); return () => { heard.delete(setSite); }; }, []);
+  useEffect(() => onSite(setSite), []);
   useEffect(() => {
     setWhere(null);
     if (!site) return;

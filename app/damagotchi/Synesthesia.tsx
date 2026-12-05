@@ -174,7 +174,7 @@ export function SynesthesiaScreen({ ink, species, name, onBack }: { ink: string;
         </XStack>
         {notes.length > 1 ? (
           <XStack gap={6} flexWrap="wrap" alignItems="center" marginTop={4}>
-            <Text fontFamily="$mono" fontSize={11} letterSpacing={1.5} color="$color11">{"EACH FOR"}</Text>
+            <Eyebrow>{"EACH FOR"}</Eyebrow>
             {HOLDS.map((h) => toggle(`${h} S`, hold === h, () => setHold(h)))}
           </XStack>
         ) : null}

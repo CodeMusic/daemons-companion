@@ -1,0 +1,221 @@
+# HERMES — texting a daemon, by level (design, DRAFT)
+
+*Design, 2026-12-04. Approach A, chosen by the owner. Builds on `docs/TEXTING.md`'s store and door; for texts reaching
+Hermes it replaces TEXTING's switchboard (3.4, 4.1–4.4) with RoverByte's PERSPECTIVE (section 7). Nothing in this file names a person, a number or a key: this repository is public.*
+
+## 1. Why
+
+The owner texts Hermes on roverbyteseer's iMessage account and it makes things with the owner's creative skills —
+songs (`rover-song`), music videos, rock operas, pictures (`pixelbyte`). The owner wants approved family and friends to
+be able to text it too, and wants Hermes to *be a daemon* while it does: RoverByte by default, or any daemon the owner
+has brought into this world. Today anyone on Hermes's iMessage allow-list gets every tool Hermes has — the terminal,
+file writes, the owner's ticket keys — and the owner's private memory goes into every chat. So guests cannot be added.
+
+**Success**: a family member texts "make us a song about the dog", gets a song back in RoverByte's voice and manner,
+and nothing they could say reaches the terminal, the owner's files, the owner's memory or the tickets. The owner runs
+all of it from EUDAIMONIA without opening a terminal.
+
+**Anti-goals** — it fails, even if it works, if:
+- a guest can read anything of the owner's (memory, past chats, meetings, tickets, files);
+- a guest's text can make Hermes run a command, write a file or open a ticket;
+- a guest's request quietly costs money (a paid model or API — review F1, C-726);
+- a phone number lands in a public repository or a ticket.
+
+## 2. Levels
+
+Every sender has a **type**. Types are editable (EUDAIMONIA, section 6); each switches a group of settings at once.
+The four the system starts with:
+
+| type | tools | memory | other |
+|---|---|---|---|
+| **Owner** | everything Hermes has today | the owner's own, private | the only type that can change settings by text; not editable, exactly one person |
+| **Family** | creative | the **household** pool: shared by family and the owner | new-daemon texts on by default |
+| **Friend** | creative | a pool **of their own**, just them and Hermes | |
+| **Acquaintance** | creative | **none**: every chat starts fresh | |
+
+A type's settings: `tools` (owner / creative / chat-only), `memory` (own-private / household / personal / none),
+`notifyNewDaemon` (default for people of this type), `canSwitchDaemon` (yes by default), `dailyLimit` (creative jobs
+a day; empty = none; Owner none). **Creative** means: chat, the creative skills' MCP tools (`rover-song`,
+`music-video`, `rock-opera`, `pixelbyte`, `rover-speak`, `sheet-notes`), `vision_analyze`, `text_to_speech`,
+`clarify`, and replies with attachments **to the chat the text came from**. Never: `terminal`, `process`, file tools,
+`execute_code`, `delegate_task`, `cronjob`, `send_message` (to anyone else), `session_search`, `skill_manage`, the
+built-in `memory` tool, the browser, `web_*` (my call: the web is a prompt-injection door; a type may turn it on),
+and the `daemons` MCP bridge (meetings, tickets).
+
+**Group chats** take the **lowest** level of anyone in them (participants read from BlueBubbles, cached per chat), and
+the household pool only if everyone in it is Owner or Family. Hermes keeps a session per person inside a group
+(`group_sessions_per_user`, left on); every one of those sessions runs at the group's level, so the owner's own turns
+in a family group are Family level, never Owner. An unknown person in a group makes the group a request (section 5)
+until they are added. *(My call, after the builder check.)*
+
+**A person is a set of handles.** BlueBubbles names a sender by iMessage handle, a phone number or an Apple ID email.
+The hub keys a person on the hash of each handle, normalised exactly as TEXTING's `texts.trust` does, and one person
+may hold several. EUDAIMONIA shows a phone handle by its last four digits and an email as `j…@icloud.com`.
+
+**A change of type takes effect at once**: the plugin ends that person's sessions (their cached agents and saved
+transcripts), so nothing from the old pool rides on. *(My call.)*
+
+## 3. The shape
+
+```
+ iMessage ─▶ BlueBubbles ─▶ Hermes gateway (roverbyteseer)
+                              │  two plugins (code in seer/hermes/plugin/): daemons-levels (hooks) and daemons-pools
+                              │  (memory provider) -- Hermes runs a memory-provider plugin in a mode where hooks do nothing
+                              │   pre_gateway_dispatch ── who is this? ──▶ hub  /api/hermes/*   (cached 60 s)
+                              │      unknown  → hold as a REQUEST, no reply (or one polite line, type setting)
+                              │      command  → answer it here (speak / look / song / daemons / switch), skip the model
+                              │      else     → let it through
+                              │   pre_tool_call    ── block anything the chat's level does not allow, keyed on the
+                              │                       gateway's per-chat context (gateway/session_context.py), not a
+                              │                       remembered session id; fail closed when the level is unknown or stale
+                              │   pre_llm_call     ── add the channelled daemon's card + the level's rules as context
+                              │   memory provider  ── one of four pools by sender (section 4)
+                              │   background poll  ── new daemon sent to the companion? text whoever asked
+                              ▼
+                      the hub (daemons-hearth:4730)  — the one source of truth
+                         numbers (hashed), types, requests, commands, each chat's daemon, pools' index
+                         sent daemons, art, voice recipes, song share   (all exist today)
+                              ▲
+                      EUDAIMONIA (roverbyteseer:4741) — the HERMES area, admins only (section 6)
+```
+
+Why the hub holds it (approach A over B and C, see 9): it already keeps the texting allow-list and block-list with
+numbers hashed (`/api/text/settings`, TEXTING.md), the sent daemons, their art, voices and songs; EUDAIMONIA already
+holds a hub key; Hermes stays a plain upstream checkout plus one plugin (the 2026-12-01 ruling D2).
+
+**Hermes's own allow-list follows the hub.** `pre_gateway_dispatch` runs *before* Hermes's pairing check, so the plugin
+sees everyone. When the hub approves a number, the plugin adds it to Hermes's pairing store (`gateway/pairing.py`'s
+approved list); when the hub removes one, it removes it. `BLUEBUBBLES_ALLOWED_USERS` keeps only the owner, so the owner
+can always reach Hermes even with the hub down. **With the hub down, guests are refused** (fail closed) and the owner
+gets full Hermes as today. Texts that arrive while a reply is being made skip `pre_gateway_dispatch` and are checked
+only against Hermes's allow-list; that is accepted, because the tool gate and the pool choice do not rely on the
+dispatch hook and fail closed on their own. After 10 minutes without the hub the plugin also takes guests off
+Hermes's allow-list, and puts them back when it returns.
+
+## 4. Memory, kept apart
+
+Hermes loads `~/.hermes/memories/USER.md` and `MEMORY.md` into **every** chat's system prompt, and no plugin hook can
+take them out for one chat. So:
+
+1. Built-in memory is turned **off** (`memory.memory_enabled` and `user_profile_enabled` false), and what is in those
+   two files today moves into the owner's pool.
+2. A second plugin, `daemons-pools`, registers a **memory provider** (Hermes's `MemoryProvider` interface: `initialize(session_id)`,
+   `system_prompt_block`, `prefetch`, `sync_turn`, its own tools) and `memory.provider` names it. It keeps four kinds
+   of pool as plain files under `~/.hermes/pools/` (owner, household, `person-<hash>`, none) and answers each session
+   from the pool its sender's type names. It replaces `byterover`, which is not installed (review F10).
+3. **Pools are never read by a chat stronger than the people who write them.** The household pool is loaded only in
+   chats running at Family level (which is every family group, the owner included), never in an Owner-level chat, so
+   nothing a guest writes can reach a chat that has the terminal. The owner reads and edits every pool in EUDAIMONIA.
+4. `session_search` is blocked for every guest type (it searches every chat ever held).
+5. `SOUL.md` stays the shared texting style (it holds no private facts today; the area in section 6 warns if an edit
+   adds a phone number or an email).
+
+**This is the risky part, and it is spiked first** (section 8, step 0).
+
+## 5. Requests
+
+A text from a number the hub does not know is **held**, never answered by the model: the hub keeps the hash, the last
+four digits, the time, and the first message (cut to 280 characters, kept 30 days). The type's `unknownReply` setting
+(on the Acquaintance row, my call) chooses silence or one fixed line ("I only chat with people I know — I've let my
+human know you said hi 🐾"). The same number texting again adds to the one request; at most 20 requests are held.
+Adding someone from EUDAIMONIA asks for a type and a name; the hub keeps the name, the last four and the hash.
+**The full number is never stored** (TEXTING.md's rule): the plugin learns it again from the next text, matched by hash.
+Declining blocks the hash.
+
+## 6. The HERMES area in EUDAIMONIA
+
+A new page, signed-in admins only, built like ACCOUNTS (server-side, `src/hermes.ts` calling the hub with EUDAIMONIA's
+existing key; `web/hermes.js`). Tabs:
+
+- **PERSONA** — the default daemon (RoverByte) with its sprite; the base instructions (`~/.hermes/SOUL.md`, read and
+  edited in place: EUDAIMONIA runs on the same machine); which daemons can be channelled; each chat's current daemon.
+- **PEOPLE** — name, last four, type, notify-new-daemon, the daemon they last chose; change type, remove.
+- **REQUESTS** — held texts, newest first; ADD (pick a type) or DECLINE.
+- **TYPES** — the rows of section 2; add, edit, delete (not Owner; not one in use).
+- **COMMANDS** — section 7's table: change a phrase, its match, turn one off.
+
+Every change is written to the hub; the plugin's 60-second cache means it reaches Hermes within a minute.
+
+## 7. Commands and the channelled daemon
+
+**Which daemons**: the ones **sent to the companion** (the save's away daemons, the hub's `readAway`), plus RoverByte
+always (my call: it is the default and must be there before any game is played). Each chat has its own current form
+(section below), kept on the hub; every chat starts as RoverByte.
+
+Commands are answered by the plugin **without the model** — fast, and nothing in them can be talked into something
+else. Matching is case-blind, after trimming punctuation and emoji. The starting table:
+
+| command | match | does |
+|---|---|---|
+| `speak <words>` | starts with | `<words>` in the daemon's voice: hub `POST /api/ai/speak {text, voice: "daemon:<species>"}` (sayable() inside), sent as an audio attachment. Up to 300 characters. |
+| *show me what you look like* | fuzzy contains (also "what do you look like", "send a picture of yourself") | the daemon's sprite as an image: hub `GET /api/device/art?species=N`, scaled ×4 nearest-neighbour |
+| *sing your song* | fuzzy contains (also "your song", "sing for me") | the daemon's own song, as much as it knows — see below |
+| *which daemons* | fuzzy contains ("who can I talk to", "list daemons") | the names it can channel, one line |
+| *become <name>* | starts with (also "switch to", "channel", "let me talk to <name>") | RoverByte uses PERSPECTIVE: takes that form, replies as it, with its sprite |
+| *back to RoverByte* | fuzzy contains (also "be yourself") | the form ends; RoverByte again, with its sprite |
+
+Fuzzy: the message contains the phrase, or one within a small edit distance (my call: token-set similarity ≥ 0.85).
+
+**The song**: the hub knows each note's share-learned-at and the daemon's share (`ownsong.ts`, `songNow`), but only
+the phone renders it. A new hub endpoint `GET /api/hermes/song?species=N` renders it to an `.m4a` exactly as the phone
+plays it — learned notes true, the rest as the out-of-tune static closing on the note — using `machine/wav.ts` and
+the same `songs.json`. If the share is under 1 the reply says, in the daemon's voice, that it is still finding its
+song (the line is drawn from the daemon's card, DRAFT).
+
+**New daemon to channel**: the plugin asks the hub every 5 minutes for the sent list; a daemon not seen before sends
+each person whose `notifyNewDaemon` is on a text ("<NAME> has come through — text 'become <name>'") with its sprite attached. Text `stop new daemons` turns it off for that person.
+
+**The daemon in chat: RoverByte, and PERSPECTIVE** (the owner, 2026-12-04). Hermes **is RoverByte**: one agent, one
+set of skills, the memory of the pool the chat's level names. RoverByte has learned **PERSPECTIVE**, the move MOCK
+knows (the INDEX's ditto: *"It becomes whatever it is looking at, completely"*). Taking another daemon's form changes
+what that daemon *is* in the chat -- its name, its identity and persona (its INDEX entry and type, and the hub's
+persona of the day where it has one: TEXTING 3.2's self, used here as a card, not as an answerer), its voice for
+`speak`, its sprite for *show me* and *sing* -- and changes nothing of what it *can do or remember*: the skills and the
+pool stay RoverByte's, so a song asked of RoverCub is made by the same skills, in RoverCub's manner.
+`pre_llm_call` adds the form's card to the turn; SOUL.md's texting style holds in every form.
+
+- **It always comes back to RoverByte**: on *"back to RoverByte"*, when a chat starts anew, and after 30 minutes
+  without a text (my call). The form is kept on the hub per chat, so it survives a restart of Hermes.
+- **`@name: …`** answers that one message in that form and comes straight back (TEXTING 4.2's one-off).
+- **One form at a time per chat** (my call). TEXTING 4.2's several daemons in one group (2026-12-01) is set aside for
+  the Hermes path; a later ticket could let RoverByte *summon* a second form beside its own.
+- **What this replaces in TEXTING.md**: 3.4 (the default voice is DAEMONS and never answers *as* a daemon) and 4.1's
+  daemon answer from the hub, *sent back verbatim* with that daemon's own memory, for texts reaching Hermes. The hub's
+  door (`/text/<key>/…`) and each daemon's own memory stay, for the companion's other doors; Hermes reads a daemon's
+  card from them and writes nothing back. *(The owner's alternative framing -- Hermes as a place the companion's
+  daemons bind to -- comes to the same mechanics: one host, borrowed forms, always returning home.)*
+
+## 8. Order of work (each a ticket)
+
+0. **Spike (throwaway)**, in a second Hermes home (`HERMES_HOME` set to a scratch folder, a test BlueBubbles chat
+   with the owner's own second handle or a fake MessageEvent), proving: the plugin knows the sender inside
+   `pre_tool_call`; blocking works for MCP tools too; a memory provider can answer by session; an attachment can be
+   sent from `pre_gateway_dispatch`. **If any of these fails, stop and come back to the owner** — the fallback is C.
+1. Hub: types, people, requests, commands, chat daemon — `/api/hermes/*`, paired-key only, on the TEXTING store.
+2. Plugin: sender lookup, request capture, tool gate, allow-list sync, fail-closed.
+3. Plugin: the memory provider and the move of USER.md/MEMORY.md into the owner's pool.
+4. Plugin: commands (speak, look, which, switch) and the daemon's context.
+5. Hub: the song renderer; plugin: the song command.
+6. Plugin: new-daemon texts.
+7. EUDAIMONIA: the HERMES area.
+8. **The write-up of what else a Hermes plugin could do** (the owner asked for it at the end): every hook and register
+   point as built here, what each made possible, and a list of further plugins it opens, each a line and a size.
+
+Depends on: **C-726** (no paid model — a guest must never cost money) and **C-727** (narrowing Hermes's tools, which
+this does for guests; the owner's own still need deciding there). Replaces C-732 (the switchboard's Hermes side, as TEXTING 4.4 drew it) with PERSPECTIVE.
+
+## 9. Approaches considered
+
+- **A. Rules on the hub, a plugin in Hermes** — chosen. Builds on the hub's texting store; Hermes stays upstream plus
+  one plugin. Risk: per-person memory inside one Hermes (section 4), spiked first.
+- **B. The hub answers, Hermes is only the door** (TEXTING.md's plan) — the most natural home for the daemon persona,
+  but chat would be rebuilt on the hub and every creative request split across two systems. The most work.
+- **C. Two Hermes homes, owner's and guests'**, with a router — memory apart for free, but two installs to keep
+  current and a router in front of one iMessage account. The fallback if the spike fails.
+
+## 10. Left to the builder
+
+Endpoint shapes and storage on the hub; the plugin's file layout (inside `seer/hermes/plugin/`, copied or linked into
+`~/.hermes/plugins/` by a small install script); caching; the exact fuzzy-match method; image scaling; how the plugin
+reaches the gateway's BlueBubbles adapter to send an attachment; tests (the hub's with vitest as today; the plugin's
+with pytest against fake events).

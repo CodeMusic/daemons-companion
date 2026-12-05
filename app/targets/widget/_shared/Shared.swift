@@ -273,16 +273,18 @@ struct Unreachable: Error {}
 enum Companion {
   // C-738: `quick` for what the widget only reads, inside the few seconds iOS gives it to draw: shorter waits and no second
   // try at home. A press is never sent quick -- one given up on that had in fact arrived would be sent, and counted, twice.
-  static func call<T: Decodable>(_ path: String, post: Bool = false, quick: Bool = false) async throws -> T {
+  // C-738: `press` is a kept press's own id, sent with it, so the companion counts it once even when it is sent again.
+  static func call<T: Decodable>(_ path: String, post: Bool = false, quick: Bool = false, press: String? = nil) async throws -> T {
     guard let server = Shared.string("server"), let token = Shared.string("token"), let device = Shared.string("device"),
           let homeURL = URL(string: server + path + (path.contains("?") ? "&" : "?") + "device=\(device)")
     else { throw Unreachable() }
     let full = path + (path.contains("?") ? "&" : "?") + "device=\(device)"
+    let sent: [String: Any] = press.map { ["press": $0] } ?? [:]
     let wait: Double = Shared.string("away") == nil ? (quick ? 4 : 8) : (quick ? 2 : 2.5)
     var home = URLRequest(url: homeURL, timeoutInterval: wait)
     home.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
     if post {
-      home.httpMethod = "POST"; home.httpBody = Data("{}".utf8)
+      home.httpMethod = "POST"; home.httpBody = try JSONSerialization.data(withJSONObject: sent)
       home.setValue("application/json", forHTTPHeaderField: "content-type")
     }
     if let (data, r) = try? await URLSession.shared.data(for: home), let h = r as? HTTPURLResponse, h.statusCode == 200 {
@@ -303,7 +305,7 @@ enum Companion {
     relay.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
     relay.setValue("application/json", forHTTPHeaderField: "content-type")
     var body: [String: Any] = ["method": post ? "POST" : "GET", "path": full]
-    if post { body["body"] = [String: Any]() }
+    if post { body["body"] = sent }
     relay.httpBody = try JSONSerialization.data(withJSONObject: body)
     guard let (data, r) = try? await URLSession.shared.data(for: relay), let h = r as? HTTPURLResponse, h.statusCode == 200
     else { return try await homeAgain() }
@@ -319,7 +321,7 @@ enum Companion {
     defer { Shared.releaseSending() }
     while let k = Shared.kept.first {
       guard let path = k["path"] as? String, Shared.kindOf(k) != nil else { Shared.sent(k); continue }   // nothing a widget sends
-      do { let l: Life = try await call(path, post: true); Shared.sent(k); Shared.correct(with: l) } catch { break }
+      do { let l: Life = try await call(path, post: true, press: k["id"] as? String); Shared.sent(k); Shared.correct(with: l) } catch { break }
     }
   }
 

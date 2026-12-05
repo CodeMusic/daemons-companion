@@ -72,6 +72,7 @@ export function takeOpen(): string | null {
 type Kept = { path: string; at?: string; id?: string };
 const CARE = /^\/api\/daemon\/(feed|water|train|sleep|wake)$/;   // C-301: and WAKE
 const readKept = (): Kept[] => { try { return JSON.parse(shared.get("queue") ?? "[]"); } catch { return []; } };
+const pressId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 const same = (a: Kept, b: Kept) => (a.id && b.id ? a.id === b.id : a.path === b.path && a.at === b.at);
 export async function sendWidgetKept(api: <T>(path: string, body?: unknown) => Promise<T>) {
   if (!ON_IOS || !readKept().length) return;
@@ -80,7 +81,7 @@ export async function sendWidgetKept(api: <T>(path: string, body?: unknown) => P
   shared.set("sending", new Date().toISOString().replace(/\.\d{3}Z$/, "Z"));   // as Swift's ISO8601DateFormatter reads it
   try {
     for (let k = readKept()[0]; k; k = readKept()[0]) {
-      if (CARE.test(k.path)) { try { await api(k.path, {}); } catch { break; } }
+      if (CARE.test(k.path)) { try { await api(k.path, k.id ? { press: k.id } : {}); } catch { break; } }   // counted once (routes.ts)
       shared.set("queue", JSON.stringify(readKept().filter((x) => !same(x, k))));
     }
   } finally { shared.remove("sending"); }
@@ -91,9 +92,8 @@ export async function sendWidgetKept(api: <T>(path: string, body?: unknown) => P
 // with them (sendWidgetKept) the next time the companion answers -- the same queue, in the shape Shared.keep writes.
 export function keepForLater(care: "feed" | "water" | "train" | "sleep") {
   if (!ON_IOS) return;
-  let q: { path: string; at: string }[] = [];
-  try { q = JSON.parse(shared.get("queue") ?? "[]"); } catch { q = []; }
-  q.push({ path: `/api/daemon/${care}`, at: new Date().toISOString() });
+  const q = readKept();
+  q.push({ path: `/api/daemon/${care}`, at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"), id: pressId() });
   shared.set("queue", JSON.stringify(q));
 }
 

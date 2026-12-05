@@ -10,6 +10,9 @@ import { heardElsewhere } from "../shared/ui/received";   // C-261
 import { lifeHeard } from "../state/lifeHeard";     // C-300
 import type { Arrival } from "../../server/src/core";
 import type { TABS } from "../state/types";
+import { siteOf, tabOf } from "../state/places";   // C-739
+import { openSite } from "../shared/ui/SitePane";
+import { openTalk } from "../state/talkOpen";
 
 // C-176 (the user chose "the watch shows, the phone taps"): the Ultra's tag holds daemons://link?device=<id> -- the
 // phone tapped to it opens here, on PLACES, linking with that watch
@@ -17,13 +20,25 @@ export function useDeepLinks(setTab: (t: (typeof TABS)[number]) => void) {
   useEffect(() => {
     // C-301: the widget's JOURNEY key -- the App Group's "open" (asked for as the app comes forward, and a moment after,
     // since iOS may run the key's intent just after), or daemons://journey from anywhere else
-    const fromWidget = () => { if (WIDGET?.takeOpen() === "journey") setTab("journey"); };
+    // C-739: and now any place -- "tab:<tab>", "site:<site>" or "talk" -- from the widget's SITES and fourth key and the
+    // lock screen (daemons://open?to=<place>)
+    const go = (p: string | null) => {
+      if (!p || p === "none") return;
+      if (p === "journey") { setTab("journey"); return; }        // a widget from before C-739
+      if (p === "talk") { openTalk(); return; }
+      const s = siteOf(p), t = tabOf(p);
+      if (s) openSite(s); else if (t) setTab(t);
+    };
+    const fromWidget = () => go(WIDGET?.takeOpen() ?? null);
     const looks: ReturnType<typeof setTimeout>[] = [];
     const look = () => { fromWidget(); [400, 1200].forEach((ms) => looks.push(setTimeout(fromWidget, ms))); };
     look();
-    const fore = AppState.addEventListener("change", (s) => { if (s === "active") look(); });
+    // C-739: put away any way but the site pane's ✕, the widget goes back from SITES to CARE
+    const fore = AppState.addEventListener("change", (s) => { if (s === "active") look(); else if (s === "background") WIDGET?.leaving(); });
     const open = (url: string | null) => {
       if (url && /^daemons:\/\/journey\/?$/.test(url)) { setTab("journey"); return; }
+      const to = url ? /^daemons:\/\/open\?to=([a-z0-9:_-]{1,40})$/.exec(url) : null;   // C-739: a lock-screen key
+      if (to) { go(decodeURIComponent(to[1])); return; }
       const m = url ? /^daemons:\/\/link\?device=([a-z0-9][a-z0-9-]{2,47})$/.exec(url) : null;
       if (!m || !HANDHELD) return;
       setTab("places");

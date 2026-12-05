@@ -20,7 +20,7 @@ function answers(base: string, ms = 2500): Promise<boolean> {
   return fetch(`${base.replace(/\/+$/, "")}/admin/`, { method: "HEAD", signal: c.signal }).then((r) => r.ok).catch(() => false).finally(() => clearTimeout(t));
 }
 // home first while at home; the tailnet when away, or when home does not answer
-async function engineRoomBase(): Promise<string | null> {
+export async function engineRoomBase(): Promise<string | null> {   // C-739: the site pane's too
   const home = SERVER.replace(/\/+$/, "");
   if (!isAway() && await answers(home)) return home;
   let tail: string | null = null;

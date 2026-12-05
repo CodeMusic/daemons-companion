@@ -37,7 +37,7 @@ How the app *navigates* (tabs, the iPad split, the game view mounted once) is in
 | `state/` | types, data, the look, DRIFT DOWN's outputs as this phone keeps them (`drift.ts`, C-591), the reader's places that outlive a refresh (`place.ts`, C-309), the manual, the sealed pages, previews, DEVELOPER MODE (`dev.ts`), the split's kept settings (`away.ts`), who this phone is to THE MIND (`me.ts`, C-319), THE HOARD's WHEN and default share as this device keeps them (`hoard.ts`, C-601) |
 | `art/` | species sprites (`speciesArt.ts`, written by `tools/species-art.py`), device sprites, the casino's dress |
 | `game/` | the game's ROM and its gate |
-| `modules/` | native modules, one folder each (`daemons-beacon`, `-menu`, `-mind`, `-night`, `-pad`, `-pixels`) |
+| `modules/` | native modules, one folder each (`daemons-beacon`, `-hide` (C-739: the site pane's close), `-menu`, `-mind`, `-night`, `-pad`, `-pixels`) |
 | `targets/` | the home-screen widget's Swift (`widget/`) |
 | `tools/`, `assets/` | the app's generators; its icons and splash |
 | `tamagui.config.ts`, `app.json`, `metro.config.js` | stay at `app/`'s root (Tamagui, Expo and Metro look for them there) |

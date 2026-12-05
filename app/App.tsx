@@ -44,6 +44,7 @@ import { TabStrip } from "./shell/TabStrip";
 import { Divider, Edge, LogsDivider, LogsEdge } from "./shell/panes";
 import { isBeside, useLogsPane, useSplitPane } from "./shell/split";
 import { useBackgroundSync, useDeepLinks, useSiteHeard } from "./shell/sync";
+import { SitePane } from "./shared/ui/SitePane";   // C-739
 import { startLending } from "./platform/lend";   // C-360
 let menuHowTo: (() => void) | null = null;                    // C-264: Shell's HOW TO PLAY, which brings the game panel into view
 
@@ -196,6 +197,7 @@ function Shell() {
       <StatusBar style="auto" />{/* C-144: as the look is -- wearLook() tells the phone */}
       <Received />{/* C-261: over everything, the game too */}
       <BattleOverlay />{/* C-328: a battle request to this device, and the battle, over every screen */}
+      <SitePane setTab={setTab} />{/* C-739: a site opened from the widget, over everything */}
       {/* C-318: over the whole app, below the status bar -- inside the companion's column it was squeezed into the header
           while GAME was open */}
       <YStack position="absolute" top={ON_PHONE ? 50 : 0} left={0} right={0} bottom={0} pointerEvents="box-none" zIndex={950}>

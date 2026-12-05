@@ -28,7 +28,7 @@ SETUP = ROOT / "server/data/whatsnew_setup.json"     # C-339: each ticket's setu
 PATHS = ["app", "server/src", "server/data"]          # what reaches a build: the app, the rules it runs, its data
 FIRST = 930                                           # the first TestFlight build
 # C-210 names most builds' commits in its own words; these it names another way
-KNOWN = {932: "a449dbc", 951: "0b6a659", 998: "3e65c32", 999: "ec81aac"}   # 998, 999: recorded in prose
+KNOWN = {932: "a449dbc", 951: "0b6a659", 987: "1258a4f", 998: "3e65c32", 999: "ec81aac"}   # 998, 999: recorded in prose; 987: C-210 names a commit no longer in history (C-739)
 # a build's own notes commit ("WHAT'S NEW for build N") is the notes, never a line in them (C-210, build 990)
 SKIP = re.compile(r"^(C-210|TODO|TestFlight|README|wiki|LAYOUT|TEMPORARY|WHAT'S NEW)\b|\buploaded\b|\barchived\b", re.I)
 

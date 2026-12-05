@@ -1,6 +1,66 @@
 {
- "latest": 1002,
+ "latest": 1003,
  "builds": [
+  {
+   "build": 1003,
+   "commit": "3df72325",
+   "date": "2026-12-04",
+   "sections": [
+    {
+     "ticket": "C-533",
+     "title": "BRAIN host: the hub (daemons-hearth) as the house's thalamus and hippocampus's store",
+     "lines": [
+      "Night 8: THE BRAIN's door — POST /api/brain/signal (b3's second half)",
+      "Night 8, put right: checkSignal takes a region by its own key only"
+     ]
+    },
+    {
+     "ticket": "C-738",
+     "title": "The widget's care buttons answer at once",
+     "lines": [
+      "The widget's care buttons answer at once — the press kept first and sent after, a refresh never undoing it, and a refresh kept within the widget's time"
+     ]
+    },
+    {
+     "ticket": "C-739",
+     "title": "The widget's SITES, its settings, and TALK on the lock screen",
+     "lines": [
+      "THE PLACES — the sites a key may open and the rule over them (no place on two keys, NONE always), the five site icons drawn as pixel grids (app/tools/site-icons.py), and the design and plan (docs/WIDGET-SITES.md). DRAFT",
+      "WIDGET SETTINGS — the gear above the daemon (SLEEP FROM, the fourth key, the four sites, where a site's home goes, the two lock-screen keys, TALK ON THE LOCK SCREEN, SOUND EFFECTS), kept on the phone and handed to the widget; its numbers folded behind SHOW and HIDE; SOUND EFFECTS in SETTINGS too; the jingles (sound/jingles.ts). DRAFT",
+      "THE SITE PANE — a site opened as if it were its own app: HOME (to the tab WIDGET SETTINGS names), its icon and name, and a close that puts the app away as the home button does (modules/daemons-hide), leaving the widget on SITES; the app put away any other way puts the widget back to CARE; daemons://open?to=<place> for the lock screen. DRAFT",
+      "THE WIDGET'S SITES and THE LOCK SCREEN — SITES / CARE at the widget's top, four site keys with their own pixel icons, the fourth care key any place, SLEEP FROM the hour set; two lock-screen keys and (iOS 18) TALK as a lock-screen control, which opens the wave or, with the beta on, listens and answers on the lock screen under a Live Activity; TALK's trigger words (server/src/shared/voicecommands.ts) and POST /api/ai/hear. DRAFT",
+      "TALK's wave — full screen, listening at once, a breath of quiet ends a turn; trigger words done (THE EASEL, IT SINGS, its own song, its own song with new words written by the hub for each phrase (POST /api/sing/words), a site or tab opened, REVERIE), anything else said to the daemon through THE MIND, which keeps the thread, and its answer spoken; then it listens again. What the lock screen heard as a trigger is done when the app opens. DRAFT"
+     ],
+     "setup": {
+      "title": "THE WIDGET'S SITES AND THE LOCK SCREEN",
+      "where": "DAEMON › the gear above the daemon",
+      "needs": [
+       "iOS 18 for TALK on the lock screen",
+       "the hub, for TALK and the ENGINE ROOM and HOARD sites"
+      ],
+      "steps": [
+       "On the DAEMON tab, tap the gear above the daemon for WIDGET SETTINGS: when TRAIN turns to SLEEP, the fourth key, the four SITES, where a site's home button goes, the lock-screen keys and SOUND EFFECTS.",
+       "On the home-screen widget, press SITES: its four keys become your sites; press CARE to go back. Close a site with ✕ and the widget still shows them.",
+       "Long-press the lock screen, Customize, Lock Screen, then add DAEMONS' FIRST and SECOND KEY widgets; each opens what you chose in WIDGET SETTINGS.",
+       "In the same view, tap a bottom corner and choose DAEMONS' TALK control. With TALK ON THE LOCK SCREEN (BETA) on, it listens and answers right there; otherwise it opens the app listening.",
+       "In TALK, start with paint or draw, sing about, sing your song, open, or dream to have it done."
+      ],
+      "wiki": "Talk-to-your-daemon",
+      "draft": true
+     }
+    },
+    {
+     "ticket": null,
+     "title": "ALSO",
+     "lines": [
+      "The game's words and art brought current (DAEMONS tools/companion_export.py —write, 2026-12-04: 24 eudaimon forms' art changed, 354 re-encoded byte-only) and the ticket mirror (T-581)",
+      "T-613: songs.json carries the hidden chorus for GROWTH's twelve lines, DRAFT (DAEMONS tools/companion_export.py —write)",
+      "T-613: songs.json carries every line's hidden chorus, all 146, DRAFT (DAEMONS tools/companion_export.py —write)",
+      "SET UP for C-739: the widget's sites and the lock screen"
+     ]
+    }
+   ]
+  },
   {
    "build": 1002,
    "commit": "da2dccb",
@@ -1470,7 +1530,6 @@
      "ticket": null,
      "title": "THE GAME",
      "lines": [
-      "Knows the game's ROM release v11.385.1 (T-565 menu sounds)",
       "Knows the game's ROM release v11.386.1 (DAEMONS release: T-565 batch 2, the battle music, and batch 4, the battle sounds)"
      ]
     }
@@ -1478,7 +1537,7 @@
   },
   {
    "build": 987,
-   "commit": "548a3ae",
+   "commit": "1258a4f",
    "date": "2026-11-17",
    "sections": [
     {
@@ -1493,6 +1552,13 @@
      "title": "Sign in with Apple in the next iOS build",
      "lines": [
       "Sign in with Apple and C-345 the age check's native module (DaemonsAgeRange: iOS 26 Declared Age Range, an 18 gate) — the user's yes, 2026-11-17, for build 987"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "THE GAME",
+     "lines": [
+      "Knows the game's ROM release v11.385.1 (T-565 menu sounds)"
      ]
     }
    ]

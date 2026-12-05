@@ -214,9 +214,10 @@ function Trail({ fixes, ink }: { fixes: Fix[]; ink: string }) {
 // copies a newer build onto its card on its own (on the charger, or awake above 40%, never in the night). Every word DRAFT.
 type HeldImage = { board: string; build: string; size: number; sha256: string; at: string };
 function UpdateRow({ id, firmware, ink }: { id: string; firmware: string | null; ink: string }) {
-  const [held, setHeld] = useState<HeldImage | null | undefined>(undefined);
+  // C-752: undefined while asked, null when the hub holds none (or could not say), as the hand-written effect had it
+  const [image, , missing] = useApi<HeldImage>("/api/firmware?board=t-watch-ultra");
+  const held: HeldImage | null | undefined = missing ? null : image ?? undefined;
   const [sure, setSure] = useState(false), [sent, setSent] = useState(false);
-  useEffect(() => { api<HeldImage>("/api/firmware?board=t-watch-ultra").then(setHeld).catch(() => setHeld(null)); }, [id]);
   const same = !!held && !!firmware && firmware.includes(held.build);
   return (
     <YStack gap={4} paddingVertical={6}>
@@ -267,13 +268,12 @@ function WhereRow({ id, ink }: { id: string; ink: string }) {
   );
 }
 function OwnSettingsCard({ id, ink, daemon, firmware = null }: { id: string; ink: string; daemon?: Carried | null; firmware?: string | null }) {
-  const [s, setS] = useState<OwnSettings | null>(null);
-  const [said, setSaid] = useState("");
   const path = `/api/devices/${encodeURIComponent(id)}/settings`;
-  useEffect(() => { api<OwnSettings>(path).then(setS).catch((e) => setSaid((e as Error).message)); }, [path]);
-  if (!s) return said ? <Small color="$color8">{said}</Small> : <Small>Asking the companion…</Small>;
+  const [s, setS, failed] = useApi<OwnSettings>(path);   // C-752
+  const [said, setSaid] = useState("");
+  if (!s) return failed ? <Small color="$color8">{failed}</Small> : <Small>Asking the companion…</Small>;
   const set = async (patch: Record<string, unknown>) => {
-    try { const r = await api<Pick<OwnSettings, "own" | "settings">>(path, patch); setS((x) => x && { ...x, ...r }); setSaid(""); }
+    try { const r = await api<Pick<OwnSettings, "own" | "settings">>(path, patch); setS({ ...s, ...r }); setSaid(""); }
     catch (e) { setSaid((e as Error).message); }
   };
   const v = s.settings;

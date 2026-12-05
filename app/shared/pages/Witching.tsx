@@ -12,6 +12,7 @@ import { Text, XStack, YStack } from "tamagui";
 import { AS_ABOVE, creatorLevelNow, creatorNow, creatorToneNow, EMERALD, goldBreathOf, hourDate, hourGone, minutesLeft, pulseNow, WITCHING_TUNE, witchingLevel,
          witchingLine, witchingNow, witchingRoutine } from "../../../server/src/psyche/witching";
 import { api, ON_PHONE } from "../../platform/net";
+import { useApiPoll } from "../../platform/useApi";   // C-752
 import { auroraForced, dawnForced, hourForced, onSession } from "../../state/dev";   // C-275: </> sets the hour, in memory only; T-519 the creator's too; C-305 the aurora's nights
 import { auroraShows, auroraWeight, skyBands } from "../../../server/src/psyche/aurora";   // C-305, C-306
 import { dayRoot, soundLevel, soundOf } from "../../sound/tuneSound";
@@ -214,13 +215,10 @@ export function useDawnTone(tone: number, note: string) {
 // C-240: Halloween, with THE HERMETIC LAYER held -- the shimmer all day, the costume (what it fears; a tap takes the mask
 // off), and the treats the daemons it met today left. GET /api/halloween?species=. Every word DRAFT.
 export type HalloweenT = { on: boolean; costume?: { species: number; name: string } | null; treats?: { text: string; at: string }[] };
-export function useHalloween(species: number) {
-  const [h, setH] = useState<HalloweenT>({ on: false });
-  useEffect(() => {
-    const look = () => api<HalloweenT>(`/api/halloween?species=${species}`).then(setH).catch(() => {});
-    look(); const t = setInterval(look, 60000); return () => clearInterval(t);
-  }, [species]);
-  return h;
+const NOT_HALLOWEEN: HalloweenT = { on: false };
+export function useHalloween(species: number): HalloweenT {
+  const [h] = useApiPoll<HalloweenT>(`/api/halloween?species=${species}`, 60000);   // C-752: looked at each minute
+  return h ?? NOT_HALLOWEEN;
 }
 export function HalloweenNote({ h, masked, name }: { h: HalloweenT; masked: boolean; name: string }) {
   if (!h.on) return null;

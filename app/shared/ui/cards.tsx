@@ -15,6 +15,7 @@ import { Animated, Easing } from "react-native";
 import { Text, XStack, YStack } from "tamagui";
 import { thinNow } from "../../../server/src/psyche/witching";
 import { api } from "../../platform/net";
+import { useApi } from "../../platform/useApi";   // C-752
 import { previewing } from "../../state/preview";
 import { Art, Small } from "./ui";
 
@@ -180,9 +181,8 @@ export function Cards({ book = "subtle" }: { book?: Book }) {
   const C = book === "hermetic" ? { ...CS, ...SPELL } : book === "unity" ? { ...CS, ...MENDED } : book === "eudaimon" ? { ...CS, ...DAWNING } : CS;
   const deck = book === "subtle" ? "subtle" : book === "eudaimon" ? "dawn" : "hermetic";
   const pv = previewing() ? "&preview=1" : "";                          // the preview: both decks, read only
-  const [day, setDay] = useState<Card | null>(null);
-  const [halloween, setHalloween] = useState(false);
-  const [held, setHeld] = useState(false);
+  const [today] = useApi<{ held: boolean; card?: Card; halloween?: boolean }>(`/api/arcana/today?deck=${deck}${pv}`);   // C-752
+  const day = today?.card ?? null, halloween = !!today?.halloween, held = !!today?.held;
   const [open, setOpen] = useState(false);                            // folded under the cover until the deck is touched
   const [mode, setMode] = useState<Mode>("day");
   const [pick, setPick] = useState<Pick>(book === "eudaimon" ? "dawn" : "both");
@@ -198,10 +198,6 @@ export function Cards({ book = "subtle" }: { book?: Book }) {
   const [again, setAgain] = useState(0);                              // how many times the FUTURE has been drawn again
   const [lever, setLever] = useState(false);                          // a PAST or PRESENT touched once turned
   const physics = book === "subtle";
-  useEffect(() => {
-    api<{ held: boolean; card?: Card; halloween?: boolean }>(`/api/arcana/today?deck=${deck}${pv}`)
-      .then((r) => { setHeld(r.held); setDay(r.card ?? null); setHalloween(!!r.halloween); }).catch(() => {});
-  }, [deck, pv]);
   if (!held || !day) return null;
 
   const deal = async (m: Mode, p: Pick) => {                          // a new mode (or deck) clears the last, and shuffles

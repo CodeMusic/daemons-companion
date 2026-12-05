@@ -442,11 +442,10 @@ type BackupStatus = { on: boolean; vault: string | null; since?: string; spaces?
                       fresh?: boolean };
 type Restored = { spaces: number; events: number; blobs: number };
 export function BackupCard({ ink }: { ink: string }) {
-  const [b, setB] = useState<BackupStatus | null>(null);
+  const [b, setB] = useApi<BackupStatus>("/api/settings/backup");   // C-752
   const [code, setCode] = useState<string | null>(null), [said, setSaid] = useState(""), [doing, setDoing] = useState<"on" | "restore" | "prove" | null>(null);   // one at a time, each its own word
   const [url, setUrl] = useState(""), [token, setToken] = useState("");
   const [typed, setTyped] = useState(""), [restored, setRestored] = useState<Restored | null>(null);
-  useEffect(() => { api<BackupStatus>("/api/settings/backup").then(setB).catch(() => {}); }, []);
   if (!b) return null;
   const setVault = async () => {
     try { setB(await api<BackupStatus>("/api/settings/backup/vault", { url, token })); setToken(""); setSaid(""); }
@@ -525,15 +524,15 @@ export function BackupCard({ ink }: { ink: string }) {
 // C-415 (the user, 2026-11-18, by multiple choice): each daemon fed, watered, trained and put to bed on its own, or one
 // set of cares for every daemon, as it was. DRAFT
 function CaresCard({ ink }: { ink: string }) {
-  const [cares, setCares] = useState<"daemon" | "shared" | null>(null);
-  useEffect(() => { api<{ cares: "daemon" | "shared" }>("/api/cares").then((r) => setCares(r.cares)).catch(() => {}); }, []);
+  const [got, setGot] = useApi<{ cares: "daemon" | "shared" }>("/api/cares");   // C-752
+  const cares = got?.cares ?? null;
   if (!cares) return null;
   return (
     <Card>
       <Eyebrow>CARES</Eyebrow>
       <Small>Each daemon is fed, watered, trained and put to bed on its own, by the device that carries it. Or one set of cares for all of them. DRAFT</Small>
       <Choice value={cares} options={[["daemon", "Each its own"], ["shared", "Shared"]]} ink={ink}
-              onPick={(c) => api<{ cares: "daemon" | "shared" }>("/api/cares", { cares: c }).then((r) => { setCares(r.cares); redrawWidgetNow(); }).catch(() => {})} />
+              onPick={(c) => api<{ cares: "daemon" | "shared" }>("/api/cares", { cares: c }).then((r) => { setGot(r); redrawWidgetNow(); }).catch(() => {})} />
     </Card>
   );
 }

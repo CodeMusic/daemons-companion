@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { Image, Platform } from "react-native";
 import { Text, XStack, YStack } from "tamagui";
 import { ALONE, api, authHeader, homeBase } from "../../platform/net";
+import { useApiPoll } from "../../platform/useApi";   // C-752
 import { Action, Art, Card, Eyebrow, Small, whenSaid } from "../../shared/ui/ui";
 
 type Party = { species: number; name: string; nickname: string; level: number }[];
@@ -82,15 +83,10 @@ function OneGame({ v, g, live, onAll, wide }: { v: Games; g: InPlayGame; live: b
 
 /** IN PLAY: one game opens by itself, many are a list; the lately played under them. Asked again every few seconds. */
 export function InPlayCard() {
-  const [v, setV] = useState<Games | null>(null), [pick, setPick] = useState<string | null>(null), [w, setW] = useState(0);
-  useEffect(() => {
-    if (ALONE) return;
-    let on = true;
-    const ask = () => api<Games>("/api/games").then((r) => { if (on) setV(r); }).catch(() => { if (on) setV(null); });
-    ask();
-    const t = setInterval(ask, IN_PLAY_EVERY);
-    return () => { on = false; clearInterval(t); };
-  }, []);
+  // C-752: asked again every few seconds through the shared poll; a failed ask hides the card, as before
+  const [games, , failed] = useApiPoll<Games>(ALONE ? null : "/api/games", IN_PLAY_EVERY);
+  const v = failed ? null : games;
+  const [pick, setPick] = useState<string | null>(null), [w, setW] = useState(0);
   if (!v || (!v.playing.length && !v.lately.length)) return null;
   const all = [...v.playing, ...v.lately], chosen = pick ? all.find((g) => g.id === pick) : undefined;
   const open = chosen ?? (v.playing.length === 1 ? v.playing[0] : undefined);

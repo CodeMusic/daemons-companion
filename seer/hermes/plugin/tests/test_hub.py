@@ -1,0 +1,160 @@
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import parse_qs, urlparse
+
+import pytest
+
+from daemons_levels.hub import Hub, load_config
+
+LEVEL_FRIEND = {"id": "friend", "name": "Friend", "tools": "creative", "memory": False, "notifyNewDaemon": False,
+                "canSwitchDaemon": False, "dailyLimit": 20, "web": False, "unknownReply": ""}
+LEVEL_GUEST = dict(LEVEL_FRIEND, id="guest", name="Guest", tools="chat")
+
+
+class Stub:
+    def __init__(self):
+        self.up = True
+        self.calls = []          # (method, path, query, auth, body)
+        self.who_answer = lambda q: {"known": True, "level": LEVEL_FRIEND, "person": {"id": "p1", "name": "Pat"},
+                                     "pool": "p", "form": "f"}
+        stub = self
+
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def _do(self, method):
+                n = int(self.headers.get("content-length") or 0)
+                body = json.loads(self.rfile.read(n)) if n else None
+                u = urlparse(self.path)
+                q = {k: v[0] for k, v in parse_qs(u.query).items()}
+                stub.calls.append((method, u.path, q, self.headers.get("authorization"), body))
+                if not stub.up:
+                    self.send_response(503); self.end_headers(); return
+                if u.path == "/api/hermes/who":
+                    out = stub.who_answer(q)
+                elif u.path == "/api/hermes/state":
+                    out = {"version": 3, "types": [LEVEL_FRIEND], "people": [], "requests": []}
+                else:
+                    out = {"ok": True}
+                data = json.dumps(out).encode()
+                self.send_response(200); self.send_header("content-type", "application/json")
+                self.send_header("content-length", str(len(data))); self.end_headers(); self.wfile.write(data)
+
+            do_GET = lambda self: self._do("GET")
+            do_POST = lambda self: self._do("POST")
+
+        self.server = HTTPServer(("127.0.0.1", 0), H)
+        self.url = f"http://127.0.0.1:{self.server.server_port}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.server.shutdown(); self.server.server_close()
+
+
+class Clock:
+    def __init__(self):
+        self.t = 1000.0
+
+    def __call__(self):
+        return self.t
+
+
+@pytest.fixture
+def stub():
+    s = Stub()
+    yield s
+    s.close()
+
+
+def make(stub, clock=None, **kw):
+    return Hub(stub.url, "test-key", clock=clock or Clock(), **kw)
+
+
+def test_sends_bearer_key_and_query(stub):
+    h = make(stub)
+    r = h.who("+1 555 0101", "chat-a", ["+1 555 0102", "+1 555 0103"])
+    assert r["level"]["tools"] == "creative"
+    _, path, q, auth, _ = stub.calls[0]
+    assert path == "/api/hermes/who" and auth == "Bearer test-key"
+    assert q == {"handle": "+1 555 0101", "chat": "chat-a", "members": "+1 555 0102,+1 555 0103"}
+
+
+def test_hub_caches_60s(stub):
+    clock = Clock(); h = make(stub, clock)
+    h.who("a", "c"); h.who("a", "c")
+    assert len(stub.calls) == 1
+    clock.t += 59
+    h.who("a", "c")
+    assert len(stub.calls) == 1
+    clock.t += 2
+    h.who("a", "c")
+    assert len(stub.calls) == 2
+    h.who("b", "c")                       # a different handle is a different question
+    assert len(stub.calls) == 3
+
+
+def test_hub_returns_none_when_stale(stub):
+    clock = Clock(); h = make(stub, clock)
+    assert h.who("a", "c")["known"] is True
+    stub.up = False
+    clock.t += 61
+    assert h.who("a", "c")["level"]["tools"] == "creative"      # hub down, but the answer is still young
+    clock.t += 600
+    assert h.who("a", "c") is None                               # too old: fail closed
+
+
+def test_never_answered_and_down_is_none(stub):
+    stub.up = False
+    assert make(stub).who("a", "c") is None
+
+
+def test_unreachable_server_is_none():
+    h = Hub("http://127.0.0.1:9", "k", clock=Clock(), timeout=0.5)
+    assert h.who("a", "c") is None and h.state() is None and not h.reachable()
+
+
+def test_group_takes_lowest_level(stub):
+    # the hub decides the level for a group; the plugin only passes the members through and returns its answer
+    stub.who_answer = lambda q: ({"known": True, "level": LEVEL_GUEST, "person": None, "pool": "g", "form": "f"}
+                                 if q.get("members") else
+                                 {"known": True, "level": LEVEL_FRIEND, "person": None, "pool": "p", "form": "f"})
+    h = make(stub)
+    assert h.who("a", "grp", ["b", "c"])["level"]["tools"] == "chat"
+    assert h.who("a", "dm")["level"]["tools"] == "creative"
+    assert stub.calls[0][2]["members"] == "b,c"
+
+
+def test_unknown_person_returns_the_hubs_answer(stub):
+    stub.who_answer = lambda q: {"known": False, "level": None, "person": None, "pool": "p", "form": "f"}
+    r = make(stub).who("a", "c")
+    assert r["known"] is False and r["level"] is None
+
+
+def test_state_and_reachable(stub):
+    h = make(stub)
+    assert h.state()["version"] == 3
+    assert h.reachable()
+    stub.up = False
+    assert h.state() is None and not h.reachable()
+
+
+def test_hold_posts_request_and_swallows_failure(stub):
+    h = make(stub)
+    h.hold("+1 555 0101", "hello?")
+    m, path, _, auth, body = stub.calls[-1]
+    assert (m, path, auth, body) == ("POST", "/api/hermes/request", "Bearer test-key",
+                                     {"handle": "+1 555 0101", "text": "hello?"})
+    stub.up = False
+    h.hold("x", "y")                       # must not raise
+
+
+def test_load_config_reads_injected_file(tmp_path):
+    p = tmp_path / "c.json"
+    p.write_text(json.dumps({"token": "tok", "hub": "http://example.test:1/"}))
+    assert load_config(p, env={}) == ("http://example.test:1", "tok")
+    assert load_config(p, env={"DAEMONS_HUB": "http://env.test:2"}) == ("http://env.test:2", "tok")
+    assert load_config(tmp_path / "missing.json", env={}) is None
+    p.write_text("not json")
+    assert load_config(p, env={}) is None

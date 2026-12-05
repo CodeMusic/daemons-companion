@@ -1,0 +1,4 @@
+name: daemons_levels
+version: 0.1.0
+description: "Who may text Hermes and what each level may use, decided by the DAEMONS companion hub (C-745, docs/HERMES.md)"
+author: DAEMONS

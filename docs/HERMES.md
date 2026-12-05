@@ -1,6 +1,6 @@
-# HERMES — texting a daemon, by level (design, DRAFT)
+# HERMES — texting a daemon, by level (design)
 
-*Design, 2026-12-04. Approach A, chosen by the owner. Builds on `docs/TEXTING.md`'s store and door; for texts reaching
+*Design, 2026-12-04; approved by the owner 2026-12-05. Approach A. Builds on `docs/TEXTING.md`'s store and door; for texts reaching
 Hermes it replaces TEXTING's switchboard (3.4, 4.1–4.4) with RoverByte's PERSPECTIVE (section 7). Nothing in this file names a person, a number or a key: this repository is public.*
 
 ## 1. Why

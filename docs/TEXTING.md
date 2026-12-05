@@ -319,7 +319,7 @@ plugin API are known. 5 can go any time and is not texting's to block on.
 - **Guests get the short self**, never the trainer's name, memory or party (3.5).
 - **Several daemons in one group chat**, each answering when named (4.2).
 
-**Changed (the owner, 2026-12-04; docs/HERMES.md, DRAFT until approved):** for texts reaching Hermes, Hermes *is*
+**Changed (the owner, 2026-12-04, approved 2026-12-05; docs/HERMES.md):** for texts reaching Hermes, Hermes *is*
 RoverByte and takes other daemons' forms with **PERSPECTIVE** (MOCK's move): one set of skills and memory, the form's
 persona, voice and sprite. That replaces 3.4 and 4.1–4.4's switchboard on the Hermes path; the hub's door and each
 daemon's own memory stay for the companion's other doors.

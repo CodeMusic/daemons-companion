@@ -38,6 +38,8 @@ import { evolves, SongCard, songLine, type Singing } from "./OwnSong";    // C-4
 import { lesson as lessonOf, triedFor, type Tries } from "../../server/src/damagotchi/ownsong";
 import { MealPicker } from "./Meals";   // THE MEALS, C-635
 import { ownSongUri } from "../sound/ownSong";
+import { WidgetSettings } from "./WidgetSettings";   // C-739
+import { jingle } from "../sound/jingles";   // C-739
 // C-327: the household space, as /api/device/state carries it (server/src/devices/household.ts)
 type TogetherState = { device: string; side: "left" | "right"; since: string; until: string;
                        daemon: { slot: number; species: number; name: string; nickname: string; level: number; art: string; artKey: string } | null;
@@ -82,6 +84,8 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
   const player = useAudioPlayer(null);
   const [tries] = useApi<{ tries: Tries }>("/api/song/tries");   // C-587: the notes the player asked it to try
   const [menu, setMenu] = useState<"feed" | "water" | null>(null);   // THE MEALS: FEED or DRINK held
+  const [shownMore, setShownMore] = useState(false);       // C-739: its numbers folded away until asked for
+  const [gear, setGear] = useState(false);                 // C-739: WIDGET SETTINGS
   useDev();                                                 // C-269: drawn again as </> moves its sliders
   useEffect(() => {
     api<Life>("/api/daemon/life").then(setL).catch(() => {});
@@ -168,7 +172,13 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
   };
   return (<>
     <Card borderLeftWidth={6} borderLeftColor="$color9">
-      <Eyebrow>{`${name}, TODAY`}</Eyebrow>
+      <XStack justifyContent="space-between" alignItems="center">
+        <Eyebrow>{`${name}, TODAY`}</Eyebrow>
+        {/* C-739: the gear above the daemon -- WIDGET SETTINGS */}
+        <Text role="button" aria-label="widget settings" fontSize={20} lineHeight={22} color="$color10" paddingLeft={12}
+              onPress={() => { jingle("gear"); setGear(true); }}>⚙︎</Text>
+      </XStack>
+      {gear ? <WidgetSettings onClose={() => setGear(false)} /> : null}
       <YStack position="relative">
       <Pressable disabled={!witching && !halloween.on} onPress={() => witching ? setAbove(true) : setUnmasked((u) => !u)}
                  accessibilityLabel={witching ? "as above, so below" : halloween.on ? "the mask" : undefined}>{/* C-237: in the hour, a touch; C-240: the mask */}
@@ -185,13 +195,20 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
       {l.tired === "asleep"                                 // C-118: asleep, said plainly -- not the small word
         ? <Text fontSize={28} fontWeight="800" letterSpacing={2} color="$color12">ASLEEP</Text>
         : <Text fontSize={20} fontWeight="600" color="$color12">{shown.word}</Text>}
+      {l.cue ? <Small color="$color10">{l.cue}</Small> : null}
+      {/* C-739 (the user, 2026-12-04): its numbers -- the day's counts, its song, MOOD, REST, FED and the rest -- folded away,
+          SHOW to open them and HIDE to fold them again; folded every time the page is opened. DRAFT */}
+      <Text role="button" aria-label={shownMore ? "hide its numbers" : "show its numbers"} alignSelf="flex-start" marginTop={2}
+            fontFamily="$mono" fontSize={11} letterSpacing={1.5} color="$color10"
+            onPress={() => { jingle(shownMore ? "hide" : "show"); setShownMore((m) => !m); }}>{shownMore ? "HIDE ▴" : "SHOW ▾"}</Text>
+      {shownMore ? (<YStack gap={2}>
       <Small>{`fed ${l.fed.today} of 3 · water ${l.watered.today} of 3${l.trained ? " · trained" : ""}${l.rested ? " · slept" : ""}`}</Small>
       {l.song ? <Small color={l.song.ready ? "$color12" : "$color10"}>{songLine(l.song)}</Small> : null}{/* C-418: its own song, as it knows it */}
-      {l.cue ? <Small color="$color10">{l.cue}</Small> : null}
       {shown.care ? <CareStats mood={shown.mood} care={shown.care} measures={l.measures} /> : null}
       {l.grown && l.grown.exp > 0 ? <Small>{l.grown.level > (l.level ?? 0)
         ? `Grown here: level ${l.level} to ${l.grown.level}. It takes that home with it.`
         : `Grown here: ${l.grown.exp} experience. It takes that home with it.`}</Small> : null}
+      </YStack>) : null}
       {/* C-118: big, and as the boards have them: asleep, one WAKE; at bedtime SLEEP lit (DRAFT) */}
       {witching ? <FirstSight /> : null}{/* C-238: the hour, seen here the first time -- what is happening, and SPELLCRAFT */}
       {witching && above ? <AsAbove onClose={() => setAbove(false)} />   /* C-237: AS ABOVE SO BELOW, in place of CARE */

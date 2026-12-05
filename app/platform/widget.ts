@@ -32,6 +32,22 @@ export async function shareWithWidget(c: { server: string; token: string; away: 
 // Draw it again -- after the daemon it carries was changed, or when the app comes back to the front.
 export function redrawWidget() { if (ON_IOS) ExtensionStorage.reloadWidget(); }
 
+// C-739: WIDGET SETTINGS, handed to the widget as one JSON (Shared.swift WidgetConfig): its sites, its fourth key, SLEEP FROM,
+// the lock-screen keys and SOUND EFFECTS
+export function shareConfig(c: object) {
+  if (!ON_IOS) return;
+  shared.set("widgetConfig", JSON.stringify(c));
+  ExtensionStorage.reloadWidget();
+}
+// C-739: SITES or CARE on the widget. ✕ in the site pane leaves it in SITES (keepSites); the app going away any other way
+// puts it back to CARE
+export function keepSitesOnce() { if (ON_IOS) shared.set("keepSites", "1"); }
+export function leaving() {
+  if (!ON_IOS) return;
+  if (shared.get("keepSites")) { shared.remove("keepSites"); return; }
+  if (shared.get("widgetMode") === "sites") { shared.set("widgetMode", "care"); ExtensionStorage.reloadWidget(); }
+}
+
 // C-301: the widget's JOURNEY key opens the app and leaves the tab it asked for in the App Group (Care.swift JourneyIntent);
 // taken once, so the next time the app comes forward it stays where it was
 export function takeOpen(): string | null {

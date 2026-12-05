@@ -9,6 +9,7 @@ import { BUILD } from "../../state/data";
 import { ALONE, api, LOCAL, ON_PHONE, pairAgain, redrawWidgetNow, SERVER, SITE_HOME } from "../../platform/net";
 import { EngineRoom } from "../../shared/ui/engineRoom";   // C-330: MAKE THE VOICES AGAIN moved there
 import { Settings } from "../../state/types";
+import { useWidgetConfig } from "../../state/widgetConfig";   // C-739
 import { Action, Card, Choice, Entry, Eyebrow, Pending, Segments, Small, useHeld } from "../../shared/ui/ui";
 import { useApi } from "../../platform/useApi";
 import { SavesCard, useSaves } from "./Saves";   // C-215
@@ -234,6 +235,7 @@ export function WeatherCard({ ink }: { ink: string }) {
 export function VersionCard({ ink }: { ink: string }) {
   const commit = BUILD.split(" ")[0];
   const [v] = useApi<{ server: string | null; appChanged: boolean | null }>(`/api/version${commit ? `?build=${commit}` : ""}`);
+  const [wc, setWc] = useWidgetConfig();   // C-739
   const held = useHeld([150, 122]);   // C-350: the look moved to THEME; C-344: on the site, its height once the companion's version has come
   return (
     <Card minHeight={ON_PHONE ? undefined : held}>
@@ -243,6 +245,10 @@ export function VersionCard({ ink }: { ink: string }) {
       </Text>
       {ON_PHONE && v?.appChanged ? <Small color="$color11">A newer app is ready. On the computer: ./bindCompanion.sh phone</Small>   // DRAFT
         : ON_PHONE && v?.appChanged === false ? <Small>Up to date.</Small> : null}
+      {/* C-739: SOUND EFFECTS, the same switch as WIDGET SETTINGS' (the gear on DAEMON) -- the jingles only. DRAFT */}
+      <YStack height={8} /><Eyebrow>SOUND EFFECTS</Eyebrow>
+      <Choice value={wc.sfx} options={[[true, "On"], [false, "Off"]]} onPick={(on) => setWc({ sfx: on })} />
+      <Small color="$color10">The jingles for sites and buttons. The care's own phrases, the music and the voice always play.</Small>
     </Card>
   );
 }

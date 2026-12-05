@@ -1,0 +1,158 @@
+// C-744 (docs/HERMES.md 2, 5): the hub's HERMES book -- who may text the Hermes agent (iMessage) and at what level.
+// Kept in the hub's settings as JSON; every handle is a HASH (Texts.hash, the hub's own salt), never a number or an
+// address. The Hermes plugin reads it over HTTP (Task 2). MIND: it never imports the machine.
+import cardsJson from "../../data/index_cards.json" with { type: "json" };
+import type { Store } from "../shared/store.js";
+import type { Texts } from "../shared/texts.js";
+
+export type Tools = "owner" | "creative" | "chat";
+export type Memory = "owner" | "household" | "personal" | "none";
+export interface HType { id: string; name: string; tools: Tools; memory: Memory; notifyNewDaemon: boolean;
+                         canSwitchDaemon: boolean; dailyLimit: number | null; web: boolean; unknownReply: "silent" | "line" }
+export interface Person { id: string; name: string; type: string; handles: string[]; shown: string[]; notifyNewDaemon: boolean | null }
+export interface HRequest { hash: string; shown: string; first: string; at: string; count: number }
+export interface Who { known: boolean; level: HType | null; person: { id: string; name: string } | null;
+                       pool: "owner" | "household" | `person-${string}` | null; form: number }
+export type Handle = { raw?: string; hash?: string };
+
+/** RoverByte's species id: the key of its card in index_cards.json */
+export const ROVERBYTE: number = (() => {
+  const cards = (cardsJson as unknown as { cards: Record<string, { name: string; national?: number }> }).cards;
+  const hit = Object.entries(cards).find(([, c]) => c.name === "ROVERBYTE");
+  if (!hit) throw new Error("index_cards.json has no ROVERBYTE card");
+  return hit[1].national ?? Number(hit[0]);
+})();
+
+const day = 86_400_000, MAX_REQUESTS = 20, KEEP_DAYS = 30, FIRST_LEN = 280;
+const base = { canSwitchDaemon: false, dailyLimit: null, web: false, unknownReply: "silent" as const };
+const DEFAULT_TYPES: HType[] = [
+  { id: "owner", name: "Owner", tools: "owner", memory: "owner", notifyNewDaemon: false, ...base, canSwitchDaemon: true, web: true },
+  { id: "family", name: "Family", tools: "creative", memory: "household", notifyNewDaemon: true, ...base, canSwitchDaemon: true },
+  { id: "friend", name: "Friend", tools: "creative", memory: "personal", notifyNewDaemon: false, ...base },
+  { id: "acquaintance", name: "Acquaintance", tools: "creative", memory: "none", notifyNewDaemon: false, ...base },
+];
+
+const TOOLS_RANK: Record<Tools, number> = { owner: 0, creative: 1, chat: 2 };
+const MEMORY_RANK: Record<Memory, number> = { owner: 0, household: 1, personal: 2, none: 3 };
+// lower is more trusted. The built-in ids keep their order; a custom type sits by its tools, then its memory
+const BUILTIN_RANK: Record<string, number> = { owner: 0, family: 5, friend: 6, acquaintance: 7 };
+const rank = (t: HType) => BUILTIN_RANK[t.id] ?? TOOLS_RANK[t.tools] * 4 + MEMORY_RANK[t.memory];
+
+/** what a handle looks like in a list: a phone as …last four, an email as first letter…@domain */
+const shownOf = (raw: string): string => {
+  const s = raw.trim().toLowerCase();
+  if (s.includes("@")) { const [u, d] = s.split("@"); return `${u.slice(0, 1)}…@${d}`; }
+  return `…${s.replace(/\D/g, "").slice(-4)}`;
+};
+
+export class HermesBook {
+  constructor(private store: Store, private texts: Texts) {}
+
+  private read<T>(key: string, fallback: T): T {
+    try { const v = this.store.getSetting(key); return v ? (JSON.parse(v) as T) : fallback; } catch { return fallback; }
+  }
+  private write(key: string, v: unknown) {
+    this.store.setSetting(key, JSON.stringify(v));
+    this.store.setSetting("hermes.version", String(this.version() + 1));
+  }
+  version(): number { return Number(this.store.getSetting("hermes.version") ?? 0) || 0; }
+
+  // ---- types
+  types(): HType[] { return this.read<HType[]>("hermes.types", DEFAULT_TYPES); }
+  saveType(t: HType) {
+    const all = this.types(), i = all.findIndex((x) => x.id === t.id);
+    if (i < 0) all.push(t); else all[i] = t;
+    this.write("hermes.types", all);
+  }
+  deleteType(id: string) {
+    if (id === "owner") throw new Error("the Owner type cannot be deleted");
+    if (this.people().some((p) => p.type === id)) throw new Error(`type ${id} is held by a person`);
+    this.write("hermes.types", this.types().filter((x) => x.id !== id));
+  }
+
+  // ---- people
+  people(): Person[] { return this.read<Person[]>("hermes.people", []); }
+  addPerson(name: string, type: string, handle: Handle | Handle[]): Person {
+    if (!this.types().some((t) => t.id === type)) throw new Error(`no type ${type}`);
+    const reqs = this.requests(), all = this.people(), handles: string[] = [], shown: string[] = [];
+    for (const h of Array.isArray(handle) ? handle : [handle]) {
+      const hash = h.raw !== undefined ? this.texts.hash(h.raw) : h.hash;
+      if (!hash) throw new Error("a handle needs a raw or a hash");
+      if (handles.includes(hash)) continue;
+      if (all.some((p) => p.handles.includes(hash))) throw new Error("that handle already belongs to a person");
+      handles.push(hash);
+      shown.push(h.raw !== undefined ? shownOf(h.raw) : reqs.find((r) => r.hash === hash)?.shown ?? "…");
+    }
+    if (!handles.length) throw new Error("a person needs a handle");
+    const p: Person = { id: Math.random().toString(36).slice(2, 10), name, type, handles, shown, notifyNewDaemon: null };
+    this.write("hermes.people", [...all, p]);
+    this.write("hermes.requests", reqs.filter((r) => !handles.includes(r.hash)));
+    return p;
+  }
+  setType(personId: string, type: string) {
+    if (!this.types().some((t) => t.id === type)) throw new Error(`no type ${type}`);
+    const all = this.people(), p = all.find((x) => x.id === personId);
+    if (!p) throw new Error("no such person");
+    p.type = type;
+    this.write("hermes.people", all);
+  }
+  removePerson(personId: string) { this.write("hermes.people", this.people().filter((p) => p.id !== personId)); }
+
+  // ---- requests: a stranger's first text, held for the Owner to answer
+  requests(): HRequest[] { return this.read<HRequest[]>("hermes.requests", []); }
+  hold(raw: string, text: string, now = new Date()): HRequest {
+    const hash = this.texts.hash(raw), cut = now.getTime() - KEEP_DAYS * day;
+    const all = this.requests().filter((r) => Date.parse(r.at) >= cut);
+    let r = all.find((x) => x.hash === hash);
+    if (r) { r.count++; r.at = now.toISOString(); }
+    else { r = { hash, shown: shownOf(raw), first: text.slice(0, FIRST_LEN), at: now.toISOString(), count: 1 }; all.push(r); }
+    this.write("hermes.requests", all.slice(-MAX_REQUESTS));
+    return r;
+  }
+  /** decline a request: forget it and block the handle (TEXTING's blocked list holds hashes, so it is written directly) */
+  decline(hash: string) {
+    let blocked: string[] = [];
+    try { blocked = JSON.parse(this.store.getSetting("text.blocked") ?? "[]"); } catch { /* start a fresh list */ }
+    if (!blocked.includes(hash)) this.store.setSetting("text.blocked", JSON.stringify([...blocked, hash]));
+    this.write("hermes.requests", this.requests().filter((r) => r.hash !== hash));
+  }
+
+  // ---- who a text is from, and what they get
+  private one(raw: string): { level: HType; person: Person | null } | null {
+    if (this.texts.standing(raw) === "blocked") return null;
+    const types = this.types();
+    if (this.texts.standing(raw) === "trainer") {
+      const level = types.find((t) => t.id === "owner");
+      return level ? { level, person: null } : null;
+    }
+    const hash = this.texts.hash(raw), person = this.people().find((p) => p.handles.includes(hash));
+    const level = person && types.find((t) => t.id === person.type);
+    return person && level ? { level, person } : null;
+  }
+
+  who(handle: string, chat: string, members?: string[]): Who {
+    const form = this.form(chat), unknown: Who = { known: false, level: null, person: null, pool: null, form };
+    const sender = this.one(handle);
+    if (!sender) return unknown;
+    const group = members && members.length > 0;
+    const all = group ? [sender, ...members.filter((m) => this.texts.hash(m) !== this.texts.hash(handle)).map((m) => this.one(m))] : [sender];
+    if (all.some((x) => !x)) return unknown;
+    const known = all as { level: HType; person: Person | null }[];
+    const lowest = known.reduce((a, b) => (rank(b.level) > rank(a.level) ? b : a)).level;
+    let pool: Who["pool"];
+    if (known.every((x) => x.level.memory === "owner" || x.level.memory === "household")) {
+      pool = known.every((x) => x.level.memory === "owner") ? "owner" : "household";
+    } else if (!group && sender.level.memory === "personal" && sender.person) pool = `person-${sender.person.id}`;
+    else pool = null;
+    return { known: true, level: lowest, person: sender.person && { id: sender.person.id, name: sender.person.name }, pool, form };
+  }
+
+  // ---- each chat's form: which daemon it is talking to (RoverByte until changed)
+  private forms(): Record<string, number> { return this.read<Record<string, number>>("hermes.forms", {}); }
+  form(chat: string): number { return this.forms()[this.texts.hash(chat)] ?? ROVERBYTE; }
+  setForm(chat: string, species: number | null) {
+    const f = this.forms(), h = this.texts.hash(chat);
+    if (species === null) delete f[h]; else f[h] = species;
+    this.write("hermes.forms", f);
+  }
+}

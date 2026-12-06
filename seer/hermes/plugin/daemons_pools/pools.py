@@ -19,8 +19,14 @@ Pools are files `<hermes_home>/pools/<pool>.md` (0600, the folder 0700), entries
 (MEMORY.md) and 1375 of profile (USER.md). Writes are atomic (a temporary file, then os.replace) and serialised across
 threads and processes (a lock per pool and an flock on `.<pool>.lock`).
 
-The system prompt, block included, is frozen at a session's first turn (the spike), so a type change ends the session
-(the door does that). The tools ask again at the moment they are called and refuse if the chat's pool has moved.
+The system prompt, block included, is frozen at a session's first turn and kept when the agent is rebuilt (the spike;
+run_agent.py reuses the stored prompt). In a one-to-one chat the pool is in that block: a type change ends the person's
+sessions (the door does that). A GROUP's pool is never frozen: its members can change without anyone's type changing,
+and the door ends no session for that. So in a group the block is empty and the pool comes through prefetch(), asked
+again of the hub on every turn (the door's members cache, cache and breaker) and given only while the answer still
+names the same pool; Hermes adds prefetch text to the current user message at API-call time and never saves it
+(run_agent.py prefetch_all, build_memory_context_block). The tools ask again at the moment they are called and refuse
+if the chat's pool has moved.
 """
 from __future__ import annotations
 
@@ -187,6 +193,7 @@ class PoolsProvider(_Base):
         self.pool: str | None = None
         self._who: dict | None = None               # how the pool was resolved: asked again by the tools
         self._writes = False
+        self._group = False
 
     # -- what Hermes reads
     @property
@@ -204,13 +211,14 @@ class PoolsProvider(_Base):
 
     # -- the session
     def initialize(self, session_id: str, **kw) -> None:
-        self.pool, self._who, self._writes = None, None, False
+        self.pool, self._who, self._writes, self._group = None, None, False, False
         try:
             if self._pools_dir is None:
                 self._pools_dir = Path(kw.get("hermes_home") or default_home()) / "pools"
             self._who = {"platform": kw.get("platform"), "user": kw.get("user_id") or "",
                          "chat": kw.get("chat_id") or "", "chat_type": kw.get("chat_type"),
                          "key": kw.get("gateway_session_key") or ""}
+            self._group = (self._who["platform"] or "cli") == PLATFORM and self._is_group(self._who)
             self.pool = self._resolve(self._who)
             self._writes = (kw.get("agent_context") or "primary") == "primary"
         except Exception:
@@ -275,6 +283,19 @@ class PoolsProvider(_Base):
 
     # -- the prompt
     def system_prompt_block(self) -> str:
+        if self._group:
+            return ""                               # a group's pool is per turn (prefetch), never frozen
+        return self._render()
+
+    def _still(self) -> bool:
+        """Does the hub's answer, asked now, still name this chat's pool?"""
+        try:
+            return self.pool is not None and self._who is not None and self._resolve(self._who) == self.pool
+        except Exception:
+            log.exception("daemons_pools: could not ask again for this chat's pool")
+            return False
+
+    def _render(self) -> str:
         if self.pool is None or self._pools_dir is None:
             return ""
         try:
@@ -289,7 +310,10 @@ class PoolsProvider(_Base):
         return f"{rule}\nMEMORY (kept in this chat) [{_usage(len(body))}]\n{rule}\n{body}"
 
     def prefetch(self, query: str, *, session_id: str = "") -> str:
-        return ""                                   # the pool is in the system prompt; nothing more per turn
+        """In a group, the pool for this turn, if the hub still names it; one-to-one, nothing (it is in the prompt)."""
+        if not self._group or not self._still():
+            return ""
+        return self._render()
 
     def sync_turn(self, user_content: str, assistant_content: str, *, session_id: str = "") -> None:
         """Nothing is kept on its own: a pool holds only what the model chose to keep, as the built-in memory does."""
@@ -312,7 +336,7 @@ class PoolsProvider(_Base):
             return {"success": False, "error": NO_POOL}
         if not self._writes:
             return {"success": False, "error": NOT_HERE}
-        if self._resolve(self._who) != self.pool:   # asked again: the chat's pool has moved, or cannot be had now
+        if not self._still():                       # asked again: the chat's pool has moved, or cannot be had now
             return {"success": False, "error": NO_POOL}
         text = args.get("text")
         text = text.replace(DELIM, "\n").strip() if isinstance(text, str) else ""

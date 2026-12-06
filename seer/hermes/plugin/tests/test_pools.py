@@ -423,3 +423,44 @@ def test_concurrent_first_chats_each_get_a_provider_through_hermes(tmp_path, mon
     finally:
         for k in [k for k in sys.modules if k.startswith("_hermes_user_memory.daemons_pools")]:
             sys.modules.pop(k, None)
+
+
+# ---- review fix: a group's pool is read per turn, never frozen into its system prompt
+
+def test_group_pool_comes_per_turn_and_stops_when_the_group_changes(home, door, hub):
+    """Hermes freezes a session's system prompt at its first turn and keeps it when the agent is rebuilt, and the door
+    ends sessions only when a person's type changes -- not when a group's members do. So in a group the pool comes
+    through prefetch (added at API-call time, never saved: run_agent.py prefetch_all / build_memory_context_block),
+    asked again every turn."""
+    write_pool(home, "household", HOUSE_NOTE)
+    door._cache_members(GROUP, door.clock(), [KIM, OWNER])
+    hub.set(KIM, GROUP, answer(FAMILY, "household", "kim01"), [KIM, OWNER])
+    g = start(home, door, KIM, GROUP, group=True)
+    assert g.pool == "household"
+    assert g.system_prompt_block() == ""                                   # nothing frozen in a group
+    assert HOUSE_NOTE in g.prefetch("hi", session_id="s")
+    assert call(g, "pool_remember", text="GROUP-NOTE-1")["success"] is True
+    # an acquaintance is added: the members cache moves, the hub's answer for the new group names no pool
+    door._cache_members(GROUP, door.clock(), [KIM, OWNER, LEE])
+    hub.set(KIM, GROUP, answer(ACQ, None, "kim01"), [KIM, OWNER, LEE])
+    assert g.prefetch("hi again", session_id="s") == ""
+    assert call(g, "pool_remember", text="GROUP-NOTE-2")["success"] is False
+    # or the members become unknown, or the hub cannot be reached: nothing
+    door._cache_members(GROUP, door.clock(), None)
+    assert g.prefetch("x") == ""
+    door._cache_members(GROUP, door.clock(), [KIM, OWNER])
+    assert HOUSE_NOTE in g.prefetch("back")                                # the same family again: the pool returns
+    hub.set(KIM, GROUP, answer(FAMILY, None, "kim01"), [KIM, OWNER])       # the hub's group answer changes to null
+    assert g.prefetch("y") == ""
+    hub.set(KIM, GROUP, answer(FAMILY, "household", "kim01"), [KIM, OWNER])
+    hub.up = False
+    assert g.prefetch("z") == ""
+    assert "GROUP-NOTE-2" not in (home / "pools" / "household.md").read_text()
+
+
+def test_one_to_one_pool_stays_in_the_system_prompt(home, door, hub):
+    write_pool(home, "household", HOUSE_NOTE)
+    k = start(home, door, KIM, dm(KIM))
+    assert HOUSE_NOTE in k.system_prompt_block() and k.prefetch("hi") == ""
+    o = start(home, door, OWNER, dm(OWNER))
+    assert o.prefetch("hi") == "" and hub.calls == [(KIM, dm(KIM), ())]   # the owner's DM: no hub call, per turn either

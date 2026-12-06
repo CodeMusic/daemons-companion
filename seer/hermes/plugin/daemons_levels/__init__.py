@@ -1,11 +1,14 @@
 """daemons_levels (C-745): the hub client, the level rules, and the door (pre_gateway_dispatch: strangers held as
 requests, Hermes's allow-list following the hub, sessions ended on a change of type) and the tool gate
 (pre_tool_call: every tool a texter's level does not allow refused, and a type's dailyLimit of creative jobs kept), and
-the media guard (transform_llm_output, transform_tool_result: a guest's reply sends only the creative skills' files)."""
+the media guard (transform_llm_output, transform_tool_result: a guest's reply sends only the creative skills' files),
+and the attachment chokepoint (C-754: BlueBubblesAdapter._send_attachment, which every file sent over iMessage passes:
+anything but the owner's own DM gets only those files)."""
 from __future__ import annotations
 
 import logging
 
+from . import attach
 from .door import Door, _NoHub, default_seen_path, owner_handles
 from .gate import DailyCount, Gate, default_counts_path
 from .hub import Hub, keyfile_path, load_config
@@ -52,9 +55,39 @@ def nudges_on(cfg) -> list[str]:
     return on
 
 
+def _bluebubbles_class():
+    """Hermes's BlueBubblesAdapter class, or None outside Hermes (or where its requirements are missing -- then no
+    BlueBubbles adapter can exist in this process either, so there is nothing to guard)."""
+    try:
+        from gateway.platforms.bluebubbles import BlueBubblesAdapter
+        return BlueBubblesAdapter
+    except Exception:
+        return None
+
+
+def _owners():
+    return _DOOR.owners if _DOOR is not None else set()
+
+
+def _allowed(path) -> bool:
+    return _MEDIA is not None and _MEDIA.allowed(path)
+
+
+def install_attachment_guard() -> bool:
+    """C-754: wrap BlueBubblesAdapter._send_attachment (attach.py says why the class, and why only once)."""
+    cls = _bluebubbles_class()
+    if cls is None:
+        log.info("daemons_levels: Hermes's BlueBubbles adapter is not importable here; no attachment guard needed")
+        return False
+    if not attach.install(cls, attach.AttachmentGuard(owners=_owners, allowed=_allowed)):
+        log.error("daemons_levels: BlueBubblesAdapter has no _send_attachment: the attachment guard is NOT on")
+        return False
+    return True
+
+
 def register(ctx) -> None:
     """Put the door on pre_gateway_dispatch, the gate on pre_tool_call and the media guard on transform_llm_output
-    and transform_tool_result. One Door (and one Hub) per process, which
+    and transform_tool_result, and wrap BlueBubblesAdapter._send_attachment (C-754). One Door (and one Hub) per process, which
     the gate shares -- one cache, one breaker; the door's sync thread starts with the first text the gateway passes
     it, so a CLI session that loads plugins never touches the allow-list."""
     global _DOOR, _GATE, _MEDIA
@@ -83,6 +116,7 @@ def register(ctx) -> None:
     ctx.register_hook("pre_tool_call", _GATE.on_pre_tool_call)
     ctx.register_hook("transform_llm_output", _MEDIA.on_transform_llm_output)
     ctx.register_hook("transform_tool_result", _MEDIA.on_transform_tool_result)
+    install_attachment_guard()
     preload_pools()
 
 

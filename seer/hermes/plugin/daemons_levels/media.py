@@ -165,38 +165,43 @@ def _inside(real: str, roots: list[str]) -> bool:
     return any(real.startswith(r + os.sep) for r in roots)
 
 
+def _real_roots(roots) -> list[tuple[str, str]]:
+    out = []
+    for r in roots:
+        r = os.path.abspath(os.path.expanduser(str(r))).rstrip(os.sep)
+        if r:
+            out.append((r, os.path.realpath(r)))
+    return out
+
+
+def path_inside(path, roots) -> bool:
+    """Is `path` a file a guest may be sent, or have read: absolute, no `.` or `..` segment, and every string prefix
+    of it below a root resolving (realpath) inside one of `roots` (see the module's note). Never raises."""
+    try:
+        if not isinstance(path, str) or not path.startswith("/") or "\x00" in path:
+            return False
+        if any(seg in (".", "..") for seg in path.split("/")):
+            return False
+        pairs = _real_roots(roots)
+        reals = [real for _, real in pairs]
+        for given, real in pairs:
+            for base in dict.fromkeys((given, real)):
+                if not path.startswith(base + os.sep) or len(path) <= len(base) + 1:
+                    continue
+                if all(_inside(os.path.realpath(path[:i]), reals) for i in range(len(base) + 2, len(path) + 1)):
+                    return True
+        return False
+    except Exception:
+        return False
+
+
 class MediaGuard:
     def __init__(self, gate, roots=None):
         self.gate = gate
         self.roots = roots or default_media_roots       # a callable: folders may appear after the gateway starts
 
-    def _real_roots(self) -> list[tuple[str, str]]:
-        out = []
-        for r in self.roots():
-            r = os.path.abspath(os.path.expanduser(str(r))).rstrip(os.sep)
-            if r:
-                out.append((r, os.path.realpath(r)))
-        return out
-
     def allowed(self, path: str) -> bool:
-        """May a guest be sent this file? See the module's note: absolute, no . or .., and every prefix of it below
-        a root resolving inside the roots."""
-        try:
-            if not isinstance(path, str) or not path.startswith("/") or "\x00" in path:
-                return False
-            if any(seg in (".", "..") for seg in path.split("/")):
-                return False
-            roots = self._real_roots()
-            reals = [real for _, real in roots]
-            for given, real in roots:
-                for base in dict.fromkeys((given, real)):
-                    if not path.startswith(base + os.sep) or len(path) <= len(base) + 1:
-                        continue
-                    if all(_inside(os.path.realpath(path[:i]), reals) for i in range(len(base) + 2, len(path) + 1)):
-                        return True
-            return False
-        except Exception:
-            return False
+        return path_inside(path, self.roots())
 
     def _guest(self, platform: str = "") -> bool | None:
         """True: a BlueBubbles turn that is not the owner's own DM (or one that cannot be told apart from one); False:

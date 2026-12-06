@@ -35,6 +35,7 @@ from pathlib import Path
 
 from .door import PLATFORM, _ok
 from .levels import CREATIVE_MCP, allowed
+from .media import path_inside
 
 log = logging.getLogger("daemons_levels.gate")
 
@@ -55,6 +56,34 @@ def default_counts_path(env=None) -> Path:
     env = os.environ if env is None else env
     home = Path(env.get("HERMES_HOME") or Path.home() / ".hermes")
     return home / "plugins" / "daemons_levels" / "daily.json"
+
+
+def default_vision_roots(env=None) -> list[Path]:
+    """Where a guest's vision_analyze may read a local image: the gateway's cache of images texted in
+    (gateway/platforms/base.py IMAGE_CACHE_DIR, both layouts of hermes_constants.py get_hermes_dir)."""
+    env = os.environ if env is None else env
+    home = Path(env.get("HERMES_HOME") or Path.home() / ".hermes")
+    return [home / "cache" / "images", home / "image_cache"]
+
+
+def _args_refused(tool: str, args, vision_roots) -> bool:
+    """Final review I2: the two creative tools whose arguments reach the disk. text_to_speech writes wherever
+    `output_path` says (tools/tts_tool.py), so a guest may not set it; vision_analyze reads any local file it is given
+    (tools/vision_tools.py, a file:// URL included), so a guest's must be an http(s) URL or an image in the cache."""
+    args = args if isinstance(args, dict) else {}
+    if tool == "text_to_speech":
+        return bool(args.get("output_path"))
+    if tool == "vision_analyze":
+        url = args.get("image_url")
+        if not isinstance(url, str) or not url.strip():
+            return True
+        url = url.strip()
+        if url.lower().startswith(("http://", "https://")):
+            return False
+        if url.startswith("file://"):
+            url = url[len("file://"):]
+        return not path_inside(os.path.expanduser(url), vision_roots())
+    return False
 
 
 def _hermes_session_env():
@@ -121,14 +150,15 @@ class DailyCount:
 
 
 class Gate:
-    def __init__(self, door, session_env=None, counts: DailyCount | None = None):
+    def __init__(self, door, session_env=None, counts: DailyCount | None = None, vision_roots=None):
         self.door = door
+        self.vision_roots = vision_roots or default_vision_roots
         self.session_env = session_env or _hermes_session_env()
         self.counts = counts if counts is not None else DailyCount()
 
     def on_pre_tool_call(self, tool_name: str = "", args: dict | None = None, task_id: str = "", **kw) -> dict | None:
         try:
-            return self._gate(tool_name)
+            return self._gate(tool_name, args)
         except Exception:
             log.exception("daemons_levels: the tool gate failed; failing closed for guests")
             try:
@@ -157,7 +187,7 @@ class Gate:
         owner_dm = bool(sender) and not is_group and sender in self.door.owners
         return sender, chat, is_group, owner_dm
 
-    def _gate(self, tool: str) -> dict | None:
+    def _gate(self, tool: str, args=None) -> dict | None:
         who = self._who()
         if who is None:
             return None
@@ -176,6 +206,8 @@ class Gate:
             return _block(NOT_OVER_TEXT)
         level = w["level"]
         if not allowed(level, tool):
+            return _block(NOT_OVER_TEXT)
+        if level.get("tools") != "owner" and _args_refused(tool, args, self.vision_roots):
             return _block(NOT_OVER_TEXT)
         if is_job(tool):
             limit = level.get("dailyLimit") if isinstance(level, dict) else None

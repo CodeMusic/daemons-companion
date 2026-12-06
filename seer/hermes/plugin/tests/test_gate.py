@@ -118,7 +118,7 @@ def test_gate_refuses_terminal_for_family(world):
     for tool in ("terminal", "process", "write_file", "execute_code", "delegate_task", "cronjob", "send_message",
                  "session_search", "skill_manage", "memory", "browser_navigate", "web_search", "mcp_daemons_tickets"):
         assert blocked(g.on_pre_tool_call(tool_name=tool, args={}, task_id="t", session_id="")), tool
-    assert g.on_pre_tool_call(tool_name="vision_analyze", args={}) is None
+    assert g.on_pre_tool_call(tool_name="vision_analyze", args={"image_url": "https://example.com/a.jpg"}) is None
     assert g.on_pre_tool_call(tool_name="clarify", args={}) is None
 
 
@@ -248,7 +248,7 @@ def test_daily_limit_counts_creative_jobs(world):
                  "mcp_music_video_reset", "mcp_sheet_notes_lookup", "mcp_rover_song_list_resources",
                  "mcp_rover_song_read_resource", "mcp_rover_song_list_prompts", "mcp_rover_song_get_prompt",
                  "clarify", "text_to_speech", "vision_analyze"):
-        assert g.on_pre_tool_call(tool_name=free, args={}) is None, free
+        assert g.on_pre_tool_call(tool_name=free, args={"image_url": "https://example.com/a.jpg"}) is None, free
     assert g.on_pre_tool_call(tool_name="mcp_pixelbyte_text2image_start", args={}) is None
     assert blocked(g.on_pre_tool_call(tool_name="mcp_rover_song_start", args={}), DAILY_DONE)
     assert blocked(g.on_pre_tool_call(tool_name="mcp_sheet_notes_compose", args={}), DAILY_DONE)
@@ -355,3 +355,40 @@ def test_gate_error_owner_in_a_group_fails_closed_but_owner_dm_does_not(world):
     hub.ask = boom
     assert blocked(gate(group_env(OWNER)).on_pre_tool_call(tool_name="terminal", args={}))
     assert gate(dm_env(OWNER)).on_pre_tool_call(tool_name="terminal", args={}) is None
+
+
+def test_gate_refuses_tts_with_an_output_path_for_a_guest(world):
+    """Final review I2: text_to_speech's output_path (tools/tts_tool.py) is the model's to choose: any file overwritten."""
+    hub, door, gate, *_ = world
+    g = gate(dm_env(PAT))
+    assert blocked(g.on_pre_tool_call(tool_name="text_to_speech", args={"text": "hi", "output_path": "~/.zshrc"}))
+    assert g.on_pre_tool_call(tool_name="text_to_speech", args={"text": "hi"}) is None
+    assert g.on_pre_tool_call(tool_name="text_to_speech", args={"text": "hi", "output_path": ""}) is None
+    assert gate(dm_env(OWNER)).on_pre_tool_call(tool_name="text_to_speech", args={"output_path": "/tmp/x.mp3"}) is None
+
+
+def test_gate_vision_only_reads_urls_and_the_image_cache_for_a_guest(world, tmp_path):
+    """Final review I2: vision_analyze (tools/vision_tools.py) reads any local path it is given."""
+    hub, door, gate, *_ = world
+    cache = tmp_path / "home" / "cache" / "images"
+    cache.mkdir(parents=True)
+    (cache / "img_1.jpg").write_bytes(b"x")
+    secret = tmp_path / "secret.jpg"
+    secret.write_bytes(b"s")
+    (cache / "link.jpg").symlink_to(secret)
+    g = Gate(door, session_env=dm_env(PAT), counts=DailyCount(tmp_path / "d.json"), vision_roots=lambda: [cache])
+    ok = ("https://example.com/a.jpg", "http://example.com/a.png", str(cache / "img_1.jpg"),
+          "file://" + str(cache / "img_1.jpg"))
+    for url in ok:
+        assert g.on_pre_tool_call(tool_name="vision_analyze", args={"image_url": url, "question": "?"}) is None, url
+    for url in (str(secret), "~/.hermes/.env", str(cache / "link.jpg"), f"{cache}/../../../secret.jpg", "",
+                "ftp://example.com/a.jpg", "file://" + str(secret), None):
+        assert blocked(g.on_pre_tool_call(tool_name="vision_analyze", args={"image_url": url})), url
+    assert blocked(g.on_pre_tool_call(tool_name="vision_analyze", args=None))
+    owner = Gate(door, session_env=dm_env(OWNER), vision_roots=lambda: [cache])
+    assert owner.on_pre_tool_call(tool_name="vision_analyze", args={"image_url": str(secret)}) is None
+
+
+def test_gate_default_vision_roots(tmp_path):
+    roots = [str(r) for r in gate_mod.default_vision_roots({"HERMES_HOME": str(tmp_path)})]
+    assert roots == [str(tmp_path / "cache" / "images"), str(tmp_path / "image_cache")]

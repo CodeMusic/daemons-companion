@@ -343,9 +343,11 @@ def test_name_and_shape(home, door):
 
 
 def test_valid_pool():
-    for ok in ("owner", "household", "person-pat01", "person-a_b-9"):
+    for ok in ("owner", "household", "person-pat01", "person-a1b2c3d4"):
         assert valid_pool(ok)
-    for bad in (None, "", "Owner", "../owner", "person-", "person-../x", "person-a/b", "person-.a", "x" * 300, 3):
+    # final review M9: ids are [a-z0-9] only -- APFS is case-insensitive, so person-AB and person-ab would share a file
+    for bad in (None, "", "Owner", "../owner", "person-", "person-../x", "person-a/b", "person-.a", "x" * 300, 3,
+                "person-AB12", "person-Pat01", "person-a_b-9", "person-a-b", "person-" + "a" * 65):
         assert not valid_pool(bad)
 
 

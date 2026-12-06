@@ -58,7 +58,9 @@ MEMORY_CHARS = 2200                 # tools/memory_tool.py memory_char_limit: ME
 USER_CHARS = 1375                   # tools/memory_tool.py user_char_limit: USER.md, the user's profile
 POOL_CHARS = MEMORY_CHARS + USER_CHARS
 DELIM = "\n§\n"                     # tools/memory_tool.py ENTRY_DELIMITER
-_POOL = re.compile(r"(?:owner|household|person-[A-Za-z0-9][A-Za-z0-9_-]{0,63})")
+# a person's id is the hub's (hermesbook.ts addPerson: base-36, lower case); only [a-z0-9] is taken, because APFS is
+# case-insensitive and person-AB would share person-ab's file (final review M9)
+_POOL = re.compile(r"(?:owner|household|person-[a-z0-9]{1,64})")
 
 # DRAFT: what the model is told when the chat has no pool, or may not write to it
 NO_POOL = "This chat keeps no memory."
@@ -81,7 +83,7 @@ _SCHEMAS = [
 
 
 def valid_pool(pool) -> bool:
-    """A pool name the hub may send: `owner`, `household` or `person-<id>` with a safe id (no path in it)."""
+    """A pool name the hub may send: `owner`, `household` or `person-<id>`, the id lower-case letters and digits."""
     return isinstance(pool, str) and _POOL.fullmatch(pool) is not None
 
 

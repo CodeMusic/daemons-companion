@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 
-from . import attach, redact
+from . import attach, once, redact
 from .notify import Notifier, default_notify_path
 from .door import DISPATCH_TIMEOUT, Door, _NoHub, default_seen_path, owner_handles, widened_owners
 from .gate import DailyCount, Gate, default_counts_path
@@ -89,6 +89,17 @@ def install_attachment_guard() -> bool:
     return True
 
 
+def install_once() -> bool:
+    """C-758: wrap BlueBubblesAdapter.handle_message, so a text BlueBubbles posts again is not a new one (once.py)."""
+    cls = _bluebubbles_class()
+    if cls is None:
+        return False
+    if not once.install(cls, once.Once()):
+        log.error("daemons_levels: BlueBubblesAdapter has no handle_message: a text posted twice will be handled twice")
+        return False
+    return True
+
+
 def register(ctx) -> None:
     """Put the door on pre_gateway_dispatch, the gate on pre_tool_call and the media guard on transform_llm_output
     and transform_tool_result, and wrap BlueBubblesAdapter._send_attachment (C-754). One Door (and one Hub) per process, which
@@ -129,6 +140,7 @@ def register(ctx) -> None:
     ctx.register_hook("transform_llm_output", _MEDIA.on_transform_llm_output)
     ctx.register_hook("transform_tool_result", _MEDIA.on_transform_tool_result)
     install_attachment_guard()
+    install_once()
     redact.install()                    # the webhook's password stays out of Hermes's logs
     preload_pools()
 

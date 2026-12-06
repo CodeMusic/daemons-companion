@@ -19,6 +19,14 @@ the string must not lead out. The check reads a reply the way the gateway does (
 markdown images cut out, then bare paths found) so that cutting one thing out cannot assemble another; when a reply
 does not come clean in a few passes, every path, tag and directive in it goes. Hooks that raise are ignored by Hermes,
 so the guard never raises: on an error a guest's reply is stripped of everything.
+
+These two hooks are defence in depth, not the guarantee (C-754). Neither sees everything the gateway sends from:
+run_agent.py returns a partial response after three length-continuations (and an interrupted turn) without running
+`transform_llm_output`, and memory-provider tools -- daemons_pools' pool_remember and pool_forget among them -- are
+run by run_agent.py's `_memory_manager.handle_tool_call`, never by model_tools.py, so they skip
+`transform_tool_result`. The guarantee is attach.py's chokepoint, BlueBubblesAdapter._send_attachment, which every
+file sent over iMessage passes whatever text it came from, and which holds a file to these same roots for any chat
+but the owner's own DM.
 """
 from __future__ import annotations
 

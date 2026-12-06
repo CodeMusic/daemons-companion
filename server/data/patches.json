@@ -310,6 +310,108 @@
    ]
   },
   {
+   "version": "11.422.4",
+   "tag": "v11.422.4",
+   "bible": "11.422",
+   "engine": "679803456",
+   "made": "2026-12-04T12:34:00",
+   "page": "https://github.com/CodeMusic/DAEMONS/releases/tag/v11.422.4",
+   "patches": [
+    {
+     "edition": "CONTENT",
+     "file": "DAEMONS.CONTENT.for.FireRed.1.0.bps",
+     "source": {
+      "game": "FireRed",
+      "region": "USA",
+      "revision": "1.0",
+      "name": "Pokemon FireRed (USA) 1.0",
+      "sha1": "41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc",
+      "crc32": "DD88761C",
+      "md5": "e26ee0d44e809351c8ce2d73c7400cdd"
+     },
+     "target": {
+      "sha1": "7a07a9a39f3318b12eff38e33c3db52dda0a68bb",
+      "crc32": "8D09C908"
+     },
+     "patch": {
+      "size": 9012249,
+      "sha1": "b274f8f02379cc79e4df40e061d91a3352df8a7c",
+      "sha256": "b03144b1f6dc8afbc45745f98a7492b0b1367f6b0c8c063eeb8f4eb9558cc088"
+     },
+     "url": "https://github.com/CodeMusic/DAEMONS/releases/download/v11.422.4/DAEMONS.CONTENT.for.FireRed.1.0.bps"
+    },
+    {
+     "edition": "CONTENT",
+     "file": "DAEMONS.CONTENT.for.FireRed.Rev.1.bps",
+     "source": {
+      "game": "FireRed",
+      "region": "USA, Europe",
+      "revision": "Rev 1",
+      "name": "Pokemon FireRed (USA, Europe) Rev 1",
+      "sha1": "dd5945db9b930750cb39d00c84da8571feebf417",
+      "crc32": "84EE4776",
+      "md5": "51901a6e40661b3914aa333c802e24e8"
+     },
+     "target": {
+      "sha1": "7a07a9a39f3318b12eff38e33c3db52dda0a68bb",
+      "crc32": "8D09C908"
+     },
+     "patch": {
+      "size": 9011856,
+      "sha1": "66c8c0d4835ceaaa0c889889ef3d4452d2135293",
+      "sha256": "d27d93de074e5be37312fc1c8734d9f3f7089755fecf191220ecc118da93237d"
+     },
+     "url": "https://github.com/CodeMusic/DAEMONS/releases/download/v11.422.4/DAEMONS.CONTENT.for.FireRed.Rev.1.bps"
+    },
+    {
+     "edition": "CONTEXT",
+     "file": "DAEMONS.CONTEXT.for.LeafGreen.1.0.bps",
+     "source": {
+      "game": "LeafGreen",
+      "region": "USA",
+      "revision": "1.0",
+      "name": "Pokemon LeafGreen (USA) 1.0",
+      "sha1": "574fa542ffebb14be69902d1d36f1ec0a4afd71e",
+      "crc32": "D69C96CC",
+      "md5": "612ca9473451fa42b51d1711031ed5f6"
+     },
+     "target": {
+      "sha1": "f4af01e8b6a8a5fdd4df01890e8e4a31723a9626",
+      "crc32": "99151558"
+     },
+     "patch": {
+      "size": 9012546,
+      "sha1": "38cab4e196e87de45222d4f0feb7994f2ee3c6ff",
+      "sha256": "7f8727b3fceb02d5ad04723aee9a8d424cd4c5c36695490a379056a0ece986d2"
+     },
+     "url": "https://github.com/CodeMusic/DAEMONS/releases/download/v11.422.4/DAEMONS.CONTEXT.for.LeafGreen.1.0.bps"
+    },
+    {
+     "edition": "CONTEXT",
+     "file": "DAEMONS.CONTEXT.for.LeafGreen.Rev.1.bps",
+     "source": {
+      "game": "LeafGreen",
+      "region": "USA, Europe",
+      "revision": "Rev 1",
+      "name": "Pokemon LeafGreen (USA, Europe) Rev 1",
+      "sha1": "7862c67bdecbe21d1d69ce082ce34327e1c6ed5e",
+      "crc32": "DAFFECEC",
+      "md5": "9d33a02159e018d09073e700e1fd10fd"
+     },
+     "target": {
+      "sha1": "f4af01e8b6a8a5fdd4df01890e8e4a31723a9626",
+      "crc32": "99151558"
+     },
+     "patch": {
+      "size": 9012231,
+      "sha1": "23e066d8cba8f6e61295c101748f62ae9d587666",
+      "sha256": "b977932167f883d233d4f59c40c8f2ddf69cd709df2f1fd329af16406efa7706"
+     },
+     "url": "https://github.com/CodeMusic/DAEMONS/releases/download/v11.422.4/DAEMONS.CONTEXT.for.LeafGreen.Rev.1.bps"
+    }
+   ]
+  },
+  {
    "version": "11.422.3",
    "tag": "v11.422.3",
    "bible": "11.422",

@@ -101,7 +101,7 @@ take them out for one chat. So:
    two files today moves into the owner's pool.
 2. A second plugin, `daemons-pools`, registers a **memory provider** (Hermes's `MemoryProvider` interface: `initialize(session_id)`,
    `system_prompt_block`, `prefetch`, `sync_turn`, its own tools) and `memory.provider` names it. It keeps four kinds
-   of pool as plain files under `~/.hermes/pools/` (owner, household, `person-<hash>`, none) and answers each session
+   of pool as plain files under `~/.hermes/pools/` (owner, household, `person-<id>`, the hub's person id, none) and answers each session
    from the pool its sender's type names. It replaces `byterover`, which is not installed (review F10).
 3. **Pools are never read by a chat stronger than the people who write them.** The household pool is loaded only in
    chats running at Family level (which is every family group, the owner included), never in an Owner-level chat, so

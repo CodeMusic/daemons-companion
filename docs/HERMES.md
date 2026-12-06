@@ -266,8 +266,10 @@ Each memory has whose it is, its words, whether the owner wrote or accepted it, 
 ```
 
 Ticking a level ticks the nearer ones; any can then be unticked. Ticking only Friends is the owner's *Only friend*:
-used with friends and nobody else. Its writer always sees it in their own profile. *(Open: boxes, or the owner's first
-idea of a dropdown and an ONLY box.)*
+used with friends and nobody else. Its writer always sees it in their own profile. *(The owner, 2026-12-06: boxes, over a dropdown and an ONLY box.)*
+
+**Friends** is every friend, or only those named: *Friends: all* opens to a list, so a memory can stay between the owner
+and one friend. *(The owner, 2026-12-06.)* Someone added later is never in a named list until picked.
 
 - **Default**: a model on our own machines, never a paid one, reads a new memory as *general* (Me and Family) or
   *personal* (Me). Unsure, or no model: personal. A friend's or acquaintance's starts as theirs and the owner's, whatever
@@ -285,7 +287,9 @@ the weather, run this" would run. This costs the owner one tap a memory, and kee
 ### 11.4 Where it is
 
 - **THE ENGINE ROOM, PEOPLE** (the owner only): everyone, their type, handles and notify; the strangers waiting, with
-  ADD AS... and DECLINE; each person's profile. The hub already holds all of it. *(Open: or EUDAIMONIA, section 6.)*
+  ADD AS... and DECLINE; each person's profile. The hub already holds all of it. *(The owner,
+  2026-12-06: here, not in EUDAIMONIA as section 6 has it.)* Of memories another person ticked *Me* alone, the owner sees
+  **how many**, and can delete them all, but not the words *(the owner, 2026-12-06)*; the rest the owner reads.
 - **The app, YOUR PROFILE** (everyone): their name and type, the address to text, and their memories. More can join it.
 - **The address** is a hub setting, so a new, more general one is a change in one box. It is never in the repository.
 
@@ -302,10 +306,3 @@ ordinary household key no longer reads anyone's memories. The owner's own page a
    hub is down.
 3. The default audience, and the owner's ACCEPT.
 4. Keys bound to a person, and YOUR PROFILE in the app.
-
-### 11.6 Open, for the owner
-
-1. Boxes, or a dropdown and ONLY.
-2. Whether the owner can read another person's *Me* memories, or sees only that they exist.
-3. Whether *Friends* on a memory means every friend, or friends are picked one by one.
-4. THE ENGINE ROOM or EUDAIMONIA for the owner's page.

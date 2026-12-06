@@ -56,7 +56,8 @@ NEARBY.
   the game draws it), the **INDEX** (every entry, where each daemon is NATIVE, LISTEN), **Routines** (THE CASINO, THE
   HOUSE and the party's own -- [The CASINO](The-CASINO)), **SOUNDINGS** and **DREAMS**
   ([Your game on the companion](Your-game-on-the-companion), [Nights and dreams](Nights-and-dreams)) and **MEETINGS**
-  (**RECORD A MEETING** on the phone, **FROM A VOICE MEMO**, or one recorded on a watch -- C-316 -- by day: its summary, take-aways, action items and the daemon's day-dream, read aloud if
+  (**RECORD A MEETING** on the phone, **FROM A VOICE MEMO**, one recorded on a watch -- C-316 -- or on an Omi pendant,
+  linked under **AN OMI**, its audio going to the hub and never to Omi's cloud -- C-697 -- by day: its summary, take-aways, action items and the daemon's day-dream, read aloud if
   you like, and the whole transcript -- [The T-Watch Ultra](The-T-Watch-Ultra)).
   While its voice plays -- TALK, LISTEN, READ ALOUD -- the daemon's mouth opens and shuts with it.
 - **JOURNEY** -- GOALS (one goal, its steps and milestones, and WALKING) and the JOURNAL: journals of titled entries, and

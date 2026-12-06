@@ -11,6 +11,13 @@ export const WORDS = 2000;    // and the most words, whichever is less
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
+/** a ten-digit North American number, however punctuated, with or without its 1, as iMessage sends it (+1 and the ten) */
+const phone = (raw: string): string | null => {
+  const s = raw.trim(), d = s.replace(/\D/g, "");
+  if (!/^\+?[0-9 ().-]+$/.test(s)) return null;
+  return d.length === 11 && d[0] === "1" ? `+${d}` : d.length === 10 && s[0] !== "+" ? `+1${d}` : null;
+};
+
 export class Texts {
   constructor(private store: Store) {
     store.db.exec(`CREATE TABLE IF NOT EXISTS texts (id INTEGER PRIMARY KEY, daemon TEXT NOT NULL, sender TEXT NOT NULL, chat TEXT NOT NULL,
@@ -19,23 +26,31 @@ export class Texts {
   }
 
   /** a sender's or a chat's id, as the table keeps it: an HMAC under this hub's own salt, made once */
-  hash(raw: string): string {
+  hash(raw: string): string { return this.hashAsTyped(phone(raw) ?? raw); }
+  /** the same of exactly what was typed: how every handle was kept before a number's forms were read alike */
+  hashAsTyped(raw: string): string {
     let salt = this.store.getSetting("text.salt");
     if (!salt) { salt = randomBytes(24).toString("base64url"); this.store.setSetting("text.salt", salt); }
     return createHmac("sha256", salt).update(raw.trim().toLowerCase()).digest("base64url").slice(0, 32);
   }
 
+  /** every hash a handle may be kept under: its own, and for a number the ways it may have been typed before */
+  private hashes(raw: string): string[] {
+    const p = phone(raw);
+    return [...new Set([this.hash(raw), this.hashAsTyped(raw), ...(p ? [p, p.slice(1), p.slice(2)].map((x) => this.hashAsTyped(x)) : [])])];
+  }
+
   // Who may text: the trainer's own handles (a full self), the blocked (nothing), and everyone else a guest (the short self)
   private list(key: string): string[] { try { return JSON.parse(this.store.getSetting(key) ?? "[]"); } catch { return []; } }
   private setList(key: string, raw: string, on: boolean) {
-    const h = this.hash(raw), l = this.list(key).filter((x) => x !== h);
+    const h = this.hash(raw), all = this.hashes(raw), l = this.list(key).filter((x) => !all.includes(x));
     this.store.setSetting(key, JSON.stringify(on ? [...l, h] : l));
   }
   trust(raw: string, on = true) { this.setList("text.senders", raw, on); }
   block(raw: string, on = true) { this.setList("text.blocked", raw, on); }
   standing(raw: string): "trainer" | "guest" | "blocked" {
-    const h = this.hash(raw);
-    return this.list("text.blocked").includes(h) ? "blocked" : this.list("text.senders").includes(h) ? "trainer" : "guest";
+    const all = this.hashes(raw), on = (key: string) => this.list(key).some((x) => all.includes(x));
+    return on("text.blocked") ? "blocked" : on("text.senders") ? "trainer" : "guest";
   }
 
   /** the turns a daemon is handed: its own with this sender in this chat, newest last, within TURNS and WORDS */

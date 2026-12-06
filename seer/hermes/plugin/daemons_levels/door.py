@@ -11,8 +11,8 @@ one (or the sync thread finding the hub down) opens a 30 s breaker in which gues
 refused without a call, and holding a stranger runs on a worker thread.
 
 Hermes's allow-list follows the hub: `sync_allowlist` puts on it every handle the door has seen that the hub knows and
-takes off every one it no longer knows. Only handles in `seen` are touched -- never an owner handle, never one approved
-by hand. After `down_after` seconds (10 minutes) without the hub every seen guest is taken off, and put back when it
+takes off every one it no longer knows. It takes off only what it put on (MANAGED_NAME) -- never an owner handle, never
+one approved by hand, whoever has texted. After `down_after` seconds (10 minutes) without the hub every seen guest is taken off, and put back when it
 returns. When a person's level (their type, its settings, or their pool) changes, their sessions are ended, because
 Hermes freezes a session's system prompt at its first turn.
 
@@ -35,6 +35,7 @@ import concurrent.futures
 import json
 import logging
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -93,11 +94,33 @@ def default_seen_path(env=None) -> Path:
 
 
 def owner_handles(env=None) -> set[str]:
+    """The owner's handles, each also as BlueBubbles would send it: a North American number written without its +1
+    counts with it (a sender always arrives as +1 and ten digits)."""
+    named = _named_owners(env)
+    return named | {e for e in map(e164, named) if e}
+
+
+def widened_owners(env=None) -> set[str]:
+    """The owner handles Hermes itself would not recognise: it compares BLUEBUBBLES_ALLOWED_USERS exactly."""
+    return owner_handles(env) - _named_owners(env)
+
+
+def _named_owners(env=None) -> set[str]:
     """BLUEBUBBLES_ALLOWED_USERS as gateway/run.py `_is_user_authorized` reads it: split on commas, each stripped,
     blanks dropped. "*" (allow everyone) names nobody, so it is left out."""
     env = os.environ if env is None else env
     raw = env.get("BLUEBUBBLES_ALLOWED_USERS", "") or ""
     return {u.strip() for u in raw.split(",") if u.strip() and u.strip() != "*"}
+
+
+def e164(handle: str) -> str | None:
+    """A ten-digit North American number, however punctuated, with or without its 1, as +1 and the ten; else None."""
+    if not re.fullmatch(r"\+?[0-9 ().-]+", handle):
+        return None
+    digits = re.sub(r"[^0-9]", "", handle)
+    if len(digits) == 11 and digits[0] == "1":
+        return "+" + digits
+    return "+1" + digits if len(digits) == 10 and not handle.startswith("+") else None
 
 
 def end_sessions_of(handles, session_store, gateway=None) -> int:
@@ -143,6 +166,7 @@ def sync_allowlist(hub, pairing, seen: dict, *, owners=frozenset(), levels: dict
     if version is not None and st.get("version") != version and hasattr(hub, "forget"):
         hub.forget()                    # the book moved: ask afresh rather than from a minute-old answer
     levels = {} if levels is None else levels
+    managed = set(managed_approvals(pairing))
     open_requests = {r.get("hash") for r in st.get("requests") or [] if isinstance(r, dict)}
     for h, raw in sorted(seen.items()):
         if raw in owners:
@@ -153,7 +177,7 @@ def sync_allowlist(hub, pairing, seen: dict, *, owners=frozenset(), levels: dict
         ok = _ok(w)
         if ok and approve and _approve(pairing, raw):
             out["approved"].append(raw)
-        elif not ok and pairing.is_approved(PLATFORM, raw):
+        elif not ok and raw in managed:     # only what this plugin put on: a hand approval is the owner's
             pairing.revoke(PLATFORM, raw)
             out["revoked"].append(raw)
         sig = _sig(w) if ok else None
@@ -247,10 +271,11 @@ class _NoHub:
 
 class Door:
     def __init__(self, hub, seen_path: Path | str | None = None, owners=None, clock=time.monotonic, pairing=None,
-                 down_after: float = DOWN_AFTER, members_ttl: float = MEMBERS_TTL):
+                 down_after: float = DOWN_AFTER, members_ttl: float = MEMBERS_TTL, widened=frozenset()):
         self.hub = hub if hub is not None else _NoHub()
         self.seen_path = Path(seen_path) if seen_path is not None else default_seen_path()
         self.owners = set(owner_handles() if owners is None else owners)
+        self.widened = set(widened)         # owner handles Hermes's exact allow-list lacks
         self.clock, self.down_after, self.members_ttl = clock, down_after, members_ttl
         self.pairing, self.gateway, self.session_store = pairing, None, None
         self._lock = threading.Lock()
@@ -372,6 +397,8 @@ class Door:
             return None                 # Hermes drops a text with no sender itself
         is_group = src.chat_type != "dm"
         if not is_group and sender in self.owners:
+            if sender in self.widened and self.pairing is not None:
+                _approve(self.pairing, sender)      # Hermes's own check would not match this form of the handle
             # the owner always reaches Hermes, hub or no hub; only a command (or /new, /reset) is answered here
             return self._commands(event, gateway, sender, OWNER_LEVEL, None, owner_dm=True)
         if (getattr(event, "text", None) or "").startswith("/"):
@@ -646,8 +673,8 @@ class Door:
         self._hub_down = not out["reachable"]
         if not out["reachable"]:
             if not self.parked and self.clock() - self.last_ok >= self.down_after:
-                for raw in dict.fromkeys([*seen.values(), *managed_approvals(pairing)]):
-                    if raw not in self.owners and pairing.is_approved(PLATFORM, raw):
+                for raw in managed_approvals(pairing):      # only what this plugin put on
+                    if raw not in self.owners:
                         pairing.revoke(PLATFORM, raw)
                 self.parked = True
                 log.warning("daemons_levels: no hub for %ds: guests taken off the allow-list", self.down_after)

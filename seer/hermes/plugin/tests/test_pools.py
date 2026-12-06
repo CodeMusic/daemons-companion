@@ -466,3 +466,11 @@ def test_one_to_one_pool_stays_in_the_system_prompt(home, door, hub):
     assert HOUSE_NOTE in k.system_prompt_block() and k.prefetch("hi") == ""
     o = start(home, door, OWNER, dm(OWNER))
     assert o.prefetch("hi") == "" and hub.calls == [(KIM, dm(KIM), ())]   # the owner's DM: no hub call, per turn either
+
+
+@pytest.mark.parametrize("written", ["5555550100", "+15555550100", "(555) 555-0100", "+445555550100", "a@example.com", "*"])
+def test_owner_handles_agree_with_the_doors(written):
+    from daemons_levels.door import owner_handles as doors
+    from daemons_pools.pools import owner_handles as pools_
+    env = {"BLUEBUBBLES_ALLOWED_USERS": written}
+    assert pools_(env) == doors(env)

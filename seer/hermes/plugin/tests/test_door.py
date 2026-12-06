@@ -27,7 +27,7 @@ from enum import Enum
 import pytest
 
 from daemons_levels import door as door_mod
-from daemons_levels.door import Door, UNKNOWN_LINE, end_sessions_of, owner_handles, sync_allowlist
+from daemons_levels.door import Door, UNKNOWN_LINE, end_sessions_of, owner_handles, sync_allowlist, widened_owners
 
 
 class Platform(Enum):
@@ -362,7 +362,8 @@ def test_owner_handles_read_like_hermes():
 
 def test_sync_adds_approved_and_revokes_removed(world):
     d, hub, gw, sessions, _ = world
-    pairing = FakePairing(approved=[OWNER, KIM])
+    pairing = FakePairing(approved=[OWNER])
+    pairing.approved[KIM] = {"user_name": door_mod.MANAGED_NAME}   # the plugin's own approval
     seen = {"h-0123": STRANGER, "h-0112": KIM, "h-0100": OWNER}
     hub.people[STRANGER] = (ACQ, None, "p3")                       # the owner added the stranger from the request
     del hub.people[KIM]                                            # ...and removed Kim
@@ -393,6 +394,57 @@ def test_sync_leaves_unseen_approvals_alone(world):
     assert pairing.is_approved("bluebubbles", "+15550199") and pairing.calls == []
 
 
+def test_sync_never_revokes_a_hand_approval_even_once_seen(world):
+    # 2026-12-06: the owner's hand-approved handle texted, was held (so `seen`), and the next pass revoked it
+    d, hub, gw, sessions, _ = world
+    gw.pairing_store.approved[STRANGER] = {"user_name": "Sam"}
+    dispatch(d, gw, sessions, dm(STRANGER))
+    assert STRANGER in d.seen.values()
+    out = d.sync()
+    assert gw.pairing_store.is_approved("bluebubbles", STRANGER) and out["revoked"] == []
+    hub.requests.clear()                                           # declined on the hub: still not ours to take off
+    d.sync()
+    assert gw.pairing_store.is_approved("bluebubbles", STRANGER)
+
+
+def test_parking_never_revokes_a_hand_approval_even_once_seen(world):
+    d, hub, gw, sessions, clock = world
+    gw.pairing_store.approved[STRANGER] = {"user_name": ""}
+    dispatch(d, gw, sessions, dm(STRANGER))
+    dispatch(d, gw, sessions, dm(PAT))
+    hub.up = False
+    clock.t += 601
+    d.sync()
+    assert d.parked and gw.pairing_store.is_approved("bluebubbles", STRANGER)
+    assert not gw.pairing_store.is_approved("bluebubbles", PAT)     # the plugin's own approval still comes off
+
+
+@pytest.mark.parametrize("written", ["5555550100", "15555550100", "+15555550100", "(555) 555-0100", "1-555-555-0100"])
+def test_owner_phone_however_written_is_matched_as_bluebubbles_sends_it(written):
+    assert "+15555550100" in owner_handles({"BLUEBUBBLES_ALLOWED_USERS": written})
+
+
+@pytest.mark.parametrize("written", ["555010", "+445555550100", "445555550100", "a5555550100@example.com", "x5555550100"])
+def test_owner_handle_that_is_not_a_ten_digit_number_is_left_as_it_is(written):
+    assert owner_handles({"BLUEBUBBLES_ALLOWED_USERS": written}) == {written}
+
+
+def test_an_owner_matched_by_the_plus_one_form_passes_hermes_own_check(tmp_path):
+    # Hermes compares BLUEBUBBLES_ALLOWED_USERS exactly, so the form it does not hold goes on its pairing list
+    env = {"BLUEBUBBLES_ALLOWED_USERS": "5555550100"}
+    hub, gw, sessions = FakeHub(), FakeGateway(), FakeSessions()
+    d = Door(hub, seen_path=tmp_path / "seen.json", owners=owner_handles(env), widened=widened_owners(env), clock=Clock())
+    assert dispatch(d, gw, sessions, dm("+15555550100", "hi")) is None
+    assert gw.pairing_store.is_approved("bluebubbles", "+15555550100")
+    d.sync()
+    assert gw.pairing_store.is_approved("bluebubbles", "+15555550100") and hub.held == []
+
+
+def test_an_owner_named_exactly_is_not_put_on_the_pairing_list(tmp_path):
+    env = {"BLUEBUBBLES_ALLOWED_USERS": "+15555550100"}
+    assert widened_owners(env) == set()
+
+
 def test_sync_revokes_guests_after_10_minutes_without_hub(world):
     d, hub, gw, sessions, clock = world
     dispatch(d, gw, sessions, dm(PAT))                             # Pat is approved and seen
@@ -413,7 +465,8 @@ def test_sync_revokes_guests_after_10_minutes_without_hub(world):
 def test_sync_counts_downtime_from_start(tmp_path):
     hub, clock = FakeHub(), Clock()
     hub.up = False
-    pairing = FakePairing(approved=[PAT])
+    pairing = FakePairing()
+    pairing.approved[PAT] = {"user_name": door_mod.MANAGED_NAME}
     (tmp_path / "seen.json").write_text(json.dumps({"handles": {"h-0111": PAT}, "levels": {}}))
     d = Door(hub, seen_path=tmp_path / "seen.json", owners={OWNER}, clock=clock, pairing=pairing)
     d.sync()

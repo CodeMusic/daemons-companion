@@ -88,10 +88,11 @@ def test_gitignore_holds_every_state_file_the_plugin_keeps_in_its_folder(tmp_pat
     daemons_pools keeps its pools in <HERMES_HOME>/pools, outside its folder, so it needs none."""
     from daemons_levels.door import default_seen_path
     from daemons_levels.gate import default_counts_path
+    from daemons_levels.replies import takes_path
     folder = Path(daemons_levels.__file__).parent
     ignored = set((folder / ".gitignore").read_text().split())
     env = {"HERMES_HOME": str(tmp_path)}
-    for p in (default_seen_path(env), default_counts_path(env)):
+    for p in (default_seen_path(env), default_counts_path(env), takes_path(tmp_path)):
         assert p.parent.name == folder.name
         assert p.name in ignored and p.name + ".tmp" in ignored, p.name
 

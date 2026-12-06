@@ -4,9 +4,12 @@ A fake adapter records what is sent; a fake hub answers as /api/hermes/* does. O
 import asyncio
 import base64
 import hashlib
+from pathlib import Path
+
+import pytest
 
 from daemons_levels.perspective import BACK, BECAME, DOWN, REFUSED, Forms
-from daemons_levels.replies import SING_LATER, STOPPED, Replies
+from daemons_levels.replies import SING_LATER, STOPPED, Replies, shown_name
 
 CHAT = "iMessage;-;+15550111"
 PAT = "+15550111"
@@ -22,10 +25,15 @@ class FakeHub:
     def __init__(self):
         self.up = True
         self.share = 1.0
+        self.title = None
+        self.names = {r["species"]: r["name"] for r in ROWS}
         self.spoken, self.notified, self.forms = [], [], []
 
     def daemons(self, timeout=None):
         return ROWS if self.up else None
+
+    def card(self, species, timeout=None):
+        return {"species": species, "name": self.names[species]} if species in self.names else None
 
     def put_form(self, chat, species, timeout=None):
         if not self.up:
@@ -43,7 +51,8 @@ class FakeHub:
     def song(self, species, timeout=None):
         if not self.up:
             return None
-        return {"mime": "audio/wav", "audioBase64": base64.b64encode(SONG).decode(), "share": self.share, "stage": 2}
+        return {"mime": "audio/wav", "audioBase64": base64.b64encode(SONG).decode(), "share": self.share, "stage": 2,
+                **({"title": self.title} if self.title else {})}
 
     def set_notify(self, handle, on, timeout=None):
         self.notified.append((handle, on))
@@ -89,8 +98,9 @@ def test_speak_sends_voice_from_audio_cache(tmp_path):
     assert hub.spoken == [(25, "Hello there!")]                   # the chat's form speaks
     kind, chat, path = calls[0]
     assert (kind, chat) == ("voice", CHAT) and len(calls) == 1
-    want = tmp_path / "home" / "audio_cache" / f"daemons-voice-{hashlib.sha1(VOICE).hexdigest()}.m4a"
-    assert path == str(want) and want.read_bytes() == VOICE
+    p = Path(path)
+    assert p.parent.parent == tmp_path / "home" / "audio_cache"
+    assert p.name == "Spark - speaks 1.m4a" and p.read_bytes() == VOICE
 
 
 def test_speak_takes_at_most_300_characters(tmp_path):
@@ -116,8 +126,10 @@ def test_sing_under_one_adds_line(tmp_path):
     r, hub, _, a = make(tmp_path)
     hub.share = 0.5
     calls = run(r, a, "sing")
-    want = tmp_path / "home" / "audio_cache" / f"daemons-song-{hashlib.sha1(SONG).hexdigest()}.wav"
-    assert calls == [("voice", CHAT, str(want)), ("text", CHAT, SING_LATER)]
+    assert [c[0] for c in calls] == ["voice", "text"] and calls[1][2] == SING_LATER
+    p = Path(calls[0][2])
+    assert p.parent.parent == tmp_path / "home" / "audio_cache" and p.read_bytes() == SONG
+    assert p.name == "RoverByte - sings 1.wav"
     assert SING_LATER == "I'm still finding my song 🎶"
 
 
@@ -178,3 +190,84 @@ def test_one_answer_per_chat_at_a_time(tmp_path):
         await asyncio.gather(r.answer(a, CHAT, PAT, "which", "", OK), r.answer(a, CHAT, PAT, "which", "", OK))
     asyncio.run(go())
     assert len(a.calls) == 1                                       # a flood from one chat queues one answer
+
+
+# ---- C-759: an audio file is named for the daemon and what it did
+
+def names(calls):
+    return [Path(c[2]).name for c in calls if c[0] == "voice"]
+
+
+def test_each_file_counts_on_speaking_and_singing_apart(tmp_path):
+    r, _, _, a = make(tmp_path)
+    for cmd in ("speak", "speak", "sing", "speak", "sing"):
+        run(r, a, cmd, "hi")
+    assert names(a.calls) == ["RoverByte - speaks 1.m4a", "RoverByte - speaks 2.m4a", "RoverByte - sings 1.wav",
+                              "RoverByte - speaks 3.m4a", "RoverByte - sings 2.wav"]
+
+
+def test_each_daemon_and_each_chat_counts_its_own(tmp_path):
+    r, _, forms, a = make(tmp_path)
+    run(r, a, "speak", "hi")
+    forms.note_form(CHAT, 25)
+    run(r, a, "speak", "hi")
+    run(r, a, "speak", "hi", chat="iMessage;-;+15550112")
+    assert names(a.calls) == ["RoverByte - speaks 1.m4a", "Spark - speaks 1.m4a", "RoverByte - speaks 1.m4a"]
+
+
+def test_the_count_survives_a_restart_and_names_no_chat(tmp_path):
+    r, hub, forms, a = make(tmp_path)
+    run(r, a, "speak", "hi")
+    again = Replies(hub, forms, tmp_path / "home")
+    run(again, a, "speak", "hi")
+    assert names(a.calls)[-1] == "RoverByte - speaks 2.m4a"
+    kept = tmp_path / "home" / "plugins" / "daemons_levels" / "takes.json"
+    assert "555" not in kept.read_text() and kept.stat().st_mode & 0o077 == 0
+
+
+def test_a_song_with_a_title_is_named_by_it(tmp_path):
+    r, hub, _, a = make(tmp_path)
+    hub.title = "The Long/Fall"
+    run(r, a, "sing")
+    assert names(a.calls) == ["RoverByte - sings The Long Fall.wav"]
+    hub.title = None
+    run(r, a, "sing")
+    assert names(a.calls)[-1] == "RoverByte - sings 1.wav"
+
+
+def test_nothing_made_is_not_counted(tmp_path):
+    r, hub, _, a = make(tmp_path)
+    hub.up = False
+    run(r, a, "speak", "hi")
+    hub.up = True
+    run(r, a, "speak", "hi")
+    assert names(a.calls) == ["RoverByte - speaks 1.m4a"]
+
+
+def test_no_name_or_a_broken_count_still_sends(tmp_path):
+    r, hub, _, a = make(tmp_path)
+    hub.names = {}
+    kept = tmp_path / "home" / "plugins" / "daemons_levels" / "takes.json"
+    kept.parent.mkdir(parents=True)
+    kept.write_text("[not json")
+    run(r, a, "speak", "hi")
+    assert names(a.calls) == ["Daemon - speaks 1.m4a"]
+
+
+@pytest.mark.parametrize("given,shown", [("ROVERBYTE", "RoverByte"), ("ROVERCUB", "RoverCub"), ("CODEMUSAI", "CodeMusai"),
+                                         ("HEAP", "Heap"), ("Quill", "Quill"), ("../../ETC", "Etc"), ("", "Daemon"),
+                                         (None, "Daemon"), ("...", "Daemon"), ("x" * 90, "x" * 40)])
+def test_shown_name(given, shown):
+    assert shown_name(given) == shown
+
+
+def test_the_named_file_passes_the_attachment_guard(tmp_path):
+    from daemons_levels.media import path_inside
+    r, _, _, a = make(tmp_path)
+    run(r, a, "speak", "hi")
+    assert path_inside(a.calls[0][2], [tmp_path / "home" / "audio_cache"])
+
+
+def test_one_chat_under_either_id_counts_together(tmp_path):
+    r, _, _, _ = make(tmp_path)
+    assert [r._take(c, 25, "speaks") for c in ("any;-;+15550123", "+15550123")] == [1, 2]

@@ -7,7 +7,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 dest="${HERMES_HOME:-$HOME/.hermes}/plugins"
 mkdir -p "$dest"
 for p in daemons_levels daemons_pools; do
-  rsync -a --delete --exclude __pycache__ --exclude seen.json --exclude daily.json --exclude notify.json \
+  rsync -a --delete --exclude __pycache__ --exclude seen.json --exclude daily.json --exclude notify.json --exclude takes.json \
     --exclude .gitignore \
     "$here/$p/" "$dest/$p/"
   echo "installed $p -> $dest/$p"

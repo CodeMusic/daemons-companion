@@ -66,10 +66,73 @@ def default_vision_roots(env=None) -> list[Path]:
     return [home / "cache" / "images", home / "image_cache"]
 
 
+# C-754: the creative MCP tools' arguments that name a file on this machine, read from the six servers' own schemas
+# and handlers (Hermes's config.yaml mcp_servers; the C-754 report lists every argument). Only pixelbyte's
+# image2image_start takes one: skills/pixelbyte/scripts/mcp_server.py run_image2image_start expands ~ and resolves any
+# local image_path (no URL), taking the first of a list, a JSON array or a comma- or newline-separated string.
+CREATIVE_PATH_ARGS = {"mcp_pixelbyte_image2image_start": frozenset({"image_path"})}
+# ...and any argument a creative tool grows later under a name like these is held the same way, never trusted
+PATHLIKE_PARTS = frozenset({"path", "paths", "file", "files", "filename", "dir", "directory", "folder", "url", "uri",
+                            "src", "source"})
+
+
+def _pathlike(key) -> bool:
+    return isinstance(key, str) and bool(PATHLIKE_PARTS & set(key.lower().replace("-", "_").split("_")))
+
+
+def _path_candidates(value) -> list | None:
+    """Every path a creative server could take from `value`, read as pixelbyte's _first_image_path reads it (and
+    more: every entry, not just the first); [] for none; None when it is neither a string nor a list of strings."""
+    if value is None:
+        return []
+    if isinstance(value, (list, tuple)):
+        out = []
+        for item in value:
+            if not isinstance(item, str):
+                return None
+            out += _path_candidates(item) or []
+        return out
+    if not isinstance(value, str):
+        return None
+    s = value.strip()
+    if not s:
+        return []
+    if s.startswith("[") and s.endswith("]"):
+        try:
+            arr = json.loads(s)
+        except ValueError:
+            arr = None
+        if isinstance(arr, list) and any(isinstance(i, str) and i.strip() for i in arr):
+            return _path_candidates(arr)            # pixelbyte takes the array's entries, not the string
+    out = [s]
+    for sep in ("\n", ","):
+        out += [part.strip() for part in s.split(sep) if part.strip()]
+    return out
+
+
+def _creative_paths_refused(tool: str, args: dict, roots) -> bool:
+    """C-754: does a creative tool's argument name a file outside the image cache?"""
+    if not tool.startswith(CREATIVE_MCP):
+        return False
+    held = CREATIVE_PATH_ARGS.get(tool, frozenset())
+    for key, value in args.items():
+        if key not in held and not _pathlike(key):
+            continue
+        found = _path_candidates(value)
+        if found is None:
+            return True
+        if any(not path_inside(os.path.expanduser(p), roots()) for p in found):
+            return True
+    return False
+
+
 def _args_refused(tool: str, args, vision_roots) -> bool:
-    """Final review I2: the two creative tools whose arguments reach the disk. text_to_speech writes wherever
-    `output_path` says (tools/tts_tool.py), so a guest may not set it; vision_analyze reads any local file it is given
-    (tools/vision_tools.py, a file:// URL included), so a guest's must be an http(s) URL or an image in the cache."""
+    """The tools a guest may call whose arguments reach the disk (final review I2, C-754). text_to_speech writes
+    wherever `output_path` says (tools/tts_tool.py), so a guest may not set it; vision_analyze reads any local file it
+    is given (tools/vision_tools.py, a file:// URL included), so a guest's must be an http(s) URL or an image in the
+    cache; and every creative MCP tool's path argument -- pixelbyte image2image_start's image_path, and any argument a
+    creative tool grows under a path-like name -- must be an image in the cache, every entry of it (no URL: none of
+    them takes one)."""
     args = args if isinstance(args, dict) else {}
     if tool == "text_to_speech":
         return bool(args.get("output_path"))
@@ -83,7 +146,7 @@ def _args_refused(tool: str, args, vision_roots) -> bool:
         if url.startswith("file://"):
             url = url[len("file://"):]
         return not path_inside(os.path.expanduser(url), vision_roots())
-    return False
+    return _creative_paths_refused(tool, args, vision_roots)
 
 
 def _hermes_session_env():

@@ -248,7 +248,8 @@ def test_daily_limit_counts_creative_jobs(world):
                  "mcp_music_video_reset", "mcp_sheet_notes_lookup", "mcp_rover_song_list_resources",
                  "mcp_rover_song_read_resource", "mcp_rover_song_list_prompts", "mcp_rover_song_get_prompt",
                  "clarify", "text_to_speech", "vision_analyze"):
-        assert g.on_pre_tool_call(tool_name=free, args={"image_url": "https://example.com/a.jpg"}) is None, free
+        args = {"image_url": "https://example.com/a.jpg"} if free == "vision_analyze" else {}     # C-754: a creative
+        assert g.on_pre_tool_call(tool_name=free, args=args) is None, free             # tool's url-named arg is held
     assert g.on_pre_tool_call(tool_name="mcp_pixelbyte_text2image_start", args={}) is None
     assert blocked(g.on_pre_tool_call(tool_name="mcp_rover_song_start", args={}), DAILY_DONE)
     assert blocked(g.on_pre_tool_call(tool_name="mcp_sheet_notes_compose", args={}), DAILY_DONE)
@@ -410,3 +411,44 @@ def test_gate_without_session_context_fails_closed_once_a_gateway_is_seen(world,
     assert "session_context" in caplog.text
     monkeypatch.setattr(gate_mod, "_hermes_session_env", lambda: ((lambda name, default="": ""), True))
     assert Gate(door).on_pre_tool_call(tool_name="terminal", args={}) is None    # found: its "" means not a gateway turn
+
+
+def test_gate_holds_pixelbyte_image_path_to_the_image_cache_for_a_guest(world, tmp_path):
+    """C-754: pixelbyte's image2image_start (skills/pixelbyte/scripts/mcp_server.py run_image2image_start) expands ~
+    and resolves ANY local image_path, and takes the first of a list, a JSON array or a comma- or newline-separated
+    string. A guest's must be an image in the gateway's cache of images texted in -- every candidate of it."""
+    hub, door, gate, *_ = world
+    cache = tmp_path / "home" / "cache" / "images"
+    cache.mkdir(parents=True)
+    ok = cache / "img_1.png"
+    ok.write_bytes(b"x")
+    secret = tmp_path / "secret.png"
+    secret.write_bytes(b"s")
+    (cache / "link.png").symlink_to(secret)
+    g = Gate(door, session_env=dm_env(PAT), counts=DailyCount(tmp_path / "d.json"), vision_roots=lambda: [cache])
+    tool = "mcp_pixelbyte_image2image_start"
+    for good in (str(ok), [str(ok)], json.dumps([str(ok)]), f"  {ok}  ", None, ""):
+        args = {"style": "n64"} if good is None else {"image_path": good, "style": "n64"}
+        assert g.on_pre_tool_call(tool_name=tool, args=args) is None, good
+    for bad in (str(secret), "~/.hermes/.env", "/etc/hosts", str(cache / "link.png"), f"{cache}/../../secret.png",
+                "img_1.png", "https://example.com/a.png", "file://" + str(ok), [str(ok), str(secret)],
+                json.dumps([str(ok), str(secret)]), f"{ok},{secret}", f"{ok}\n{secret}", 7, {"p": str(ok)}):
+        assert blocked(g.on_pre_tool_call(tool_name=tool, args={"image_path": bad})), bad
+    owner = Gate(door, session_env=dm_env(OWNER), vision_roots=lambda: [cache])
+    assert owner.on_pre_tool_call(tool_name=tool, args={"image_path": str(secret)}) is None
+
+
+def test_gate_holds_any_path_like_creative_argument_for_a_guest(world, tmp_path):
+    """C-754: no other creative tool takes a path today (the report lists every argument of all six servers); one
+    added later, under a path-like name, is held to the image cache the same way rather than trusted."""
+    hub, door, gate, *_ = world
+    cache = tmp_path / "home" / "cache" / "images"
+    cache.mkdir(parents=True)
+    g = Gate(door, session_env=dm_env(PAT), counts=DailyCount(tmp_path / "d.json"), vision_roots=lambda: [cache])
+    for key in ("output_path", "out_dir", "audio_file", "source", "image_url", "folder"):
+        assert blocked(g.on_pre_tool_call(tool_name="mcp_rover_song_start",
+                                          args={"prompt": "a song", key: "/Users/x/.ssh/id_ed25519"})), key
+    assert g.on_pre_tool_call(tool_name="mcp_rover_song_start",
+                              args={"prompt": "AC/DC style, ~/home on the range", "style": "rock"}) is None
+    assert g.on_pre_tool_call(tool_name="mcp_rover_speak_rover_speak_start",
+                              args={"text": "hi", "voice": "Samantha", "out_format": "mp3"}) is None

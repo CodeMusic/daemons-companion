@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AddressInfo } from "node:net";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { networkInterfaces, tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeServer } from "../src/api.js";
@@ -57,9 +57,13 @@ describe("JOBS (C-342)", () => {
 
 describe("the site from the release (C-342)", () => {
   const dir = mkdtempSync(join(tmpdir(), "sitefetch-")), siteDir = join(dir, "site");
-  const pack = (commit: string, said = commit) => {
+  // a tar keeps a file's time in whole seconds, so each build here is stamped a minute apart, as builds pushed
+  // minutes apart are: two written in the same second would extract as older than the site sent just before them
+  const t0 = Math.floor(Date.now() / 1000) - 3600, at = (minute: number) => t0 + minute * 60;
+  const pack = (commit: string, minute: number, said = commit) => {
     const b = join(dir, `b-${commit}`); mkdirSync(b, { recursive: true });
     writeFileSync(join(b, "index.html"), `<title>${commit}</title>`); writeFileSync(join(b, "site-commit.txt"), said + "\n");
+    utimesSync(join(b, "index.html"), at(minute), at(minute));
     const t = join(dir, `${commit}.tar.gz`); execFileSync("tar", ["-czf", t, "-C", b, "."]);
     return readFileSync(t);
   };
@@ -67,20 +71,20 @@ describe("the site from the release (C-342)", () => {
     u.endsWith("site-commit.txt") ? new Response(commit + "\n") : new Response(new Uint8Array(tar))) as unknown as typeof fetch;
   it("fetches a build it does not have, serves it, and keeps two", async () => {
     mkdirSync(siteDir, { recursive: true }); writeFileSync(join(siteDir, "index.html"), "sent");
-    const v = await siteUpdate(siteDir, release("aaaaaaa", pack("aaaaaaa")));
+    utimesSync(join(siteDir, "index.html"), at(0), at(0));
+    const v = await siteUpdate(siteDir, release("aaaaaaa", pack("aaaaaaa", 1)));
     expect(v).toMatchObject({ serving: "release", commit: "aaaaaaa", latest: "aaaaaaa", error: null });
     expect(readFileSync(join(siteNow(siteDir), "index.html"), "utf8")).toContain("aaaaaaa");
-    await siteUpdate(siteDir, release("bbbbbbb", pack("bbbbbbb")));
-    await new Promise((r) => setTimeout(r, 20));
-    await siteUpdate(siteDir, release("ccccccc", pack("ccccccc")));
+    await siteUpdate(siteDir, release("bbbbbbb", pack("bbbbbbb", 2)));
+    await siteUpdate(siteDir, release("ccccccc", pack("ccccccc", 3)));
     expect(existsSync(join(`${siteDir}-release`, "aaaaaaa"))).toBe(false);
+    expect(existsSync(join(`${siteDir}-release`, "bbbbbbb", "index.html"))).toBe(true);
     expect(existsSync(join(`${siteDir}-release`, "ccccccc", "index.html"))).toBe(true);
   });
   it("refuses a build that is not the one named (still uploading), and serves a newer site sent by hand", async () => {
-    const v = await siteUpdate(siteDir, release("ddddddd", pack("ddddddd", "ccccccc")));
+    const v = await siteUpdate(siteDir, release("ddddddd", pack("ddddddd", 4, "ccccccc")));
     expect(v.error).toMatch(/still being uploaded/);
     expect(v.commit).toBe("ccccccc");
-    await new Promise((r) => setTimeout(r, 20));
     writeFileSync(join(siteDir, "index.html"), "sent later");
     expect(siteNow(siteDir)).toBe(siteDir);
   });

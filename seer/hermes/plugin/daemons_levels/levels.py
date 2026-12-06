@@ -7,6 +7,7 @@ from __future__ import annotations
 
 CREATIVE_TOOLS: frozenset[str] = frozenset({
     "chat", "vision_analyze", "text_to_speech", "clarify", "skills_list", "skill_view",
+    "pool_remember", "pool_forget",     # daemons_pools (C-746): it refuses them itself in a chat with no pool
 })
 CREATIVE_MCP: tuple[str, ...] = (
     "mcp_rover_song_", "mcp_music_video_", "mcp_rock_opera_", "mcp_pixelbyte_",

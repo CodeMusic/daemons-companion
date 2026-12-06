@@ -57,3 +57,11 @@ def test_malformed_level_fails_closed():
     assert not allowed({}, "clarify")
     assert not allowed({"tools": "bogus"}, "clarify")
     assert not allowed({"tools": "creative", "web": "yes"}, "web_search")
+
+
+def test_creative_may_use_the_pool_tools():
+    """C-746: daemons_pools' two tools; the provider itself refuses them when the chat has no pool."""
+    for t in ("pool_remember", "pool_forget"):
+        assert allowed(CREATIVE, t) and allowed(OWNER, t)
+        assert not allowed(CHAT, t) and not allowed(None, t)
+    assert not allowed(CREATIVE, "pool_other")

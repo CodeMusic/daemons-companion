@@ -1,0 +1,4 @@
+name: daemons_pools
+version: 0.1.0
+description: "Each chat its own memory pool, as the DAEMONS companion hub names it (C-746, docs/HERMES.md 4)"
+author: DAEMONS

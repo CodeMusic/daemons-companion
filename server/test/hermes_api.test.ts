@@ -127,6 +127,10 @@ describe("/api/hermes", () => {
     expect(w).toMatchObject({ known: true, level: { id: "friend" } });
     expect((await post(`/api/hermes/people/${p.id}`, { type: "family" })).status).toBe(200);
     expect((await post(`/api/hermes/people/${p.id}`, { type: "nope" })).status).toBe(400);
+    expect((await post(`/api/hermes/people/${p.id}`, { join: "nope" })).status).toBe(400);
+    const q = await post("/api/hermes/people", { name: "Pat 2", type: "family", hash: "b".repeat(16) }).then((x) => x.json());
+    expect(await post(`/api/hermes/people/${p.id}`, { join: q.id, name: "Pat" }).then((x) => x.json())).toEqual({ ok: true });
+    expect((await get("/api/hermes/state").then((x) => x.json())).people).toMatchObject([{ id: p.id, name: "Pat" }]);
     expect((await fetch(`${base}/api/hermes/people/${p.id}`, { method: "DELETE" })).status).toBe(200);
     const gone = await get(`/api/hermes/who?handle=${encodeURIComponent(STRANGER)}&chat=c1`).then((x) => x.json());
     expect(gone.known).toBe(false);

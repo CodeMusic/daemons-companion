@@ -120,6 +120,18 @@ export class HermesBook {
     p.type = type;
     this.write("hermes.people", all);
   }
+  /** C-761: one person kept twice (a number and an email) made one: `from`'s handles go to `personId`, and `from` goes.
+   *  Only within a type -- a join never changes what a handle may do. `from`'s own memory, if it had one, stays behind. */
+  joinPerson(personId: string, from: string, name?: string): Person {
+    const all = this.people(), p = all.find((x) => x.id === personId), q = all.find((x) => x.id === from);
+    if (!p || !q || p === q) throw new Error("a join needs two people");
+    if (p.type !== q.type) throw new Error("only two people of one type can be joined");
+    p.handles.push(...q.handles); p.shown.push(...q.shown);
+    p.notifyNewDaemon = p.notifyNewDaemon === false || q.notifyNewDaemon === false ? false : p.notifyNewDaemon ?? q.notifyNewDaemon;
+    if (name) p.name = name;
+    this.write("hermes.people", all.filter((x) => x !== q));
+    return p;
+  }
   removePerson(personId: string) { this.write("hermes.people", this.people().filter((p) => p.id !== personId)); }
 
   /** who hears of a new daemon: each person's own choice, else their type's */

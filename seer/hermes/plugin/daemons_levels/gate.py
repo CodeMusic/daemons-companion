@@ -87,11 +87,13 @@ def _args_refused(tool: str, args, vision_roots) -> bool:
 
 
 def _hermes_session_env():
+    """(get_session_env, found). Not inside Hermes (tests, a bare import) it is not found, and os.environ stands in,
+    as Hermes's own fallback does; the Gate fails closed on that once a gateway has been seen (final review M7)."""
     try:
         from gateway.session_context import get_session_env
-        return get_session_env
-    except Exception:               # not inside Hermes (tests, a bare import): its own fallback is os.environ
-        return lambda name, default="": os.environ.get(name, default)
+        return get_session_env, True
+    except Exception:
+        return (lambda name, default="": os.environ.get(name, default)), False
 
 
 def is_job(tool: str) -> bool:
@@ -153,7 +155,12 @@ class Gate:
     def __init__(self, door, session_env=None, counts: DailyCount | None = None, vision_roots=None):
         self.door = door
         self.vision_roots = vision_roots or default_vision_roots
-        self.session_env = session_env or _hermes_session_env()
+        self._no_context = False
+        if session_env is None:
+            session_env, found = _hermes_session_env()
+            self._no_context = not found
+        self.session_env = session_env
+        self._warned = False
         self.counts = counts if counts is not None else DailyCount()
 
     def on_pre_tool_call(self, tool_name: str = "", args: dict | None = None, task_id: str = "", **kw) -> dict | None:
@@ -173,7 +180,14 @@ class Gate:
             return _block(NOT_OVER_TEXT)
 
     def _who(self) -> tuple[str, str, bool, bool] | None:
-        """(sender, chat, is_group, owner_dm) for a BlueBubbles turn; None when the turn is not one."""
+        """(sender, chat, is_group, owner_dm) for a BlueBubbles turn; None when the turn is not one. With no session
+        context inside a gateway, every turn is one whose sender is not known (fail closed)."""
+        if self._no_context and getattr(self.door, "gateway", None) is not None:
+            if not self._warned:
+                self._warned = True
+                log.error("daemons_levels: gateway.session_context could not be imported inside a gateway: "
+                          "refusing every guest tool and stripping every guest attachment")
+            return "", "", False, False
         env = self.session_env
         if (env("HERMES_SESSION_PLATFORM", "") or "") != PLATFORM:
             return None

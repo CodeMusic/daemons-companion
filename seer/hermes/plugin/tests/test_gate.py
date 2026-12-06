@@ -392,3 +392,21 @@ def test_gate_vision_only_reads_urls_and_the_image_cache_for_a_guest(world, tmp_
 def test_gate_default_vision_roots(tmp_path):
     roots = [str(r) for r in gate_mod.default_vision_roots({"HERMES_HOME": str(tmp_path)})]
     assert roots == [str(tmp_path / "cache" / "images"), str(tmp_path / "image_cache")]
+
+
+def test_gate_without_session_context_fails_closed_once_a_gateway_is_seen(world, monkeypatch, caplog):
+    """Final review M7: gateway.session_context not importable means os.environ, where no turn says who it is -- fine
+    for the CLI, but inside a gateway (the door has seen a dispatch) every guest's tool would run."""
+    hub, door, gate, *_ = world
+    monkeypatch.delenv("HERMES_SESSION_PLATFORM", raising=False)
+    monkeypatch.setattr(gate_mod, "_hermes_session_env",
+                        lambda: ((lambda name, default="": os.environ.get(name, default)), False))
+    g = Gate(door)
+    assert g.on_pre_tool_call(tool_name="terminal", args={}) is None            # the CLI: no gateway yet
+    door.gateway = object()
+    with caplog.at_level("ERROR", logger="daemons_levels.gate"):
+        assert blocked(g.on_pre_tool_call(tool_name="terminal", args={}))
+        assert blocked(g.on_pre_tool_call(tool_name="clarify", args={}))
+    assert "session_context" in caplog.text
+    monkeypatch.setattr(gate_mod, "_hermes_session_env", lambda: ((lambda name, default="": ""), True))
+    assert Gate(door).on_pre_tool_call(tool_name="terminal", args={}) is None    # found: its "" means not a gateway turn

@@ -197,7 +197,7 @@ import { SPAN, SPANS, writeMention, type Span } from "./psyche/mentions.js";   /
 import { DIGEST_SYSTEM, NOTES, digestAsk, digests, forgetDigest, keepDigest, readDigest, spanOf, type Digest } from "./site/whatsnew.js";   // C-318
 import { readSubtle } from "./game/save/subtle.js";   // C-204
 import { sayable } from "./machine/say.js";   // C-270
-import { encodeM4a, instrumentFor, renderSong, scalePng } from "./machine/hermesmedia.js";   // C-749
+import { encodeM4a, instrumentFor, renderSong, scalePng, speechAnswer } from "./machine/hermesmedia.js";   // C-749
 import { studyView as studyViewOf, writeAnswer as writeResearchAnswer } from "./lifemanagement/research.js";   // C-454
 import { sourceText } from "./shared/sourcetext.js";   // C-454: a source file's text
 import { DEVICE_SETTINGS, type DeviceSettings, deviceSettings, checkSettings, ownSettings, setOwnSettings, OWN_KEYS, WALK_GOAL, EXP_PER_WALK, ENTRY_LIMIT, EXP_PER_STEP, daemonLife, ownBeacons, type Host, type SaveFile } from "./core.js";
@@ -3838,9 +3838,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const v = await readAloud(text, recipe).catch(() => ({} as Record<string, unknown>));
         if (typeof v.audioBase64 !== "string" || !v.audioBase64) return send(res, 502, { error: "no voice answered" });   // DRAFT
         const raw = new Uint8Array(Buffer.from(v.audioBase64, "base64"));
-        const wav = String.fromCharCode(...raw.subarray(0, 4)) === "RIFF";
-        const m4a = wav ? await encodeM4a(raw, (a, i, o, w) => MESH.ffmpeg(a, i, o, w)) : null;
-        return send(res, 200, { mime: m4a ? "audio/mp4" : wav ? "audio/wav" : String(v.audioMime ?? "audio/mpeg"), audioBase64: Buffer.from(m4a ?? raw).toString("base64") });
+        const out = await speechAnswer(raw, (a, i, o, w) => MESH.ffmpeg(a, i, o, w));
+        if (!out) return send(res, 502, { error: "the voice could not be made an m4a" });   // DRAFT
+        return send(res, 200, { mime: out.mime, audioBase64: Buffer.from(out.bytes).toString("base64") });
       }
       // who is talking: the device by its own name (C-80), else the phone, else this machine
       const who = validDeviceId(deviceId) ? deviceId : phone ? "phone" : "here";

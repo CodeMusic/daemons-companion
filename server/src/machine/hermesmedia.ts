@@ -27,6 +27,13 @@ export async function encodeM4a(wav: Uint8Array, ffmpeg: Ffmpeg): Promise<Uint8A
   finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
+/** A voice's audio as Hermes gets it: an m4a, else (the encode failed) the WAV itself; null for anything else, so the mime is always one of the two. */
+export async function speechAnswer(raw: Uint8Array, ffmpeg: Ffmpeg): Promise<{ mime: "audio/mp4" | "audio/wav"; bytes: Uint8Array } | null> {
+  const m4a = await encodeM4a(raw, ffmpeg);
+  if (m4a) return { mime: "audio/mp4", bytes: m4a };
+  return String.fromCharCode(...raw.subarray(0, 4)) === "RIFF" ? { mime: "audio/wav", bytes: raw } : null;
+}
+
 /** An indexed PNG, each pixel made k x k, nearest-neighbour: the palette and its transparency kept as they were. */
 export function scalePng(png: Buffer, k: number): Buffer {
   const { w, h, palette, px } = decodeIndexedPng(png);

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { encodeM4a, instrumentFor, renderSong, scalePng } from "../src/machine/hermesmedia.js";
+import { encodeM4a, speechAnswer, instrumentFor, renderSong, scalePng } from "../src/machine/hermesmedia.js";
 import { songOf } from "../src/damagotchi/ownsong.js";
 import { songTimes } from "../src/shared/songmix.js";
 
@@ -46,5 +46,19 @@ describe("scalePng", () => {
     const png = readFileSync(file), big = scalePng(png, 4);
     expect(big.readUInt32BE(16)).toBe(png.readUInt32BE(16) * 4);
     expect(big.readUInt32BE(20)).toBe(png.readUInt32BE(20) * 4);
+  });
+});
+
+describe("speechAnswer", () => {
+  const ok = async (_a: string[], _i: Record<string, string>, o: Record<string, string>) => { (await import("node:fs")).writeFileSync(o.m4a, new Uint8Array([7])); };
+  const no = async () => { throw new Error("no ffmpeg"); };
+  const mp3 = new Uint8Array([0x49, 0x44, 0x33, 3]), wav = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0]);
+  it("encodes whatever the voice made, WAV or not, to audio/mp4", async () => {
+    expect((await speechAnswer(mp3, ok))?.mime).toBe("audio/mp4");
+    expect((await speechAnswer(wav, ok))?.mime).toBe("audio/mp4");
+  });
+  it("falls back to a WAV as audio/wav, and to nothing for a non-WAV", async () => {
+    expect(await speechAnswer(wav, no)).toMatchObject({ mime: "audio/wav", bytes: wav });
+    expect(await speechAnswer(mp3, no)).toBeNull();
   });
 });

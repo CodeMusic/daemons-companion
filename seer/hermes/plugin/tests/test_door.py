@@ -140,6 +140,8 @@ class FakeHub:
             return None
         self.held.append((handle, text))
         h = self.hash(handle)
+        if handle in self.people or handle == OWNER:                # the hub's hold: a known handle is no request
+            return {"hash": h, "shown": "…" + handle[-4:], "count": 0, "known": True}
         self.requests[h] = self.requests.get(h, 0) + 1
         return {"hash": h, "shown": "…" + handle[-4:], "count": self.requests[h]}
 
@@ -787,3 +789,22 @@ def test_a_group_answer_is_never_a_persons_baseline(world):
     assert sessions.resets == [] and d.levels.get("h-0111")             # the sync sets the person's own baseline
     d.sync()
     assert sessions.resets == []
+
+
+def test_a_known_handle_held_from_a_stale_answer_is_forgotten_not_requested(world):
+    """Final review I4: someone added less than a minute ago still has an 'unknown' cached; their text is held, the
+    hub answers that they are known, and the door drops the cached answer so their next text goes through."""
+    d, hub, gw, sessions, _ = world
+    hub.types[2]["unknownReply"] = "line"
+    stale = {"known": False, "level": None, "person": None, "pool": None, "form": 1, "hash": hub.hash(STRANGER)}
+    hub.people[STRANGER] = (FRIEND, "person-p9", "p9")             # just added on the hub
+    real_ask = hub.ask
+    hub.ask = lambda handle, chat, members=None, timeout=None: (stale, True) if handle == STRANGER else \
+        real_ask(handle, chat, members, timeout)
+    forgot = []
+    hub.forget_handle = forgot.append
+    assert dispatch(d, gw, sessions, dm(STRANGER, "hi, it's me"))["action"] == "skip"
+    assert forgot == [STRANGER]
+    assert hub.requests == {} and gw.adapter.sent == []           # no request, no stranger's line
+    hub.ask = real_ask
+    assert dispatch(d, gw, sessions, dm(STRANGER, "hello again")) is None

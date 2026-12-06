@@ -199,6 +199,9 @@ class _NoHub:
     def hold(self, *a, **k):
         return None
 
+    def forget_handle(self, *a, **k):
+        return None
+
 
 class Door:
     def __init__(self, hub, seen_path: Path | str | None = None, owners=None, clock=time.monotonic, pairing=None,
@@ -370,6 +373,13 @@ class Door:
                 r = self.hub.hold(s, text if s == sender else GROUP_NOTE, timeout=DISPATCH_TIMEOUT)
                 if r is None:
                     self._trip()
+                    continue
+                if r.get("known"):
+                    # the hub knows them (added since this cache's answer): no request was made; drop the stale
+                    # answer so their next text is let in (final review I4)
+                    forget = getattr(self.hub, "forget_handle", None)
+                    if forget is not None:
+                        forget(s)
                     continue
                 if not r.get("blocked"):
                     self._remember(r.get("hash"), s, None)

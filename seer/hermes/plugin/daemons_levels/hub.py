@@ -106,6 +106,13 @@ class Hub:
         with self._lock:
             self._who.clear()
 
+    def forget_handle(self, handle: str) -> None:
+        """Drop every cached answer about one handle, as the sender or as a group's member (the hub says it is known
+        now, while the cache still says stranger: final review I4)."""
+        with self._lock:
+            for k in [k for k in self._who if k[0] == handle or handle in k[2]]:
+                self._who.pop(k, None)
+
     def state(self, timeout: float | None = None) -> dict | None:
         return self._call("GET", "/api/hermes/state", timeout=timeout)
 

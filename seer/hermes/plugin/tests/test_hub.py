@@ -237,3 +237,12 @@ def test_ask_says_when_the_call_failed_even_with_a_stale_answer(stub):
     assert w["known"] is True and fresh is False               # the stale answer served, and the failure told
     clock.t += 600
     assert h.ask("a", "c") == (None, False)
+
+
+def test_forget_handle_drops_only_that_handles_answers(stub):
+    """Final review I4: a handle the hub now knows loses its cached answers -- as sender or as a group's member."""
+    h = make(stub)
+    h.who("a", "c"); h.who("b", "c"); h.who("b", "g", ["b", "a"]); h.who("b", "g2", ["b", "d"])
+    h.forget_handle("a")
+    assert h.cached("a", "c") is None and h.cached("b", "g", ["b", "a"]) is None
+    assert h.cached("b", "c") is not None and h.cached("b", "g2", ["b", "d"]) is not None

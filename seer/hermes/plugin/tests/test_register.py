@@ -94,3 +94,39 @@ def test_gitignore_holds_every_state_file_the_plugin_keeps_in_its_folder(tmp_pat
     for p in (default_seen_path(env), default_counts_path(env)):
         assert p.parent.name == folder.name
         assert p.name in ignored and p.name + ".tmp" in ignored, p.name
+
+
+# ---- final review R1: Hermes's background review runs with no session context (run_agent.py, the memory and skill
+# nudges: a forked agent with the memory and skills toolsets), so while either nudge is on, a guest's words could become
+# a persistent skill or memory that no gate sees. The door lets no guest in until both are 0.
+
+def _register_with(monkeypatch, tmp_path, cfg):
+    monkeypatch.setenv("DAEMONS_HERMES_KEYFILE", str(tmp_path / "missing.json"))
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(daemons_levels, "_DOOR", None)
+    monkeypatch.setattr(daemons_levels, "_read_hermes_config", lambda: cfg)
+    daemons_levels.register(Ctx())
+    return daemons_levels._DOOR
+
+
+def test_nudges_on_refuse_every_guest_and_say_so_loudly(tmp_path, monkeypatch, caplog):
+    with caplog.at_level("ERROR", logger="daemons_levels"):
+        d = _register_with(monkeypatch, tmp_path, {"memory": {"nudge_interval": 10}, "skills": {"creation_nudge_interval": 0}})
+    assert d.guests_refused and "memory.nudge_interval" in d.guests_refused
+    assert "memory.nudge_interval" in caplog.text and "skills.creation_nudge_interval" in caplog.text
+
+
+def test_nudges_off_let_guests_in(tmp_path, monkeypatch):
+    d = _register_with(monkeypatch, tmp_path, {"memory": {"nudge_interval": 0}, "skills": {"creation_nudge_interval": 0}})
+    assert d.guests_refused is None
+
+
+def test_nudges_read_as_hermes_reads_them():
+    from daemons_levels import nudges_on
+    assert nudges_on({}) == ["memory.nudge_interval", "skills.creation_nudge_interval"]      # Hermes's default is 10
+    assert nudges_on({"memory": {"nudge_interval": 0}, "skills": {"creation_nudge_interval": "0"}}) == []
+    assert nudges_on({"memory": {"nudge_interval": 0}, "skills": {"creation_nudge_interval": 15}}) == \
+        ["skills.creation_nudge_interval"]
+    assert nudges_on({"memory": {"nudge_interval": "soon"}, "skills": None}) == \
+        ["memory.nudge_interval", "skills.creation_nudge_interval"]                      # unreadable: on (fail closed)
+    assert nudges_on(None) == ["memory.nudge_interval", "skills.creation_nudge_interval"]

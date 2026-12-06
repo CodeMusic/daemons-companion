@@ -808,3 +808,16 @@ def test_a_known_handle_held_from_a_stale_answer_is_forgotten_not_requested(worl
     assert hub.requests == {} and gw.adapter.sent == []           # no request, no stranger's line
     hub.ask = real_ask
     assert dispatch(d, gw, sessions, dm(STRANGER, "hello again")) is None
+
+
+def test_guests_refused_lets_only_the_owners_dm_in(world):
+    """Final review R1: with Hermes's nudges on, the door approves no guest -- not by dispatch, not by the sync."""
+    d, hub, gw, sessions, _ = world
+    d.guests_refused = "memory.nudge_interval is on"
+    out = dispatch(d, gw, sessions, dm(PAT))
+    assert out["action"] == "skip" and not gw.pairing_store.is_approved("bluebubbles", PAT)
+    assert dispatch(d, gw, sessions, group(OWNER, participants=[OWNER, KIM]))["action"] == "skip"
+    assert dispatch(d, gw, sessions, dm(OWNER)) is None
+    d.seen["h-0111"] = PAT
+    d.sync()
+    assert not gw.pairing_store.is_approved("bluebubbles", PAT)

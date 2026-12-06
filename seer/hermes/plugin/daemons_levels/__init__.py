@@ -12,7 +12,7 @@ from .hub import Hub, keyfile_path, load_config
 from .levels import allowed
 from .media import MediaGuard
 
-__all__ = ["Hub", "Door", "Gate", "load_config", "allowed", "register", "preload_pools"]
+__all__ = ["Hub", "Door", "Gate", "load_config", "allowed", "register", "preload_pools", "nudges_on"]
 
 POOLS = "daemons_pools"
 log = logging.getLogger("daemons_levels")
@@ -20,6 +20,36 @@ log = logging.getLogger("daemons_levels")
 _DOOR: Door | None = None
 _GATE: Gate | None = None
 _MEDIA: MediaGuard | None = None
+
+
+NUDGES = (("memory", "nudge_interval"), ("skills", "creation_nudge_interval"))
+HERMES_NUDGE_DEFAULT = 10           # run_agent.py: both default to 10 when config.yaml does not say
+
+
+def _read_hermes_config():
+    """Hermes's config.yaml as it is on disk (hermes_cli/config.py read_raw_config: read only, never written); None
+    outside Hermes or on any error."""
+    try:
+        from hermes_cli.config import read_raw_config
+        return read_raw_config()
+    except Exception:
+        return None
+
+
+def nudges_on(cfg) -> list[str]:
+    """The background-review nudges Hermes would run with this config: each named while it is not 0. A value that
+    cannot be read as Hermes reads it (int()) counts as on: fail closed (final review R1)."""
+    on = []
+    for section, key in NUDGES:
+        sec = cfg.get(section) if isinstance(cfg, dict) else None
+        v = sec.get(key, HERMES_NUDGE_DEFAULT) if isinstance(sec, dict) else HERMES_NUDGE_DEFAULT
+        try:
+            n = int(v)
+        except (TypeError, ValueError):
+            n = HERMES_NUDGE_DEFAULT
+        if n != 0:
+            on.append(f"{section}.{key}")
+    return on
 
 
 def register(ctx) -> None:
@@ -36,6 +66,15 @@ def register(ctx) -> None:
         hub = Hub(*cfg) if cfg else _NoHub()
         _DOOR = Door(hub, seen_path=default_seen_path(), owners=owner_handles())
         _DOOR.autostart = True
+    # final review R1: Hermes's background review (run_agent.py, every nudge_interval turns) forks an agent with the
+    # memory and skills toolsets and NO session context, so no gate sees it: a guest's words could become a persistent
+    # skill. While either nudge is on, the door lets no guest in (the owner's DMs are unaffected).
+    on = nudges_on(_read_hermes_config())
+    _DOOR.guests_refused = (", ".join(on) + " on in Hermes's config.yaml") if on else None
+    if on:
+        log.error("daemons_levels: EVERY GUEST IS REFUSED: %s is not 0 in Hermes's config.yaml, and its background "
+                  "review runs outside any session, where no level applies. Set memory.nudge_interval and "
+                  "skills.creation_nudge_interval to 0 and restart the gateway to let guests in.", " and ".join(on))
     if _GATE is None or _GATE.door is not _DOOR:
         _GATE = Gate(_DOOR, counts=DailyCount(default_counts_path()))
     if _MEDIA is None or _MEDIA.gate is not _GATE:

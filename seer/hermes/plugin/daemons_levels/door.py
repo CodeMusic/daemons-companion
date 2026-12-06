@@ -115,7 +115,7 @@ def _approve(pairing, raw: str) -> bool:
 
 
 def sync_allowlist(hub, pairing, seen: dict, *, owners=frozenset(), levels: dict | None = None,
-                   version=None) -> dict:
+                   version=None, approve: bool = True) -> dict:
     """One pass of the allow-list against the hub. `seen` (hash -> raw handle) and `levels` (hash -> what their
     sessions were built from) are updated in place: handles that are neither a person nor an open request are dropped.
     Returns {reachable, version, approved, revoked, changed (raw handles whose level moved), dropped (hashes)}."""
@@ -136,7 +136,7 @@ def sync_allowlist(hub, pairing, seen: dict, *, owners=frozenset(), levels: dict
         if w is None:
             continue                    # no answer for this one: leave it as it is until the next pass
         ok = _ok(w)
-        if ok and _approve(pairing, raw):
+        if ok and approve and _approve(pairing, raw):
             out["approved"].append(raw)
         elif not ok and pairing.is_approved(PLATFORM, raw):
             pairing.revoke(PLATFORM, raw)
@@ -225,6 +225,7 @@ class Door:
         self._stop = threading.Event()
         self._wake = threading.Event()
         self.autostart = False          # register() sets it: the sync thread starts with the first text (a gateway)
+        self.guests_refused: str | None = None  # register() sets why, while Hermes's nudges are on (final review R1)
 
     # ---- seen.json
     def _load(self) -> tuple[dict, dict]:
@@ -315,6 +316,8 @@ class Door:
         if w is None:
             return _skip("hub unreachable")
         if _ok(w):
+            if self.guests_refused:
+                return _skip(f"guests refused: {self.guests_refused}")    # no approval, no turn
             if sender not in self.owners:
                 # a group's answer is the group's (its lowest level, its pool), never this person's own baseline:
                 # the sync sets that from their own answer (final review I5)
@@ -497,7 +500,8 @@ class Door:
             return None
         with self._lock:
             seen, levels = dict(self.seen), dict(self.levels)
-        out = sync_allowlist(self.hub, pairing, seen, owners=self.owners, levels=levels, version=self.version)
+        out = sync_allowlist(self.hub, pairing, seen, owners=self.owners, levels=levels, version=self.version,
+                             approve=not self.guests_refused)
         self._hub_down = not out["reachable"]
         if not out["reachable"]:
             if not self.parked and self.clock() - self.last_ok >= self.down_after:

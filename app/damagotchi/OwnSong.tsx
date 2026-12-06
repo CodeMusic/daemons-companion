@@ -46,7 +46,7 @@ export function SongCard({ song, ink }: { song: SongNow | null | undefined; ink:
         : "Its own part, as it knows it so far. A note it has not learned is static."}</Small>{/* DRAFT */}
       <XStack marginVertical={4}>
         <ListenControl label="SING" phase={sung.singing === key ? sung.phase : null} ink={ink}
-                       onListen={() => sung.sing(key, parts, shares)} onStop={sung.hush} />
+                       onListen={() => sung.sing(key, parts, shares, 0, { species: song.species, shiny })} onStop={sung.hush} />
       </XStack>
       {sung.failed ? <Small color="$color8">{sung.failed}</Small> : null}
       <YStack><SongStaves parts={parts} shares={shares} at={sung.singing === key ? sung.at : null}

@@ -4,13 +4,14 @@
 // B violet; a black key split between the two either side), spaced by their time, in bars of four. A note not yet
 // learned is STATIC: its candidates faint on their own lines and spaces, the true one surer as it closes
 // (server/src/damagotchi/ownsong.ts heardAt, staffOf). The INDEX and the daemon's page draw it; T-600's book will. Every word DRAFT.
-import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { createAudioPlayer, setAudioModeAsync, useAudioPlayer, type AudioPlayer } from "expo-audio";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Text as RNText, View } from "react-native";
 import { Text, YStack } from "tamagui";
 import { BOTTOM, CHORUS, heardAt, noteColours, spell, staffOf, withChorus, type Heard, type SongPart } from "../../../server/src/damagotchi/ownsong";
-import { ON_PHONE } from "../../platform/net";
+import { ALONE, api, authHeader, homeBase, isAway, ON_PHONE } from "../../platform/net";
 import { songTimes, songUri } from "../../sound/ownSong";
+import { sungFiles, type SungList } from "../../sound/sung";   // C-710
 
 /** A note head's oval in its colour, a black key's split between the two either side; `hollow`, a ring, for a long note. */
 export function Oval({ midi, s, hollow = false }: { midi: number; s: number; hollow?: boolean }) {
@@ -250,6 +251,16 @@ export function SongStaves({ parts: verses, shares: verseShares, at = null, g = 
  */
 export function useSinging() {
   const player = useAudioPlayer(null);
+  // C-710: each sung part's own player, made (and so loaded) as soon as the hub lists it, played on its part's first
+  // note, released when the song ends or is hushed -- never twice, and never paused after (C-440)
+  const voices = useRef<{ players: AudioPlayer[]; timers: ReturnType<typeof setTimeout>[] }>({ players: [], timers: [] });
+  const quiet = useCallback(() => {
+    const v = voices.current;
+    v.timers.forEach(clearTimeout);
+    v.players.forEach((p) => { try { p.pause(); p.release(); } catch { /* gone */ } });
+    voices.current = { players: [], timers: [] };
+  }, []);
+  useEffect(() => quiet, [quiet]);
   const [on, setOn] = useState<{ key: string; phase: "making" | "speaking"; t0: number; times: ReturnType<typeof songTimes> } | null>(null);
   const [ms, setMs] = useState(-1);
   const [failed, setFailed] = useState("");
@@ -262,17 +273,35 @@ export function useSinging() {
     return () => clearInterval(t);
   }, [on]);
   // C-487: `pan`, -1 to 1, where it is heard (a battle's end: its own daemon's song leaning with its player)
-  const sing = (key: string, verses: SongPart[], verseShares: number[], pan = 0) => {
+  // C-710: `voice`, the daemon whose song it is -- its whole verses (and its chorus) SUNG over the song in its own voice,
+  // where the hub has sung them (asked for now where it has not, for next time)
+  const sing = (key: string, verses: SongPart[], verseShares: number[], pan = 0, voice?: { species: number; shiny?: boolean }) => {
     const { parts, shares } = withChorus(verses, verseShares);   // T-613: as SongStaves draws it, so `at` lines up
-    setFailed(""); setMs(-1);
-    setOn({ key, phase: "making", t0: 0, times: songTimes(parts) });
+    setFailed(""); setMs(-1); quiet();
+    const times = songTimes(parts);
+    const listed: Promise<(string | null)[]> = voice && !ALONE && !isAway()
+      ? api<SungList>(`/api/sung?species=${voice.species}${voice.shiny ? "&shiny=1" : ""}`)
+          .then((l) => sungFiles(parts, shares, l.parts ?? [])).catch(() => [])
+      : Promise.resolve([]);
+    const sources = listed.then((files) => files.map((f) => (f ? createAudioPlayer({ uri: `${homeBase()}${f}`, headers: authHeader() }) : null)));
+    sources.then((ps) => { voices.current.players.push(...ps.filter((p): p is AudioPlayer => !!p)); }).catch(() => {});
+    setOn({ key, phase: "making", t0: 0, times });
     setTimeout(async () => {                                // let the spinner show while it is mixed
       try {
         const uri = songUri(parts, shares, 1, pan);
         if (!uri) { setFailed("The instrument is still being tuned. Try again in a moment."); setOn(null); return; }   // DRAFT
         if (ON_PHONE) await setAudioModeAsync({ playsInSilentMode: true });
+        const ps = await Promise.race([sources, new Promise<null>((r) => setTimeout(() => r(null), 1200))]);   // C-710: a moment, no more
         player.replace({ uri }); player.play();
-        setOn((o) => (o?.key === key ? { ...o, phase: "speaking", t0: Date.now() } : o));
+        const t0 = Date.now();
+        setOn((o) => (o?.key === key ? { ...o, phase: "speaking", t0 } : o));
+        // C-710: each sung part on its part's first note (a list that came too late sings the parts still to come)
+        const cue = (list: (AudioPlayer | null)[]) => list.forEach((p, i) => {
+          const wait = times.starts[i] - (Date.now() - t0);
+          if (p && wait > -50) voices.current.timers.push(setTimeout(() => { try { p.play(); } catch { /* hushed */ } }, Math.max(0, wait)));
+        });
+        if (ps) cue(ps); else sources.then(cue).catch(() => {});
+        voices.current.timers.push(setTimeout(quiet, times.ms + 3000));
       } catch (e) { setFailed((e as Error).message); setOn(null); }
     }, 30);
   };
@@ -280,7 +309,7 @@ export function useSinging() {
   // first, and release already silences it (teardownPlayer on iOS, the src removed on the web); a pause after that
   // throws SharedObject.NotFoundException on a phone, and in a release build that is a crash -- TestFlight 992 died
   // leaving DAEMONS > Yours for any other tab. The try is for a press that lands as it goes.
-  const hush = useCallback(() => { try { player.pause(); } catch { /* gone */ } setOn(null); setMs(-1); }, [player]);
+  const hush = useCallback(() => { try { player.pause(); } catch { /* gone */ } quiet(); setOn(null); setMs(-1); }, [player, quiet]);
   let at: SongAt | null = null;
   if (on?.phase === "speaking") {
     const { starts, notes } = on.times;

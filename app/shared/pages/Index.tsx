@@ -102,7 +102,7 @@ export function IndexScreen({ ink }: { ink: string }) {
                 ) : null}
                 {e.song !== undefined && songOf(e.species).length ? (   /* C-419: SONG, where the game had its cry */
                   <ListenControl label="SONG" phase={sung.singing === `ix-${e.species}` ? sung.phase : null} ink={ink}
-                                 onListen={() => { if (!own.told && !voice.reading) sung.sing(`ix-${e.species}`, songOf(e.species, e.shiny), shares(e)); }}
+                                 onListen={() => { if (!own.told && !voice.reading) sung.sing(`ix-${e.species}`, songOf(e.species, e.shiny), shares(e), 0, { species: e.species, shiny: !!e.shiny }); }}
                                  onStop={sung.hush} />
                 ) : null}
               </XStack>

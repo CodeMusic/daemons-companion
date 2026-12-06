@@ -101,3 +101,25 @@ describe("SungVerses", () => {
     expect(() => kept.ask(sungParts(1)[0], "a voice", 1)).toThrow(/singer/);
   });
 });
+
+describe("the app's sung parts (app/sound/sung.ts)", async () => {
+  const { sungFiles } = (await import(/* @vite-ignore */ new URL("../../app/sound/sung.ts", import.meta.url).pathname)) as typeof import("../../app/sound/sung");
+  const { withChorus, songOf } = await import("../src/damagotchi/ownsong.js");
+  const final = Object.keys(SONGS.chorus ?? {}).find((f) => (SONGS.songs[f] ?? []).length === 3)!;
+  const listed = sungParts(final).map((p, i) => ({ part: p.name, words: p.sung.map(([w]) => w).join(" "),
+                                                   sung: { state: "ready", file: `/api/sung/${String(i).repeat(32)}.m4a` } }));
+  it("sings each whole part over its own, the chorus between the verses", () => {
+    const { parts, shares } = withChorus(songOf(final), [1, 1, 1]);
+    expect(sungFiles(parts, shares, listed)).toEqual(listed.map((l) => l.sung.file));
+  });
+  it("leaves a verse still being learned unsung, and a chorus not yet earned out", () => {
+    const { parts, shares } = withChorus(songOf(final), [1, 1, 0.5]);
+    expect(parts.length).toBe(3);                                    // no chorus until the last verse is whole
+    expect(sungFiles(parts, shares, listed)).toEqual([listed[0].sung.file, listed[2].sung.file, null]);
+  });
+  it("leaves out a part the hub has not sung yet", () => {
+    const { parts, shares } = withChorus(songOf(final), [1, 1, 1]);
+    const some = listed.map((l, i) => (i === 1 ? { ...l, sung: { state: "making", file: null } } : l));
+    expect(sungFiles(parts, shares, some)[1]).toBeNull();
+  });
+});

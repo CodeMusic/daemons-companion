@@ -28,6 +28,78 @@ const post = (p: string, b: unknown, h: Record<string, string> = {}) =>
   fetch(base + p, { method: "POST", headers: { "content-type": "application/json", ...h }, body: JSON.stringify(b) });
 const OWNER = "+1 555 0100", STRANGER = "+1 555 0123";
 
+// C-749: a daemon's card, sprite, voice and own song. The voice is a fake Tiiny that records what it was asked to read.
+describe("/api/hermes daemons, card, art, speak and song (C-749)", () => {
+  let tiiny: import("node:http").Server;
+  const asked: { input: string }[] = [];
+  const wav = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(40), Buffer.from([1, 2, 3])]);
+  beforeAll(async () => {
+    const { createServer } = await import("node:http");
+    tiiny = createServer((req, res) => {
+      if (req.url === "/v1/models") { res.setHeader("content-type", "application/json"); return res.end(JSON.stringify({ data: [{ id: "tiiny-voice" }, { id: "tiiny-9b" }] })); }
+      if (req.url === "/v1/audio/speech") {
+        let raw = ""; req.on("data", (c) => { raw += c; });
+        return req.on("end", () => { try { asked.push(JSON.parse(raw)); } catch { /* not ours */ } res.setHeader("content-type", "audio/wav"); res.end(wav); });
+      }
+      res.statusCode = 404; res.end();
+    });
+    await new Promise<void>((r) => tiiny.listen(0, "127.0.0.1", () => r()));
+    await post("/api/talk/settings", { tiiny: { url: `http://127.0.0.1:${(tiiny.address() as AddressInfo).port}/v1`, tts: "tiiny-voice", model: "tiiny-9b" } });
+  });
+  afterAll(async () => { await post("/api/talk/settings", { tiiny: { url: "" } }); tiiny.close(); });
+  const ihdrWidth = (b: Buffer) => b.readUInt32BE(16);
+
+  it("lists RoverByte first, then each daemon sent to the companion", async () => {
+    const { daemons } = await get("/api/hermes/daemons").then((r) => r.json());
+    expect(daemons.map((d: any) => d.species)).toEqual([ROVERBYTE, 1]);
+    expect(daemons[0].name).toBe("ROVERBYTE");
+  });
+  it("gives a card for a listed daemon, and 404 for one not sent", async () => {
+    const c = await get("/api/hermes/card?species=1").then((r) => r.json());
+    expect(c).toMatchObject({ species: 1, name: "ROVERCUB", category: "PORTABLE", types: ["GROWTH"] });
+    expect(typeof c.entry).toBe("string");
+    expect(c.entry.length).toBeGreaterThan(10);
+    expect(c).toHaveProperty("said");
+    expect((await get("/api/hermes/card?species=4")).status).toBe(404);
+    expect((await get("/api/hermes/card?species=zzz")).status).toBe(404);
+    expect((await get("/api/hermes/card")).status).toBe(404);
+  });
+  it("draws the art four times as wide, a PNG", async () => {
+    const plain = Buffer.from(await get("/art/species/1.png").then((r) => r.arrayBuffer()));
+    const r = await get("/api/hermes/art?species=1");
+    expect(r.headers.get("content-type")).toBe("image/png");
+    const big = Buffer.from(await r.arrayBuffer());
+    expect(big.subarray(1, 4).toString()).toBe("PNG");
+    expect(ihdrWidth(big)).toBe(4 * ihdrWidth(plain));
+    expect((await get("/api/hermes/art?species=4")).status).toBe(404);
+  });
+  it("refuses a line past 300 characters, or none, or a daemon not sent", async () => {
+    expect((await post("/api/hermes/speak", { species: 1, text: "x".repeat(301) })).status).toBe(400);
+    expect((await post("/api/hermes/speak", { species: 1, text: "  " })).status).toBe(400);
+    expect((await post("/api/hermes/speak", { species: 4, text: "hello" })).status).toBe(404);
+  });
+  it("speaks through sayable(): the voice is never asked to read the frightening word", async () => {
+    asked.length = 0;
+    const r = await post("/api/hermes/speak", { species: 1, text: "I am a DAEMON, and so are daemons." }).then((x) => x.json());
+    expect(["audio/mp4", "audio/wav"]).toContain(r.mime);
+    expect(typeof r.audioBase64).toBe("string");
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.at(-1)!.input).not.toMatch(/daemon/i);
+    expect(asked.at(-1)!.input).toMatch(/daymon/i);
+  });
+  it("sings RoverByte whole, and a sent daemon at its share", async () => {
+    const r = await get(`/api/hermes/song?species=${ROVERBYTE}`).then((x) => x.json());
+    expect(r.share).toBe(1);
+    expect(r.stage).toBeGreaterThan(0);
+    expect(["audio/mp4", "audio/wav"]).toContain(r.mime);
+    expect(r.audioBase64.length).toBeGreaterThan(100);
+    const own = await get("/api/hermes/song?species=1").then((x) => x.json());
+    expect(own.share).toBeGreaterThanOrEqual(0);
+    expect(own.share).toBeLessThanOrEqual(1);
+    expect((await get("/api/hermes/song?species=4")).status).toBe(404);
+  });
+});
+
 describe("/api/hermes", () => {
   it("knows the owner once trusted, and not a stranger", async () => {
     await post("/api/text/settings", { trainer: OWNER });
@@ -109,7 +181,8 @@ describe("/api/hermes", () => {
     for (const [m, p] of [["GET", "/api/hermes/who?handle=x&chat=y"], ["GET", "/api/hermes/state"], ["POST", "/api/hermes/request"],
       ["POST", "/api/hermes/people"], ["POST", "/api/hermes/people/x"], ["DELETE", "/api/hermes/people/x"], ["POST", "/api/hermes/decline"],
       ["POST", "/api/hermes/types"], ["DELETE", "/api/hermes/types/x"], ["POST", "/api/hermes/form"],
-      ["GET", "/api/hermes/notify"], ["POST", "/api/hermes/notify"]]) {
+      ["GET", "/api/hermes/notify"], ["POST", "/api/hermes/notify"], ["GET", "/api/hermes/daemons"], ["GET", "/api/hermes/card?species=1"],
+      ["GET", "/api/hermes/art?species=1"], ["POST", "/api/hermes/speak"], ["GET", "/api/hermes/song?species=1"]]) {
       const r = await fetch(base + p, { method: m, headers: { "content-type": "application/json", ...relay }, body: m === "POST" ? "{}" : undefined });
       expect(r.status, `${m} ${p}`).toBe(403);
     }

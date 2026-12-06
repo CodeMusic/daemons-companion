@@ -101,7 +101,7 @@ take them out for one chat. So:
    two files today moves into the owner's pool.
 2. A second plugin, `daemons-pools`, registers a **memory provider** (Hermes's `MemoryProvider` interface: `initialize(session_id)`,
    `system_prompt_block`, `prefetch`, `sync_turn`, its own tools) and `memory.provider` names it. It keeps four kinds
-   of pool as plain files under `~/.hermes/pools/` (owner, household, `person-<hash>`, none) and answers each session
+   of pool as plain files under `~/.hermes/pools/` (owner, household, `person-<id>`, the hub's person id, none) and answers each session
    from the pool its sender's type names. It replaces `byterover`, which is not installed (review F10).
 3. **Pools are never read by a chat stronger than the people who write them.** The household pool is loaded only in
    chats running at Family level (which is every family group, the owner included), never in an Owner-level chat, so
@@ -191,6 +191,27 @@ pool stay RoverByte's, so a song asked of RoverCub is made by the same skills, i
    with the owner's own second handle or a fake MessageEvent), proving: the plugin knows the sender inside
    `pre_tool_call`; blocking works for MCP tools too; a memory provider can answer by session; an attachment can be
    sent from `pre_gateway_dispatch`. **If any of these fails, stop and come back to the owner** — the fallback is C.
+   **Result (2026-12-05, Hermes v0.13.0, a GatewayRunner in a scratch home fed fake MessageEvents from two fake
+   handles, model the Tiiny): all four pass.**
+   - *Sender inside tools:* **pass.** `get_session_env("HERMES_SESSION_USER_ID")` named the right handle in every
+     `pre_tool_call` of two concurrent chats, and in tool bodies run on `ThreadPoolExecutor` workers (parallel
+     `read_file`). Do not use the hook's `session_id` kwarg: the agent loop passes it empty.
+   - *Blocking:* **pass** for `terminal` and for an MCP tool; neither ran, and the model quoted the block message.
+     The block shape is `{"action": "block", "message": "<non-empty text>"}` returned from `pre_tool_call`; the model
+     sees `{"error": "<message>"}` as the tool's result.
+   - *MCP tool names:* `mcp_<server>_<tool>`, each part with every character outside `[A-Za-z0-9_]` turned into `_`
+     (server `spike-tools`, tool `write_marker` gives `mcp_spike_tools_write_marker`; `rover-song` gives
+     `mcp_rover_song_...`). Each server also adds `mcp_<server>_list_resources`, `_read_resource`, `_list_prompts`,
+     `_get_prompt`.
+   - *A memory provider per chat:* **pass, with one fix needed.** Each agent gets its own provider instance,
+     `initialize()` receives `user_id`, `chat_id`, `chat_type` and `gateway_session_key`, and two chats saw their own
+     `system_prompt_block()`; with `memory_enabled` and `user_profile_enabled` both false, nothing of `USER.md` or
+     `MEMORY.md` reached either prompt. **But** two chats starting at once raced the provider's first import and one
+     got no provider at all (Hermes logs "loaded but no provider instance found"); the hooks plugin must import the
+     provider once at load. The system prompt, block included, is frozen at a session's first turn.
+   - *An attachment from the dispatch hook:* **pass.** The hook scheduled
+     `gateway.adapters[Platform.BLUEBUBBLES].send_image_file(chat_id, path)` on the running loop and returned
+     `{"action": "skip"}`; the stub BlueBubbles server received a multipart `/api/v1/message/attachment` with the PNG.
 1. Hub: types, people, requests, commands, chat daemon — `/api/hermes/*`, paired-key only, on the TEXTING store.
 2. Plugin: sender lookup, request capture, tool gate, allow-list sync, fail-closed.
 3. Plugin: the memory provider and the move of USER.md/MEMORY.md into the owner's pool.

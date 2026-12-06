@@ -53,6 +53,7 @@ import { readAway, readBoxes, readSave, type PartyDaemon } from "./game/save/rea
 import { textables, type Textable } from "./damagotchi/textself.js";   // TEXTING (docs/TEXTING.md)
 import { switchboard } from "./damagotchi/texting.js";
 import { Texts } from "./shared/texts.js";
+import { HermesBook, ROVERBYTE, type HType } from "./damagotchi/hermesbook.js";   // C-744
 import { sha1 } from "./game/hash.js";
 import { deviceArt, headOf, repaint, streakColours } from "./art.js";
 import { prunable } from "./backups.js";
@@ -1357,6 +1358,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // that was texted, from its texts and the game's day; each keeps its own memory (memory.ts memoryKey). An away daemon
   // with nothing of its own in the day has a quiet day, written without a model.
   const texts = new Texts(store);   // TEXTING: the texts kept (shared/texts.ts) -- the door's, and the night's to read
+  const hermes = new HermesBook(store, texts);   // C-744: who may text the Hermes agent, and at what level
   let remembering = false, memoryFailedAt = 0;
   const get = (k: string) => store.getSetting(k), put = (k: string, v: string | null) => store.setSetting(k, v);
   const ownCares = (p: number, from: Date, to: Date) => Number((store.db.prepare("SELECT COUNT(*) AS n FROM interactions WHERE daemon = ? AND at >= ? AND at < ?")
@@ -2925,6 +2927,65 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         }
         const n = (k: string) => { try { return (JSON.parse(store.getSetting(k) ?? "[]") as unknown[]).length; } catch { return 0; } };
         return send(res, 200, { path: `/text/${textKey()}`, trainers: n("text.senders"), blocked: n("text.blocked") });
+      }
+      // C-744 (docs/HERMES.md): the HERMES book -- who may text the Hermes agent and at what level. The agent's plugin and
+      // THE ENGINE ROOM read and write it; at home and on the tailnet only, never through the relay. Handles arrive raw,
+      // are kept only as hashes, and are never sent back (people and requests carry `shown`).
+      if (path.startsWith("/api/hermes/")) {
+        if (req.headers[RELAY_HEADER] !== undefined || outside) return send(res, 403, { error: "the Hermes book is kept at home" });   // DRAFT
+        const m = req.method ?? "", str = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
+        const bad = (e: string) => send(res, 400, { error: e });
+        const tried = (fn: () => unknown, status = 400) => { try { return send(res, 200, fn() ?? { ok: true }); } catch (e) { return send(res, status, { error: (e as Error).message }); } };
+        if (m === "GET" && path === "/api/hermes/who") {
+          const handle = str(url.searchParams.get("handle")), chat = str(url.searchParams.get("chat"));
+          if (!handle || !chat) return bad("who needs a handle and a chat");
+          const members = (url.searchParams.get("members") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+          // C-745: the sender's hash rides along, so the plugin can match a handle it saw to the person the owner added
+          return send(res, 200, { ...hermes.who(handle, chat, members.length ? members : undefined), hash: texts.hash(handle) });
+        }
+        if (m === "GET" && path === "/api/hermes/state") {
+          return send(res, 200, { version: hermes.version(), types: hermes.types(),
+            people: hermes.people().map(({ handles: _h, ...p }) => p), requests: hermes.requests() });
+        }
+        if (m === "POST" && path === "/api/hermes/request") {
+          const b = await body(req), handle = str(b.handle), text = typeof b.text === "string" ? b.text : null;
+          if (!handle || text === null) return bad("a request needs a handle and a text");
+          return send(res, 200, hermes.hold(handle, text));
+        }
+        if (m === "POST" && path === "/api/hermes/people") {
+          const b = await body(req), name = str(b.name), type = str(b.type), hash = str(b.hash);
+          if (!name || !type || !hash) return bad("a person needs a name, a type and a hash");
+          return tried(() => hermes.addPerson(name, type, { hash }));
+        }
+        const pm = path.match(/^\/api\/hermes\/people\/([A-Za-z0-9_-]{1,64})$/);
+        if (pm && m === "POST") {
+          const type = str((await body(req)).type);
+          return type ? tried(() => hermes.setType(pm[1], type)) : bad("a type is needed");
+        }
+        if (pm && m === "DELETE") return tried(() => hermes.removePerson(pm[1]));
+        if (m === "POST" && path === "/api/hermes/decline") {
+          const hash = str((await body(req)).hash);
+          return hash ? tried(() => hermes.decline(hash)) : bad("a hash is needed");
+        }
+        if (m === "POST" && path === "/api/hermes/types") {
+          const b = await body(req), name = str(b.name), id = str(b.id);
+          if (!id || !name) return bad("a type needs an id and a name");
+          const t: HType = { id, name, tools: b.tools, memory: b.memory, notifyNewDaemon: b.notifyNewDaemon === true, canSwitchDaemon: b.canSwitchDaemon === true,
+                             dailyLimit: typeof b.dailyLimit === "number" && b.dailyLimit >= 0 ? b.dailyLimit : null, web: b.web === true,
+                             unknownReply: b.unknownReply === "line" ? "line" : "silent" };
+          return tried(() => hermes.saveType(t), id === "owner" ? 409 : 400);
+        }
+        const tm = path.match(/^\/api\/hermes\/types\/([A-Za-z0-9_-]{1,64})$/);
+        if (tm && m === "DELETE") return tried(() => hermes.deleteType(tm[1]), 409);
+        if (m === "POST" && path === "/api/hermes/form") {
+          const b = await body(req), chat = str(b.chat);
+          if (!chat || !("species" in b) || (b.species !== null && typeof b.species !== "number")) return bad("a form needs a chat and a species (or null)");
+          if (b.species !== null && b.species !== ROVERBYTE && !awayNow(ecfg).some((d) => d.species === b.species))
+            return send(res, 409, { error: "that daemon is not sent to the companion" });   // DRAFT
+          hermes.setForm(chat, b.species);
+          return send(res, 200, { form: hermes.form(chat) });
+        }
+        return send(res, 404, { error: "not found" });
       }
       if (req.method === "GET" && path === "/api/self") {
         const length = (["short", "day", "full"] as const).find((l) => l === url.searchParams.get("length")) ?? "day";

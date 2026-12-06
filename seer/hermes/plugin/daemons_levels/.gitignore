@@ -1,0 +1,6 @@
+# C-745: hash -> raw handle of everyone the door has seen: private, never committed
+seen.json
+seen.json.tmp
+# C-745: creative jobs counted today, per person (the gate): runtime state, never committed
+daily.json
+daily.json.tmp

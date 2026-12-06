@@ -40,6 +40,28 @@ or a message sent on your behalf. Nothing personal goes into a ticket.
 Settings, from the environment: `DAEMONS_HUB` (default `http://daemons-hearth:4730`), `DAEMONS_REPO` (default
 `~/Projects/DAEMONS`, for `tools/tickets.py`), `DAEMONS_HERMES_KEYFILE`. Its log is `~/.hermes/logs/daemons-mcp.log`.
 
+## Hermes by level (C-743 to C-747; `docs/HERMES.md`)
+
+Who may text Hermes, and what each one may use, is kept on the hub (`/api/hermes/*`, home and tailnet only). The Owner
+is TEXTING's trainer list; everyone else is a person the Owner added as Family, Friend or Acquaintance, and a stranger's
+first text waits as a request. Two plugins carry it into Hermes: `plugin/daemons_levels` (the door and the tool gate,
+failing closed when the hub cannot answer) and `plugin/daemons_pools` (each chat only its own memory pool).
+
+**Install** (on the machine Hermes runs on, after the hub is deployed with `/api/hermes/*`):
+
+1. Back up `~/.hermes/config.yaml`, `~/.hermes/.env` and `~/.hermes/memories/`.
+2. `seer/hermes/plugin/install.sh` (copies both plugins into `~/.hermes/plugins/`).
+3. `python3 seer/hermes/plugin/move_memory.py --write` (Hermes's own memory into the Owner's pool, a backup kept).
+4. In `config.yaml`: `memory.memory_enabled: false`, `memory.user_profile_enabled: false`,
+   `memory.provider: daemons_pools`, `memory.nudge_interval: 0`, `skills.creation_nudge_interval: 0`, and
+   `daemons_levels` under `plugins.enabled`. In `.env`: `DAEMONS_LEVELS_MEDIA_DIRS` names ACE-Step's output folders.
+5. The Owner's handles on TEXTING's trainer list (`POST /api/text/settings {"trainer": ...}`) and in
+   `BLUEBUBBLES_ALLOWED_USERS` exactly as BlueBubbles sends them.
+6. `launchctl kickstart -k gui/$(id -u)/ai.hermes.gateway`; `hermes plugins list` shows `daemons_levels` enabled and
+   `hermes memory status` shows `daemons_pools`. After every Hermes update, check both again.
+
+**Rollback**: put back the three backups, remove the two folders from `~/.hermes/plugins/`, restart the gateway.
+
 ## The morning brief
 
 Every day at 07:30 Hermes sends a text to its iMessage home chat (BlueBubbles): the day, the meetings since yesterday

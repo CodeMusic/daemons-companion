@@ -10,7 +10,7 @@ export type Memory = "owner" | "household" | "personal" | "none";
 export interface HType { id: string; name: string; tools: Tools; memory: Memory; notifyNewDaemon: boolean;
                          canSwitchDaemon: boolean; dailyLimit: number | null; web: boolean; unknownReply: "silent" | "line" }
 export interface Person { id: string; name: string; type: string; handles: string[]; shown: string[]; notifyNewDaemon: boolean | null }
-export interface HRequest { hash: string; shown: string; first: string; at: string; count: number }
+export interface HRequest { hash: string; shown: string; first: string; at: string; count: number; blocked?: true }
 export interface Who { known: boolean; level: HType | null; person: { id: string; name: string } | null;
                        pool: "owner" | "household" | `person-${string}` | null; form: number }
 export type Handle = { raw?: string; hash?: string };
@@ -104,6 +104,8 @@ export class HermesBook {
   requests(): HRequest[] { return this.read<HRequest[]>("hermes.requests", []); }
   hold(raw: string, text: string, now = new Date()): HRequest {
     const hash = this.texts.hash(raw), cut = now.getTime() - KEEP_DAYS * day;
+    // C-745: a declined (blocked) handle is never held again -- else its next text would undo the decline
+    if (this.texts.standing(raw) === "blocked") return { hash, shown: shownOf(raw), first: "", at: now.toISOString(), count: 0, blocked: true };
     const all = this.requests().filter((r) => Date.parse(r.at) >= cut);
     let r = all.find((x) => x.hash === hash);
     if (r) { r.count++; r.at = now.toISOString(); }

@@ -81,6 +81,9 @@ describe("HermesBook", () => {
     expect(texts.standing(STRANGER)).toBe("blocked");
     expect(book.who(STRANGER, CHAT).known).toBe(false);
     expect(book.requests()).toHaveLength(0);
+    const again = book.hold(STRANGER, "hello again");          // C-745: a declined handle is never held again
+    expect(again).toMatchObject({ hash: r.hash, count: 0, blocked: true });
+    expect(book.requests()).toHaveLength(0);
   });
 
   it("gives a group the lowest level of its members", () => {

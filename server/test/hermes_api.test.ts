@@ -59,6 +59,14 @@ describe("/api/hermes", () => {
     const gone = await get(`/api/hermes/who?handle=${encodeURIComponent(STRANGER)}&chat=c1`).then((x) => x.json());
     expect(gone.known).toBe(false);
   });
+  it("names the hash it keeps for a handle in who, the same one a request carries (C-745: the plugin matches by it)", async () => {
+    const h = "+1 555 0144";
+    const r = await post("/api/hermes/request", { handle: h, text: "hi" }).then((x) => x.json());
+    const w = await get(`/api/hermes/who?handle=${encodeURIComponent(h)}&chat=c1`).then((x) => x.json());
+    expect(w.hash).toBe(r.hash);
+    expect(JSON.stringify(w)).not.toContain("5550144");
+    await post("/api/hermes/decline", { hash: r.hash });     // leave the list as the next test expects it
+  });
   it("declines a request, which blocks the handle", async () => {
     const h = "+1 555 0177";
     const r = await post("/api/hermes/request", { handle: h, text: "psst" }).then((x) => x.json());

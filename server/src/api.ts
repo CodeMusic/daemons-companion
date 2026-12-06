@@ -2901,7 +2901,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const handle = str(url.searchParams.get("handle")), chat = str(url.searchParams.get("chat"));
           if (!handle || !chat) return bad("who needs a handle and a chat");
           const members = (url.searchParams.get("members") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
-          return send(res, 200, hermes.who(handle, chat, members.length ? members : undefined));
+          // C-745: the sender's hash rides along, so the plugin can match a handle it saw to the person the owner added
+          return send(res, 200, { ...hermes.who(handle, chat, members.length ? members : undefined), hash: texts.hash(handle) });
         }
         if (m === "GET" && path === "/api/hermes/state") {
           return send(res, 200, { version: hermes.version(), types: hermes.types(),

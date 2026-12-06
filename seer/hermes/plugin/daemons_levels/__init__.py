@@ -4,15 +4,18 @@ requests, Hermes's allow-list following the hub, sessions ended on a change of t
 the media guard (transform_llm_output, transform_tool_result: a guest's reply sends only the creative skills' files)."""
 from __future__ import annotations
 
+import logging
+
 from .door import Door, _NoHub, default_seen_path, owner_handles
 from .gate import DailyCount, Gate, default_counts_path
-from .hub import Hub, load_config
+from .hub import Hub, keyfile_path, load_config
 from .levels import allowed
 from .media import MediaGuard
 
 __all__ = ["Hub", "Door", "Gate", "load_config", "allowed", "register", "preload_pools"]
 
 POOLS = "daemons_pools"
+log = logging.getLogger("daemons_levels")
 
 _DOOR: Door | None = None
 _GATE: Gate | None = None
@@ -27,6 +30,9 @@ def register(ctx) -> None:
     global _DOOR, _GATE, _MEDIA
     if _DOOR is None:
         cfg = load_config()
+        if cfg is None:
+            log.warning("daemons_levels: no hub key (%s missing, unreadable or without a token): every guest is "
+                        "refused until the hub is paired", keyfile_path())
         hub = Hub(*cfg) if cfg else _NoHub()
         _DOOR = Door(hub, seen_path=default_seen_path(), owners=owner_handles())
         _DOOR.autostart = True

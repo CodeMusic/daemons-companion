@@ -57,12 +57,14 @@ def test_plugin_yaml_names_both_hooks():
     assert "  - pre_gateway_dispatch\n" in y and "  - pre_tool_call\n" in y
 
 
-def test_unpaired_plugin_fails_closed(tmp_path, monkeypatch):
+def test_unpaired_plugin_fails_closed(tmp_path, monkeypatch, caplog):
     monkeypatch.setenv("DAEMONS_HERMES_KEYFILE", str(tmp_path / "missing.json"))
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
     monkeypatch.setattr(daemons_levels, "_DOOR", None)
-    daemons_levels.register(Ctx())
+    with caplog.at_level("WARNING", logger="daemons_levels"):
+        daemons_levels.register(Ctx())
     assert isinstance(daemons_levels._DOOR.hub, door_mod._NoHub)
+    assert "no hub key" in caplog.text and str(tmp_path / "missing.json") in caplog.text     # final review M8
 
 
 def test_register_adds_the_media_guard_on_both_transform_hooks(tmp_path, monkeypatch):

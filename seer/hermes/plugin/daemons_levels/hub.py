@@ -26,10 +26,15 @@ DEFAULT_HUB = "http://daemons-hearth:4730"
 DEFAULT_KEYFILE = Path.home() / ".hermes" / "daemons-companion.json"
 
 
+def keyfile_path(env: dict | None = None) -> Path:
+    env = os.environ if env is None else env
+    return Path(env.get("DAEMONS_HERMES_KEYFILE", str(DEFAULT_KEYFILE)))
+
+
 def load_config(path: Path | str | None = None, env: dict | None = None) -> tuple[str, str] | None:
     """(hub url, key) from the key file (and DAEMONS_HUB, which wins for the url, as in daemons_mcp.py); None if unpaired."""
     env = os.environ if env is None else env
-    p = Path(path) if path is not None else Path(env.get("DAEMONS_HERMES_KEYFILE", str(DEFAULT_KEYFILE)))
+    p = Path(path) if path is not None else keyfile_path(env)
     try:
         cfg = json.loads(p.read_text())
         key = cfg["token"]

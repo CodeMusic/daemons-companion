@@ -98,6 +98,7 @@ import { notesOf as threeNotesOf, passingNotes } from "./psyche/palette.js";   /
 import { balanceOf, typeSide } from "./psyche/lean.js";   // C-486: a dream's side and the player's view
 import { hemisphereOf } from "./psyche/months.js";   // C-386
 import { SleepTracks, sleepDoor, SLEEP_FILES, type SleepTrack } from "./machine/sleeptracks.js";   // C-334
+import { SungVerses, singDoor, sungParts, type Sung } from "./machine/sungverses.js";   // C-710
 import { chooseDrift, chosenDrift, driftFile, driftList, keepMadeDrift, madeDriftsIn } from "./machine/drifts.js";   // C-506; C-554 made ones
 import { folderBytes, Renders, RENDER_LIMIT } from "./machine/reverierenders.js";   // C-508: REVERIE's renders
 import { LONG_FALL } from "./psyche/drift.js";
@@ -1197,6 +1198,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       return null;
     },
     ...Object.fromEntries(SPANS.map((sp) => [`mentions.${sp}`, () => writeMentions(sp)])),   // C-455
+    // C-710: the verses sung ahead (after this function has wired everything it reaches: a plan due at start runs first)
+    "songs.sung": () => { setTimeout(() => { try { singAhead(); } catch { /* asked again tomorrow night */ } }, 0); return null; },
   };
   const runPlan = (id: string) => {
     const p = plans((k) => store.getSetting(k)).find((x) => x.id === id);
@@ -1735,6 +1738,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const telling = new Set<number>();
   // C-334: sleep sounds, kept beside the database (made on first use, so a test's in-memory store makes no folder)
   let sleepKept: SleepTracks | null = null;
+  let sungKept: SungVerses | null = null;   // C-710
   const bookRecordings = new BookRecordings(join(dirname(cfg.database), "recordings"));   // C-331 (1)
   const gameMusic = new GameMusic(join(dirname(cfg.database), "music"));   // C-332
   const firmwareImages = new FirmwareImages(join(dirname(cfg.database), "firmware"));   // C-335
@@ -1760,6 +1764,41 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const sleepTracks = () => {
     if (!sleepKept) { sleepKept = new SleepTracks(join(dirname(cfg.database), "sleep"), () => sleepDoor((k) => store.getSetting(k))); sleepKept.ready = (t) => paintCover(t); }
     return sleepKept;
+  };
+  // C-710: the verses SUNG in a daemon's own voice (roverbyteseer's singing door, seer/singing): kept, made on asking, and
+  // made ahead at night (the plan songs.sung) for the daemon carried first, then every daemon bound in the INDEX. A song is
+  // sung by the daemon whose song it is -- its earlier forms' verses too -- in its trainer's recipe or its species', never
+  // shaded by its mood, so what was made at night is what is asked for by day.
+  const sungVerses = () => {
+    if (!sungKept) sungKept = new SungVerses(join(dirname(cfg.database), "sung"), () => singDoor((k) => store.getSetting(k)));
+    return sungKept;
+  };
+  const singRecipe = (species: number) => {
+    const row = SPECIES[String(species)];
+    return row ? voiceRecipe({ types: row.types, category: row.category, species }, null, store.getSetting(`voice.recipe.${species}`) ?? "") : null;
+  };
+  const sungOut = (x: Sung | undefined) => x ? { id: x.id, state: x.state, seconds: x.seconds ?? null, ...(x.error ? { error: x.error } : {}),
+                                                 file: x.state === "ready" ? `/api/sung/${x.id}.m4a` : null } : null;
+  /** A species' song, part by part, sung or being sung; `ask`: what is missing is asked for now (one at a time). */
+  const singSong = (species: number, shiny: boolean, ask: boolean) => {
+    const recipe = singRecipe(species), door = !!singDoor((k) => store.getSetting(k));
+    return sungParts(species, shiny).map((p) => {
+      let x = recipe ? sungVerses().have(p, recipe) : undefined;
+      if (ask && recipe && door && (!x || x.state === "failed")) x = sungVerses().ask(p, recipe, species);
+      return { part: p.name, words: p.sung.map(([w]) => w).join(" "), sung: sungOut(x) };
+    });
+  };
+  /** C-710's night: the songs of the daemon carried, then of every daemon bound in the INDEX, asked for in turn. */
+  const singAhead = (): string | null => {
+    if (!singDoor((k) => store.getSetting(k))) return "no singer is set up";   // DRAFT
+    const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) }, save = hostOf(ecfg).save.read();
+    const carried = carriedDaemon(ecfg, store);
+    let bound: number[] = [];
+    try { if (save) bound = readIndex(save, ecfg.edition).entries.filter((e) => e.bound).map((e) => e.species); } catch { /* none */ }
+    const order = [...new Set([...(carried ? [carried.species] : []), ...bound])];
+    let asked = 0;
+    for (const sp of order) for (const p of singSong(sp, false, true)) if (p.sung?.state === "making") asked++;
+    return asked ? null : "every verse is already sung";   // DRAFT
   };
   // C-413: every cover's small copy made ahead, in the background -- ffmpeg takes seconds just to start on the hub, so a
   // page that asked for 35 at once would wait minutes; a minute after start, then every half hour for covers painted
@@ -3319,6 +3358,20 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const f = sleepTracks().file(id ?? "", name ?? "");
         if (!f) return send(res, 404, { error: "no such piece" });
         return sendFile(req, res, f, SLEEP_FILES[name as keyof typeof SLEEP_FILES], "max-age=31536000, immutable");
+      }
+      // C-710: a daemon's song SUNG, part by part -- GET /api/sung?species=N&shiny=1 (the daemon carried if none): each part's
+      // words and its sung voice, the missing ones asked for now; /api/sung/<id>.m4a: a part's voice, to play over its notes
+      if (req.method === "GET" && path === "/api/sung") {
+        const asked = url.searchParams.get("species"), carried = asked === null ? carriedDaemon(ecfg, store, deviceId) : null;
+        const sp = asked === null ? carried?.species : Number(asked);
+        if (sp == null || !Number.isInteger(sp) || !SPECIES[String(sp)]) return send(res, 404, { error: "no such daemon" });   // DRAFT
+        const shiny = url.searchParams.get("shiny") === "1";
+        return send(res, 200, { species: sp, singer: !!singDoor((k) => store.getSetting(k)), parts: singSong(sp, shiny, true) });
+      }
+      if (req.method === "GET" && /^\/api\/sung\/[0-9a-f]{32}\.m4a$/.test(path)) {
+        const f = sungVerses().file(path.slice("/api/sung/".length, -4));
+        if (!f) return send(res, 404, { error: "not sung yet" });   // DRAFT
+        return sendFile(req, res, f, "audio/mp4", "max-age=31536000, immutable");
       }
       // C-508: REVERIE's renders -- one made on asking (a drift over a piece the hub made), the list with what REVERIE
       // keeps on the hub, and a render's file (counting as played: the oldest unplayed are let go first past the limit)

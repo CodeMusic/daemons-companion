@@ -32,7 +32,7 @@ second copy.
 |---|---|
 | `seer/bindSeer.sh --plan` | says what it would do and installs nothing |
 | `seer/bindSeer.sh --yes` | asks no questions and uses `seer/.seer` as it is (edit it, then run this) |
-| `seer/bindSeer.sh n8n` | (re)installs one part: `litellm`, `tiiny-voice`, `local`, `acestep`, `sleep-sounds`, `comfyui`, `commons` or `n8n` |
+| `seer/bindSeer.sh n8n` | (re)installs one part: `litellm`, `tiiny-voice`, `singing`, `local`, `acestep`, `sleep-sounds`, `comfyui`, `commons` or `n8n` |
 
 ## After a restart or a TiinyOS update (C-374)
 
@@ -76,6 +76,7 @@ changes `litellm.yaml` and nothing else. With a Tiiny, its own older names (`tii
 | 4000 | LiteLLM | `litellm/` |
 | 4001 | the Tiiny's voice, streamed (with a Tiiny) | `tiiny-voice/` |
 | 4002 | sleep sounds, the keyed door to ACE-Step | `sleep-sounds/` |
+| 4003 | singing: a daemon's verse sung in its own voice (with a Tiiny; C-710) | `singing/` |
 | 8001 | ACE-Step 1.5, this machine only | `acestep/` |
 | 1234 / 8770 | local chat model / Whisper | `local/` |
 | 8008 | ComfyUI | `comfyui/` |

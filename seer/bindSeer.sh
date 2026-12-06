@@ -9,7 +9,7 @@
 #   seer/bindSeer.sh --yes        no questions: seer/.seer as it is
 #   seer/bindSeer.sh --adopt      a machine set up by hand before this (roverbyteseer): its keys, Tiiny and running
 #                                 parts taken into seer/.seer first (seer/adopt.py), so the hub's key keeps working
-#   seer/bindSeer.sh PART         (re)installs one part: litellm tiiny-voice local acestep sleep-sounds comfyui commons n8n
+#   seer/bindSeer.sh PART         (re)installs one part: litellm tiiny-voice singing local acestep sleep-sounds comfyui commons n8n
 #
 # Everything it keeps is in seer/.seer (your answers and keys, mode 600) and seer/out/ (written from it by seer/make.py);
 # neither is ever committed. Change an answer: run it again, or edit seer/.seer and run `seer/bindSeer.sh --yes`.
@@ -72,7 +72,7 @@ chmod 600 "$CONF"
 TIINY=$(get SEER_TIINY); PARTS=",$(get SEER_PARTS),"
 has() { case "$PARTS" in *",$1,"*) return 0 ;; *) return 1 ;; esac; }
 STEPS="litellm"
-[ "$TIINY" = yes ] && STEPS="$STEPS tiiny-voice"
+[ "$TIINY" = yes ] && STEPS="$STEPS tiiny-voice singing"   # C-710: the verses sung in the Tiiny's voice
 has local && STEPS="$STEPS local"
 has sleep && STEPS="$STEPS acestep sleep-sounds"
 has comfyui && STEPS="$STEPS comfyui"
@@ -91,8 +91,8 @@ for s in $STEPS; do
     commons)
       if [ "$(uname)" = Darwin ]; then zsh "$SEER/../hub/commons.sh" install
       else echo "   THE COMMONS' installer is a Mac launch agent today (hub/commons.sh); on Linux run its server by hand"; fi ;;
-    litellm|tiiny-voice|local|acestep|sleep-sounds|comfyui|n8n) bash "$SEER/$s/install.sh" ;;
-    *) echo "no part called $s (litellm tiiny-voice local acestep sleep-sounds comfyui commons n8n)" >&2; exit 1 ;;
+    litellm|tiiny-voice|singing|local|acestep|sleep-sounds|comfyui|n8n) bash "$SEER/$s/install.sh" ;;
+    *) echo "no part called $s (litellm tiiny-voice singing local acestep sleep-sounds comfyui commons n8n)" >&2; exit 1 ;;
   esac
 done
 

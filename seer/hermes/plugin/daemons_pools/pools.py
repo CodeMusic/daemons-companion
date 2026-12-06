@@ -102,7 +102,10 @@ def owner_handles(env=None) -> set[str]:
     """BLUEBUBBLES_ALLOWED_USERS read as daemons_levels.door.owner_handles reads it, for when no door is loaded."""
     env = os.environ if env is None else env
     raw = env.get("BLUEBUBBLES_ALLOWED_USERS", "") or ""
-    return {u.strip() for u in raw.split(",") if u.strip() and u.strip() != "*"}
+    named = {u.strip() for u in raw.split(",") if u.strip() and u.strip() != "*"}
+    digits = {u: re.sub(r"[^0-9]", "", u) for u in named if re.fullmatch(r"\+?[0-9 ().-]+", u)}
+    return (named | {"+" + d for d in digits.values() if len(d) == 11 and d[0] == "1"}
+            | {"+1" + d for u, d in digits.items() if len(d) == 10 and not u.startswith("+")})
 
 
 def default_home(env=None) -> Path:

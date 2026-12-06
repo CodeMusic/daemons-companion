@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import logging
 
-from . import attach
+from . import attach, redact
 from .notify import Notifier, default_notify_path
-from .door import DISPATCH_TIMEOUT, Door, _NoHub, default_seen_path, owner_handles
+from .door import DISPATCH_TIMEOUT, Door, _NoHub, default_seen_path, owner_handles, widened_owners
 from .gate import DailyCount, Gate, default_counts_path
 from .hub import Hub, keyfile_path, load_config
 from .levels import allowed
@@ -101,7 +101,7 @@ def register(ctx) -> None:
             log.warning("daemons_levels: no hub key (%s missing, unreadable or without a token): every guest is "
                         "refused until the hub is paired", keyfile_path())
         hub = Hub(*cfg) if cfg else _NoHub()
-        _DOOR = Door(hub, seen_path=default_seen_path(), owners=owner_handles())
+        _DOOR = Door(hub, seen_path=default_seen_path(), owners=owner_handles(), widened=widened_owners())
         _DOOR.autostart = True
     # final review R1: Hermes's background review (run_agent.py, every nudge_interval turns) forks an agent with the
     # memory and skills toolsets and NO session context, so no gate sees it: a guest's words could become a persistent
@@ -129,6 +129,7 @@ def register(ctx) -> None:
     ctx.register_hook("transform_llm_output", _MEDIA.on_transform_llm_output)
     ctx.register_hook("transform_tool_result", _MEDIA.on_transform_tool_result)
     install_attachment_guard()
+    redact.install()                    # the webhook's password stays out of Hermes's logs
     preload_pools()
 
 

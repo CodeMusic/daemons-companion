@@ -146,7 +146,8 @@ function OmiMeeting({ ink, sent }: { ink?: string; sent: () => void }) {
           <YStack width={12} height={12} borderRadius={6} backgroundColor="#e5534b" />
           <Text fontFamily="$mono" fontSize={16} fontWeight="700" letterSpacing={1} color="#e5534b">{`RECORDING ON THE OMI  ${clock(ran)}`}</Text>
         </XStack>
-        <Small>{o.phase === "linked" ? "It keeps listening with the screen locked. Stop it when the meeting ends." : o.note}</Small>
+        <Small>{o.phase === "linked" && !o.muted ? "It keeps listening with the screen locked. Stop it when the meeting ends." : o.note}</Small>
+        {o.phase === "linked" ? <Small color="$color10">{`heard so far ${clock(o.heard * (o.codec === 21 ? 20 : 10))}`}</Small> : null}
         <XStack gap={8} flexWrap="wrap">
           <Action label={busy ? "SENDING…" : "STOP AND WRITE IT UP"} ink={ink} onPress={() => stop(true)} />
           <Action label="STOP, DON'T KEEP IT" ink={ink} onPress={() => stop(false)} />

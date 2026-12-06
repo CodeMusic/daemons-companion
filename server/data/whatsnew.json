@@ -1,10 +1,120 @@
 {
- "latest": 1004,
+ "latest": 1005,
  "builds": [
   {
+   "build": 1005,
+   "commit": "dbe8c641",
+   "date": "2026-12-06",
+   "sections": [
+    {
+     "ticket": "C-744",
+     "title": "HERMES by level: the hub's book and /api/hermes/",
+     "lines": [
+      "The hub's HERMES book: types, people, requests, each chat's form",
+      "HERMES book: clone the default types, refuse to save Owner or a bad type",
+      "/api/hermes/*",
+      "Hub: no one added as an Owner, types checked by own keys, and a known handle never held"
+     ]
+    },
+    {
+     "ticket": "C-745",
+     "title": "HERMES by level: daemons_levels plugin (door and tool gate)",
+     "lines": [
+      "/api/hermes/who names the sender's hash; a declined handle is never held again"
+     ]
+    },
+    {
+     "ticket": "C-710",
+     "title": "Sung verses on the hub: rendered at night, and on demand when one is missing",
+     "lines": [
+      "The verses SUNG on the hub, in each daemon's own voice — made at night and on demand",
+      "The app sings a daemon's whole verses over its song in its own voice"
+     ]
+    },
+    {
+     "ticket": "C-697",
+     "title": "THE EARS: every device that hears a meeting, one pipeline",
+     "lines": [
+      "The Omi you buy (CV1) speaks codec 21, Opus in 20 ms frames — linked and written up like the DevKit's 20; its capture mute read (never written) and said, and the seconds heard shown while it records"
+     ],
+     "setup": {
+      "title": "AN OMI",
+      "where": "DAEMON › MEETINGS › AN OMI",
+      "needs": [
+       "an Omi pendant, charged",
+       "the hub, to write the meeting up"
+      ],
+      "steps": [
+       "Close Omi's own app, or forget the pendant there: it links to one app at a time.",
+       "Wake the Omi and keep it close, then tap LINK AN OMI. Its name and battery show when it is linked.",
+       "If it says the Omi is muted, double-tap the pendant so it can hear.",
+       "At the meeting, tap RECORD ON THE OMI. It keeps listening with the screen locked; HEARD SO FAR counts what has arrived.",
+       "Tap STOP AND WRITE IT UP when it ends. The hub writes it up in MEETINGS, marked on an Omi. Away from home, it waits on the phone until the hub can be reached."
+      ],
+      "wiki": "Running-the-companion",
+      "book": "companion",
+      "draft": true
+     }
+    },
+    {
+     "ticket": "C-690",
+     "title": "ITS SONG: ask your daemon to sing its own song -- as much of its tune as it knows, its words spoken over it",
+     "lines": [
+      "ITS SONG, a door in ROUTINES — ask your daemon to sing its own song from the game, as much of its tune as it knows, its quotation sung over the verses it knows whole in its own voice (C-710); a verse still being learned plays as music. C-419's card opened in the studio's place. The user's choices, 2026-12-06. DRAFT"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "THE GAME",
+     "lines": [
+      "Songs: T-761 stage 14's shiny notes (LIVELOCK, DYNAMO, SOUNDING and the rest of the fifteen), and patches.json current (companion_export; species.json's MUSAI drift left to its lane)",
+      "Patches.json lists v11.422.8 and v11.422.9 (companion_export)"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "ALSO",
+     "lines": [
+      "Art: T-761 stage 14, fifteen later forms colour in further (companion_export; songs.json's and species.json's drift left to their lanes)",
+      "Art and songs: T-761 stage 15, sixteen later forms colour in further, and their shiny notes (companion_export; engine 65ef84842)",
+      "THE COMPANION's cover on the shelf, from the manual printed for build 1005"
+     ]
+    }
+   ]
+  },
+  {
    "build": 1004,
-   "commit": "b73ff516",
+   "commit": "d62d227",
    "date": "2026-12-05",
+   "sections": [
+    {
+     "ticket": "C-738",
+     "title": "The widget's care buttons answer at once: the press kept first and sent after, a refresh never undoing it, and a refresh kept within the widget's time",
+     "lines": [
+      "A kept press is counted once — each carries its id, and the companion reads the day back for one it has seen"
+     ]
+    },
+    {
+     "ticket": "C-752",
+     "title": "The app's architecture tidy-up: shared pieces out of tab folders, the shared Eyebrow, re-render hot spots, fetch-on-open onto useApi, native access in platform/",
+     "lines": [
+      "The app's layers tidied — shared pieces out of tab folders, one auth header, quieter cards, and a test that keeps it so",
+      "Screens that read one GET when they open use useApi (and IN PLAY and THE WITCHING's poll useApiPoll)"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "THE GAME",
+     "lines": [
+      "Data: patches.json lists v11.422.4 to v11.422.7 (T-657 batches 4 to 7, the islands in pictures)"
+     ]
+    }
+   ]
+  },
+  {
+   "build": 1003,
+   "commit": "4620546",
+   "date": "2026-12-04",
    "sections": [
     {
      "ticket": "C-533",
@@ -18,8 +128,7 @@
      "ticket": "C-738",
      "title": "The widget's care buttons answer at once: the press kept first and sent after, a refresh never undoing it, and a refresh kept within the widget's time",
      "lines": [
-      "The widget's care buttons answer at once — the press kept first and sent after, a refresh never undoing it, and a refresh kept within the widget's time",
-      "A kept press is counted once — each carries its id, and the companion reads the day back for one it has seen"
+      "The widget's care buttons answer at once — the press kept first and sent after, a refresh never undoing it, and a refresh kept within the widget's time"
      ]
     },
     {
@@ -49,21 +158,6 @@
       "wiki": "Talk-to-your-daemon",
       "draft": true
      }
-    },
-    {
-     "ticket": "C-752",
-     "title": "The app's architecture tidy-up: shared pieces out of tab folders, the shared Eyebrow, re-render hot spots, fetch-on-open onto useApi, native access in platform/",
-     "lines": [
-      "The app's layers tidied — shared pieces out of tab folders, one auth header, quieter cards, and a test that keeps it so",
-      "Screens that read one GET when they open use useApi (and IN PLAY and THE WITCHING's poll useApiPoll)"
-     ]
-    },
-    {
-     "ticket": null,
-     "title": "THE GAME",
-     "lines": [
-      "Data: patches.json lists v11.422.4 to v11.422.7 (T-657 batches 4 to 7, the islands in pictures)"
-     ]
     },
     {
      "ticket": null,
@@ -226,7 +320,25 @@
      "title": "THE EARS: every device that hears a meeting, one pipeline",
      "lines": [
       "THE EARS — an Omi pendant heard over Bluetooth, its meeting down the phone's road, and one meeting when two devices heard it"
-     ]
+     ],
+     "setup": {
+      "title": "AN OMI",
+      "where": "DAEMON › MEETINGS › AN OMI",
+      "needs": [
+       "an Omi pendant, charged",
+       "the hub, to write the meeting up"
+      ],
+      "steps": [
+       "Close Omi's own app, or forget the pendant there: it links to one app at a time.",
+       "Wake the Omi and keep it close, then tap LINK AN OMI. Its name and battery show when it is linked.",
+       "If it says the Omi is muted, double-tap the pendant so it can hear.",
+       "At the meeting, tap RECORD ON THE OMI. It keeps listening with the screen locked; HEARD SO FAR counts what has arrived.",
+       "Tap STOP AND WRITE IT UP when it ends. The hub writes it up in MEETINGS, marked on an Omi. Away from home, it waits on the phone until the hub can be reached."
+      ],
+      "wiki": "Running-the-companion",
+      "book": "companion",
+      "draft": true
+     }
     },
     {
      "ticket": "C-499",

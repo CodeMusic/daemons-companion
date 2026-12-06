@@ -245,7 +245,7 @@ only its own.
 |---|---|
 | `POST /api/device/meeting/start`, `/part`, `/end` | a watch's recording: begun, a half-minute part (raw audio), finished -- with how many parts there were and which were lost on the way, heard as nothing. 480 parts (four hours) and 500 MB a meeting at most |
 | `GET /api/device/meeting` | the latest write-up, for the watch's LAST MEETING |
-| `POST /api/meeting/import?from=phone\|memo` | C-316: a whole recording from the app's RECORD A MEETING or FROM A VOICE MEMO (`?at=` or a memo's `?ended=`, `?name=`), up to 300 MB |
+| `POST /api/meeting/import?from=phone\|memo\|omi` | C-316: a whole recording from the app's RECORD A MEETING or FROM A VOICE MEMO (`?at=` or a memo's `?ended=`, `?name=`), up to 300 MB. C-697: `from=omi` takes what an Omi pendant heard, as the app keeps it (its codec and each packet), made audio here; a meeting two devices heard is one, the other folded under it |
 | `GET /api/meeting/list` | every meeting recorded, for the app's MEETINGS. (`GET /api/meetings` is C-60's: who was met nearby) |
 | `GET /api/meeting/audio` | one part's recording, while it is kept (1.5 GB at most, the oldest cleared first) |
 | `POST /api/meeting/retry` | hear again what was not heard, then write it up |
@@ -253,6 +253,22 @@ only its own.
 | `POST /api/device/voicenote?at=` | a watch's voice note, a WAV of up to 2 MB; `at` is when it was said, for a note kept on the card and sent later |
 | `GET /api/voicenotes` | the voice notes and their words, for the app's VOICE NOTES |
 | `POST /api/voicenote/retry`, `/api/voicenote/forget` | `{id}` -- hear it again, or forget it and its recording |
+
+## The HERMES book (C-744, C-745)
+
+Who may text the Hermes agent, and at what level ([HERMES](https://github.com/CodeMusic/daemons-companion/blob/main/docs/HERMES.md)).
+The agent's plugin and THE ENGINE ROOM read and write it. **At home and on the tailnet only**, never through the relay.
+A handle arrives raw and is kept only as a hash; none is ever sent back.
+
+| route | what it does |
+|---|---|
+| `GET /api/hermes/who?handle=&chat=&members=` | who a sender is, their type and what it may use in that chat, with the handle's hash |
+| `GET /api/hermes/state` | the types, the people (without handles) and the requests held |
+| `POST /api/hermes/request` | `{handle, text}` -- a stranger's first message, held for the owner |
+| `POST /api/hermes/people`, `/people/<id>`, `DELETE /people/<id>` | add a person by hash with a type, change the type, remove them |
+| `POST /api/hermes/decline` | `{hash}` -- a request declined, never held again |
+| `POST /api/hermes/types`, `DELETE /types/<id>` | save a type (never Owner), or delete one |
+| `POST /api/hermes/form` | `{chat, species}` -- the daemon that answers in a chat (one sent to the companion), or `null` |
 
 ## HOME: Home Assistant
 

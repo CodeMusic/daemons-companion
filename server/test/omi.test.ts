@@ -68,7 +68,8 @@ function oggPackets(b: Buffer): Uint8Array[] {
 const hasLibopus = (() => { try { return execFileSync("ffmpeg", ["-hide_banner", "-encoders"]).toString().includes("libopus"); } catch { return false; } })();
 
 describe.skipIf(!hasLibopus)("Opus, as the pendant sends it", () => {
-  it.each([10, 20])("comes back from %i ms packets as the same length of audio", (ms) => {
+  // 20 is the DevKit's codec, 21 the Omi CV1's (20 ms frames, "opus_fs320"): both are Ogg Opus to the hub
+  it.each([[10, CODEC.OPUS_16K], [20, CODEC.OPUS_16K], [20, CODEC.OPUS_FS320]])("comes back from %i ms packets (codec %i) as the same length of audio", (ms, codec) => {
     const dir = mkdtempSync(join(tmpdir(), "omi-"));
     execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=16000:duration=3",
                             "-ac", "1", "-c:a", "libopus", "-b:a", "24k", "-frame_duration", String(ms), join(dir, "a.ogg")]);
@@ -77,7 +78,7 @@ describe.skipIf(!hasLibopus)("Opus, as the pendant sends it", () => {
     // as notifications, each packet split in two to stand for a small MTU, then made whole again
     const r = new Reassembler();
     packets.forEach((p, n) => { const h = Math.ceil(p.length / 2); r.push(note(n, 0, [...p.subarray(0, h)])); if (p.length > h) r.push(note(n, 1, [...p.subarray(h)])); });
-    const media = mediaOfCapture(captureOf(CODEC.OPUS_16K, r.frames))!;
+    const media = mediaOfCapture(captureOf(codec, r.frames))!;
     expect(media.ext).toBe("ogg");
     expect(media.seconds).toBeCloseTo(3, 1);
     writeFileSync(join(dir, "b.ogg"), media.data);

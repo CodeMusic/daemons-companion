@@ -359,6 +359,24 @@
    ],
    "wiki": "Talk-to-your-daemon",
    "draft": true
+  },
+  "C-697": {
+   "title": "AN OMI",
+   "where": "DAEMON › MEETINGS › AN OMI",
+   "needs": [
+    "an Omi pendant, charged",
+    "the hub, to write the meeting up"
+   ],
+   "steps": [
+    "Close Omi's own app, or forget the pendant there: it links to one app at a time.",
+    "Wake the Omi and keep it close, then tap LINK AN OMI. Its name and battery show when it is linked.",
+    "If it says the Omi is muted, double-tap the pendant so it can hear.",
+    "At the meeting, tap RECORD ON THE OMI. It keeps listening with the screen locked; HEARD SO FAR counts what has arrived.",
+    "Tap STOP AND WRITE IT UP when it ends. The hub writes it up in MEETINGS, marked on an Omi. Away from home, it waits on the phone until the hub can be reached."
+   ],
+   "wiki": "Running-the-companion",
+   "book": "companion",
+   "draft": true
   }
  }
 }

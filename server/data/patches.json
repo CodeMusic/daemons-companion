@@ -1,8 +1,110 @@
 {
  "_about": "T-453 (C-186): DAEMONS' BPS patches, newest first, as published on GitHub (the assets of each release on CodeMusic/DAEMONS). Nothing of Nintendo's is here: the app fetches url, checks patch.sha1 (or sha256, which GitHub also reports), checks the player's own ROM against source (sha1, or crc32 as a BPS patcher does; md5 for tools that show only that), applies the patch, and checks the result against target.sha1. A patch fits only its own source revision; 1.0 and Rev 1 are both common. CONTENT is FireRed's edition, CONTEXT LeafGreen's. latest is the newest version.",
  "repo": "CodeMusic/DAEMONS",
- "latest": "11.422.10",
+ "latest": "11.422.11",
  "releases": [
+  {
+   "version": "11.422.11",
+   "tag": "v11.422.11",
+   "bible": "11.422",
+   "engine": "bba80fa48",
+   "made": "2026-12-06T01:09:03",
+   "page": "https://github.com/CodeMusic/DAEMONS/releases/tag/v11.422.11",
+   "patches": [
+    {
+     "edition": "CONTENT",
+     "file": "DAEMONS.CONTENT.for.FireRed.1.0.bps",
+     "source": {
+      "game": "FireRed",
+      "region": "USA",
+      "revision": "1.0",
+      "name": "Pokemon FireRed (USA) 1.0",
+      "sha1": "41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc",
+      "crc32": "DD88761C",
+      "md5": "e26ee0d44e809351c8ce2d73c7400cdd"
+     },
+     "target": {
+      "sha1": "78059958d0cbfe514eef4ba97aa824bf0d1d4cfa",
+      "crc32": "54DFB7F5"
+     },
+     "patch": {
+      "size": 9040286,
+      "sha1": "8d04cd573401b20e8590374931d664ce955fc8b6",
+      "sha256": "5790102a3d0a6fe3049d960996f29463a4d9677a16995241fbdc47732bb13003"
+     },
+     "url": "https://github.com/CodeMusic/DAEMONS/releases/download/v11.422.11/DAEMONS.CONTENT.for.FireRed.1.0.bps"
+    },
+    {
+     "edition": "CONTENT",
+     "file": "DAEMONS.CONTENT.for.FireRed.Rev.1.bps",
+     "source": {
+      "game": "FireRed",
+      "region": "USA, Europe",
+      "revision": "Rev 1",
+      "name": "Pokemon FireRed (USA, Europe) Rev 1",
+      "sha1": "dd5945db9b930750cb39d00c84da8571feebf417",
+      "crc32": "84EE4776",
+      "md5": "51901a6e40661b3914aa333c802e24e8"
+     },
+     "target": {
+      "sha1": "78059958d0cbfe514eef4ba97aa824bf0d1d4cfa",
+      "crc32": "54DFB7F5"
+     },
+     "patch": {
+      "size": 9040707,
+      "sha1": "fdff281a600e9f93cdbdc0f5efaf13b832cd66ca",
+      "sha256": "bf4957802cedba6b2882d50c591b44138d456912df13c4613780beae69f2b60d"
+     },
+     "url": "https://github.com/CodeMusic/DAEMONS/releases/download/v11.422.11/DAEMONS.CONTENT.for.FireRed.Rev.1.bps"
+    },
+    {
+     "edition": "CONTEXT",
+     "file": "DAEMONS.CONTEXT.for.LeafGreen.1.0.bps",
+     "source": {
+      "game": "LeafGreen",
+      "region": "USA",
+      "revision": "1.0",
+      "name": "Pokemon LeafGreen (USA) 1.0",
+      "sha1": "574fa542ffebb14be69902d1d36f1ec0a4afd71e",
+      "crc32": "D69C96CC",
+      "md5": "612ca9473451fa42b51d1711031ed5f6"
+     },
+     "target": {
+      "sha1": "50dea1a5da4068b15ccd7ff19f316d1f10690c42",
+      "crc32": "7060B3C3"
+     },
+     "patch": {
+      "size": 9040285,
+      "sha1": "6ed496fd015bfab8b013cf3bdb14c40873cc8b91",
+      "sha256": "e20ea6f6a7605defc3ba28d2c77004a84943350461b1af6cefaaff822e1281b4"
+     },
+     "url": "https://github.com/CodeMusic/DAEMONS/releases/download/v11.422.11/DAEMONS.CONTEXT.for.LeafGreen.1.0.bps"
+    },
+    {
+     "edition": "CONTEXT",
+     "file": "DAEMONS.CONTEXT.for.LeafGreen.Rev.1.bps",
+     "source": {
+      "game": "LeafGreen",
+      "region": "USA, Europe",
+      "revision": "Rev 1",
+      "name": "Pokemon LeafGreen (USA, Europe) Rev 1",
+      "sha1": "7862c67bdecbe21d1d69ce082ce34327e1c6ed5e",
+      "crc32": "DAFFECEC",
+      "md5": "9d33a02159e018d09073e700e1fd10fd"
+     },
+     "target": {
+      "sha1": "50dea1a5da4068b15ccd7ff19f316d1f10690c42",
+      "crc32": "7060B3C3"
+     },
+     "patch": {
+      "size": 9039906,
+      "sha1": "df8941b0fd7a794879d1b9a6f8abfb73dee8f01e",
+      "sha256": "9cf6704a8c268ccbec1704883a77738508306b10aeedd6572edc3ffa4b91346d"
+     },
+     "url": "https://github.com/CodeMusic/DAEMONS/releases/download/v11.422.11/DAEMONS.CONTEXT.for.LeafGreen.Rev.1.bps"
+    }
+   ]
+  },
   {
    "version": "11.422.10",
    "tag": "v11.422.10",

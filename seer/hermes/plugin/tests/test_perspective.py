@@ -1,0 +1,146 @@
+"""C-748: PERSPECTIVE -- a chat's form, its card each turn, the 30-minute return, and `@name:` one-offs."""
+from daemons_levels.perspective import BACK, BECAME, REFUSED, Forms
+
+CHAT = "iMessage;+;chat555 0101"
+OK = {"canSwitchDaemon": True}
+NO = {"canSwitchDaemon": False}
+ROWS = [{"species": 3, "name": "ROVERBYTE"}, {"species": 4, "name": "ROVERCUB"}, {"species": 25, "name": "SPARK"}]
+CARDS = {4: {"species": 4, "name": "ROVERCUB", "types": [], "category": "", "entry": "", "said": None},
+         25: {"species": 25, "name": "SPARK", "types": ["CONTENT"], "category": "Idea", "entry": "A bright one.",
+              "said": "Hello there"}}
+
+
+class FakeHub:
+    def __init__(self):
+        self.sets = []
+
+    def daemons(self):
+        return ROWS
+
+    def card(self, species):
+        return CARDS.get(species)
+
+    def set_form(self, chat, species):
+        self.sets.append((chat, species))
+        return 3 if species is None else species
+
+
+class Clock:
+    t = 1000.0
+
+    def __call__(self):
+        return self.t
+
+
+def make(env=None):
+    hub, clock = FakeHub(), Clock()
+    return Forms(hub, clock=clock, session_env=env or (lambda n, d="": {"HERMES_SESSION_CHAT_ID": CHAT}.get(n, d))), hub, clock
+
+
+def test_become_sets_form():
+    f, hub, _ = make()
+    assert f.become(CHAT, "spark", OK) == BECAME.format(name="SPARK")
+    assert hub.sets == [(CHAT, 25)] and f.form(CHAT) == 25
+
+
+def test_become_refused_without_switch():
+    f, hub, _ = make()
+    assert f.become(CHAT, "spark", NO) == REFUSED and hub.sets == []
+
+
+def test_become_ambiguous_names_both():
+    f, hub, _ = make()
+    assert f.become(CHAT, "rover", OK) == "Did you mean ROVERBYTE or ROVERCUB?" and hub.sets == []
+
+
+def test_quiet_30_min_returns():
+    f, hub, clock = make()
+    f.become(CHAT, "spark", OK)
+    f.seen(CHAT)
+    clock.t += 1801
+    assert f.seen(CHAT) is True
+    assert hub.sets[-1] == (CHAT, None) and hub.sets.count((CHAT, None)) == 1 and f.form(CHAT) == 3
+    clock.t += 1801
+    assert f.seen(CHAT) is False                                  # already RoverByte: nothing to return
+
+
+def test_quiet_29_min_keeps():
+    f, hub, clock = make()
+    f.become(CHAT, "spark", OK)
+    f.seen(CHAT)
+    clock.t += 1799
+    assert f.seen(CHAT) is False and (CHAT, None) not in hub.sets and f.form(CHAT) == 25
+
+
+def test_at_name_one_off_is_consumed():
+    f, hub, _ = make()
+    f.note_form(CHAT, 3)
+    assert f.one_off(CHAT, "Spark") == BECAME.format(name="SPARK")
+    ctx = f.card_context(CHAT)
+    assert "SPARK" in ctx and "using PERSPECTIVE: for this reply you are SPARK, completely" in ctx
+    assert "A bright one." in ctx and "Hello there" in ctx
+    assert f.card_context(CHAT) is None                           # consumed; the chat's form (RoverByte) again
+    assert hub.sets == []
+
+
+def test_one_off_leaves_the_chats_form():
+    f, _, _ = make()
+    f.note_form(CHAT, 25)
+    f.one_off(CHAT, "rovercub")
+    assert "ROVERCUB" in f.card_context(CHAT)
+    assert "SPARK" in f.card_context(CHAT)                        # consumed: the chat's own form again
+
+
+def test_at_name_unknown_daemon():
+    f, _, _ = make()
+    assert f.one_off(CHAT, "nobody") is None
+
+
+def test_become_unknown():
+    f, hub, _ = make()
+    assert f.become(CHAT, "nobody", OK) == "NOBODY isn't here yet — text 'which daemons' to see who is"
+    assert hub.sets == []
+
+
+def test_back():
+    f, hub, _ = make()
+    f.become(CHAT, "spark", OK)
+    assert f.back(CHAT, OK) == BACK and f.form(CHAT) == 3 and hub.sets[-1] == (CHAT, None)
+    assert f.back(CHAT, NO) == REFUSED
+
+
+def test_card_none_for_roverbyte():
+    f, _, _ = make()
+    assert f.card_context(CHAT) is None
+    f.note_form(CHAT, 3)
+    assert f.card_context(CHAT) is None
+
+
+def test_pre_llm_call_adds_the_card():
+    f, _, _ = make()
+    f.note_form(CHAT, 25)
+    out = f.on_pre_llm_call(platform="bluebubbles", session_id="s", user_message="hi", is_first_turn=False)
+    assert out and "SPARK" in out["context"]
+
+
+def test_pre_llm_call_ignores_other_platforms():
+    f, _, _ = make()
+    f.note_form(CHAT, 25)
+    assert f.on_pre_llm_call(platform="telegram", user_message="hi") is None
+
+
+def test_register_adds_pre_llm_call(tmp_path, monkeypatch):
+    import daemons_levels
+    monkeypatch.setenv("DAEMONS_HERMES_KEYFILE", str(tmp_path / "missing.json"))
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(daemons_levels, "_DOOR", None)
+    monkeypatch.setattr(daemons_levels, "_FORMS", None)
+    hooks = {}
+
+    class Ctx:
+        def register_hook(self, name, cb):
+            hooks.setdefault(name, []).append(cb)
+
+    daemons_levels.register(Ctx())
+    assert hooks["pre_llm_call"] == [daemons_levels._FORMS.on_pre_llm_call]
+    assert "  - pre_llm_call\n" in (__import__("pathlib").Path(daemons_levels.__file__).parent / "plugin.yaml").read_text()

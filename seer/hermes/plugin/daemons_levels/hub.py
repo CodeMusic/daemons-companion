@@ -53,6 +53,8 @@ class Hub:
         self.ttl, self.stale_after, self.timeout, self.clock = ttl, stale_after, timeout, clock
         self.max_cached = max(1, int(max_cached))
         self._who: dict[tuple, tuple[float, dict]] = {}
+        self._daemons: tuple[float, list] | None = None
+        self._cards: dict[int, tuple[float, dict]] = {}
         self._lock = threading.Lock()
 
     def _call(self, method: str, path: str, body: dict | None = None, timeout: float | None = None) -> dict | None:
@@ -125,6 +127,47 @@ class Hub:
         """Put an unknown texter's request on the hub's list for the owner, and return the hub's request ({hash, shown,
         count, ...}); None when the hub could not be reached. Best effort: never raises."""
         return self._call("POST", "/api/hermes/request", {"handle": handle, "text": text}, timeout=timeout)
+
+    def daemons(self, timeout: float | None = None) -> list[dict] | None:
+        """C-748: the daemons a chat can take the form of ([{species, name}], RoverByte first), cached for 60 s; an
+        older list is kept while the hub is unreachable, never longer than `stale_after`."""
+        now = self.clock()
+        with self._lock:
+            hit = self._daemons
+        if hit and now - hit[0] < self.ttl:
+            return hit[1]
+        got = self._call("GET", "/api/hermes/daemons", timeout=timeout)
+        rows = got.get("daemons") if got else None
+        if isinstance(rows, list):
+            rows = [r for r in rows if isinstance(r, dict) and isinstance(r.get("species"), int)
+                    and isinstance(r.get("name"), str)]
+            with self._lock:
+                self._daemons = (now, rows)
+            return rows
+        return hit[1] if hit and now - hit[0] < self.stale_after else None
+
+    def card(self, species: int, timeout: float | None = None) -> dict | None:
+        """C-748: a daemon's card ({species, name, types, category, entry, said}), cached for 10 minutes."""
+        now = self.clock()
+        with self._lock:
+            hit = self._cards.get(species)
+        if hit and now - hit[0] < 600.0:
+            return hit[1]
+        got = self._call("GET", "/api/hermes/card?" + urllib.parse.urlencode({"species": species}), timeout=timeout)
+        if got and isinstance(got.get("name"), str):
+            with self._lock:
+                self._cards[species] = (now, got)
+                while len(self._cards) > 64:
+                    self._cards.pop(next(iter(self._cards)))
+            return got
+        return hit[1] if hit and now - hit[0] < self.stale_after else None
+
+    def set_form(self, chat: str, species: int | None, timeout: float | None = None) -> int | None:
+        """C-748: set a chat's form (None = back to RoverByte). The form the hub holds now (RoverByte is 3); None when
+        the hub refused or could not be reached."""
+        got = self._call("POST", "/api/hermes/form", {"chat": chat, "species": species}, timeout=timeout)
+        f = got.get("form") if got else None
+        return f if isinstance(f, int) and not isinstance(f, bool) else None
 
     def reachable(self) -> bool:
         return self.state() is not None

@@ -14,6 +14,7 @@ from .gate import DailyCount, Gate, default_counts_path
 from .hub import Hub, keyfile_path, load_config
 from .levels import allowed
 from .media import MediaGuard
+from .perspective import Forms
 
 __all__ = ["Hub", "Door", "Gate", "load_config", "allowed", "register", "preload_pools", "nudges_on"]
 
@@ -23,6 +24,7 @@ log = logging.getLogger("daemons_levels")
 _DOOR: Door | None = None
 _GATE: Gate | None = None
 _MEDIA: MediaGuard | None = None
+_FORMS: Forms | None = None
 
 
 NUDGES = (("memory", "nudge_interval"), ("skills", "creation_nudge_interval"))
@@ -90,7 +92,7 @@ def register(ctx) -> None:
     and transform_tool_result, and wrap BlueBubblesAdapter._send_attachment (C-754). One Door (and one Hub) per process, which
     the gate shares -- one cache, one breaker; the door's sync thread starts with the first text the gateway passes
     it, so a CLI session that loads plugins never touches the allow-list."""
-    global _DOOR, _GATE, _MEDIA
+    global _DOOR, _GATE, _MEDIA, _FORMS
     if _DOOR is None:
         cfg = load_config()
         if cfg is None:
@@ -112,6 +114,9 @@ def register(ctx) -> None:
         _GATE = Gate(_DOOR, counts=DailyCount(default_counts_path()))
     if _MEDIA is None or _MEDIA.gate is not _GATE:
         _MEDIA = MediaGuard(_GATE)
+    if _FORMS is None or _FORMS.hub is not _DOOR.hub:
+        _FORMS = Forms(_DOOR.hub)
+    ctx.register_hook("pre_llm_call", _FORMS.on_pre_llm_call)         # C-748: the form's card, each turn
     ctx.register_hook("pre_gateway_dispatch", _DOOR.on_dispatch)
     ctx.register_hook("pre_tool_call", _GATE.on_pre_tool_call)
     ctx.register_hook("transform_llm_output", _MEDIA.on_transform_llm_output)

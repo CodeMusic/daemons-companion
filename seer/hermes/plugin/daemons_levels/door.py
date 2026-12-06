@@ -202,6 +202,15 @@ class _NoHub:
     def forget_handle(self, *a, **k):
         return None
 
+    def daemons(self, *a, **k):
+        return None
+
+    def card(self, *a, **k):
+        return None
+
+    def set_form(self, *a, **k):
+        return None
+
 
 class Door:
     def __init__(self, hub, seen_path: Path | str | None = None, owners=None, clock=time.monotonic, pairing=None,

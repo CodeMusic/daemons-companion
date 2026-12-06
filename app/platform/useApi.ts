@@ -35,3 +35,26 @@ export function useApi<T>(path: string): [T | null, (v: T | null) => void, strin
   const set = useCallback((v: T | null) => { if (v === null) LAST.delete(path); else LAST.set(path, v); setData(v); }, [path]);
   return [data, set, error];
 }
+
+// C-752: the same, asked again every `ms` while the screen is shown (null asks nothing) -- for the cards that watch
+// something change elsewhere. An answer the same as the last is not set, so a poll that finds nothing new redraws nothing.
+export function useApiPoll<T>(path: string | null, ms: number): [T | null, (v: T | null) => void, string] {
+  const [data, setData] = useState<T | null>(() => (path ? (LAST.get(path) as T | undefined) ?? null : null));
+  const [error, setError] = useState("");
+  const fresh = useFresh();
+  useEffect(() => {
+    if (!path) return;
+    let gone = false, was = "";
+    const ask = () => api<T>(path).then((v) => {
+      if (gone) return;
+      LAST.set(path, v); setError("");
+      const now = JSON.stringify(v);
+      if (now !== was) { was = now; setData(v); }
+    }).catch((e) => { if (!gone) setError((e as Error).message); });
+    ask();
+    const t = setInterval(ask, ms);
+    return () => { gone = true; clearInterval(t); };
+  }, [path, ms, fresh]);
+  const set = useCallback((v: T | null) => { if (path) { if (v === null) LAST.delete(path); else LAST.set(path, v); } setData(v); }, [path]);
+  return [data, set, error];
+}

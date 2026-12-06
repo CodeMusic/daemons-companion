@@ -2,12 +2,13 @@
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioRecorder } from "expo-audio";
 import { creatorNow } from "../../server/src/psyche/witching";   // C-314: only the real hour keeps a dawn
 import { File } from "expo-file-system";
-import { keepStreamed, keepVoice, readingVoice, voiceFile } from "../platform/voiceFile";
+import { keepStreamed, keepVoice, readingVoice } from "../platform/voiceFile";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Pressable } from "react-native";
 import { Button, Input, Text, XStack, YStack } from "tamagui";
 import { ACTS, castLine, playerId } from "../state/data";
-import { DenStage, type Spiral } from "./Den";
+import { DenStage, type Spiral } from "../shared/ui/denStage";
+import { useVoice } from "../shared/ui/useVoice";   // C-752: TALK's voice, which the LIBRARY and THE MIND play too
 import { KIND_COLOUR } from "./ReverieDoor";   // C-550: one colour a kind, the door's and the spirals'
 import { onSleep, sleepState, type SleepState } from "../sound/sleepSession";   // C-555: a reverie playing -- spirals in its eyes
 import { ALONE, api, LOCAL, MEETING, ON_PHONE, redrawWidgetNow, WIDGET } from "../platform/net";
@@ -21,7 +22,7 @@ import { SoundingsScreen } from "./Soundings";
 import { DreamsScreen } from "./Dreams";   // C-200
 import { MindScreen } from "./Mind";       // C-254
 import { CreationsScreen } from "./Creations";   // C-358
-import { followVoice, useMouth } from "../sound/speaking";   // C-213
+import { useMouth } from "../sound/speaking";   // C-213
 import { MeetingsScreen } from "./Meetings";   // C-212
 import { ReadsCard, Under } from "../shared/pages/Reads";   // C-203, C-204
 import { AsAbove, HalloweenNote, HourCount, useAurora, useDawn, useDawnTone, useHalloween, useWitching, useWitchingLevel, WitchingHour } from "../shared/pages/Witching";   // C-236, C-237, C-240; T-519
@@ -33,8 +34,10 @@ import type { Arrival } from "../../server/src/core";
 import type { Care } from "../../server/src/damagotchi/care";   // C-266
 import { pretendLife, useDev } from "../state/dev";
 import { onLifeHeard } from "../state/lifeHeard";   // C-300
-import { GIVEN, phraseMs, PROVISIONS, type Serving } from "./Provision";   // C-302
-import { evolves, SongCard, songLine, type Singing } from "./OwnSong";    // C-418: TRAIN sings; C-419: ITS SONG
+import { GIVEN, phraseMs, PROVISIONS } from "./Provision";   // C-302
+import type { Serving } from "../shared/ui/served";   // C-752
+import { evolves, SongCard, songLine } from "./OwnSong";    // C-418: TRAIN sings; C-419: ITS SONG
+import type { Singing } from "../shared/ui/singNotes";   // C-752
 import { lesson as lessonOf, triedFor, type Tries } from "../../server/src/damagotchi/ownsong";
 import { MealPicker } from "./Meals";   // THE MEALS, C-635
 import { ownSongUri } from "../sound/ownSong";
@@ -97,7 +100,7 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
   // C-300: tended elsewhere -- the widget, a watch -- read again: when the app is back at the front (shell/sync.ts, after
   // the widget's kept presses are sent) and every half minute while it is shown
   useEffect(() => {
-    const again = () => api<Life>("/api/daemon/life").then(setL).catch(() => {});
+    const again = () => api<Life>("/api/daemon/life").then((n) => setL((was) => (JSON.stringify(was) === JSON.stringify(n) ? was : n))).catch(() => {});   // C-752: only if it changed
     const off = onLifeHeard(again), t = setInterval(again, 30000);
     return () => { off(); clearInterval(t); };
   }, []);
@@ -105,12 +108,15 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
   // device is seen here too: its PROVISION in the middle and both daemons eating (each care once, by its time)
   const [together, setTogether] = useState<TogetherState | null>(null);
   const seenCare = useRef("");
+  const togetherWas = useRef("");
   useEffect(() => {
     let on = true;
     const look = () => playerId().then((id) => api<{ together?: TogetherState }>(`/api/device/state?device=${encodeURIComponent(id)}`)).then((st) => {
       if (!on) return;
       const t = st.together ?? null;
-      setTogether(t);
+      // C-752: set only when it changed -- a fresh object every five seconds redrew the whole card while nothing moved
+      const seen = JSON.stringify(t);
+      if (seen !== togetherWas.current) { togetherWas.current = seen; setTogether(t); }
       const c = t?.care;
       if (c && c.at !== seenCare.current) {
         const first = !seenCare.current; seenCare.current = c.at;
@@ -296,18 +302,6 @@ const artQuery = (expression: string | undefined, mouth: boolean) => {
   const q = [expression && expression !== "awake" ? `expression=${expression}` : "", mouth ? "mouth=open" : ""].filter(Boolean).join("&");
   return q ? `?${q}` : "";
 };
-// a voice to play: the hub's base64, a kept file (platform/voiceFile.ts) played from where it is, or (C-317) a voice
-// streamed from the hub, played from its link as it is made
-export function useVoice() {
-  const player = useAudioPlayer(null);
-  return (v?: string | File | { stream: string } | null) => {
-    if (!v) return;
-    const uri = typeof v === "string" ? voiceFile("voice", v).uri : v instanceof File ? v.uri : v.stream;
-    player.replace({ uri }); player.play();
-    followVoice(player);                                   // C-213: its mouth moves while it speaks
-  };
-}
-
 // C-66: push to talk -- hold TALK, say something, let go. The companion hears it (speech to text on the user's own
 // server), the daemon answers as itself, and the INDEX voice says it.
 export function TalkCard({ ink, name }: { ink: string; name: string }) {
@@ -585,7 +579,7 @@ export function useNews(onTap: () => void, ink = "#fbfaf6") {
     <XStack position="absolute" left={16} right={16} top={ON_PHONE ? 122 : 112} alignItems="center" gap={10} padding={14}
             borderRadius={10} backgroundColor="$color9" maxWidth={720} alignSelf="center" cursor="pointer" role="button"
             onPress={() => { setNews(null); onTap(); }}>
-      <Text fontFamily="$mono" fontSize={11} letterSpacing={1.5} color={ink}>NEARBY</Text>
+      <Eyebrow color={ink}>NEARBY</Eyebrow>
       <Text flex={1} fontSize={14} fontWeight="700" color={ink}>{news.line}</Text>
     </XStack>
   ) : null;

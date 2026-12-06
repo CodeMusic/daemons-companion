@@ -1,17 +1,17 @@
 // the LIBRARY -- THE PLAYER'S MANUAL, CALLOW SCHOOL, THE GUIDE, NOTEBOOK, SONGBOOK, STREAM (C-145, C-156, C-233). (C-157: out of App.tsx.)
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioRecorder } from "expo-audio";
 import { File } from "expo-file-system";
-import { useEffect, useState, type ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { Image, Linking } from "react-native";
 import { Button, Text, XStack, YStack } from "tamagui";
 import { BOOK, GUIDE_COVER, lessonParas, letterOf, MARKS, pitch, reflow, SCHOOL, SCREEN } from "../../state/data";
 import { useDark, useSubtleInk } from "../../state/look";   // C-203; T-533: useDark
-import { api, ON_PHONE } from "../../platform/net";
+import { ON_PHONE } from "../../platform/net";
 import { meshTalk } from "../../platform/mesh";   // C-307
 import { songSound } from "../../sound/songSound";
 import { GuideBookT, Notebook, Profile, Progress, SchoolData, Spoken } from "../../state/types";
 import { Action, Art, Card, Entry, Eyebrow, linkLabel, Para, PIXELATED, Points, Small } from "../../shared/ui/ui";
-import { useVoice } from "../../damagotchi/Daemon";   // C-209
+import { useVoice } from "../../shared/ui/useVoice";   // C-209
 import { useApi } from "../../platform/useApi";
 import { previewQuery } from "../../state/preview";
 import { bookForced } from "../../state/dev";   // C-299: the mended book forced held on the </> tab
@@ -144,12 +144,8 @@ export function LibraryScreen() {
   const mended = !!uni?.held && (uni.how === "game" || bookForced("unity") === true);   // as in the game, the halves leave as the mended book comes
   const mendingSeen = useMendingSeen();                    // C-299: the first time it is found mended, the mending plays once
   const dark = useDark();                                  // T-533: THE ORIGIN OF A DAEMON's header at night, below
-  const [g, setG] = useState<GuideBookT | null>(null);
-  const [pr, setPr] = useState<Progress | null>(null);
-  useEffect(() => {
-    api<GuideBookT>("/api/guide").then(setG).catch(() => {});
-    api<Progress>("/api/progress").then(setPr).catch(() => {});
-  }, []);
+  const [g] = useApi<GuideBookT>("/api/guide");   // C-752
+  const [pr] = useApi<Progress>("/api/progress");
   const back = <Text fontFamily="$mono" fontSize={13} letterSpacing={2} color="$color10" cursor="pointer" role="button"
                      onPress={() => setBook(null)}>‹ LIBRARY</Text>;
   // C-309: a book held in the save is opened only once the save has said so; while it is being asked again after a refresh
@@ -536,14 +532,10 @@ export function GuideBook({ g }: { g: GuideBookT }) {
 }
 
 export function SchoolScreen() {
-  const [pr, setPr] = useState<Progress | null>(null);
+  const [pr] = useApi<Progress>("/api/progress");   // C-752
   const [shown, setShown] = useState(false);       // the DIPLOMA as the game draws it
-  const [p, setP] = useState<Profile | null>(null);
+  const [p] = useApi<Profile>("/api/profile");
   const [full, setFull] = usePlace("library.school.full", false);   // C-276: PRINCIPLES OF MIND, the TEXTBOOK in full (C-309: kept)
-  useEffect(() => {
-    api<Progress>("/api/progress").then(setPr).catch(() => {});
-    api<Profile>("/api/profile").then(setP).catch(() => {});
-  }, []);
   if (full) return (
     <YStack gap={14}>
       <Text fontFamily="$mono" fontSize={13} letterSpacing={2} color="$color10" cursor="pointer" role="button"

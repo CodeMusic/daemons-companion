@@ -7,7 +7,7 @@ import { meshTalk, RINGS, ringOf, sense, setRing, trailSaid, type Kind, type Rin
 import { endpoint, endpointModels, endpointThink, forgetEndpoint, keepEndpoint } from "../../platform/endpoint";
 import { api, ON_PHONE } from "../../platform/net";
 import { Action, Card, Choice, Entry, Eyebrow, Pending, Small } from "../../shared/ui/ui";
-import { useVoice } from "../../damagotchi/Daemon";
+import { useVoice } from "../../shared/ui/useVoice";
 import { HubEndpoints } from "./HubEndpoints";   // C-280 (1)
 import { LEND_ABOUT, LEND_SAID, lendOf, onLending, setLend, type Lend, type Lending } from "../../platform/lend";   // C-360
 
@@ -152,21 +152,21 @@ export function MindCard({ ink }: { ink: string }) {
       <Small>ANYWHERE: every mind. AT HOME: nothing leaves your house -- this phone, the hub, the Tiiny, an endpoint at home. THIS PHONE: nothing leaves the phone.</Small>
       {(Object.keys(RINGS) as Kind[]).map((k) => (
         <YStack key={k} gap={4}>
-          <Text fontFamily="$mono" fontSize={11} letterSpacing={1.5} color="$color10">{KIND_SAID[k]}</Text>
+          <Eyebrow color="$color10">{KIND_SAID[k]}</Eyebrow>
           <Choice value={rings[k]} ink={ink} options={RINGS[k].map((r) => [r, RING_SAID[r]] as [Ring, string])} onPick={(r) => pick(k, r)} />
         </YStack>
       ))}
       </> : null}
       {dream ? (
         <YStack gap={4}>
-          <Text fontFamily="$mono" fontSize={11} letterSpacing={1.5} color="$color10">DREAMS</Text>
+          <Eyebrow color="$color10">DREAMS</Eyebrow>
           <Choice value={dream} ink={ink} options={[["anywhere", "ANYWHERE"], ["home", "AT HOME"]]} onPick={pickDream} />
         </YStack>
       ) : null}
       <Small color="$color10">The GUIDE and dreams are kept on the hub, so they cannot be thought on this phone alone. The JOURNAL is always written at home.</Small>
       {dream ? (
         <YStack gap={4}>
-          <Text fontFamily="$mono" fontSize={11} letterSpacing={1.5} color="$color10">LET THE DAEMON CHOOSE ITS MIND</Text>
+          <Eyebrow color="$color10">LET THE DAEMON CHOOSE ITS MIND</Eyebrow>
           <Choice value={chooses ? "on" : "off"} ink={ink} options={[["off", "USUAL ORDER"], ["on", "IT CHOOSES"]]} onPick={(v) => pickChoose(v === "on")} />
           <Small color="$color10">{chooses
             ? "For each write-up it weighs the job: someone waiting goes to the quickest lately, a long one to the strongest; your journal, meetings, memories and dreams stay on minds at home; a mind that has been failing rests a while; one that may cost money comes last. With no mind fit and free, the job waits in LATER and says so."

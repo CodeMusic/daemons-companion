@@ -12,11 +12,12 @@ import { Text, XStack, YStack } from "tamagui";
 import { AS_ABOVE, creatorLevelNow, creatorNow, creatorToneNow, EMERALD, goldBreathOf, hourDate, hourGone, minutesLeft, pulseNow, WITCHING_TUNE, witchingLevel,
          witchingLine, witchingNow, witchingRoutine } from "../../../server/src/psyche/witching";
 import { api, ON_PHONE } from "../../platform/net";
+import { useApiPoll } from "../../platform/useApi";   // C-752
 import { auroraForced, dawnForced, hourForced, onSession } from "../../state/dev";   // C-275: </> sets the hour, in memory only; T-519 the creator's too; C-305 the aurora's nights
 import { auroraShows, auroraWeight, skyBands } from "../../../server/src/psyche/aurora";   // C-305, C-306
 import { dayRoot, soundLevel, soundOf } from "../../sound/tuneSound";
 import { dawnTone } from "../../sound/dawnTone";            // T-519: THE CREATOR'S HOUR's tone
-import { Action, Small } from "../ui/ui";
+import { Action, Eyebrow, Small } from "../ui/ui";
 
 // in the hour or not, looked at again each half minute -- or as </> sets it (C-275: on any time, read only, its count the
 // clock's own minutes; or off in the hour itself)
@@ -106,7 +107,7 @@ export function HourCount() {
   return (
     <YStack position="absolute" top={8} left={10} pointerEvents="none">
       <Text fontFamily="$mono" fontSize={22} fontWeight="700" color={EMERALD.lit}>{`${minutesLeft()} min left`}</Text>
-      <Text fontFamily="$mono" fontSize={11} letterSpacing={1.5} color={EMERALD.lit}>{hourDate()}</Text>
+      <Eyebrow color={EMERALD.lit}>{hourDate()}</Eyebrow>
     </YStack>
   );
 }
@@ -148,7 +149,7 @@ export function WitchingHour({ nickname, species, note }: { nickname: string; sp
   };
   return (
     <YStack gap={4} paddingTop={6}>
-      <Text fontFamily="$mono" fontSize={11} letterSpacing={1.5} color={EMERALD.lit}>THE HOUR</Text>
+      <Eyebrow color={EMERALD.lit}>THE HOUR</Eyebrow>
       <Action label={routine} onPress={run} ink={pulseNow(0.85)} />
       {said ? <Small color={EMERALD.lit}>{said}</Small> : <Small color="$color9">Only now, between three and four.</Small>}
     </YStack>
@@ -214,19 +215,16 @@ export function useDawnTone(tone: number, note: string) {
 // C-240: Halloween, with THE HERMETIC LAYER held -- the shimmer all day, the costume (what it fears; a tap takes the mask
 // off), and the treats the daemons it met today left. GET /api/halloween?species=. Every word DRAFT.
 export type HalloweenT = { on: boolean; costume?: { species: number; name: string } | null; treats?: { text: string; at: string }[] };
-export function useHalloween(species: number) {
-  const [h, setH] = useState<HalloweenT>({ on: false });
-  useEffect(() => {
-    const look = () => api<HalloweenT>(`/api/halloween?species=${species}`).then(setH).catch(() => {});
-    look(); const t = setInterval(look, 60000); return () => clearInterval(t);
-  }, [species]);
-  return h;
+const NOT_HALLOWEEN: HalloweenT = { on: false };
+export function useHalloween(species: number): HalloweenT {
+  const [h] = useApiPoll<HalloweenT>(`/api/halloween?species=${species}`, 60000);   // C-752: looked at each minute
+  return h ?? NOT_HALLOWEEN;
 }
 export function HalloweenNote({ h, masked, name }: { h: HalloweenT; masked: boolean; name: string }) {
   if (!h.on) return null;
   return (
     <YStack gap={4} paddingTop={6}>
-      <Text fontFamily="$mono" fontSize={11} letterSpacing={1.5} color={EMERALD.lit}>HALLOWEEN</Text>
+      <Eyebrow color={EMERALD.lit}>HALLOWEEN</Eyebrow>
       {h.costume ? <Small color="$color11">{masked ? `${name} went as ${h.costume.name}, what it fears. Tap it to take the mask off.`
                                                  : `${name}, unmasked. Tap it to put ${h.costume.name} back on.`}</Small> : null}
       {(h.treats ?? []).slice(0, 5).map((t, i) => <Small key={i} color={EMERALD.lit}>{t.text}</Small>)}

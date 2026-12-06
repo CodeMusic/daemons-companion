@@ -5,7 +5,7 @@
 // was downloaded (kept in the browser), played from the hub. Every word DRAFT.
 import { Platform } from "react-native";
 import type { Creation } from "../../server/src/commons/creations";
-import { ON_PHONE, SERVER, TOKEN } from "./net";
+import { authHeader, ON_PHONE, SERVER } from "./net";
 
 export type { Creation };
 export type Kept = Creation & { where: "household" | "community"; keptAt: string; local: Record<string, string> };
@@ -14,7 +14,7 @@ export type Kept = Creation & { where: "household" | "community"; keptAt: string
 const WANTED: Record<Creation["kind"], string[]> = { sleep: ["phone.m4a"], painting: ["painting.png"], song: ["phone.m4a"], form: [] };   // C-433: a form is taken in, not kept as a file
 const safe = (s: string) => s.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 60);
 const hubUrl = (path: string) => /^https?:/.test(path) ? path : `${SERVER.replace(/\/+$/, "")}${path}`;
-const headers = (): Record<string, string> => (TOKEN ? { authorization: `Bearer ${TOKEN}` } : {});
+const headers = authHeader;
 
 // --- on the phone: files under documents/creations; on the site: a list in the browser ---
 const fs = () => require("expo-file-system") as typeof import("expo-file-system");

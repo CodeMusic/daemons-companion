@@ -6,12 +6,12 @@
 // the centre" (TRUE OR NOT). Answered by the companion (server/src/library/subtleask.ts), on a phone alone too. Every word DRAFT.
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from "expo-audio";
 import { File } from "expo-file-system";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button, Text, XStack, YStack } from "tamagui";
 import { api, apiLater, ON_PHONE } from "../../platform/net";
 import { Entry, Small } from "../../shared/ui/ui";
-import { useVoice } from "../../damagotchi/Daemon";
-import { useFresh } from "../../platform/useApi";   // C-344
+import { useVoice } from "../../shared/ui/useVoice";
+import { useApi } from "../../platform/useApi";   // C-344; C-752
 
 const C = { boards: "#1b0f1f", page: "#2c1c32", edge: "#4a3352", ink: "#f0e6f2", faint: "#9a86a0", pink: "#e07ad0" };   // the book's own
 const mono = { fontFamily: "$mono" as const, letterSpacing: 2 };
@@ -91,12 +91,10 @@ type Today = { held: boolean; question?: string; centre?: string; note?: string;
 type Kept = { date: string; question: string; answer: string; centre: string; note: string; card?: { keyword: string; side: string; shiny: boolean } };
 
 export function TodaysQuestion() {
-  const [t, setT] = useState<Today | null>(null);
+  const [t, setT] = useApi<Today>("/api/subtle/today");   // C-752 (C-344: a fresher answer read again in place, inside it)
   const [a, setA] = useState("");
   const [err, setErr] = useState("");
   const [journal, setJournal] = useState<Kept[] | null>(null);
-  const fresh = useFresh();   // C-344: a fresher answer read again in place
-  useEffect(() => { api<Today>("/api/subtle/today").then(setT).catch(() => {}); }, [fresh]);
   if (!t?.held || !t.question) return null;
   const keep = async () => {
     const x = a.trim();

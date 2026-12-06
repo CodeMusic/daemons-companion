@@ -19,7 +19,7 @@ import { Platform } from "react-native";
 import { endsShare, SCENES_MOST, type FullPolicy, type HoardFile, type Kind, type OfferKind, type Place, type Share, type Stage } from "../../server/src/hoard/rules";
 import { hostOf, isPrivate, isTailnet, rank, type Link, type Near, type Source } from "../../server/src/hoard/route";
 import { hoardKept, wantsPlugged, wantsWifi } from "../state/hoard";
-import { ALONE, apiLive, asThisDevice, homeBase, isAway, ON_PHONE, SERVER, TAILNET, TOKEN } from "./net";
+import { ALONE, apiLive, asThisDevice, authHeader, homeBase, isAway, ON_PHONE, SERVER, TAILNET } from "./net";
 
 // ---- what the hub says ----
 /** a file as THE HOARD shows it to whoever asks */
@@ -34,7 +34,7 @@ export type Job = { id: string; kind: Kind | string; title: string; state: "wait
 /** a way to a file: one of its sources, with its whole address, and whether it answered a ping from here (null: not asked) */
 export type Door = Source & { ms: number; why: string; full: string; origin: string; reached: boolean | null };
 
-const auth = (): Record<string, string> => (TOKEN ? { authorization: `Bearer ${TOKEN}` } : {});
+const auth = authHeader;
 const base = () => homeBase().replace(/\/+$/, "");
 const now = () => globalThis.performance?.now?.() ?? Date.now();
 const id16 = (id: string) => encodeURIComponent(id);

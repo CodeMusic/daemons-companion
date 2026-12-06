@@ -1,10 +1,10 @@
 {
- "latest": 1003,
+ "latest": 1004,
  "builds": [
   {
-   "build": 1003,
-   "commit": "3df72325",
-   "date": "2026-12-04",
+   "build": 1004,
+   "commit": "b73ff516",
+   "date": "2026-12-05",
    "sections": [
     {
      "ticket": "C-533",
@@ -16,14 +16,15 @@
     },
     {
      "ticket": "C-738",
-     "title": "The widget's care buttons answer at once",
+     "title": "The widget's care buttons answer at once: the press kept first and sent after, a refresh never undoing it, and a refresh kept within the widget's time",
      "lines": [
-      "The widget's care buttons answer at once — the press kept first and sent after, a refresh never undoing it, and a refresh kept within the widget's time"
+      "The widget's care buttons answer at once — the press kept first and sent after, a refresh never undoing it, and a refresh kept within the widget's time",
+      "A kept press is counted once — each carries its id, and the companion reads the day back for one it has seen"
      ]
     },
     {
      "ticket": "C-739",
-     "title": "The widget's SITES, its settings, and TALK on the lock screen",
+     "title": "The widget's SITES mode and settings: care stats collapsed on DAEMON, a gear for widget settings (sleep time, 4th key, 4 sites, home tab, sound), a SITES/CARE toggle on the widget, each site opened in its own near-full-screen pane, short jingles",
      "lines": [
       "THE PLACES — the sites a key may open and the rule over them (no place on two keys, NONE always), the five site icons drawn as pixel grids (app/tools/site-icons.py), and the design and plan (docs/WIDGET-SITES.md). DRAFT",
       "WIDGET SETTINGS — the gear above the daemon (SLEEP FROM, the fourth key, the four sites, where a site's home goes, the two lock-screen keys, TALK ON THE LOCK SCREEN, SOUND EFFECTS), kept on the phone and handed to the widget; its numbers folded behind SHOW and HIDE; SOUND EFFECTS in SETTINGS too; the jingles (sound/jingles.ts). DRAFT",
@@ -48,6 +49,21 @@
       "wiki": "Talk-to-your-daemon",
       "draft": true
      }
+    },
+    {
+     "ticket": "C-752",
+     "title": "The app's architecture tidy-up: shared pieces out of tab folders, the shared Eyebrow, re-render hot spots, fetch-on-open onto useApi, native access in platform/",
+     "lines": [
+      "The app's layers tidied — shared pieces out of tab folders, one auth header, quieter cards, and a test that keeps it so",
+      "Screens that read one GET when they open use useApi (and IN PLAY and THE WITCHING's poll useApiPoll)"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "THE GAME",
+     "lines": [
+      "Data: patches.json lists v11.422.4 to v11.422.7 (T-657 batches 4 to 7, the islands in pictures)"
+     ]
     },
     {
      "ticket": null,

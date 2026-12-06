@@ -6,7 +6,7 @@
 // C-288: Shell wires together what lives in shell/ -- the tab strip, the beside split's panes and sizes, and the
 // background syncs.
 import { StatusBar } from "expo-status-bar";
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Platform, useColorScheme, useWindowDimensions } from "react-native";
 import { ScrollView, TamaguiProvider, Text, Theme, XStack, YStack } from "tamagui";
 import { SCREEN } from "./state/data";
@@ -116,6 +116,8 @@ function Shell() {
   const rainbow = PALETTE === "rainbow";                                      // C-90
   const dayColour = day ? (rainbow ? RAINBOW_COLOURS : WEEK_COLOURS)[day] : "#5b6b8c";
   const dayTheme = day ? (rainbow ? `${day}rainbow` : day) : null;
+  // C-752: one value while the day stands -- a new object on every render redrew every useDay() under it
+  const dayValue = useMemo(() => ({ theme: dayTheme, colour: dayColour, ink: onColour(dayColour) }), [dayTheme, dayColour]);
   // C-349: an accent from the game dresses the app over the day's colour; the day keeps the daily signal (DayContext)
   useEffect(() => { loadAccent(); }, []);
   const accentSetting = useAccentSetting();
@@ -208,7 +210,7 @@ function Shell() {
       {!ON_PHONE ? <HowToOverlay playing={false} /> : null}{/* C-264: the site has no game panel: over the page */}
     </YStack>
   );
-  const inked = <DayContext.Provider value={{ theme: dayTheme, colour: dayColour, ink: onColour(dayColour) }}>
+  const inked = <DayContext.Provider value={dayValue}>
     <InkContext.Provider value={ink}>{page}</InkContext.Provider></DayContext.Provider>;   // the day's ink for every key and banner
   const theme = worn ? worn.theme : dayTheme;                                 // C-349: the accent, or the day
   return theme ? <Theme name={theme as any}>{inked}</Theme> : inked;

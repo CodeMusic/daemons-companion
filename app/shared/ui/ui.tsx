@@ -28,8 +28,8 @@ export function onColour(hex: string) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? "#1d2026" : "#fbfaf6";
 }
 
-export const Eyebrow = (p: { children: React.ReactNode }) =>
-  <Text fontFamily="$mono" fontSize={11} letterSpacing={1.5} color="$color11">{p.children}</Text>;
+export const Eyebrow = (p: { children: React.ReactNode; color?: string }) =>   // C-752: a colour of its own, for a page with its own ink
+  <Text fontFamily="$mono" fontSize={11} letterSpacing={1.5} color={p.color ?? "$color11"}>{p.children}</Text>;
 
 export const Small = (p: { children: React.ReactNode; struck?: boolean; color?: string }) =>
   <Text fontSize={14} lineHeight={20} color={p.struck ? "$color8" : (p.color ?? "$color11")}

@@ -1,7 +1,7 @@
 // C-200 (the user, 2026-10-28: "sleep tracking ... it should be creative relating to daemons and dreams"): the dream
 // journal -- every night a watch told the companion, the newest first: the dream the daemon had (the hub's telling when
 // it wrote one, otherwise the companion's own words), how long and how still the night was, and whether it was tucked in.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button, Text, XStack, YStack } from "tamagui";
 import { View } from "react-native";
 import { api } from "../platform/net";
@@ -31,7 +31,7 @@ export function DreamSymbol({ day, centre, colour, size, dark }: { day: string; 
 }
 import { VoiceButton } from "../shared/ui/voiceButton";
 import { SleepSoundsCard } from "./SleepSounds";   // C-334
-import { useFresh } from "../platform/useApi";   // C-344
+import { useApi } from "../platform/useApi";   // C-344, C-752
 import { clearPart } from "../../server/src/damagotchi/dreams";   // C-486
 
 type Dream = { id: number; at: string; to: string; hours: number; stirs: number; tucked: boolean;
@@ -66,8 +66,8 @@ function shown(d: Dream, lit: Lit) {
 }
 
 export function DreamsScreen({ ink }: { ink?: string }) {
-  const [dreams, setDreams] = useState<Dream[] | null>(null);
-  const [error, setError] = useState("");
+  const [got, , error] = useApi<{ dreams: Dream[] }>("/api/dreams");   // C-752: C-344's fresher answer, read again in place
+  const dreams = got?.dreams ?? null;
   const [shared, setShared] = useState<Record<number, string>>({});   // C-223: what SHARE said, per dream
   const [lenses, setLenses] = useState<Record<number, Lit>>({});        // C-308: each dream's lenses, both lit to begin
   const litOf = (id: number): Lit => lenses[id] ?? { left: true, right: true };
@@ -79,9 +79,7 @@ export function DreamsScreen({ ink }: { ink?: string }) {
     try { await api("/api/trade/share", { id: d.id }); setShared((x) => ({ ...x, [d.id]: "Shared with the players at home." })); }
     catch (e) { setShared((x) => ({ ...x, [d.id]: (e as Error).message })); }
   };
-  const fresh = useFresh();   // C-344: a fresher answer read again in place
   const dark = useDark();   // DAEMONS T-531: the symbol's ring in the page's ink
-  useEffect(() => { api<{ dreams: Dream[] }>("/api/dreams").then((r) => setDreams(r.dreams)).catch((e) => setError(e.message)); }, [fresh]);
   if (error) return <YStack gap={12}><SleepSoundsCard ink={ink} /><Small color="$color8">{error}</Small></YStack>;
   if (!dreams) return <SleepSoundsCard ink={ink} />;
   return (

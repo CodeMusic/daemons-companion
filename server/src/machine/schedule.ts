@@ -53,6 +53,11 @@ export const PLANS: Plan[] = [
     said: "Your daemon's letter about the three months gone.", every: "quarter", hour: 9, minute: 30, on: true },
   { id: "mentions.year", kind: "mentions", title: "THE YEAR'S MENTIONS",
     said: "Your daemon's letter about the year gone, on New Year's morning.", every: "year", hour: 10, minute: 0, on: true },
+  // C-710 (the user, 2026-12-01: "ideally rendered ahead like at night time"): each daemon's verses sung in its own voice,
+  // the one carried first -- what is already sung is kept, so a night with nothing new asks nothing
+  { id: "songs.sung", kind: "song", title: "THE VERSES SUNG",
+    said: "Your daemons' songs sung in their own voices overnight, the one you carry first, so a song plays sung at once.",
+    every: "day", hour: 2, minute: 30, on: true },
   // C-455: the nights a dream is told (by the thinker, in the dreamer's voice) -- every night slept is still kept and
   // written; this only picks which are told. A gate: never run, only asked (fallsOn) of the morning the night ended.
   { id: "dreams.told", kind: "dream", title: "DREAMS TOLD",

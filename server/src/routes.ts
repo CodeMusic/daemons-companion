@@ -108,6 +108,19 @@ function householdView(h: Host, store: Store, now: Date) {
            spaces: householdSpaces(store, now).map(({ a, b, since, until }) => ({ a, b, since, until })) };
 }
 
+// C-738: a press the widget kept carries its own id ("press"), and is counted once. A send whose answer was lost -- the phone
+// let the widget go before it heard -- is sent again, and here it only reads the day back. Kept two days, in memory.
+const PRESSES = new WeakMap<Store, Map<string, number>>(), PRESS_KEPT = 48 * 3600000;
+function pressedBefore(store: Store, press: unknown, now: Date): boolean {
+  if (typeof press !== "string" || !press || press.length > 64) return false;
+  let seen = PRESSES.get(store);
+  if (!seen) PRESSES.set(store, (seen = new Map()));
+  for (const [id, at] of seen) if (now.getTime() - at > PRESS_KEPT) seen.delete(id); else break;   // oldest first
+  if (seen.has(press)) return true;
+  seen.set(press, now.getTime());
+  return false;
+}
+
 export function route(h: Host, store: Store, a: Ask, now = new Date()): Reply {
   const { method, path, body: b, deviceId } = a;
   if (method === "GET") {
@@ -478,6 +491,7 @@ export function route(h: Host, store: Store, a: Ask, now = new Date()): Reply {
       return ok({ ...(r.body as object), glass: moment(store, kind, said, now.getTime()) });
     }
     const care = path.match(CARE);                      // C-13: care -- feed, water, train, and SLEEP (C-114) -- kept as the device's are
+    if (care && pressedBefore(store, b?.press, now)) return lifeNow(h, store, deviceId, now);   // C-738: a kept press sent again
     if (care) {
       const night = care[1] === "sleep" ? null : appNight(h, store, deviceId, now, b?.stirs);   // C-283: woken -- the night it slept
       // C-196: the daemon's written line for it, as the boards show (chosen before the care counts, as api.ts's careLine)

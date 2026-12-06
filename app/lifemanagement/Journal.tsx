@@ -317,7 +317,7 @@ function FeelingPick({ value, onChange }: { value: string; onChange: (v: string)
   const own = value && !(FEELINGS as readonly string[]).includes(value) ? value : "";
   return (
     <YStack gap={6}>
-      <Text fontFamily="$mono" fontSize={11} letterSpacing={1.5} color="$color10">{W.feelingAsk}</Text>
+      <Eyebrow color="$color10">{W.feelingAsk}</Eyebrow>
       <XStack gap={6} flexWrap="wrap">
         {["", ...FEELINGS].map((f) => (
           <YStack key={f || "none"} paddingHorizontal={10} paddingVertical={4} borderRadius={12} borderWidth={1} cursor="pointer" role="button"

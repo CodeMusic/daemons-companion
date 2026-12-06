@@ -5,14 +5,14 @@
 // VOICE is the recipe it speaks in, with a line to hear; SELF the sentences a model reads, exactly. REMEMBERED waits on
 // the night's memory (C-253). C-469: NOW also lists what it has IN MIND, its WORKING MEMORY (server/src/damagotchi/workingmemory.ts),
 // let go each night once the memory is made. GET /api/mind/portal (server/src/damagotchi/mind.ts). Every word DRAFT.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Pressable } from "react-native";
 import { Text, XStack, YStack } from "tamagui";
 import { api, apiLater } from "../platform/net";
 import type { Spoken } from "../state/types";
 import { Action, Art, Card, Eyebrow, Segments, Small, whenSaid } from "../shared/ui/ui";
-import { useVoice } from "./Daemon";
-import { useFresh } from "../platform/useApi";   // C-344
+import { useVoice } from "../shared/ui/useVoice";
+import { useApi } from "../platform/useApi";   // C-344, C-752
 
 type FeltName = "GLAD" | "MAD" | "SAD" | "CALM" | "AFRAID" | "RESTLESS";
 type Felt = { name: FeltName; value: number; said: string; colour: string };
@@ -32,10 +32,8 @@ type Axis = "kept" | "bond" | "work" | "portion";
 type Part = "now" | "dreams" | "voice" | "self" | "remembered";
 
 export function MindScreen() {
-  const [m, setM] = useState<Mind | null>(null), [error, setError] = useState("");
+  const [m, setM, error] = useApi<Mind>("/api/mind/portal");   // C-752: C-344's fresher answer, read again in place
   const [part, setPart] = useState<Part>("now");                 // the portal opens on NOW
-  const fresh = useFresh();   // C-344: a fresher answer read again in place
-  useEffect(() => { api<Mind>("/api/mind/portal").then(setM).catch((e) => setError(e.message)); }, [fresh]);
   if (error) return <Small color="$color8">{/404|not found/i.test(error) ? "THE MIND opens when the app is paired with a companion.  DRAFT" : error}</Small>;
   if (!m) return <Small color="$color8">{"Opening its mind…  DRAFT"}</Small>;   // never a blank screen while the hub thinks
   if (!m.daemon) return <Card><Small>{"No daemon is carried. Send one from the game, and its mind opens here.  DRAFT"}</Small></Card>;
@@ -52,7 +50,7 @@ export function MindScreen() {
         <Small>{"These are the sentences a model reads before it speaks as your daemon, exactly as it reads them.  DRAFT"}</Small>
         <Text fontFamily="$mono" fontSize={12} lineHeight={18} color="$color12">{m.self ?? ""}</Text></Card> : null}
       {part === "remembered" ? <Remembered r={m.remembered} onForget={(b) => api<NonNullable<Mind["remembered"]>>("/api/mind/forget", b)
-        .then((r) => setM((x) => (x ? { ...x, remembered: { ...x.remembered, ...r } } : x))).catch(() => {})} /> : null}
+        .then((r) => setM({ ...m, remembered: { ...m.remembered, ...r } })).catch(() => {})} /> : null}
     </YStack>
   );
 }

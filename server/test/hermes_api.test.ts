@@ -101,4 +101,13 @@ describe("/api/hermes", () => {
       expect(r.status, `${m} ${p}`).toBe(403);
     }
   });
+  it("is closed through the relay even with its right secret and a paired phone's key (final review M11)", async () => {
+    const { code } = await post("/api/pair/code", {}).then((r) => r.json());
+    const { token } = await post("/api/pair", { code, name: "a phone" }).then((r) => r.json());
+    const secret = (await get("/api/settings/relay").then((r) => r.json())).secret as string;
+    const away = { authorization: `Bearer ${token}`, "x-companion-relay": secret };
+    expect((await get("/api/mind/tasks", away)).status).toBe(200);          // the key and the secret are good ones
+    expect((await get("/api/hermes/state", away)).status).toBe(403);
+    expect((await get(`/api/hermes/who?handle=${encodeURIComponent(OWNER)}&chat=c1`, away)).status).toBe(403);
+  });
 });

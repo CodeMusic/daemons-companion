@@ -28,3 +28,6 @@ seer/out/
 .stignore
 .stfolder/
 .stversions/
+
+# C-750: the new-daemon texts' state (runtime, never committed)
+notify.json

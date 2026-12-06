@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 
 from . import attach
+from .notify import Notifier, default_notify_path
 from .door import DISPATCH_TIMEOUT, Door, _NoHub, default_seen_path, owner_handles
 from .gate import DailyCount, Gate, default_counts_path
 from .hub import Hub, keyfile_path, load_config
@@ -118,6 +119,8 @@ def register(ctx) -> None:
     if _FORMS is None or _FORMS.hub is not _DOOR.hub:
         _FORMS = Forms(_DOOR.hub, timeout=DISPATCH_TIMEOUT)    # the door calls it on the gateway's loop
     _DOOR.forms = _FORMS                                        # C-748: commands answered at the door
+    if _DOOR.notifier is None:
+        _DOOR.notifier = Notifier(_DOOR.hub, default_notify_path())      # C-750: a text for each new daemon
     if _DOOR.replies is None or _DOOR.replies.forms is not _FORMS:
         _DOOR.replies = Replies(_DOOR.hub, _FORMS, default_home())
     ctx.register_hook("pre_llm_call", _FORMS.on_pre_llm_call)         # C-748: the form's card, each turn

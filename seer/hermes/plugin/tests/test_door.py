@@ -1062,3 +1062,39 @@ def test_a_failed_forms_call_trips_the_breaker(cworld, text, call):
     assert not d._hub_open()
     dispatch(d, gw, sessions, dm(OWNER, text))
     assert hub.form_calls == [call] and d._hub_open()
+
+
+# ---- C-750, Task 7: the door keeps each guest's DM chat, and polls for new daemons from the sync loop
+def test_door_records_a_guests_dm_chat_and_forgets_it_with_them(tmp_path):
+    d = Door(None, seen_path=tmp_path / "seen.json", owners={OWNER})
+    d._note_chat("h1", "iMessage;-;+15550111")
+    assert json.loads((tmp_path / "seen.json").read_text())["chats"] == {"h1": "iMessage;-;+15550111"}
+    assert Door(None, seen_path=tmp_path / "seen.json", owners={OWNER}).chats == {"h1": "iMessage;-;+15550111"}
+
+
+def test_notify_runs_only_when_due_and_the_breaker_is_shut(tmp_path):
+    calls = []
+
+    class N:
+        def __init__(self):
+            self.ok = True
+
+        def due(self):
+            return self.ok
+
+        async def run(self, adapter, chats):
+            calls.append((adapter, chats))
+            return 0
+
+    class GW:
+        adapters = {Platform.BLUEBUBBLES: "adapter"}
+
+    async def go():
+        d = Door(None, seen_path=tmp_path / "seen.json", owners={OWNER})
+        d.notifier, d.gateway, d._loop = N(), GW(), asyncio.get_running_loop()
+        d.seen, d.chats = {"h1": "+15550111"}, {"h1": "c1", "gone": "c2"}
+        await asyncio.to_thread(d._notify)
+        d._hub_down = True
+        await asyncio.to_thread(d._notify)          # breaker open: nothing
+    asyncio.run(go())
+    assert calls == [("adapter", {"h1": "c1"})]

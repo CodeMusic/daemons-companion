@@ -241,6 +241,9 @@ class _NoHub:
     def set_notify(self, *a, **k):
         return False
 
+    def notify_list(self, *a, **k):
+        return None
+
 
 class Door:
     def __init__(self, hub, seen_path: Path | str | None = None, owners=None, clock=time.monotonic, pairing=None,
@@ -252,6 +255,9 @@ class Door:
         self.pairing, self.gateway, self.session_store = pairing, None, None
         self._lock = threading.Lock()
         self.seen, self.levels = self._load()
+        self.chats = self._load_chats()     # C-750: hub hash -> the DM chat the guest was last seen in
+        self.notifier = None                # C-750: register() sets it; the sync loop calls it
+        self._loop = None                   # the gateway's loop, noted from the dispatch hook
         self.version, self.last_ok, self.parked = None, clock(), False
         self._hub_down = False              # the sync thread's last state() found no hub
         self._breaker_until = float("-inf")  # a dispatch call failed: refuse guests unasked until then
@@ -280,6 +286,22 @@ class Door:
             pass
         return {}, {}
 
+    def _load_chats(self) -> dict:
+        try:
+            ch = json.loads(self.seen_path.read_text()).get("chats") or {}
+            return {str(k): str(v) for k, v in ch.items()} if isinstance(ch, dict) else {}
+        except (OSError, ValueError, AttributeError):
+            return {}
+
+    def _note_chat(self, h: str | None, chat: str) -> None:
+        if not h or not chat:
+            return
+        with self._lock:
+            if self.chats.get(h) == chat:
+                return
+            self.chats[h] = chat
+            self._save_locked()
+
     def _save_locked(self) -> bool:
         p = self.seen_path
         try:
@@ -287,7 +309,7 @@ class Door:
             tmp = p.with_name(p.name + ".tmp")
             fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, "w") as f:
-                json.dump({"handles": self.seen, "levels": self.levels}, f, indent=1, sort_keys=True)
+                json.dump({"handles": self.seen, "levels": self.levels, "chats": self.chats}, f, indent=1, sort_keys=True)
             os.chmod(tmp, 0o600)
             os.replace(tmp, p)
             return True
@@ -341,6 +363,10 @@ class Door:
             self.session_store = session_store
         if self.autostart and self._thread is None:
             self.start()
+        try:
+            self._loop = asyncio.get_running_loop()
+        except RuntimeError:
+            pass
         sender = src.user_id
         if not sender:
             return None                 # Hermes drops a text with no sender itself
@@ -369,6 +395,8 @@ class Door:
                         _approve(self.pairing, sender)
                 elif not (self.pairing is not None and self.pairing.is_approved(PLATFORM, sender)):
                     return _skip("could not record this handle")   # passing would set off Hermes's pairing reply
+                if not is_group:
+                    self._note_chat(w.get("hash"), src.chat_id)
             return self._commands(event, gateway, sender, w.get("level"), w)
         if self._hub_open():
             return HELD                 # the cache says stranger, but the hub cannot take a request now
@@ -625,6 +653,7 @@ class Door:
             for h in out["dropped"]:
                 self.seen.pop(h, None)
                 self.levels.pop(h, None)
+                self.chats.pop(h, None)
             for h in out["adopted"]:
                 self.seen[h] = seen[h]
             for h in seen:
@@ -650,11 +679,31 @@ class Door:
                     self.sync()
                 except Exception:
                     log.exception("daemons_levels: allow-list sync failed")
+                self._notify()
                 self._wake.wait(interval)
                 self._wake.clear()
 
         self._thread = threading.Thread(target=loop, name="daemons_levels-sync", daemon=True)
         self._thread.start()
+
+    def _notify(self) -> None:
+        """C-750: on the sync thread, poll for new daemons when due. The texts are sent on the gateway's loop (where the
+        adapter lives); the hub is called off it, and not at all while the breaker is open."""
+        n, loop, gw = self.notifier, self._loop, self.gateway
+        if n is None or loop is None or gw is None or self._hub_open() or not n.due():
+            return
+        adapter = None
+        for k, a in (getattr(gw, "adapters", {}) or {}).items():
+            if _plat(k) == PLATFORM:
+                adapter = a
+        if adapter is None:
+            return
+        with self._lock:
+            chats = {h: c for h, c in self.chats.items() if h in self.seen}
+        try:
+            asyncio.run_coroutine_threadsafe(n.run(adapter, chats), loop).result(timeout=120)
+        except Exception:
+            log.exception("daemons_levels: the new-daemon poll did not finish")
 
     def kick(self) -> None:
         self._wake.set()

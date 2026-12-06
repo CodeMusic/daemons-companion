@@ -383,3 +383,11 @@ def test_http_errors_reach_fetch_with_their_status(stub):
     assert h._call("GET", "/api/hermes/state") is None
     h2 = Hub("http://127.0.0.1:9", "k", timeout=0.5)
     assert h2._fetch("GET", "/api/hermes/state") == (None, None)
+
+
+def test_notify_list_reads_people_and_fails_to_none():
+    h = fetching((200, b'{"people": [{"hashes": ["a", 5], "on": true}, {"hashes": ["b"], "on": false}, 3]}'))
+    assert h.notify_list(timeout=1.0) == [{"hashes": ["a"], "on": True}, {"hashes": ["b"], "on": False}]
+    assert h.calls[0][:2] == ("GET", "/api/hermes/notify")
+    assert fetching((None, None)).notify_list() is None
+    assert fetching((200, b'{"error": "x"}')).notify_list() is None

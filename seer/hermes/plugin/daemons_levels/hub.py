@@ -230,5 +230,14 @@ class Hub:
         got = self._call("POST", "/api/hermes/notify", {"handle": handle, "on": bool(on)}, timeout=timeout)
         return bool(got and got.get("ok") is True)
 
+    def notify_list(self, timeout: float | None = None) -> list[dict] | None:
+        """C-750: who hears of new daemons: [{hashes: [...], on: bool}]; None on any failure."""
+        got = self._call("GET", "/api/hermes/notify", timeout=timeout)
+        rows = got.get("people") if got else None
+        if not isinstance(rows, list):
+            return None
+        return [{"hashes": [h for h in r.get("hashes") or [] if isinstance(h, str)], "on": r.get("on") is True}
+                for r in rows if isinstance(r, dict)]
+
     def reachable(self) -> bool:
         return self.state() is not None

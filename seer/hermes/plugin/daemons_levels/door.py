@@ -6,6 +6,9 @@
   - a stranger is held as a request on the hub and dropped -- silently, or with one line on their first text when the
     Acquaintance type says `unknownReply: "line"`; a group with a stranger in it is held as a request for that member;
   - with the hub unreachable (or its answer stale), everyone but the owner's DMs is dropped (fail closed).
+The hook runs on the gateway's event loop, so it never waits long there: its hub calls take a 1 s timeout, a failed
+one (or the sync thread finding the hub down) opens a 30 s breaker in which guests are answered from the cache or
+refused without a call, and holding a stranger runs on a worker thread.
 
 Hermes's allow-list follows the hub: `sync_allowlist` puts on it every handle the door has seen that the hub knows and
 takes off every one it no longer knows. Only handles in `seen` are touched -- never an owner handle, never one approved
@@ -39,6 +42,8 @@ GROUP_NOTE = "(seen in a group chat)"
 DOWN_AFTER = 600.0                  # seconds without the hub before guests come off the allow-list (HERMES.md 3)
 MEMBERS_TTL = 600.0                 # a group's participants, as BlueBubbles gave them, are trusted this long
 MAX_GROUPS = 256
+DISPATCH_TIMEOUT = 1.0              # the hook runs on the gateway's loop: a hub call there waits at most this long
+BREAKER = 30.0                      # after a failed call on the loop, guests are refused without asking for this long
 HELD = {"action": "skip", "reason": "daemons_levels: held as a request"}
 
 
@@ -107,7 +112,8 @@ def sync_allowlist(hub, pairing, seen: dict, *, owners=frozenset(), levels: dict
     """One pass of the allow-list against the hub. `seen` (hash -> raw handle) and `levels` (hash -> what their
     sessions were built from) are updated in place: handles that are neither a person nor an open request are dropped.
     Returns {reachable, version, approved, revoked, changed (raw handles whose level moved), dropped (hashes)}."""
-    out = {"reachable": False, "version": version, "approved": [], "revoked": [], "changed": [], "dropped": []}
+    out = {"reachable": False, "version": version, "approved": [], "revoked": [], "changed": [], "dropped": [],
+           "adopted": []}
     st = hub.state()
     if st is None:
         return out
@@ -139,7 +145,33 @@ def sync_allowlist(hub, pairing, seen: dict, *, owners=frozenset(), levels: dict
         if not ok and h not in open_requests:
             seen.pop(h, None)           # declined, expired or removed: learned again from their next text
             out["dropped"].append(h)
+    # every approval this plugin made, even one `seen` lost (seen.json gone, unwritable, or a new HERMES_HOME):
+    # kept and tracked again while the hub still knows it by its hash, otherwise taken off
+    tracked = set(seen.values())
+    for raw in managed_approvals(pairing):
+        if raw in owners or raw in tracked:
+            continue
+        w = hub.who(raw, raw)
+        if w is None:
+            continue
+        if _ok(w) and w.get("hash"):
+            seen[w["hash"]] = raw
+            levels.setdefault(w["hash"], _sig(w))
+            out["adopted"].append(w["hash"])
+        else:
+            pairing.revoke(PLATFORM, raw)
+            out["revoked"].append(raw)
     return out
+
+
+def managed_approvals(pairing) -> list[str]:
+    """Handles on Hermes's BlueBubbles pairing list that this plugin put there (gateway/pairing.py list_approved
+    returns each entry's user_name, which _approve writes as MANAGED_NAME). Hand approvals carry another name."""
+    lister = getattr(pairing, "list_approved", None)
+    if lister is None:
+        return []
+    return [e.get("user_id") for e in lister(PLATFORM) or []
+            if isinstance(e, dict) and e.get("user_name") == MANAGED_NAME and e.get("user_id")]
 
 
 class _NoHub:
@@ -148,7 +180,10 @@ class _NoHub:
     def who(self, *a, **k):
         return None
 
-    def state(self):
+    def state(self, *a, **k):
+        return None
+
+    def cached(self, *a, **k):
         return None
 
     def hold(self, *a, **k):
@@ -166,6 +201,8 @@ class Door:
         self._lock = threading.Lock()
         self.seen, self.levels = self._load()
         self.version, self.last_ok, self.parked = None, clock(), False
+        self._hub_down = False              # the sync thread's last state() found no hub
+        self._breaker_until = float("-inf")  # a dispatch call failed: refuse guests unasked until then
         self._members: dict[str, tuple[float, list | None]] = {}
         self._fetching: set[str] = set()
         self._tasks: set = set()
@@ -185,7 +222,7 @@ class Door:
             pass
         return {}, {}
 
-    def _save_locked(self) -> None:
+    def _save_locked(self) -> bool:
         p = self.seen_path
         try:
             p.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -195,20 +232,32 @@ class Door:
                 json.dump({"handles": self.seen, "levels": self.levels}, f, indent=1, sort_keys=True)
             os.chmod(tmp, 0o600)
             os.replace(tmp, p)
+            return True
         except OSError as e:
             log.warning("daemons_levels: could not keep %s: %s", p, e)
+            return False
 
-    def _remember(self, h: str | None, raw: str, w: dict | None) -> None:
+    def _remember(self, h: str | None, raw: str, w: dict | None) -> bool:
+        """Record raw under the hub's hash h (and a level baseline). True only when it is recorded and kept on disk:
+        an approval is made only for a handle the sync can later take back off."""
         if not h or raw in self.owners:
-            return
+            return False
         with self._lock:
-            moved = self.seen.get(h) != raw
+            want_level = w is not None and _ok(w) and h not in self.levels
+            if self.seen.get(h) == raw and not want_level:
+                return True
+            before = (dict(self.seen), dict(self.levels))
             self.seen[h] = raw
-            if w is not None and _ok(w) and h not in self.levels:
+            if want_level:
                 self.levels[h] = _sig(w)      # a baseline only: a change is the sync's to notice and act on
-                moved = True
-            if moved:
-                self._save_locked()
+            if self._save_locked():
+                return True
+            self.seen, self.levels = before
+            return False
+
+    def _hub_open(self) -> bool:
+        """The breaker: the hub is known to be down, so the loop does not wait on it."""
+        return self._hub_down or self.clock() < self._breaker_until
 
     # ---- the hook
     def on_dispatch(self, event=None, gateway=None, session_store=None, **_):
@@ -245,34 +294,66 @@ class Door:
             members = self._group_members(event, gateway)
             if members is None:
                 return _skip("group members not known yet")
-        w = self.hub.who(sender, src.chat_id, members)
-        if w is None:
-            return _skip("hub unreachable")
+        if self._hub_open():
+            w = self.hub.cached(sender, src.chat_id, members)       # a young answer still counts; no call is made
+            if w is None:
+                return _skip("hub unreachable")
+        else:
+            w = self.hub.who(sender, src.chat_id, members, timeout=DISPATCH_TIMEOUT)
+            if w is None:
+                self._breaker_until = self.clock() + BREAKER
+                return _skip("hub unreachable")
         if _ok(w):
             if sender not in self.owners:
-                self._remember(w.get("hash"), sender, w)
-                if self.pairing is not None:
-                    _approve(self.pairing, sender)
+                if self._remember(w.get("hash"), sender, w):
+                    if self.pairing is not None:
+                        _approve(self.pairing, sender)
+                elif not (self.pairing is not None and self.pairing.is_approved(PLATFORM, sender)):
+                    return _skip("could not record this handle")   # passing would set off Hermes's pairing reply
             return None
-        strangers = [sender] if not is_group else self._strangers(sender, members, src.chat_id)
-        first = None
-        for s in strangers:
-            r = self.hub.hold(s, (event.text or "") if s == sender else GROUP_NOTE)
-            if r and not r.get("blocked"):
-                self._remember(r.get("hash"), s, None)
-            if s == sender:
-                first = r
-        if (not is_group and first and not first.get("blocked") and first.get("count") == 1
-                and self._unknown_reply() == "line"):
-            self._send(gateway, src, UNKNOWN_LINE)
+        if self._hub_open():
+            return HELD                 # the cache says stranger, but the hub cannot take a request now
+        self._hold_off_loop(event, gateway, sender, members, is_group)
         return HELD
+
+    def _hold_off_loop(self, event, gateway, sender, members, is_group) -> None:
+        """Hold the stranger(s) on a worker thread: the result only feeds `seen` and the one line, so the gateway's
+        loop never waits on the hub for it."""
+        src, text = event.source, event.text or ""
+
+        def work() -> bool:
+            strangers = [sender] if not is_group else self._strangers(sender, members, src.chat_id)
+            first = None
+            for s in strangers:
+                r = self.hub.hold(s, text if s == sender else GROUP_NOTE)
+                if r and not r.get("blocked"):
+                    self._remember(r.get("hash"), s, None)
+                if s == sender:
+                    first = r
+            return bool(not is_group and first and not first.get("blocked") and first.get("count") == 1
+                        and self._unknown_reply() == "line")
+
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            work()                      # no loop (not the gateway): nothing to block, and nothing to send with
+            return
+
+        async def job():
+            try:
+                if await loop.run_in_executor(None, work):
+                    self._send(gateway, src, UNKNOWN_LINE)
+            except Exception:
+                log.exception("daemons_levels: could not hold a request")
+
+        self._spawn(gateway, job())
 
     def _strangers(self, sender: str, members: list, chat: str) -> list:
         out = []
         for m in dict.fromkeys([sender, *members]):
             if m in self.owners:
                 continue
-            w = self.hub.who(m, chat)
+            w = self.hub.who(m, chat, timeout=DISPATCH_TIMEOUT)
             if w is not None and not _ok(w):
                 out.append(m)
         return out
@@ -348,9 +429,10 @@ class Door:
         with self._lock:
             seen, levels = dict(self.seen), dict(self.levels)
         out = sync_allowlist(self.hub, pairing, seen, owners=self.owners, levels=levels, version=self.version)
+        self._hub_down = not out["reachable"]
         if not out["reachable"]:
             if not self.parked and self.clock() - self.last_ok >= self.down_after:
-                for raw in seen.values():
+                for raw in dict.fromkeys([*seen.values(), *managed_approvals(pairing)]):
                     if raw not in self.owners and pairing.is_approved(PLATFORM, raw):
                         pairing.revoke(PLATFORM, raw)
                 self.parked = True
@@ -360,6 +442,9 @@ class Door:
         with self._lock:
             for h in out["dropped"]:
                 self.seen.pop(h, None)
+                self.levels.pop(h, None)
+            for h in out["adopted"]:
+                self.seen[h] = seen[h]
             for h in seen:
                 if h in levels:
                     self.levels[h] = levels[h]

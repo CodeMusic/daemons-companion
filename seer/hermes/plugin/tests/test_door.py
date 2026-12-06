@@ -83,16 +83,28 @@ class FakeHub:
         self.requests = {}           # hash -> count
         self.held = []               # (handle, text)
         self.who_calls = []
+        self.timeouts = []
+        self.answers = {}            # what Hub.cached would give: the last answer for (handle, chat, members)
         self.forgot = 0
+        self.hold_gate = None        # a threading.Event the hold waits on, to prove it runs off the loop
 
     @staticmethod
     def hash(raw):
         return "h-" + raw[-4:]
 
-    def who(self, handle, chat, members=None):
+    def cached(self, handle, chat, members=None):
+        return self.answers.get((handle, chat, tuple(members or ())))
+
+    def who(self, handle, chat, members=None, timeout=None):
         self.who_calls.append((handle, chat, tuple(members or ())))
+        self.timeouts.append(timeout)
         if not self.up:
             return None
+        w = self._who(handle, members)
+        self.answers[(handle, chat, tuple(members or ()))] = w
+        return w
+
+    def _who(self, handle, members):
         everyone = [handle] + [m for m in (members or []) if m != handle]
         known = [self.people.get(m) or (({"id": "owner"}, "owner", None) if m == OWNER else None) for m in everyone]
         if any(k is None for k in known):
@@ -101,13 +113,15 @@ class FakeHub:
         return {"known": True, "level": lvl, "person": pid and {"id": pid, "name": "x"}, "pool": pool, "form": 1,
                 "hash": self.hash(handle)}
 
-    def state(self):
+    def state(self, timeout=None):
         if not self.up:
             return None
         return {"version": self.version, "types": self.types, "people": [],
                 "requests": [{"hash": h, "count": n} for h, n in self.requests.items()]}
 
-    def hold(self, handle, text):
+    def hold(self, handle, text, timeout=None):
+        if self.hold_gate is not None:
+            assert self.hold_gate.wait(5), "hold was never released"
         if not self.up:
             return None
         self.held.append((handle, text))
@@ -134,6 +148,10 @@ class FakePairing:
         assert self._lock._is_owned(), "Hermes: _approve_user must be called under self._lock"
         self.calls.append(("approve", user_id))
         self.approved[user_id] = {"user_name": user_name}
+
+    def list_approved(self, platform=None):
+        assert platform == "bluebubbles"
+        return [{"platform": platform, "user_id": u, **info} for u, info in self.approved.items()]
 
     def revoke(self, platform, user_id):
         assert platform == "bluebubbles"
@@ -491,3 +509,136 @@ def test_a_failing_sync_does_not_kill_the_thread(world):
     d.kick()                                                       # wake it for a second pass, no waiting out the hour
     assert done.wait(5)
     d.stop()
+
+
+# ---- review fix 1: the hook never holds the gateway's loop on the hub
+
+def test_hub_down_breaker_skips_guests_without_calling(world):
+    d, hub, gw, sessions, clock = world
+    hub.up = False
+    assert dispatch(d, gw, sessions, dm(PAT))["action"] == "skip"
+    assert len(hub.who_calls) == 1                                 # one try opens the breaker
+    clock.t += 29
+    assert dispatch(d, gw, sessions, dm(KIM))["action"] == "skip"
+    assert dispatch(d, gw, sessions, group(KIM, participants=[KIM, PAT]))["action"] == "skip"
+    assert len(hub.who_calls) == 1                                 # within ~30 s: no call at all
+    hub.up = True
+    clock.t += 2
+    assert dispatch(d, gw, sessions, dm(KIM)) is None              # past the window: asked again
+    assert len(hub.who_calls) == 2
+
+
+def test_breaker_still_answers_from_the_cache(world):
+    d, hub, gw, sessions, clock = world
+    dispatch(d, gw, sessions, dm(PAT))
+    hub.up = False
+    dispatch(d, gw, sessions, dm(STRANGER))                         # opens the breaker
+    n = len(hub.who_calls)
+    assert dispatch(d, gw, sessions, dm(PAT)) is None              # a young answer still lets Pat in (10-minute rule)
+    assert len(hub.who_calls) == n
+
+
+def test_sync_finding_the_hub_down_opens_the_breaker(world):
+    d, hub, gw, sessions, clock = world
+    dispatch(d, gw, sessions, dm(PAT))
+    hub.up = False
+    d.sync()
+    n = len(hub.who_calls)
+    assert dispatch(d, gw, sessions, dm(STRANGER))["action"] == "skip"
+    assert len(hub.who_calls) == n
+    hub.up = True
+    d.sync()                                                       # the hub is back: the breaker closes at once
+    assert dispatch(d, gw, sessions, dm(STRANGER))["action"] == "skip"
+    assert len(hub.who_calls) > n and hub.held
+
+
+def test_dispatch_calls_use_a_short_timeout(world):
+    d, hub, gw, sessions, _ = world
+    dispatch(d, gw, sessions, dm(PAT))
+    dispatch(d, gw, sessions, group(PAT, participants=[PAT, STRANGER]))
+    assert hub.timeouts and all(t == door_mod.DISPATCH_TIMEOUT for t in hub.timeouts)
+    assert door_mod.DISPATCH_TIMEOUT <= 1.0
+
+
+def test_hold_runs_off_the_loop_and_the_owner_never_waits(world):
+    d, hub, gw, sessions, _ = world
+    hub.types[2]["unknownReply"] = "line"
+    hub.hold_gate = threading.Event()
+
+    async def go():
+        out = d.on_dispatch(event=dm(STRANGER, "hello?"), gateway=gw, session_store=sessions)
+        assert out == door_mod.HELD and hub.held == []             # answered before the hold has run
+        assert d.on_dispatch(event=dm(OWNER), gateway=gw, session_store=sessions) is None
+        await asyncio.sleep(0)                                     # the loop is free while the hold waits
+        hub.hold_gate.set()
+        for _ in range(3):
+            if gw._background_tasks:
+                await asyncio.gather(*list(gw._background_tasks))
+    asyncio.run(go())
+    assert hub.held == [(STRANGER, "hello?")]
+    assert d.seen == {"h-0123": STRANGER}
+    assert gw.adapter.sent == [(f"iMessage;-;{STRANGER}", UNKNOWN_LINE)]
+
+
+# ---- review fix 2: an approval this plugin made is never outlived by a lost seen.json
+
+def test_sync_revokes_managed_approvals_missing_from_seen(world):
+    d, hub, gw, sessions, _ = world
+    pairing = FakePairing()
+    pairing.approved = {KIM: {"user_name": door_mod.MANAGED_NAME},          # ours, seen.json lost, Kim removed
+                        "+15550199": {"user_name": "Sam"},                  # approved by hand: not ours
+                        OWNER: {"user_name": door_mod.MANAGED_NAME}}        # an owner handle: never touched
+    del hub.people[KIM]
+    out = sync_allowlist(hub, pairing, {}, owners={OWNER})
+    assert not pairing.is_approved("bluebubbles", KIM) and KIM in out["revoked"]
+    assert pairing.is_approved("bluebubbles", "+15550199") and pairing.is_approved("bluebubbles", OWNER)
+
+
+def test_sync_readopts_a_managed_approval_the_hub_still_knows(world):
+    d, hub, gw, sessions, _ = world
+    pairing = FakePairing()
+    pairing.approved = {PAT: {"user_name": door_mod.MANAGED_NAME}}
+    seen, levels = {}, {}
+    sync_allowlist(hub, pairing, seen, owners={OWNER}, levels=levels)
+    assert pairing.is_approved("bluebubbles", PAT)                 # still a person: kept, and tracked again
+    assert seen == {"h-0111": PAT} and "h-0111" in levels
+
+
+def test_sync_revokes_a_managed_approval_it_cannot_record(world):
+    d, hub, gw, sessions, _ = world
+    pairing = FakePairing()
+    pairing.approved = {PAT: {"user_name": door_mod.MANAGED_NAME}}
+    real = hub._who
+    hub._who = lambda h, m: {k: v for k, v in real(h, m).items() if k != "hash"}   # an answer with no hash
+    sync_allowlist(hub, pairing, {}, owners={OWNER})
+    assert not pairing.is_approved("bluebubbles", PAT)
+
+
+def test_parking_also_takes_off_managed_approvals_missing_from_seen(world):
+    d, hub, gw, sessions, clock = world
+    d.pairing = FakePairing()
+    d.pairing.approved = {PAT: {"user_name": door_mod.MANAGED_NAME}, "+15550199": {"user_name": "Sam"}}
+    hub.up = False
+    clock.t += 600
+    d.sync()
+    assert not d.pairing.is_approved("bluebubbles", PAT)
+    assert d.pairing.is_approved("bluebubbles", "+15550199")
+
+
+def test_known_guest_without_a_hash_is_not_approved(world):
+    d, hub, gw, sessions, _ = world
+    real = hub._who
+    hub._who = lambda h, m: {k: v for k, v in real(h, m).items() if k != "hash"}
+    assert dispatch(d, gw, sessions, dm(PAT))["action"] == "skip"   # passing would set off Hermes's pairing-code reply
+    assert not gw.pairing_store.is_approved("bluebubbles", PAT) and d.seen == {}
+
+
+def test_seen_unwritable_means_no_approval(world, tmp_path):
+    d, hub, gw, sessions, _ = world
+    d.seen_path = tmp_path / "ro" / "seen.json"
+    (tmp_path / "ro").mkdir(); os.chmod(tmp_path / "ro", 0o500)
+    try:
+        assert dispatch(d, gw, sessions, dm(PAT))["action"] == "skip"
+        assert not gw.pairing_store.is_approved("bluebubbles", PAT)
+    finally:
+        os.chmod(tmp_path / "ro", 0o700)

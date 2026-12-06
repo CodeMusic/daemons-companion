@@ -50,21 +50,23 @@ class Hub:
         self._who: dict[tuple, tuple[float, dict]] = {}
         self._lock = threading.Lock()
 
-    def _call(self, method: str, path: str, body: dict | None = None) -> dict | None:
+    def _call(self, method: str, path: str, body: dict | None = None, timeout: float | None = None) -> dict | None:
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(self.url + path, data=data, method=method)
         req.add_header("content-type", "application/json")
         req.add_header("authorization", f"Bearer {self.key}")
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            with urllib.request.urlopen(req, timeout=self.timeout if timeout is None else timeout) as r:
                 out = json.loads(r.read() or b"{}")
             return out if isinstance(out, dict) else None
         except (urllib.error.URLError, TimeoutError, OSError, ValueError):
             return None
 
-    def who(self, handle: str, chat: str, members: list[str] | None = None) -> dict | None:
-        """The hub's answer ({known, level, person, pool, form}); None when it cannot be had fresh enough. The level of
-        a group is the hub's to decide: `members` is passed along as it is."""
+    def who(self, handle: str, chat: str, members: list[str] | None = None,
+            timeout: float | None = None) -> dict | None:
+        """The hub's answer ({known, level, person, pool, form, hash}); None when it cannot be had fresh enough. The
+        level of a group is the hub's to decide: `members` is passed along as it is. `timeout` overrides the Hub's
+        own for this one call (the gateway's dispatch path asks with a short one)."""
         k = (handle, chat, tuple(members or ()))
         now = self.clock()
         with self._lock:
@@ -74,7 +76,7 @@ class Hub:
         q = {"handle": handle, "chat": chat}
         if members:
             q["members"] = ",".join(members)
-        got = self._call("GET", "/api/hermes/who?" + urllib.parse.urlencode(q))
+        got = self._call("GET", "/api/hermes/who?" + urllib.parse.urlencode(q), timeout=timeout)
         with self._lock:
             if got is not None:
                 self._who.pop(k, None)                    # re-inserted last: the dict's order is the age order
@@ -87,18 +89,24 @@ class Hub:
             self._who.pop(k, None)
             return None
 
+    def cached(self, handle: str, chat: str, members: list[str] | None = None) -> dict | None:
+        """The last answer for this question if it is younger than `stale_after`, without calling the hub."""
+        with self._lock:
+            hit = self._who.get((handle, chat, tuple(members or ())))
+        return hit[1] if hit and self.clock() - hit[0] < self.stale_after else None
+
     def forget(self) -> None:
         """Drop every cached answer (the hub's book moved on: ask again)."""
         with self._lock:
             self._who.clear()
 
-    def state(self) -> dict | None:
-        return self._call("GET", "/api/hermes/state")
+    def state(self, timeout: float | None = None) -> dict | None:
+        return self._call("GET", "/api/hermes/state", timeout=timeout)
 
-    def hold(self, handle: str, text: str) -> dict | None:
+    def hold(self, handle: str, text: str, timeout: float | None = None) -> dict | None:
         """Put an unknown texter's request on the hub's list for the owner, and return the hub's request ({hash, shown,
         count, ...}); None when the hub could not be reached. Best effort: never raises."""
-        return self._call("POST", "/api/hermes/request", {"handle": handle, "text": text})
+        return self._call("POST", "/api/hermes/request", {"handle": handle, "text": text}, timeout=timeout)
 
     def reachable(self) -> bool:
         return self.state() is not None

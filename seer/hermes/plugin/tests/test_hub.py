@@ -188,7 +188,7 @@ def test_who_cache_is_capped(stub):
 def test_who_cache_is_safe_across_threads():
     # the gateway loop and the sync thread share one Hub: many threads at once must neither raise nor overfill
     h = Hub("http://unused.test", "k", clock=Clock(), max_cached=50)
-    h._call = lambda method, path, body=None: {"known": True, "level": LEVEL_FRIEND}
+    h._call = lambda method, path, body=None, timeout=None: {"known": True, "level": LEVEL_FRIEND}
     errors = []
 
     def run(n):
@@ -203,3 +203,24 @@ def test_who_cache_is_safe_across_threads():
     ts = [threading.Thread(target=run, args=(n,)) for n in range(8)]
     [t.start() for t in ts]; [t.join() for t in ts]
     assert not errors and len(h._who) <= 50
+
+
+# ---- review fix: the dispatch path must not hold the gateway's loop
+
+def test_who_takes_a_shorter_timeout_for_one_call():
+    h = Hub("http://unused.test", "k", clock=Clock(), timeout=5.0)
+    seen = []
+    h._call = lambda method, path, body=None, timeout=None: seen.append(timeout) or {"known": True, "level": LEVEL_FRIEND}
+    h.who("a", "c", timeout=1.0)
+    h.state()
+    assert seen == [1.0, None]                   # None: the Hub's own 5 s
+
+
+def test_cached_answers_without_calling(stub):
+    clock = Clock(); h = make(stub, clock)
+    assert h.cached("a", "c") is None and stub.calls == []
+    h.who("a", "c")
+    clock.t += 300
+    assert h.cached("a", "c")["known"] is True and len(stub.calls) == 1
+    clock.t += 301
+    assert h.cached("a", "c") is None            # past stale_after: fail closed, as who does

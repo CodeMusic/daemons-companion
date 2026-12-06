@@ -12,15 +12,16 @@ import type { BleManager, Device, Subscription } from "react-native-ble-plx";
 import { File, Paths } from "expo-file-system";
 import { HANDHELD } from "./net";
 import { fromBase64 } from "../../server/src/shared/pulsetto";
-import { AUDIO_CODEC, AUDIO_DATA, AUDIO_SERVICE, BATTERY_LEVEL, BATTERY_SERVICE, NAME, Reassembler, captureOf, isCodec, type Codec } from "../../server/src/shared/omi";
+import { AUDIO_CODEC, AUDIO_DATA, AUDIO_SERVICE, BATTERY_LEVEL, BATTERY_SERVICE, CAPTURE_MUTE, NAME, SETTINGS_SERVICE, Reassembler, captureOf, isCodec, type Codec } from "../../server/src/shared/omi";
 import { sendOrKeep } from "./meetings";
 
 export type OmiNow = { phase: "off" | "looking" | "linked" | "lost"; name: string; battery: number | null; codec: Codec | null;
-                       recording: boolean; since: number; heard: number; note: string };
+                       recording: boolean; since: number; heard: number; muted: boolean; note: string };
 const SCAN_MS = 12000, CHASE_MS = 5000;
+const MUTED = "The Omi is muted, so it hears nothing. Double-tap it to let it hear, then RECORD.";   // DRAFT
 
 class Omi {
-  now: OmiNow = { phase: "off", name: "", battery: null, codec: null, recording: false, since: 0, heard: 0, note: "" };
+  now: OmiNow = { phase: "off", name: "", battery: null, codec: null, recording: false, since: 0, heard: 0, muted: false, note: "" };
   private device: Device | null = null;
   private subs: Subscription[] = [];
   private letGo = false;
@@ -75,7 +76,8 @@ class Omi {
           if (!err && ch?.value) this.set({ battery: fromBase64(ch.value)[0] ?? null });
         }));
       } catch { /* older firmware: no battery to read */ }
-      this.set({ phase: "linked", name: d.name ?? "OMI", codec: codecByte, note: "" });
+      const muted = await this.mutedOn(d);
+      this.set({ phase: "linked", name: d.name ?? "OMI", codec: codecByte, muted, note: muted ? MUTED : "" });
       return true;
     } catch (e) {
       this.set({ phase: this.now.recording ? "lost" : "off", note: `It would not link: ${(e as Error).message}` });   // DRAFT
@@ -83,11 +85,19 @@ class Omi {
     }
   }
 
+  // the CV1's capture mute, kept by the pendant across links: read, never written (the wearer's own choice, undone by a
+  // double-tap). A DevKit, or older firmware, has none: not muted.
+  private async mutedOn(d: Device): Promise<boolean> {
+    try { return fromBase64((await d.readCharacteristicForService(SETTINGS_SERVICE, CAPTURE_MUTE)).value ?? "")[0] === 1; }
+    catch { return false; }
+  }
+
   /** RECORD: keep what the pendant hears from now until STOP. */
-  record() {
+  async record() {
     if (!this.device || this.now.recording) return;
+    const muted = await this.mutedOn(this.device);
     this.taking = new Reassembler();
-    this.set({ recording: true, since: Date.now(), heard: 0, note: "" });
+    this.set({ recording: true, since: Date.now(), heard: 0, muted, note: muted ? MUTED : "" });
   }
   /** STOP: the meeting sent to the hub (or kept on the phone to send later); `keep` false lets it go unsent. */
   async stop(keep: boolean): Promise<{ id: number | null; why?: string } | null> {
@@ -95,7 +105,7 @@ class Omi {
     this.taking = null;
     this.set({ recording: false });
     if (!keep || !taken || codec === null) return null;
-    if (!taken.frames.length) { this.set({ note: "Nothing was heard from the Omi." }); return null; }   // DRAFT
+    if (!taken.frames.length) { this.set({ note: this.now.muted ? MUTED : "Nothing was heard from the Omi." }); return null; }   // DRAFT
     const file = new File(Paths.cache, `omi-${began}.omic`);
     if (file.exists) file.delete();
     file.create(); file.write(captureOf(codec, taken.frames));

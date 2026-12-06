@@ -9,8 +9,9 @@
 // The pendant notifies its microphone on one characteristic: each notification is a 3-byte header -- the packet number
 // (16 bits, little-endian, wrapping) and its index within the packet -- then the audio. A packet too big for the link's
 // MTU goes as several notifications under one number, index 0, 1, 2...; with a large MTU each packet is one. Its codec
-// is read once from a second characteristic: Opus at 16 kHz since its firmware 1.0.3 (each packet one Opus packet), or
-// PCM / mu-law on older firmware. Nothing here assumes how long an Opus packet is: its own first byte says (RFC 6716).
+// is read once from a second characteristic: Opus at 16 kHz since its firmware 1.0.3 (each packet one Opus packet) --
+// 20 on the DevKit (10 ms frames), 21 on the Omi you buy, its CV1 (20 ms frames, "opus_fs320"; Omi's sdks/device/
+// PROTOCOL.md, read 2026-12-06) -- or PCM / mu-law on older firmware. Nothing here assumes how long an Opus packet is: its own first byte says (RFC 6716).
 
 export const NAME = "Omi";
 export const AUDIO_SERVICE = "19b10000-e8f2-537e-4f6c-d104768a1214";
@@ -18,10 +19,15 @@ export const AUDIO_DATA = "19b10001-e8f2-537e-4f6c-d104768a1214";    // notify: 
 export const AUDIO_CODEC = "19b10002-e8f2-537e-4f6c-d104768a1214";   // read: one byte, a CODEC below
 export const BATTERY_SERVICE = "0000180f-0000-1000-8000-00805f9b34fb";
 export const BATTERY_LEVEL = "00002a19-0000-1000-8000-00805f9b34fb";
+// the CV1's settings service: a capture mute kept across disconnects (0 hearing, 1 muted), undone by a double-tap on the
+// pendant or by Omi's own app; read only, so this never changes what the wearer chose
+export const SETTINGS_SERVICE = "19b10010-e8f2-537e-4f6c-d104768a1214";
+export const CAPTURE_MUTE = "19b10015-e8f2-537e-4f6c-d104768a1214";
 
-export const CODEC = { PCM16_16K: 0, PCM16_8K: 1, MULAW_16K: 10, MULAW_8K: 11, OPUS_16K: 20 } as const;
+export const CODEC = { PCM16_16K: 0, PCM16_8K: 1, MULAW_16K: 10, MULAW_8K: 11, OPUS_16K: 20, OPUS_FS320: 21 } as const;
 export type Codec = (typeof CODEC)[keyof typeof CODEC];
 export const isCodec = (n: number): n is Codec => (Object.values(CODEC) as number[]).includes(n);
+export const isOpus = (c: Codec) => c === CODEC.OPUS_16K || c === CODEC.OPUS_FS320;
 export const rateOf = (c: Codec) => (c === CODEC.PCM16_8K || c === CODEC.MULAW_8K ? 8000 : 16000);
 
 /** Notifications in, whole packets out: a notification at index 0 begins a packet; a later index of the same number
@@ -70,7 +76,7 @@ export function readCapture(b: Uint8Array): { codec: Codec; frames: Uint8Array[]
 export function mediaOfCapture(b: Uint8Array): { data: Uint8Array; ext: "wav" | "ogg"; seconds: number } | null {
   const c = readCapture(b);
   if (!c || !c.frames.length) return null;
-  if (c.codec === CODEC.OPUS_16K) {
+  if (isOpus(c.codec)) {                                        // either frame length: each packet's TOC byte says how long it is
     const ogg = oggOpus(c.frames);
     if (!ogg.samples48k) return null;
     return { data: ogg.data, ext: "ogg", seconds: ogg.samples48k / 48000 };

@@ -20,6 +20,13 @@ Hermes freezes a session's system prompt at its first turn.
 plugin learns the raw handle from the texts it sees and matches it by the hash the hub returns: `/api/hermes/request`
 answers with the request's hash and `/api/hermes/who` with the sender's. It is kept beside the plugin in Hermes's home
 (seen.json, 0600, never committed) and pruned of handles that are neither a person nor an open request.
+
+C-748: once a sender is let in (the owner's own DM at the Owner type's level, unasked; anyone else at the level the hub
+gave, a group's being its lowest), the chat's form is seeded from the hub's answer and the text marked seen
+(PERSPECTIVE's 30-minute return); then the owner's /new or /reset returns the form to RoverByte and passes on to
+Hermes, a text the hub's command table matches is answered without the model (replies.py, on the plugin's own threads)
+and skipped, and `@name: rest` sets a one-turn form and passes only `rest` on. A stranger never reaches this: they are
+held first, whatever they wrote.
 """
 from __future__ import annotations
 
@@ -31,6 +38,8 @@ import os
 import threading
 import time
 from pathlib import Path
+
+from .commands import at_name, match
 
 log = logging.getLogger("daemons_levels.door")
 
@@ -52,6 +61,12 @@ HELD = {"action": "skip", "reason": "daemons_levels: held as a request"}
 # alone: /background and /kanban run agents outside the turn's session context, so the tool gate cannot see who asked.
 # Anyone else -- a guest, or the owner in a group (which runs at the group's level) -- is dropped silently.
 COMMAND = {"action": "skip", "reason": "daemons_levels: commands are the owner's"}
+# C-748: a text answered at the door, without the model (replies.py)
+COMMANDED = {"action": "skip", "reason": "daemons_levels: command"}
+COMMANDS_TTL = 60.0                 # the hub's command table is asked again after this long (the sync refreshes it)
+# the owner's own DM is never asked about: it runs at the Owner type's level, which may always switch daemon
+OWNER_LEVEL = {"id": "owner", "name": "Owner", "canSwitchDaemon": True}
+RESETS = ("/new", "/reset")         # Hermes's own commands that start a session afresh: the form returns too
 
 
 def _skip(why: str) -> dict:
@@ -124,7 +139,7 @@ def sync_allowlist(hub, pairing, seen: dict, *, owners=frozenset(), levels: dict
     st = hub.state()
     if st is None:
         return out
-    out["reachable"], out["version"] = True, st.get("version")
+    out["reachable"], out["version"], out["commands"] = True, st.get("version"), st.get("commands")
     if version is not None and st.get("version") != version and hasattr(hub, "forget"):
         hub.forget()                    # the book moved: ask afresh rather than from a minute-old answer
     levels = {} if levels is None else levels
@@ -202,6 +217,33 @@ class _NoHub:
     def forget_handle(self, *a, **k):
         return None
 
+    def daemons(self, *a, **k):
+        return None
+
+    def card(self, *a, **k):
+        return None
+
+    def set_form(self, *a, **k):
+        return None
+
+    def put_form(self, *a, **k):
+        return None, False
+
+    def speak(self, *a, **k):
+        return None
+
+    def art(self, *a, **k):
+        return None
+
+    def song(self, *a, **k):
+        return None
+
+    def set_notify(self, *a, **k):
+        return False
+
+    def notify_list(self, *a, **k):
+        return None
+
 
 class Door:
     def __init__(self, hub, seen_path: Path | str | None = None, owners=None, clock=time.monotonic, pairing=None,
@@ -213,6 +255,9 @@ class Door:
         self.pairing, self.gateway, self.session_store = pairing, None, None
         self._lock = threading.Lock()
         self.seen, self.levels = self._load()
+        self.chats = self._load_chats()     # C-750: hub hash -> the DM chat the guest was last seen in
+        self.notifier = None                # C-750: register() sets it; the sync loop calls it
+        self._loop = None                   # the gateway's loop, noted from the dispatch hook
         self.version, self.last_ok, self.parked = None, clock(), False
         self._hub_down = False              # the sync thread's last state() found no hub
         self._breaker_until = float("-inf")  # a dispatch call failed: refuse guests unasked until then
@@ -226,6 +271,9 @@ class Door:
         self._wake = threading.Event()
         self.autostart = False          # register() sets it: the sync thread starts with the first text (a gateway)
         self.guests_refused: str | None = None  # register() sets why, while Hermes's nudges are on (final review R1)
+        self.forms = None               # C-748: register() sets the Forms (perspective.py) and Replies (replies.py);
+        self.replies = None             # without them the door answers no command, as plan 1's did
+        self._table: tuple[float, list] | None = None   # (when, the hub's command table)
 
     # ---- seen.json
     def _load(self) -> tuple[dict, dict]:
@@ -238,6 +286,22 @@ class Door:
             pass
         return {}, {}
 
+    def _load_chats(self) -> dict:
+        try:
+            ch = json.loads(self.seen_path.read_text()).get("chats") or {}
+            return {str(k): str(v) for k, v in ch.items()} if isinstance(ch, dict) else {}
+        except (OSError, ValueError, AttributeError):
+            return {}
+
+    def _note_chat(self, h: str | None, chat: str) -> None:
+        if not h or not chat:
+            return
+        with self._lock:
+            if self.chats.get(h) == chat:
+                return
+            self.chats[h] = chat
+            self._save_locked()
+
     def _save_locked(self) -> bool:
         p = self.seen_path
         try:
@@ -245,7 +309,7 @@ class Door:
             tmp = p.with_name(p.name + ".tmp")
             fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, "w") as f:
-                json.dump({"handles": self.seen, "levels": self.levels}, f, indent=1, sort_keys=True)
+                json.dump({"handles": self.seen, "levels": self.levels, "chats": self.chats}, f, indent=1, sort_keys=True)
             os.chmod(tmp, 0o600)
             os.replace(tmp, p)
             return True
@@ -299,12 +363,17 @@ class Door:
             self.session_store = session_store
         if self.autostart and self._thread is None:
             self.start()
+        try:
+            self._loop = asyncio.get_running_loop()
+        except RuntimeError:
+            pass
         sender = src.user_id
         if not sender:
             return None                 # Hermes drops a text with no sender itself
         is_group = src.chat_type != "dm"
         if not is_group and sender in self.owners:
-            return None                 # the owner always reaches Hermes, hub or no hub
+            # the owner always reaches Hermes, hub or no hub; only a command (or /new, /reset) is answered here
+            return self._commands(event, gateway, sender, OWNER_LEVEL, None, owner_dm=True)
         if (getattr(event, "text", None) or "").startswith("/"):
             return COMMAND                # a gateway command, from anyone but the owner's own DM (see COMMAND)
         members = None
@@ -326,11 +395,76 @@ class Door:
                         _approve(self.pairing, sender)
                 elif not (self.pairing is not None and self.pairing.is_approved(PLATFORM, sender)):
                     return _skip("could not record this handle")   # passing would set off Hermes's pairing reply
-            return None
+                if not is_group:
+                    self._note_chat(w.get("hash"), src.chat_id)
+            return self._commands(event, gateway, sender, w.get("level"), w)
         if self._hub_open():
             return HELD                 # the cache says stranger, but the hub cannot take a request now
         self._hold_off_loop(event, gateway, sender, members, is_group)
         return HELD
+
+    # ---- C-748: commands, for a sender already let in
+    def _commands(self, event, gateway, sender, level, w, owner_dm=False):
+        """None to pass the text on to Hermes as before; COMMANDED when it was answered here; a rewrite for
+        `@name:`. Called only once the sender is let in -- never for a stranger."""
+        forms = self.forms
+        if forms is None or not isinstance(level, dict):
+            return None
+        from .perspective import NOT_HERE, REFUSED   # perspective imports this module: not at the top
+        src, text = event.source, event.text or ""
+        chat = src.chat_id
+        if w is not None:
+            forms.note_form(chat, w.get("form"), seed=True)   # a form the hub held across a restart
+        forms.seen(chat, breaker=self)          # every hub call on the loop goes through the breaker
+        if text.startswith("/"):        # only the owner's own DM gets here with one (COMMAND refuses the rest)
+            first = text.split(maxsplit=1)[0].lower() if text.strip() else ""
+            if owner_dm and first in RESETS:
+                forms.back(chat, level, breaker=self)
+            return None
+        if self.replies is not None:
+            hit = match(text, self._command_table())
+            if hit is not None:
+                adapter = getattr(gateway, "adapters", {}).get(src.platform) if gateway is not None else None
+                if adapter is not None:
+                    self._spawn(gateway, self.replies.answer(adapter, chat, sender, hit[0], hit[1], level))
+                return COMMANDED
+        named = at_name(text)
+        if named is not None:
+            name, rest = named
+            if rest.lstrip().startswith("/") and not owner_dm:
+                return COMMAND          # the rewrite would run as a gateway command: as a leading "/", refused (C1)
+            if not level.get("canSwitchDaemon"):
+                self._send(gateway, src, REFUSED)
+                return _skip("this chat may not change form")
+            if forms.one_off(chat, name, breaker=self) is None:
+                # the words still go on, as RoverByte (Review Focus 5); a resolve that could not reach the hub has
+                # opened the breaker, and then nobody is told the daemon is not here
+                if not self._hub_open():
+                    self._send(gateway, src, NOT_HERE.format(name=name.upper()))
+                return None
+            return {"action": "rewrite", "text": rest}
+        return None
+
+    def _command_table(self) -> list:
+        """The hub's command table: the sync's, or asked for here (a short call, through the breaker) when it is
+        older than a minute. An older table serves while the hub cannot be asked; none if it never answered."""
+        hit = self._table
+        if hit is not None and self.clock() - hit[0] < COMMANDS_TTL:
+            return hit[1]
+        if self._hub_open():
+            return hit[1] if hit else []
+        st = self.hub.state(timeout=DISPATCH_TIMEOUT)
+        if st is None:
+            self._trip()
+            return hit[1] if hit else []
+        return self._keep_table(st.get("commands"))
+
+    def _keep_table(self, rows) -> list:
+        table = [dict(c, phrases=[p for p in c["phrases"] if isinstance(p, str)])
+                 for c in (rows if isinstance(rows, list) else [])
+                 if isinstance(c, dict) and isinstance(c.get("id"), str) and isinstance(c.get("phrases"), list)]
+        self._table = (self.clock(), table)
+        return table
 
     def answer(self, handle, chat, members=None) -> dict | None:
         """The hub's answer for this sender in this chat, through the breaker: while it is open only a young cached
@@ -352,6 +486,13 @@ class Door:
 
     def _trip(self) -> None:
         self._breaker_until = self.clock() + BREAKER
+
+    # the breaker, for Forms's calls made on the gateway's loop (perspective.py)
+    def hub_open(self) -> bool:
+        return self._hub_open()
+
+    def trip(self) -> None:
+        self._trip()
 
     def holds_pending(self) -> int:
         return len(self._holds)
@@ -512,10 +653,12 @@ class Door:
                 log.warning("daemons_levels: no hub for %ds: guests taken off the allow-list", self.down_after)
             return out
         self.last_ok, self.parked, self.version = self.clock(), False, out["version"]
+        self._keep_table(out.get("commands"))
         with self._lock:
             for h in out["dropped"]:
                 self.seen.pop(h, None)
                 self.levels.pop(h, None)
+                self.chats.pop(h, None)
             for h in out["adopted"]:
                 self.seen[h] = seen[h]
             for h in seen:
@@ -541,11 +684,31 @@ class Door:
                     self.sync()
                 except Exception:
                     log.exception("daemons_levels: allow-list sync failed")
+                self._notify()
                 self._wake.wait(interval)
                 self._wake.clear()
 
         self._thread = threading.Thread(target=loop, name="daemons_levels-sync", daemon=True)
         self._thread.start()
+
+    def _notify(self) -> None:
+        """C-750: on the sync thread, poll for new daemons when due. The texts are sent on the gateway's loop (where the
+        adapter lives); the hub is called off it, and not at all while the breaker is open."""
+        n, loop, gw = self.notifier, self._loop, self.gateway
+        if n is None or loop is None or gw is None or self._hub_open() or not n.due():
+            return
+        adapter = None
+        for k, a in (getattr(gw, "adapters", {}) or {}).items():
+            if _plat(k) == PLATFORM:
+                adapter = a
+        if adapter is None:
+            return
+        with self._lock:
+            chats = {h: c for h, c in self.chats.items() if h in self.seen}
+        try:
+            asyncio.run_coroutine_threadsafe(n.run(adapter, chats), loop).result(timeout=120)
+        except Exception:
+            log.exception("daemons_levels: the new-daemon poll did not finish")
 
     def kick(self) -> None:
         self._wake.set()

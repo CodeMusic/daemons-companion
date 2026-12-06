@@ -821,3 +821,322 @@ def test_guests_refused_lets_only_the_owners_dm_in(world):
     d.seen["h-0111"] = PAT
     d.sync()
     assert not gw.pairing_store.is_approved("bluebubbles", PAT)
+
+
+# ---- C-748, Task 6: commands answered at the door, without the model
+
+TABLE = [
+    {"id": "speak", "match": "starts", "phrases": ["speak"], "on": True},
+    {"id": "which", "match": "fuzzy", "phrases": ["which daemons", "who can i talk to", "list daemons"], "on": True},
+    {"id": "become", "match": "starts", "phrases": ["become", "switch to"], "on": True},
+    {"id": "back", "match": "fuzzy", "phrases": ["back to roverbyte", "be yourself"], "on": True},
+]
+ROWS = [{"species": 3, "name": "ROVERBYTE"}, {"species": 25, "name": "SPARK"}]
+
+
+class CmdHub(FakeHub):
+    """FakeHub, with the command table on state() and Task 5/6's calls."""
+
+    def __init__(self):
+        super().__init__()
+        self.sets, self.state_calls, self.form_calls = [], 0, []
+
+    def state(self, timeout=None):
+        self.state_calls += 1
+        st = super().state(timeout)
+        return dict(st, commands=TABLE) if st is not None else None
+
+    def _who(self, handle, members):
+        """As the hub: a group's level is its lowest -- here, any member's that may not switch daemon."""
+        w = super()._who(handle, members)
+        if w["known"] and members:
+            for m in members:
+                lvl = (self.people.get(m) or (None,))[0]
+                if lvl is not None and not lvl.get("canSwitchDaemon"):
+                    w = dict(w, level=lvl)
+        return w
+
+    def daemons(self, timeout=None):
+        self.form_calls.append("daemons")
+        return ROWS if self.up else None
+
+    def put_form(self, chat, species, timeout=None):
+        self.form_calls.append(("put_form", chat, species))
+        if not self.up:
+            return None, False
+        self.sets.append((chat, species))
+        return (3 if species is None else species), False
+
+    def card(self, species, timeout=None):
+        return None
+
+
+class Spy:
+    """Stands in for Replies: records what the door asked it to answer."""
+
+    def __init__(self):
+        self.asked = []
+
+    async def answer(self, adapter, chat, sender, cmd, arg, level):
+        self.asked.append((chat, sender, cmd, arg, level))
+
+
+@pytest.fixture
+def cworld(tmp_path):
+    from daemons_levels.perspective import Forms
+    from daemons_levels.replies import Replies
+    hub, clock = CmdHub(), Clock()
+    hub.people[KIM] = (dict(FAMILY, canSwitchDaemon=True), "household", "p2")      # spec 2: on by default
+    d = Door(hub, seen_path=tmp_path / "seen.json", owners={OWNER}, clock=clock)
+    d.forms = Forms(hub, clock=clock, timeout=door_mod.DISPATCH_TIMEOUT)
+    d.replies = Replies(hub, d.forms, tmp_path / "home")
+    return d, hub, FakeGateway(), FakeSessions(), clock
+
+
+def test_stranger_command_is_held(cworld):
+    d, hub, gw, sessions, _ = cworld
+    d.replies = spy = Spy()
+    assert dispatch(d, gw, sessions, dm(STRANGER, "which daemons")) == door_mod.HELD
+    assert spy.asked == [] and hub.held == [(STRANGER, "which daemons")] and gw.adapter.sent == []
+    assert dispatch(d, gw, sessions, dm(STRANGER, "@spark: hi")) == door_mod.HELD
+    assert d.forms._oneoff == {}
+
+
+def test_known_guest_command_is_answered_without_the_model(cworld):
+    d, hub, gw, sessions, _ = cworld
+    assert dispatch(d, gw, sessions, dm(PAT, "which daemons?")) == door_mod.COMMANDED
+    assert gw.adapter.sent == [(f"iMessage;-;{PAT}", "I can be: ROVERBYTE, SPARK")]
+
+
+def test_group_command_needs_switch(cworld):
+    from daemons_levels.perspective import REFUSED
+    d, hub, gw, sessions, _ = cworld
+    hub.people[PAT] = (dict(FRIEND, canSwitchDaemon=False), "person-p1", "p1")
+    hub.people[KIM] = (dict(FAMILY, canSwitchDaemon=True), "household", "p2")
+    chat = "iMessage;+;chat0001"
+    out = dispatch(d, gw, sessions, group(KIM, "become spark", chat=chat, participants=[PAT, KIM]))
+    assert out == door_mod.COMMANDED
+    assert gw.adapter.sent == [(chat, REFUSED)] and hub.sets == []          # Kim may, but the group is at Pat's level
+
+
+def test_owner_new_resets_form_and_passes(cworld):
+    d, hub, gw, sessions, _ = cworld
+    chat = f"iMessage;-;{OWNER}"
+    d.forms.note_form(chat, 25)
+    assert dispatch(d, gw, sessions, dm(OWNER, "/new")) is None            # Hermes still runs /new
+    assert hub.sets == [(chat, None)] and d.forms.form(chat) == 3
+    assert dispatch(d, gw, sessions, dm(OWNER, "/reset please")) is None
+    assert hub.sets[-1] == (chat, None)
+    assert dispatch(d, gw, sessions, dm(OWNER, "/model")) is None and len(hub.sets) == 2
+    assert hub.who_calls == []
+
+
+def test_owner_dm_commands_answered_at_the_owner_level_without_who(cworld):
+    d, hub, gw, sessions, _ = cworld
+    d.replies = spy = Spy()
+    assert dispatch(d, gw, sessions, dm(OWNER, "become SPARK")) == door_mod.COMMANDED
+    assert spy.asked[0][2:4] == ("become", "SPARK") and spy.asked[0][4]["canSwitchDaemon"] is True
+    assert hub.who_calls == []
+
+
+def test_owner_plain_text_passes_hub_up_or_down(cworld):
+    d, hub, gw, sessions, _ = cworld
+    assert dispatch(d, gw, sessions, dm(OWNER, "how was your day")) is None
+    hub.up = False
+    d._table = None
+    assert dispatch(d, gw, sessions, dm(OWNER, "which daemons")) is None   # no table: no commands, still through
+    assert dispatch(d, gw, sessions, dm(OWNER, "hello")) is None
+
+
+def test_at_name_rewrites_text(cworld):
+    d, hub, gw, sessions, _ = cworld
+    assert dispatch(d, gw, sessions, dm(KIM, "@Spark: what do you think?")) == {"action": "rewrite",
+                                                                               "text": "what do you think?"}
+    assert d.forms._oneoff == {f"iMessage;-;{KIM}": 25} and hub.sets == []
+
+
+def test_at_name_needs_switch(cworld):
+    from daemons_levels.perspective import REFUSED
+    d, hub, gw, sessions, _ = cworld
+    hub.people[PAT] = (dict(FRIEND, canSwitchDaemon=False), "person-p1", "p1")
+    out = dispatch(d, gw, sessions, dm(PAT, "@spark: hi"))
+    assert out["action"] == "skip" and gw.adapter.sent == [(f"iMessage;-;{PAT}", REFUSED)]
+    assert d.forms._oneoff == {}
+
+
+def test_at_name_unknown_daemon_says_so_and_lets_the_text_through(cworld):
+    # Review Focus 5: one line saying that daemon is not here, and the message still goes on as RoverByte
+    d, hub, gw, sessions, _ = cworld
+    assert dispatch(d, gw, sessions, dm(KIM, "@nobody: hi")) is None
+    assert len(gw.adapter.sent) == 1 and "NOBODY isn't here yet" in gw.adapter.sent[0][1]
+    assert d.forms._oneoff == {}
+
+
+def test_at_someone_in_a_group_is_not_swallowed(cworld):
+    d, hub, gw, sessions, _ = cworld
+    hub.people[PAT] = (dict(FRIEND, canSwitchDaemon=True), "person-p1", "p1")
+    ev = group(KIM, "@pat: are you coming tonight?", participants=[PAT, KIM])
+    assert dispatch(d, gw, sessions, ev) is None
+    assert d.forms._oneoff == {}
+
+
+def test_at_name_with_the_hub_down_lets_the_text_through_without_not_here(cworld):
+    d, hub, gw, sessions, _ = cworld
+    assert dispatch(d, gw, sessions, dm(KIM, "hi")) is None       # known, and cached
+    hub.up = False
+    out = dispatch(d, gw, sessions, dm(KIM, "@spark: hi"))
+    assert out is None
+    assert not any("isn't here" in t for _, t in gw.adapter.sent)
+    assert d.forms._oneoff == {}
+
+
+@pytest.mark.parametrize("text", ["@roverbyte: /background x", "@roverbyte: /model y", "@spark:   /reset"])
+def test_at_name_slash_command_from_a_guest_is_refused(cworld, text):
+    # C1: the rest of `@name:` would be run by the gateway as a slash command
+    d, hub, gw, sessions, _ = cworld
+    out = dispatch(d, gw, sessions, dm(KIM, text))
+    assert out == door_mod.COMMAND
+    assert d.forms._oneoff == {} and gw.adapter.sent == []
+
+
+def test_at_name_slash_command_from_the_owner_in_a_group_is_refused(cworld):
+    d, hub, gw, sessions, _ = cworld
+    hub.people[OWNER] = ({"id": "owner", "name": "Owner", "canSwitchDaemon": True}, "owner", None)
+    ev = group(OWNER, "@roverbyte: /background x", participants=[OWNER, KIM])
+    assert dispatch(d, gw, sessions, ev) == door_mod.COMMAND
+    assert d.forms._oneoff == {}
+
+
+def test_at_name_slash_command_in_the_owners_dm_is_unchanged(cworld):
+    d, hub, gw, sessions, _ = cworld
+    assert dispatch(d, gw, sessions, dm(OWNER, "@roverbyte: /model y")) == {"action": "rewrite", "text": "/model y"}
+
+
+def test_plain_text_passes(cworld):
+    d, hub, gw, sessions, _ = cworld
+    d.replies = spy = Spy()
+    assert dispatch(d, gw, sessions, dm(PAT, "how was your day")) is None
+    assert dispatch(d, gw, sessions, dm(PAT, "email me at pat@example.com")) is None
+    assert spy.asked == []
+
+
+def test_who_form_seeds_the_chat(cworld):
+    d, hub, gw, sessions, _ = cworld
+    dispatch(d, gw, sessions, dm(PAT, "hi"))
+    assert d.forms.form(f"iMessage;-;{PAT}") == 1                  # FakeHub's who says form 1
+    d.forms.note_form(f"iMessage;-;{PAT}", 25)
+    dispatch(d, gw, sessions, dm(PAT, "hi"))
+    assert d.forms.form(f"iMessage;-;{PAT}") == 25                 # a cached answer never undoes a become
+
+
+def test_every_text_marks_the_chat_seen(cworld):
+    d, hub, gw, sessions, clock = cworld
+    chat = f"iMessage;-;{KIM}"
+    dispatch(d, gw, sessions, dm(KIM, "become spark"))
+    assert d.forms.form(chat) == 25
+    clock.t += 1801
+    dispatch(d, gw, sessions, dm(KIM, "hello again"))
+    assert d.forms.form(chat) == 3 and hub.sets[-1] == (chat, None)
+
+
+def test_command_table_is_cached_and_fed_by_the_sync(cworld):
+    d, hub, gw, sessions, clock = cworld
+    d.pairing = gw.pairing_store
+    d.sync()
+    n = hub.state_calls
+    dispatch(d, gw, sessions, dm(PAT, "which daemons"))
+    dispatch(d, gw, sessions, dm(KIM, "how are you"))
+    assert hub.state_calls == n                                    # the sync's table served
+    clock.t += 61
+    dispatch(d, gw, sessions, dm(PAT, "hi"))
+    assert hub.state_calls == n + 1 and hub.state_timeouts[-1] == door_mod.DISPATCH_TIMEOUT
+
+
+def test_guest_slash_command_still_refused_with_forms(cworld):
+    d, hub, gw, sessions, _ = cworld
+    assert dispatch(d, gw, sessions, dm(PAT, "/new")) == door_mod.COMMAND and hub.sets == []
+
+
+# ---- Task 6 fix round 1: Forms's calls on the loop go through plan 1's breaker
+
+def _quiet_in_spark(d, clock, chat):
+    d.forms.note_form(chat, 25)
+    d.forms.seen(chat)
+    clock.t += 1801                                                # quiet long enough to return to RoverByte
+
+
+def test_breaker_open_forms_make_no_hub_call(cworld):
+    d, hub, gw, sessions, clock = cworld
+    owner_chat = f"iMessage;-;{OWNER}"
+    _quiet_in_spark(d, clock, owner_chat)
+    d._table = (clock.t, TABLE)                                    # a young table: no state() either
+    d._trip()
+    assert dispatch(d, gw, sessions, dm(OWNER, "hello")) is None   # seen: the return is not asked for
+    assert dispatch(d, gw, sessions, dm(OWNER, "/new")) is None    # /new's back: not asked for
+    assert dispatch(d, gw, sessions, dm(OWNER, "@spark: hi")) is None   # @name:'s daemons: not asked; text goes on
+    assert hub.form_calls == [] and hub.state_calls == 0 and gw.adapter.sent == []
+    assert d.forms.form(owner_chat) == 25                          # nothing changed without the hub
+
+
+def test_hub_down_two_texts_in_a_quiet_chat_ask_once(cworld):
+    d, hub, gw, sessions, clock = cworld
+    owner_chat = f"iMessage;-;{OWNER}"
+    _quiet_in_spark(d, clock, owner_chat)
+    d._table = (clock.t, TABLE)
+    hub.up = False
+    dispatch(d, gw, sessions, dm(OWNER, "hello"))
+    dispatch(d, gw, sessions, dm(OWNER, "hello again"))
+    assert hub.form_calls == [("put_form", owner_chat, None)]     # the failed return tripped the breaker
+
+
+@pytest.mark.parametrize("text, call", [("hello", ("put_form", f"iMessage;-;{OWNER}", None)),
+                                        ("/new", ("put_form", f"iMessage;-;{OWNER}", None)),
+                                        ("@spark: hi", "daemons")])
+def test_a_failed_forms_call_trips_the_breaker(cworld, text, call):
+    d, hub, gw, sessions, clock = cworld
+    owner_chat = f"iMessage;-;{OWNER}"
+    if text == "hello":
+        _quiet_in_spark(d, clock, owner_chat)                      # seen's return is the call
+    else:
+        d.forms.note_form(owner_chat, 25)                          # seen has nothing to return: back / daemons are
+    d._table = (clock.t, TABLE)
+    hub.up = False
+    assert not d._hub_open()
+    dispatch(d, gw, sessions, dm(OWNER, text))
+    assert hub.form_calls == [call] and d._hub_open()
+
+
+# ---- C-750, Task 7: the door keeps each guest's DM chat, and polls for new daemons from the sync loop
+def test_door_records_a_guests_dm_chat_and_forgets_it_with_them(tmp_path):
+    d = Door(None, seen_path=tmp_path / "seen.json", owners={OWNER})
+    d._note_chat("h1", "iMessage;-;+15550111")
+    assert json.loads((tmp_path / "seen.json").read_text())["chats"] == {"h1": "iMessage;-;+15550111"}
+    assert Door(None, seen_path=tmp_path / "seen.json", owners={OWNER}).chats == {"h1": "iMessage;-;+15550111"}
+
+
+def test_notify_runs_only_when_due_and_the_breaker_is_shut(tmp_path):
+    calls = []
+
+    class N:
+        def __init__(self):
+            self.ok = True
+
+        def due(self):
+            return self.ok
+
+        async def run(self, adapter, chats):
+            calls.append((adapter, chats))
+            return 0
+
+    class GW:
+        adapters = {Platform.BLUEBUBBLES: "adapter"}
+
+    async def go():
+        d = Door(None, seen_path=tmp_path / "seen.json", owners={OWNER})
+        d.notifier, d.gateway, d._loop = N(), GW(), asyncio.get_running_loop()
+        d.seen, d.chats = {"h1": "+15550111"}, {"h1": "c1", "gone": "c2"}
+        await asyncio.to_thread(d._notify)
+        d._hub_down = True
+        await asyncio.to_thread(d._notify)          # breaker open: nothing
+    asyncio.run(go())
+    assert calls == [("adapter", {"h1": "c1"})]

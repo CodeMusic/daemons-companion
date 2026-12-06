@@ -151,7 +151,7 @@ import { accountsRelay } from "./commons/accountslink.js";   // C-226
 import { BATTLE_PATHS, battleRoute } from "./game/battleroute.js";   // C-328
 import { fileURLToPath } from "node:url";
 import * as core from "./core.js";
-import { boardSong } from "./damagotchi/ownsong.js";   // C-479: a board's TRAIN, sung on the board
+import { boardSong, songOf } from "./damagotchi/ownsong.js";   // C-479: a board's TRAIN, sung on the board
 import { gameDream, mindNow } from "./damagotchi/mind.js";   // C-254: the mind portal
 import { isLineKind, writtenLine, type LineKind, saying } from "./damagotchi/lines.js";
 import { appNight, handles, route, takeFix, takeNight, takeSubtle, type Reply } from "./routes.js";
@@ -197,6 +197,7 @@ import { SPAN, SPANS, writeMention, type Span } from "./psyche/mentions.js";   /
 import { DIGEST_SYSTEM, NOTES, digestAsk, digests, forgetDigest, keepDigest, readDigest, spanOf, type Digest } from "./site/whatsnew.js";   // C-318
 import { readSubtle } from "./game/save/subtle.js";   // C-204
 import { sayable } from "./machine/say.js";   // C-270
+import { encodeM4a, instrumentFor, renderSong, scalePng, speechAnswer } from "./machine/hermesmedia.js";   // C-749
 import { studyView as studyViewOf, writeAnswer as writeResearchAnswer } from "./lifemanagement/research.js";   // C-454
 import { sourceText } from "./shared/sourcetext.js";   // C-454: a source file's text
 import { DEVICE_SETTINGS, type DeviceSettings, deviceSettings, checkSettings, ownSettings, setOwnSettings, OWN_KEYS, WALK_GOAL, EXP_PER_WALK, ENTRY_LIMIT, EXP_PER_STEP, daemonLife, ownBeacons, type Host, type SaveFile } from "./core.js";
@@ -2944,13 +2945,19 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           return send(res, 200, { ...hermes.who(handle, chat, members.length ? members : undefined), hash: texts.hash(handle) });
         }
         if (m === "GET" && path === "/api/hermes/state") {
-          return send(res, 200, { version: hermes.version(), types: hermes.types(),
+          return send(res, 200, { version: hermes.version(), types: hermes.types(), commands: hermes.commands(),
             people: hermes.people().map(({ handles: _h, ...p }) => p), requests: hermes.requests() });
         }
         if (m === "POST" && path === "/api/hermes/request") {
           const b = await body(req), handle = str(b.handle), text = typeof b.text === "string" ? b.text : null;
           if (!handle || text === null) return bad("a request needs a handle and a text");
           return send(res, 200, hermes.hold(handle, text));
+        }
+        if (m === "GET" && path === "/api/hermes/notify") return send(res, 200, { people: hermes.notifyList() });
+        if (m === "POST" && path === "/api/hermes/notify") {
+          const b = await body(req), handle = str(b.handle);
+          if (!handle || typeof b.on !== "boolean") return bad("notify needs a handle and on (true or false)");
+          return hermes.setNotify({ raw: handle }, b.on) ? send(res, 200, { ok: true }) : send(res, 404, { error: "no person holds that handle" });   // DRAFT
         }
         if (m === "POST" && path === "/api/hermes/people") {
           const b = await body(req), name = str(b.name), type = str(b.type), hash = str(b.hash);
@@ -2985,7 +2992,40 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           hermes.setForm(chat, b.species);
           return send(res, 200, { form: hermes.form(chat) });
         }
-        return send(res, 404, { error: "not found" });
+        // C-749: what Hermes's plugin can channel, and each one's card, sprite and own song. Only RoverByte and a daemon
+        // sent to the companion; /api/hermes/speak is answered below, where the voice (readAloud) is in reach
+        const channels = () => [ROVERBYTE, ...new Set(awayNow(ecfg).map((d) => d.species).filter((n) => n !== ROVERBYTE))];
+        const channel = (): number | null => {
+          const v = url.searchParams.get("species"), n = Number(v);
+          return v !== null && /^\d{1,4}$/.test(v) && channels().includes(n) ? n : null;
+        };
+        const notHere = () => send(res, 404, { error: "that daemon is not sent to the companion" });   // DRAFT
+        if (m === "GET" && path === "/api/hermes/daemons")
+          return send(res, 200, { daemons: channels().map((species) => ({ species, name: String(SPECIES[String(species)]?.name ?? species) })) });
+        if (m === "GET" && path === "/api/hermes/card") {
+          const species = channel();
+          if (species === null) return notHere();
+          const row = SPECIES[String(species)];
+          return send(res, 200, { species, name: row.name, types: row.types ?? [], category: row.category ?? "", entry: row.entry?.CONTENT ?? "", said: row.said || null });
+        }
+        if (m === "GET" && path === "/api/hermes/art") {
+          const species = channel(), png = species === null ? null : speciesPng(String(species));
+          if (species === null) return notHere();
+          if (!png) return send(res, 404, { error: "no art for that daemon" });   // DRAFT
+          res.writeHead(200, { "content-type": "image/png", "cache-control": "max-age=3600" });
+          return res.end(scalePng(png, 4));
+        }
+        if (m === "GET" && path === "/api/hermes/song") {
+          const species = channel();
+          if (species === null) return notHere();
+          const parts = songOf(species);
+          if (!parts.length) return send(res, 404, { error: "that daemon has no song" });   // DRAFT
+          const { share, shiny } = core.indexSongsWith(hostOf(ecfg), store, deviceId, new Date());
+          const own = share[species] ?? 1, wav = renderSong(species, own, !!shiny[species], instrumentFor(ecfg.edition));
+          const m4a = await encodeM4a(wav, (a, i, o, w) => MESH.ffmpeg(a, i, o, w));
+          return send(res, 200, { mime: m4a ? "audio/mp4" : "audio/wav", audioBase64: Buffer.from(m4a ?? wav).toString("base64"), share: own, stage: parts.length });
+        }
+        if (!(m === "POST" && path === "/api/hermes/speak")) return send(res, 404, { error: "not found" });
       }
       if (req.method === "GET" && path === "/api/self") {
         const length = (["short", "day", "full"] as const).find((l) => l === url.searchParams.get("length")) ?? "day";
@@ -3786,6 +3826,22 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const m = await fromModule(text, recipe);
         return m ? { ...m, final: false, generation } : r;
       };
+      // C-749: a daemon speaking for Hermes's plugin, in its own voice (the recipe its trainer set, else its type's), as an m4a --
+      // here, because readAloud is. Under /api/hermes/*'s gate above (that block lets this one path through to here)
+      if (req.method === "POST" && path === "/api/hermes/speak") {
+        const b = await body(req), species = typeof b.species === "number" ? b.species : NaN;
+        const text = typeof b.text === "string" ? b.text.replace(/\s+/g, " ").trim() : "";
+        if (!text || text.length > 300) return send(res, 400, { error: "a line to speak is one to 300 characters" });   // DRAFT
+        const here = species === ROVERBYTE || awayNow(ecfg).some((d) => d.species === species), row = SPECIES[String(species)];
+        if (!here || !row) return send(res, 404, { error: "that daemon is not sent to the companion" });   // DRAFT
+        const recipe = voiceRecipe({ types: row.types, category: row.category, species }, null, store.getSetting(`voice.recipe.${species}`) ?? "");
+        const v = await readAloud(text, recipe).catch(() => ({} as Record<string, unknown>));
+        if (typeof v.audioBase64 !== "string" || !v.audioBase64) return send(res, 502, { error: "no voice answered" });   // DRAFT
+        const raw = new Uint8Array(Buffer.from(v.audioBase64, "base64"));
+        const out = await speechAnswer(raw, (a, i, o, w) => MESH.ffmpeg(a, i, o, w));
+        if (!out) return send(res, 502, { error: "the voice could not be made an m4a" });   // DRAFT
+        return send(res, 200, { mime: out.mime, audioBase64: Buffer.from(out.bytes).toString("base64") });
+      }
       // who is talking: the device by its own name (C-80), else the phone, else this machine
       const who = validDeviceId(deviceId) ? deviceId : phone ? "phone" : "here";
       const remember = (b: Record<string, any>, r: Record<string, unknown>) => {

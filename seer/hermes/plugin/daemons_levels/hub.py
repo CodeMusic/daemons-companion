@@ -24,6 +24,13 @@ from pathlib import Path
 
 DEFAULT_HUB = "http://daemons-hearth:4730"
 DEFAULT_KEYFILE = Path.home() / ".hermes" / "daemons-companion.json"
+AUDIO_MIMES = ("audio/mp4", "audio/wav")
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+
+
+def _audio(got) -> bool:
+    return bool(isinstance(got, dict) and got.get("mime") in AUDIO_MIMES and isinstance(got.get("audioBase64"), str)
+                and got["audioBase64"])
 
 
 def keyfile_path(env: dict | None = None) -> Path:
@@ -53,19 +60,37 @@ class Hub:
         self.ttl, self.stale_after, self.timeout, self.clock = ttl, stale_after, timeout, clock
         self.max_cached = max(1, int(max_cached))
         self._who: dict[tuple, tuple[float, dict]] = {}
+        self._daemons: tuple[float, list] | None = None
+        self._cards: dict[int, tuple[float, dict]] = {}
         self._lock = threading.Lock()
 
-    def _call(self, method: str, path: str, body: dict | None = None, timeout: float | None = None) -> dict | None:
+    def _fetch(self, method: str, path: str, body: dict | None = None,
+               timeout: float | None = None) -> tuple[int | None, bytes | None]:
+        """(HTTP status, the body's bytes); (None, None) when the hub could not be reached at all."""
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(self.url + path, data=data, method=method)
         req.add_header("content-type", "application/json")
         req.add_header("authorization", f"Bearer {self.key}")
         try:
             with urllib.request.urlopen(req, timeout=self.timeout if timeout is None else timeout) as r:
-                out = json.loads(r.read() or b"{}")
-            return out if isinstance(out, dict) else None
+                return r.status, r.read()
+        except urllib.error.HTTPError as e:
+            try:
+                return e.code, e.read()
+            except (OSError, ValueError):
+                return e.code, None
         except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+            return None, None
+
+    def _call(self, method: str, path: str, body: dict | None = None, timeout: float | None = None) -> dict | None:
+        status, data = self._fetch(method, path, body, timeout)
+        if status is None or not 200 <= status < 300:
             return None
+        try:
+            out = json.loads(data or b"{}")
+        except ValueError:
+            return None
+        return out if isinstance(out, dict) else None
 
     def who(self, handle: str, chat: str, members: list[str] | None = None,
             timeout: float | None = None) -> dict | None:
@@ -125,6 +150,94 @@ class Hub:
         """Put an unknown texter's request on the hub's list for the owner, and return the hub's request ({hash, shown,
         count, ...}); None when the hub could not be reached. Best effort: never raises."""
         return self._call("POST", "/api/hermes/request", {"handle": handle, "text": text}, timeout=timeout)
+
+    def daemons(self, timeout: float | None = None) -> list[dict] | None:
+        """C-748: the daemons a chat can take the form of ([{species, name}], RoverByte first), cached for 60 s; an
+        older list is kept while the hub is unreachable, never longer than `stale_after`."""
+        now = self.clock()
+        with self._lock:
+            hit = self._daemons
+        if hit and now - hit[0] < self.ttl:
+            return hit[1]
+        got = self._call("GET", "/api/hermes/daemons", timeout=timeout)
+        rows = got.get("daemons") if got else None
+        if isinstance(rows, list):
+            rows = [r for r in rows if isinstance(r, dict) and isinstance(r.get("species"), int)
+                    and isinstance(r.get("name"), str)]
+            with self._lock:
+                self._daemons = (now, rows)
+            return rows
+        return hit[1] if hit and now - hit[0] < self.stale_after else None
+
+    def card(self, species: int, timeout: float | None = None) -> dict | None:
+        """C-748: a daemon's card ({species, name, types, category, entry, said}), cached for 10 minutes."""
+        now = self.clock()
+        with self._lock:
+            hit = self._cards.get(species)
+        if hit and now - hit[0] < 600.0:
+            return hit[1]
+        got = self._call("GET", "/api/hermes/card?" + urllib.parse.urlencode({"species": species}), timeout=timeout)
+        if got and isinstance(got.get("name"), str):
+            with self._lock:
+                self._cards[species] = (now, got)
+                while len(self._cards) > 64:
+                    self._cards.pop(next(iter(self._cards)))
+            return got
+        return hit[1] if hit and now - hit[0] < self.stale_after else None
+
+    def set_form(self, chat: str, species: int | None, timeout: float | None = None) -> int | None:
+        """C-748: set a chat's form (None = back to RoverByte). The form the hub holds now (RoverByte is 3); None when
+        the hub refused or could not be reached."""
+        got = self._call("POST", "/api/hermes/form", {"chat": chat, "species": species}, timeout=timeout)
+        f = got.get("form") if got else None
+        return f if isinstance(f, int) and not isinstance(f, bool) else None
+
+    def put_form(self, chat: str, species: int | None, timeout: float | None = None) -> tuple[int | None, bool]:
+        """C-748: set_form, telling why it failed: (the form the hub holds now, None) and whether the hub REFUSED it
+        (it answered 4xx: that daemon is not sent to the companion). (None, False): the hub could not do it now."""
+        status, data = self._fetch("POST", "/api/hermes/form", {"chat": chat, "species": species}, timeout)
+        if status is None or status >= 500:
+            return None, False
+        if not 200 <= status < 300:
+            return None, 400 <= status < 500
+        try:
+            f = json.loads(data or b"{}").get("form")
+        except (ValueError, AttributeError):
+            return None, False
+        return (f, False) if isinstance(f, int) and not isinstance(f, bool) else (None, False)
+
+    def speak(self, species: int, text: str, timeout: float | None = None) -> dict | None:
+        """C-749: `text` said in a daemon's own voice: {mime: "audio/mp4"|"audio/wav", audioBase64}; None on any failure."""
+        got = self._call("POST", "/api/hermes/speak", {"species": species, "text": text}, timeout=timeout)
+        return got if _audio(got) else None
+
+    def art(self, species: int, timeout: float | None = None) -> bytes | None:
+        """C-749: a daemon's sprite, already scaled x4, as PNG bytes; None on any failure."""
+        status, data = self._fetch("GET", "/api/hermes/art?" + urllib.parse.urlencode({"species": species}),
+                                   timeout=timeout)
+        return data if status == 200 and data and data.startswith(PNG_MAGIC) else None
+
+    def song(self, species: int, timeout: float | None = None) -> dict | None:
+        """C-749: a daemon's own song: {mime, audioBase64, share (0..1, how much of it is found), stage}; None on any
+        failure."""
+        got = self._call("GET", "/api/hermes/song?" + urllib.parse.urlencode({"species": species}), timeout=timeout)
+        if not _audio(got) or isinstance(got.get("share"), bool) or not isinstance(got.get("share"), (int, float)):
+            return None
+        return got
+
+    def set_notify(self, handle: str, on: bool, timeout: float | None = None) -> bool:
+        """C-748: whether this person hears of new daemons. True when the hub took it."""
+        got = self._call("POST", "/api/hermes/notify", {"handle": handle, "on": bool(on)}, timeout=timeout)
+        return bool(got and got.get("ok") is True)
+
+    def notify_list(self, timeout: float | None = None) -> list[dict] | None:
+        """C-750: who hears of new daemons: [{hashes: [...], on: bool}]; None on any failure."""
+        got = self._call("GET", "/api/hermes/notify", timeout=timeout)
+        rows = got.get("people") if got else None
+        if not isinstance(rows, list):
+            return None
+        return [{"hashes": [h for h in r.get("hashes") or [] if isinstance(h, str)], "on": r.get("on") is True}
+                for r in rows if isinstance(r, dict)]
 
     def reachable(self) -> bool:
         return self.state() is not None

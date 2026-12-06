@@ -7,11 +7,14 @@ The chat's form is cached here (what we set, or what who's answer said: note_for
 """
 from __future__ import annotations
 
+import logging
 import os
 import threading
 import time
 
 from .door import PLATFORM
+
+log = logging.getLogger("daemons_levels")
 
 ROVERBYTE = 3
 QUIET = 1800.0                      # seconds without a text before a form returns to RoverByte
@@ -67,6 +70,8 @@ class Forms:
         if not stale:
             return False
         if self.hub.set_form(chat, None) is None:
+            with self._lock:
+                self._last[chat] = last          # the hub did not answer: the chat is still quiet, so ask again next text
             return False
         with self._lock:
             self._form[chat] = ROVERBYTE
@@ -156,4 +161,5 @@ class Forms:
             ctx = self.card_context(chat)
             return {"context": ctx} if ctx else None
         except Exception:
+            log.exception("daemons_levels: PERSPECTIVE could not build the form's card; this turn goes out without it")
             return None

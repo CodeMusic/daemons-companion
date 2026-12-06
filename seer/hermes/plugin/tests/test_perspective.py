@@ -144,3 +144,29 @@ def test_register_adds_pre_llm_call(tmp_path, monkeypatch):
     daemons_levels.register(Ctx())
     assert hooks["pre_llm_call"] == [daemons_levels._FORMS.on_pre_llm_call]
     assert "  - pre_llm_call\n" in (__import__("pathlib").Path(daemons_levels.__file__).parent / "plugin.yaml").read_text()
+
+
+def test_failed_return_retries_on_the_next_text():
+    f, hub, clock = make()
+    f.become(CHAT, "spark", OK)
+    f.seen(CHAT)
+    clock.t += 1801
+    calls = []
+
+    def flaky(c, s):
+        calls.append((c, s))
+        return None if len(calls) == 1 else 3
+    hub.set_form = flaky
+    assert f.seen(CHAT) is False and f.form(CHAT) == 25          # the hub was down: still SPARK
+    clock.t += 5
+    assert f.seen(CHAT) is True and f.form(CHAT) == 3            # the next text retries at once
+    assert len(calls) == 2
+
+
+def test_pre_llm_call_logs_a_failure(caplog):
+    f, hub, _ = make()
+    f.note_form(CHAT, 25)
+    hub.card = lambda s: 1 / 0
+    with caplog.at_level("WARNING", logger="daemons_levels"):
+        assert f.on_pre_llm_call(platform="bluebubbles") is None
+    assert "PERSPECTIVE" in caplog.text

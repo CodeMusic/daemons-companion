@@ -246,3 +246,71 @@ def test_forget_handle_drops_only_that_handles_answers(stub):
     h.forget_handle("a")
     assert h.cached("a", "c") is None and h.cached("b", "g", ["b", "a"]) is None
     assert h.cached("b", "c") is not None and h.cached("b", "g2", ["b", "d"]) is not None
+
+
+# ---- C-748: daemons(), card(), set_form() -- answered through a fake _call, the clock injected
+
+class Clk:
+    t = 0.0
+
+    def __call__(self):
+        return self.t
+
+
+def fake(answers):
+    clock = Clk()
+    h = Hub("http://x", "k", clock=clock)
+    h.calls = []
+
+    def _call(method, path, body=None, timeout=None):
+        h.calls.append((method, path, body))
+        a = answers(path) if callable(answers) else answers
+        return a
+    h._call = _call
+    return h, clock
+
+
+def test_daemons_cached_60s_filtered_and_stale_fallback():
+    state = {"v": {"daemons": [{"species": 3, "name": "ROVERBYTE"}, {"species": "x", "name": "bad"}, {"name": "n"}]}}
+    h, clock = fake(lambda p: state["v"])
+    assert h.daemons() == [{"species": 3, "name": "ROVERBYTE"}]
+    clock.t = 59
+    h.daemons()
+    assert len(h.calls) == 1                                      # inside the ttl: cached
+    clock.t = 61
+    state["v"] = None                                             # hub down: the older list serves (< stale_after)
+    assert h.daemons() == [{"species": 3, "name": "ROVERBYTE"}] and len(h.calls) == 2
+    clock.t = 700
+    assert h.daemons() is None                                    # too old
+
+
+def test_card_cached_10_min_and_evicts_at_64():
+    h, clock = fake({"species": 25, "name": "SPARK"})
+    assert h.card(25)["name"] == "SPARK"
+    clock.t = 599
+    h.card(25)
+    assert len(h.calls) == 1
+    clock.t = 601
+    h.card(25)
+    assert len(h.calls) == 2
+    h, clock = fake({"species": 1, "name": "N"})
+    for n in range(70):
+        h.card(n)
+    assert len(h._cards) == 64 and 0 not in h._cards and 69 in h._cards
+
+
+def test_card_none_when_unreachable_or_nameless():
+    h, _ = fake(None)
+    assert h.card(25) is None
+    h, _ = fake({"error": "no"})
+    assert h.card(25) is None
+
+
+def test_set_form_posts_and_rejects_non_int():
+    h, _ = fake({"form": 25})
+    assert h.set_form("c", 25) == 25 and h.calls[0] == ("POST", "/api/hermes/form", {"chat": "c", "species": 25})
+    h.set_form("c", None)
+    assert h.calls[1][2] == {"chat": "c", "species": None}
+    for bad in ({"form": True}, {"form": None}, {"form": "3"}, {}, None):
+        h, _ = fake(bad)
+        assert h.set_form("c", 25) is None

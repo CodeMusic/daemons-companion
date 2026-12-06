@@ -476,8 +476,8 @@ class Door:
         """C-760: the commands that are the whole text -- help, home (only from another form: RoverByte's own chat may
         say "bye"), and `call <name>` (only the full name of a daemon that is here: "call me later" is talk)."""
         cmd = whole(text)
-        if cmd == "help":
-            return "help", ""
+        if cmd in ("help", "which"):
+            return cmd, ""
         if cmd == "home" and forms.form(chat) != rover:
             return "back", ""
         name = called(text)

@@ -24,8 +24,10 @@ HELP = {"help", "commands", "command list", "list commands", "menu", "what can y
 HOME = {"end", "quit", "exit", "go home", "back", "bring back rover", "bring back roverbyte", "bring rover back",
         "bring roverbyte back", "come back rover", "come back roverbyte", "rover come back", "roverbyte come back",
         "back to rover", "rover", "roverbyte", "call rover", "call roverbyte", "end chat", "leave", "goodbye", "bye"}
+WHO = {"who can i call", "who can you call", "who can we call", "who can i talk with", "who can i bring in",
+       "who can i summon", "whos here", "who's here", "who is here", "who else is here", "who's there"}
 _POLITE = re.compile(r"^(?:(?:hey|hi|ok|okay|please) )+|(?: please)+$")
-_HEY = re.compile(r"^(?:hey |hi )?(?:rover|roverbyte) (?=what|help|commands)|(?<=do|lp) (?:rover|roverbyte)$")
+_HEY = re.compile(r"^(?:hey |hi )?(?:rover|roverbyte) (?=what|help|commands|who)|(?<=do|lp|ll) (?:rover|roverbyte)$")
 _CALL = re.compile(r"^\s*(?:please\s+)?(?:call(?:\s+in)?|bring\s+in|summon|talk\s+to)\s+(.+?)[\s.!?]*$", re.I | re.S)
 
 
@@ -100,11 +102,12 @@ def at_name(text: str) -> tuple[str, str] | None:
 
 
 def whole(text: str) -> str | None:
-    """"help" or "home" when the whole text is one of those commands, else None"""
-    t = _POLITE.sub("", normalise(text))
+    """"help", "home" or "which" when the whole text is one of those commands, else None"""
+    t = _POLITE.sub("", normalise(text.replace("\u2019", "'")))   # an iPhone types a curly apostrophe
     if t in HOME:
         return "home"
-    return "help" if _HEY.sub("", t) in HELP else None
+    t = _HEY.sub("", t)
+    return "help" if t in HELP else "which" if t in WHO else None
 
 
 def called(text: str) -> str | None:

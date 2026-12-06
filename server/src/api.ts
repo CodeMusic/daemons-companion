@@ -2966,7 +2966,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         }
         const pm = path.match(/^\/api\/hermes\/people\/([A-Za-z0-9_-]{1,64})$/);
         if (pm && m === "POST") {
-          const type = str((await body(req)).type);
+          const b = await body(req), type = str(b.type), join = str(b.join);
+          if (join) return tried(() => { hermes.joinPerson(pm[1], join, str(b.name) ?? undefined); });
           return type ? tried(() => hermes.setType(pm[1], type)) : bad("a type is needed");
         }
         if (pm && m === "DELETE") return tried(() => hermes.removePerson(pm[1]));

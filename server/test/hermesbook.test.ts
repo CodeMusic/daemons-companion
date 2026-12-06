@@ -12,6 +12,23 @@ const OWNER = "+1 555 0100", KID = "+1 555 0101", KIDMAIL = "kid@example.com", P
 const CHAT = "chat-a";
 
 describe("HermesBook", () => {
+  it("joins two entries into one person, who answers at every handle", () => {
+    const { book } = make();
+    const a = book.addPerson("Kid (phone)", "friend", { raw: KID }), b = book.addPerson("Kid (mail)", "friend", { raw: KIDMAIL });
+    book.setNotify({ raw: KIDMAIL }, false);
+    book.joinPerson(a.id, b.id, "Kid");
+    expect(book.people()).toHaveLength(1);
+    expect(book.people()[0]).toMatchObject({ id: a.id, name: "Kid", shown: [...a.shown, ...b.shown], notifyNewDaemon: false });
+    for (const h of [KID, KIDMAIL]) expect(book.who(h, CHAT)).toMatchObject({ known: true, person: { id: a.id, name: "Kid" }, pool: `person-${a.id}` });
+  });
+
+  it("joins no one across types, to themself, or to nobody", () => {
+    const { book } = make();
+    const a = book.addPerson("Kid", "family", { raw: KID }), b = book.addPerson("Pal", "friend", { raw: PAL });
+    for (const [x, y] of [[a.id, b.id], [a.id, a.id], [a.id, "nope"], ["nope", a.id]]) expect(() => book.joinPerson(x, y)).toThrow();
+    expect(book.people()).toHaveLength(2);
+  });
+
   it("reads a ten-digit number and its +1 form as one handle, whichever was saved", () => {
     const forms = ["5555550100", "+15555550100", "1 (555) 555-0100"];
     for (const saved of forms) for (const sent of forms) {

@@ -302,16 +302,9 @@ class Door:
             members = self._group_members(event, gateway)
             if members is None:
                 return _skip("group members not known yet")
-        if self._hub_open():
-            w = self.hub.cached(sender, src.chat_id, members)       # a young answer still counts; no call is made
-            if w is None:
-                return _skip("hub unreachable")
-        else:
-            w, fresh = self._ask(sender, src.chat_id, members)
-            if not fresh:
-                self._trip()            # a failed call: stop asking, even if an older answer was served
-            if w is None:
-                return _skip("hub unreachable")
+        w = self.answer(sender, src.chat_id, members)
+        if w is None:
+            return _skip("hub unreachable")
         if _ok(w):
             if sender not in self.owners:
                 if self._remember(w.get("hash"), sender, w):
@@ -324,6 +317,17 @@ class Door:
             return HELD                 # the cache says stranger, but the hub cannot take a request now
         self._hold_off_loop(event, gateway, sender, members, is_group)
         return HELD
+
+    def answer(self, handle, chat, members=None) -> dict | None:
+        """The hub's answer for this sender in this chat, through the breaker: while it is open only a young cached
+        answer counts and no call is made; otherwise one short call, and a failed one opens the breaker (even when an
+        older answer is served). None: unknown -- the caller fails closed. Shared with the tool gate (gate.py)."""
+        if self._hub_open():
+            return self.hub.cached(handle, chat, members)
+        w, fresh = self._ask(handle, chat, members)
+        if not fresh:
+            self._trip()
+        return w
 
     def _ask(self, handle, chat, members=None):
         ask = getattr(self.hub, "ask", None)
@@ -434,6 +438,14 @@ class Door:
                 self._fetching.discard(chat)
 
         self._spawn(gateway, fetch())
+        return None
+
+    def members_of(self, chat: str) -> list | None:
+        """A group's members as the door last cached them, if young enough to trust; None when not known (the tool
+        gate cannot fetch them, so it fails closed until the door sees the group's next text)."""
+        hit = self._members.get(chat)
+        if hit and self.clock() - hit[0] < self.members_ttl and hit[1]:
+            return list(hit[1])
         return None
 
     def _cache_members(self, chat: str, t: float, parts: list | None) -> None:

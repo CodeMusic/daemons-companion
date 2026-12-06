@@ -10,7 +10,7 @@ export type Memory = "owner" | "household" | "personal" | "none";
 export interface HType { id: string; name: string; tools: Tools; memory: Memory; notifyNewDaemon: boolean;
                          canSwitchDaemon: boolean; dailyLimit: number | null; web: boolean; unknownReply: "silent" | "line" }
 export interface Person { id: string; name: string; type: string; handles: string[]; shown: string[]; notifyNewDaemon: boolean | null }
-export interface HRequest { hash: string; shown: string; first: string; at: string; count: number; blocked?: true }
+export interface HRequest { hash: string; shown: string; first: string; at: string; count: number; blocked?: true; known?: true }
 export interface Who { known: boolean; level: HType | null; person: { id: string; name: string } | null;
                        pool: "owner" | "household" | `person-${string}` | null; form: number }
 export type Handle = { raw?: string; hash?: string };
@@ -49,7 +49,7 @@ export class HermesBook {
   constructor(private store: Store, private texts: Texts) {}
 
   private read<T>(key: string, fallback: T): T {
-    try { const v = this.store.getSetting(key); return v ? (JSON.parse(v) as T) : structuredClone(fallback); } catch { return fallback; }
+    try { const v = this.store.getSetting(key); return v ? (JSON.parse(v) as T) : structuredClone(fallback); } catch { return structuredClone(fallback); }
   }
   private write(key: string, v: unknown) {
     this.store.setSetting(key, JSON.stringify(v));
@@ -61,7 +61,8 @@ export class HermesBook {
   types(): HType[] { return this.read<HType[]>("hermes.types", DEFAULT_TYPES); }
   saveType(t: HType) {
     if (t.id === "owner") throw new Error("the Owner type cannot be edited");
-    if (!(t.tools in TOOLS_RANK) || !(t.memory in MEMORY_RANK)) throw new Error("a type needs valid tools and memory");
+    // Object.hasOwn, not `in`: "constructor" is in every object, and would make rank() NaN
+    if (!Object.hasOwn(TOOLS_RANK, t.tools) || !Object.hasOwn(MEMORY_RANK, t.memory)) throw new Error("a type needs valid tools and memory");
     const all = this.types(), i = all.findIndex((x) => x.id === t.id);
     if (i < 0) all.push(t); else all[i] = t;
     this.write("hermes.types", all);
@@ -74,8 +75,13 @@ export class HermesBook {
 
   // ---- people
   people(): Person[] { return this.read<Person[]>("hermes.people", []); }
-  addPerson(name: string, type: string, handle: Handle | Handle[]): Person {
+  /** the Owner is TEXTING's trainer list, exactly one person: no one is made an Owner here */
+  private personType(type: string) {
+    if (type === "owner") throw new Error("the Owner is TEXTING's trainer, never a person added here");
     if (!this.types().some((t) => t.id === type)) throw new Error(`no type ${type}`);
+  }
+  addPerson(name: string, type: string, handle: Handle | Handle[]): Person {
+    this.personType(type);
     const reqs = this.requests(), all = this.people(), handles: string[] = [], shown: string[] = [];
     for (const h of Array.isArray(handle) ? handle : [handle]) {
       const hash = h.raw !== undefined ? this.texts.hash(h.raw) : h.hash;
@@ -92,7 +98,7 @@ export class HermesBook {
     return p;
   }
   setType(personId: string, type: string) {
-    if (!this.types().some((t) => t.id === type)) throw new Error(`no type ${type}`);
+    this.personType(type);
     const all = this.people(), p = all.find((x) => x.id === personId);
     if (!p) throw new Error("no such person");
     p.type = type;
@@ -106,6 +112,11 @@ export class HermesBook {
     const hash = this.texts.hash(raw), cut = now.getTime() - KEEP_DAYS * day;
     // C-745: a declined (blocked) handle is never held again -- else its next text would undo the decline
     if (this.texts.standing(raw) === "blocked") return { hash, shown: shownOf(raw), first: "", at: now.toISOString(), count: 0, blocked: true };
+    // final review I4: a trainer, or a handle a person already holds (added a moment ago, before the plugin's cached
+    // answer ran out), is never a request -- it says so, and the plugin drops what it cached for the sender
+    if (this.texts.standing(raw) === "trainer" || this.people().some((p) => p.handles.includes(hash))) {
+      return { hash, shown: shownOf(raw), first: "", at: now.toISOString(), count: 0, known: true };
+    }
     const all = this.requests().filter((r) => Date.parse(r.at) >= cut);
     let r = all.find((x) => x.hash === hash);
     if (r) { r.count++; r.at = now.toISOString(); }

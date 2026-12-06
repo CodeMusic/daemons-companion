@@ -157,4 +157,45 @@ describe("HermesBook", () => {
     expect(() => book.saveType({ ...ok, id: "x", memory: "bogus" as never })).toThrow();
     expect(book.types().some((t) => t.id === "x")).toBe(false);
   });
+
+  it("refuses to make anyone an Owner: that is TEXTING's trainer list, one person (final review I3)", () => {
+    const { book } = make();
+    expect(() => book.addPerson("Pal", "owner", { raw: PAL })).toThrow();
+    expect(book.people()).toHaveLength(0);
+    const p = book.addPerson("Pal", "friend", { raw: PAL });
+    expect(() => book.setType(p.id, "owner")).toThrow();
+    expect(book.people()[0].type).toBe("friend");
+  });
+
+  it("refuses a type whose tools or memory name a property of every object (final review I3)", () => {
+    const { book } = make(), ok = book.types()[3];
+    for (const bad of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+      expect(() => book.saveType({ ...ok, id: "x", tools: bad as never })).toThrow();
+      expect(() => book.saveType({ ...ok, id: "x", memory: bad as never })).toThrow();
+    }
+    expect(book.types().some((t) => t.id === "x")).toBe(false);
+  });
+
+  it("never hands out its defaults to be changed, even when the stored value is unreadable (final review I3)", () => {
+    const { book, store } = make();
+    store.setSetting("hermes.types", "{not json");
+    const t = book.types();
+    t[0].name = "Changed"; t.pop();
+    expect(make().book.types().map((x) => x.name)).toEqual(["Owner", "Family", "Friend", "Acquaintance"]);
+    expect(book.types().map((x) => x.name)).toEqual(["Owner", "Family", "Friend", "Acquaintance"]);
+  });
+
+  it("does not hold a person or a trainer as a request: it says they are known (final review I4)", () => {
+    const { book, texts } = make();
+    texts.trust(OWNER);
+    const p = book.addPerson("Pal", "friend", { raw: PAL });
+    const v = book.version();
+    const r = book.hold(PAL, "hi, just added");
+    expect(r).toMatchObject({ hash: texts.hash(PAL), count: 0, known: true });
+    expect(book.hold(OWNER, "hi")).toMatchObject({ hash: texts.hash(OWNER), count: 0, known: true });
+    expect(book.requests()).toHaveLength(0);
+    expect(book.version()).toBe(v);                              // nothing written
+    expect(book.who(PAL, CHAT).person!.id).toBe(p.id);
+    expect(book.hold(STRANGER, "hi")).not.toHaveProperty("known");
+  });
 });

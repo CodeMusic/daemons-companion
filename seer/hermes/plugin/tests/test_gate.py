@@ -311,3 +311,47 @@ def test_daily_count_is_thread_safe(tmp_path):
 def test_daily_count_default_path(tmp_path):
     assert gate_mod.default_counts_path({"HERMES_HOME": str(tmp_path)}) == \
         tmp_path / "plugins" / "daemons_levels" / "daily.json"
+
+
+def test_gate_error_in_a_group_fails_closed(world):
+    """Review C1: an error after the sender is known, in a group, must refuse -- never let the tool run."""
+    hub, door, gate, _, clock, _ = world
+    door._cache_members(GROUP, clock(), [KIM, PAT])
+
+    def boom(*a, **k):
+        raise RuntimeError("no")
+
+    g = gate(group_env(KIM))
+    hub.ask = boom
+    assert blocked(g.on_pre_tool_call(tool_name="terminal", args={}))
+    assert blocked(g.on_pre_tool_call(tool_name="clarify", args={}))
+    hub.ask = lambda handle, chat, members=None, timeout=None: ("not a dict", True)   # a malformed answer
+    assert blocked(g.on_pre_tool_call(tool_name="terminal", args={}))
+
+
+def test_gate_counter_error_fails_closed_in_group_and_dm(world):
+    hub, door, gate, _, clock, _ = world
+    hub.people[KIM] = (dict(FAMILY, dailyLimit=5), "p-kim")
+    door._cache_members(GROUP, clock(), [KIM, PAT])
+
+    class Broken:
+        path = None
+
+        def take(self, *a):
+            raise OSError("disk")
+
+    for env in (group_env(KIM), dm_env(KIM)):
+        g = Gate(door, session_env=env, counts=Broken())
+        assert blocked(g.on_pre_tool_call(tool_name="mcp_rover_song_start", args={}))
+
+
+def test_gate_error_owner_in_a_group_fails_closed_but_owner_dm_does_not(world):
+    hub, door, gate, _, clock, _ = world
+    door._cache_members(GROUP, clock(), [OWNER, KIM])
+
+    def boom(*a, **k):
+        raise RuntimeError("no")
+
+    hub.ask = boom
+    assert blocked(gate(group_env(OWNER)).on_pre_tool_call(tool_name="terminal", args={}))
+    assert gate(dm_env(OWNER)).on_pre_tool_call(tool_name="terminal", args={}) is None

@@ -728,3 +728,44 @@ def test_a_failed_hold_opens_the_breaker(world):
     n = len(hub.who_calls)
     assert dispatch(d, gw, sessions, dm(OTHER))["action"] == "skip"
     assert len(hub.who_calls) == n                                 # refused unasked
+
+
+# ---- review I1: slash commands (/background, /kanban, ...) run agents outside the tool gate's context, so only the
+# owner's own DM may send them. Hermes's test is MessageEvent.is_command(): text.startswith("/") (base.py:920).
+
+def test_slash_command_from_a_guest_is_skipped_silently(tmp_path):
+    hub = FakeHub()
+    d, sent = _door_for_commands(tmp_path, hub)
+    for text in ("/background ls", "/kanban create x", "/new", "/restart", "/Users/x"):
+        r = d.on_dispatch(event=dm(KIM, text), gateway=None, session_store=None)
+        assert r and r["action"] == "skip", text
+    assert hub.held == [] and hub.who_calls == []                  # refused before any hub call
+
+
+def test_slash_command_from_the_owner_dm_passes(tmp_path):
+    hub = FakeHub()
+    d, _ = _door_for_commands(tmp_path, hub)
+    assert d.on_dispatch(event=dm(OWNER, "/background ls"), gateway=None, session_store=None) is None
+
+
+def test_guest_plain_text_is_unaffected_by_the_command_rule(tmp_path):
+    hub = FakeHub()
+    d, _ = _door_for_commands(tmp_path, hub)
+    for text in ("hi /background", " /background ls", "make me a song"):
+        assert d.on_dispatch(event=dm(KIM, text), gateway=None, session_store=None) is None, text
+
+
+def test_slash_command_in_a_group_with_the_owner_is_skipped(tmp_path):
+    hub = FakeHub()
+    d, _ = _door_for_commands(tmp_path, hub)
+    ev = group(OWNER, "/background ls", participants=[OWNER, KIM])
+    r = d.on_dispatch(event=ev, gateway=None, session_store=None)
+    assert r and r["action"] == "skip"
+    ev = group(KIM, "/background ls", participants=[OWNER, KIM])
+    r = d.on_dispatch(event=ev, gateway=None, session_store=None)
+    assert r and r["action"] == "skip"
+
+
+def _door_for_commands(tmp_path, hub):
+    d = Door(hub, seen_path=tmp_path / "seen.json", owners={OWNER})
+    return d, []

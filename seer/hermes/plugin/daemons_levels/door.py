@@ -48,6 +48,10 @@ HOLD_WORKERS = 1                    # holds run on the plugin's own executor, ne
 MAX_PENDING_HOLDS = 8               # holds waiting or running at once; past this a stranger's text is dropped unheld
 BREAKER = 30.0                      # after a failed call on the loop, guests are refused without asking for this long
 HELD = {"action": "skip", "reason": "daemons_levels: held as a request"}
+# Gateway slash commands (MessageEvent.is_command: text.startswith("/"), gateway/platforms/base.py) are the owner's
+# alone: /background and /kanban run agents outside the turn's session context, so the tool gate cannot see who asked.
+# Anyone else -- a guest, or the owner in a group (which runs at the group's level) -- is dropped silently.
+COMMAND = {"action": "skip", "reason": "daemons_levels: commands are the owner's"}
 
 
 def _skip(why: str) -> dict:
@@ -297,6 +301,8 @@ class Door:
         is_group = src.chat_type != "dm"
         if not is_group and sender in self.owners:
             return None                 # the owner always reaches Hermes, hub or no hub
+        if (getattr(event, "text", None) or "").startswith("/"):
+            return COMMAND                # a gateway command, from anyone but the owner's own DM (see COMMAND)
         members = None
         if is_group:
             members = self._group_members(event, gateway)

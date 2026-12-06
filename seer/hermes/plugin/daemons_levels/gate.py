@@ -135,8 +135,11 @@ class Gate:
                 who = self._who()
             except Exception:
                 return _block(NOT_OVER_TEXT)
-            if who is None or who[2]:
-                return None             # not a guest's turn, or the owner's own DM
+            if who is None:
+                return None             # not a BlueBubbles turn
+            _sender, _chat, _is_group, owner_dm = who
+            if owner_dm:
+                return None             # the owner's own DM
             return _block(NOT_OVER_TEXT)
 
     def _who(self) -> tuple[str, str, bool, bool] | None:
@@ -169,7 +172,7 @@ class Gate:
             if members is None:
                 return _block(NOT_OVER_TEXT)
         w = self.door.answer(sender, chat, members)
-        if not _ok(w):
+        if not isinstance(w, dict) or not _ok(w):
             return _block(NOT_OVER_TEXT)
         level = w["level"]
         if not allowed(level, tool):

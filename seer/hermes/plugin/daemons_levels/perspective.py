@@ -61,20 +61,27 @@ class Forms:
     def _kw(self) -> dict:
         return {} if self.timeout is None else {"timeout": self.timeout}
 
-    def _put(self, chat: str, species: int | None) -> tuple[int | None, bool]:
+    def _put(self, chat: str, species: int | None, breaker=None) -> tuple[int | None, bool]:
         """(the form the hub holds now, or None; whether the hub refused it). A hub without put_form (a stand-in)
-        is asked set_form, and a None from it read as a refusal."""
+        is asked set_form, and a None from it read as a refusal. `breaker` (the door, on the gateway's loop): while
+        it is open no call is made and the answer is "down"; a call that fails trips it."""
+        if breaker is not None and breaker.hub_open():
+            return None, False
         put = getattr(self.hub, "put_form", None)
         if put is not None:
-            return put(chat, species, **self._kw())
-        got = self.hub.set_form(chat, species, **self._kw())
-        return got, got is None
+            got, refused = put(chat, species, **self._kw())
+        else:
+            got = self.hub.set_form(chat, species, **self._kw())
+            refused = got is None
+        if got is None and not refused and breaker is not None:
+            breaker.trip()
+        return got, refused
 
     def form(self, chat: str) -> int:
         with self._lock:
             return self._form.get(chat, ROVERBYTE)
 
-    def seen(self, chat: str) -> bool:
+    def seen(self, chat: str, breaker=None) -> bool:
         """A text arrived in `chat` now. True when the chat had been quiet for 30 minutes in a form that was not
         RoverByte's, and the hub has put it back."""
         now = self.clock()
@@ -86,7 +93,7 @@ class Forms:
                 self._oneoff.pop(chat, None)
         if not stale:
             return False
-        if self._put(chat, None)[0] is None:
+        if self._put(chat, None, breaker)[0] is None:
             with self._lock:
                 self._last[chat] = last          # the hub did not answer: the chat is still quiet, so ask again next text
             return False
@@ -98,10 +105,16 @@ class Forms:
         """(daemon, the names that matched): case-blind; an exact name wins, else a unique prefix, else none."""
         return self._resolve(name)[:2]
 
-    def _resolve(self, name: str) -> tuple[dict | None, list[str], bool]:
-        """resolve, and whether the hub gave a list of daemons at all (False: it could not be reached)."""
+    def _resolve(self, name: str, breaker=None) -> tuple[dict | None, list[str], bool]:
+        """resolve, and whether the hub gave a list of daemons at all (False: it could not be reached). `breaker` as
+        in _put: while open the hub is not asked."""
         want = (name or "").strip().lower()
-        got = self.hub.daemons(**self._kw())
+        if breaker is not None and breaker.hub_open():
+            got = None
+        else:
+            got = self.hub.daemons(**self._kw())
+            if got is None and breaker is not None:
+                breaker.trip()
         rows = got or []
         if not want:
             return None, [], got is not None
@@ -132,20 +145,20 @@ class Forms:
         self.note_form(chat, got)
         return BECAME.format(name=d["name"].upper())
 
-    def back(self, chat: str, level: dict | None = None) -> str:
+    def back(self, chat: str, level: dict | None = None, breaker=None) -> str:
         """Back to RoverByte. The caller checks canSwitchDaemon with `level` when it passes one."""
         if level is not None and not self._can(level):
             return REFUSED
-        got, refused = self._put(chat, None)
+        got, refused = self._put(chat, None, breaker)
         if got is None and not refused:
             return DOWN
         if got is not None:
             self.note_form(chat, ROVERBYTE)
         return BACK
 
-    def one_off(self, chat: str, name: str) -> str | None:
+    def one_off(self, chat: str, name: str, breaker=None) -> str | None:
         """`@name:` -- the form for this chat's next turn only. None when no such daemon (the caller says so)."""
-        d, _ = self.resolve(name)
+        d = self._resolve(name, breaker)[0]
         if d is None:
             return None
         with self._lock:

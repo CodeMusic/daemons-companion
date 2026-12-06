@@ -839,7 +839,7 @@ class CmdHub(FakeHub):
 
     def __init__(self):
         super().__init__()
-        self.sets, self.state_calls = [], 0
+        self.sets, self.state_calls, self.form_calls = [], 0, []
 
     def state(self, timeout=None):
         self.state_calls += 1
@@ -857,9 +857,11 @@ class CmdHub(FakeHub):
         return w
 
     def daemons(self, timeout=None):
+        self.form_calls.append("daemons")
         return ROWS if self.up else None
 
     def put_form(self, chat, species, timeout=None):
+        self.form_calls.append(("put_form", chat, species))
         if not self.up:
             return None, False
         self.sets.append((chat, species))
@@ -1011,3 +1013,52 @@ def test_command_table_is_cached_and_fed_by_the_sync(cworld):
 def test_guest_slash_command_still_refused_with_forms(cworld):
     d, hub, gw, sessions, _ = cworld
     assert dispatch(d, gw, sessions, dm(PAT, "/new")) == door_mod.COMMAND and hub.sets == []
+
+
+# ---- Task 6 fix round 1: Forms's calls on the loop go through plan 1's breaker
+
+def _quiet_in_spark(d, clock, chat):
+    d.forms.note_form(chat, 25)
+    d.forms.seen(chat)
+    clock.t += 1801                                                # quiet long enough to return to RoverByte
+
+
+def test_breaker_open_forms_make_no_hub_call(cworld):
+    d, hub, gw, sessions, clock = cworld
+    owner_chat = f"iMessage;-;{OWNER}"
+    _quiet_in_spark(d, clock, owner_chat)
+    d._table = (clock.t, TABLE)                                    # a young table: no state() either
+    d._trip()
+    assert dispatch(d, gw, sessions, dm(OWNER, "hello")) is None   # seen: the return is not asked for
+    assert dispatch(d, gw, sessions, dm(OWNER, "/new")) is None    # /new's back: not asked for
+    assert dispatch(d, gw, sessions, dm(OWNER, "@spark: hi"))["action"] == "skip"   # @name:'s daemons: not asked
+    assert hub.form_calls == [] and hub.state_calls == 0
+    assert d.forms.form(owner_chat) == 25                          # nothing changed without the hub
+
+
+def test_hub_down_two_texts_in_a_quiet_chat_ask_once(cworld):
+    d, hub, gw, sessions, clock = cworld
+    owner_chat = f"iMessage;-;{OWNER}"
+    _quiet_in_spark(d, clock, owner_chat)
+    d._table = (clock.t, TABLE)
+    hub.up = False
+    dispatch(d, gw, sessions, dm(OWNER, "hello"))
+    dispatch(d, gw, sessions, dm(OWNER, "hello again"))
+    assert hub.form_calls == [("put_form", owner_chat, None)]     # the failed return tripped the breaker
+
+
+@pytest.mark.parametrize("text, call", [("hello", ("put_form", f"iMessage;-;{OWNER}", None)),
+                                        ("/new", ("put_form", f"iMessage;-;{OWNER}", None)),
+                                        ("@spark: hi", "daemons")])
+def test_a_failed_forms_call_trips_the_breaker(cworld, text, call):
+    d, hub, gw, sessions, clock = cworld
+    owner_chat = f"iMessage;-;{OWNER}"
+    if text == "hello":
+        _quiet_in_spark(d, clock, owner_chat)                      # seen's return is the call
+    else:
+        d.forms.note_form(owner_chat, 25)                          # seen has nothing to return: back / daemons are
+    d._table = (clock.t, TABLE)
+    hub.up = False
+    assert not d._hub_open()
+    dispatch(d, gw, sessions, dm(OWNER, text))
+    assert hub.form_calls == [call] and d._hub_open()

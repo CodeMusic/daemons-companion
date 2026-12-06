@@ -387,11 +387,11 @@ class Door:
         chat = src.chat_id
         if w is not None:
             forms.note_form(chat, w.get("form"), seed=True)   # a form the hub held across a restart
-        forms.seen(chat)
+        forms.seen(chat, breaker=self)          # every hub call on the loop goes through the breaker
         if text.startswith("/"):        # only the owner's own DM gets here with one (COMMAND refuses the rest)
             first = text.split(maxsplit=1)[0].lower() if text.strip() else ""
             if owner_dm and first in RESETS:
-                forms.back(chat, level)
+                forms.back(chat, level, breaker=self)
             return None
         if self.replies is not None:
             hit = match(text, self._command_table())
@@ -406,7 +406,7 @@ class Door:
             if not level.get("canSwitchDaemon"):
                 self._send(gateway, src, REFUSED)
                 return _skip("this chat may not change form")
-            if forms.one_off(chat, name) is None:
+            if forms.one_off(chat, name, breaker=self) is None:
                 self._send(gateway, src, NOT_HERE.format(name=name.upper()))
                 return _skip("no such daemon")
             return {"action": "rewrite", "text": rest}
@@ -453,6 +453,13 @@ class Door:
 
     def _trip(self) -> None:
         self._breaker_until = self.clock() + BREAKER
+
+    # the breaker, for Forms's calls made on the gateway's loop (perspective.py)
+    def hub_open(self) -> bool:
+        return self._hub_open()
+
+    def trip(self) -> None:
+        self._trip()
 
     def holds_pending(self) -> int:
         return len(self._holds)

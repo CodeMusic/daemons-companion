@@ -79,3 +79,16 @@ def test_register_adds_the_media_guard_on_both_transform_hooks(tmp_path, monkeyp
     assert out == m.on_transform_llm_output and res == m.on_transform_tool_result and m.gate is daemons_levels._GATE
     y = (Path(daemons_levels.__file__).parent / "plugin.yaml").read_text()
     assert "  - transform_llm_output\n" in y and "  - transform_tool_result\n" in y
+
+
+def test_gitignore_holds_every_state_file_the_plugin_keeps_in_its_folder(tmp_path):
+    """Final review I6: seen.json and daily.json (and their .tmp) live beside the plugin and are never committed.
+    daemons_pools keeps its pools in <HERMES_HOME>/pools, outside its folder, so it needs none."""
+    from daemons_levels.door import default_seen_path
+    from daemons_levels.gate import default_counts_path
+    folder = Path(daemons_levels.__file__).parent
+    ignored = set((folder / ".gitignore").read_text().split())
+    env = {"HERMES_HOME": str(tmp_path)}
+    for p in (default_seen_path(env), default_counts_path(env)):
+        assert p.parent.name == folder.name
+        assert p.name in ignored and p.name + ".tmp" in ignored, p.name

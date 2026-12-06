@@ -1,0 +1,3 @@
+# C-745: hash -> raw handle of everyone the door has seen: private, never committed
+seen.json
+seen.json.tmp

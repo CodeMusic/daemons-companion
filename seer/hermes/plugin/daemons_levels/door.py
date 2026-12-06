@@ -1,0 +1,415 @@
+"""C-745 (docs/HERMES.md 3, 5): the door.
+
+`pre_gateway_dispatch` runs before Hermes's own auth and pairing, so every text passes here first:
+  - an owner handle (BLUEBUBBLES_ALLOWED_USERS, read as Hermes reads it) in a DM goes straight through, hub or no hub;
+  - a person the hub knows goes through, and is put on Hermes's pairing allow-list so Hermes's own check lets them in;
+  - a stranger is held as a request on the hub and dropped -- silently, or with one line on their first text when the
+    Acquaintance type says `unknownReply: "line"`; a group with a stranger in it is held as a request for that member;
+  - with the hub unreachable (or its answer stale), everyone but the owner's DMs is dropped (fail closed).
+
+Hermes's allow-list follows the hub: `sync_allowlist` puts on it every handle the door has seen that the hub knows and
+takes off every one it no longer knows. Only handles in `seen` are touched -- never an owner handle, never one approved
+by hand. After `down_after` seconds (10 minutes) without the hub every seen guest is taken off, and put back when it
+returns. When a person's level (their type, its settings, or their pool) changes, their sessions are ended, because
+Hermes freezes a session's system prompt at its first turn.
+
+`seen` maps the hub's hash of a handle to the raw handle. The hub keeps only hashes, salted with its own salt, so the
+plugin learns the raw handle from the texts it sees and matches it by the hash the hub returns: `/api/hermes/request`
+answers with the request's hash and `/api/hermes/who` with the sender's. It is kept beside the plugin in Hermes's home
+(seen.json, 0600, never committed) and pruned of handles that are neither a person nor an open request.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import threading
+import time
+from pathlib import Path
+
+log = logging.getLogger("daemons_levels.door")
+
+PLATFORM = "bluebubbles"            # gateway/config.py Platform.BLUEBUBBLES.value
+MANAGED_NAME = "daemons_levels"     # the user_name written beside a handle this plugin put on the pairing list
+# DRAFT (docs/HERMES.md 5): the one line a stranger may get, when the Acquaintance type's unknownReply is "line"
+UNKNOWN_LINE = "I only chat with people I know — I've let my human know you said hi 🐾"
+# DRAFT: shown to the owner, as a request's first text, for a stranger met in a group (never the sender's words)
+GROUP_NOTE = "(seen in a group chat)"
+DOWN_AFTER = 600.0                  # seconds without the hub before guests come off the allow-list (HERMES.md 3)
+MEMBERS_TTL = 600.0                 # a group's participants, as BlueBubbles gave them, are trusted this long
+MAX_GROUPS = 256
+HELD = {"action": "skip", "reason": "daemons_levels: held as a request"}
+
+
+def _skip(why: str) -> dict:
+    return {"action": "skip", "reason": f"daemons_levels: {why}"}
+
+
+def _plat(p) -> str | None:
+    return getattr(p, "value", p)
+
+
+def _ok(w: dict | None) -> bool:
+    return bool(w and w.get("known") and w.get("level"))
+
+
+def _sig(w: dict) -> str:
+    """What a person's sessions were built from: their level (the whole type) and their pool."""
+    return json.dumps([w.get("level"), w.get("pool")], sort_keys=True)
+
+
+def default_seen_path(env=None) -> Path:
+    env = os.environ if env is None else env
+    home = Path(env.get("HERMES_HOME") or Path.home() / ".hermes")
+    return home / "plugins" / "daemons_levels" / "seen.json"
+
+
+def owner_handles(env=None) -> set[str]:
+    """BLUEBUBBLES_ALLOWED_USERS as gateway/run.py `_is_user_authorized` reads it: split on commas, each stripped,
+    blanks dropped. "*" (allow everyone) names nobody, so it is left out."""
+    env = os.environ if env is None else env
+    raw = env.get("BLUEBUBBLES_ALLOWED_USERS", "") or ""
+    return {u.strip() for u in raw.split(",") if u.strip() and u.strip() != "*"}
+
+
+def end_sessions_of(handles, session_store, gateway=None) -> int:
+    """End every BlueBubbles session whose sender is one of `handles` (DMs, and their per-person group sessions), as
+    Hermes's own /reset does: the cached agent evicted, then the session reset to a new id. Returns how many."""
+    want = {h for h in handles if h}
+    if not want or session_store is None:
+        return 0
+    n = 0
+    for e in session_store.list_sessions():
+        o = getattr(e, "origin", None)
+        if o is None or getattr(o, "user_id", None) not in want:
+            continue
+        if _plat(getattr(o, "platform", None) or getattr(e, "platform", None)) != PLATFORM:
+            continue
+        evict = getattr(gateway, "_evict_cached_agent", None)
+        if evict is not None:
+            evict(e.session_key)        # else a cached agent with the old id reads as a "session split" and undoes it
+        session_store.reset_session(e.session_key)
+        n += 1
+    return n
+
+
+def _approve(pairing, raw: str) -> bool:
+    if pairing.is_approved(PLATFORM, raw):
+        return False
+    with pairing._lock:                 # gateway/pairing.py: _approve_user "must be called under self._lock"
+        pairing._approve_user(PLATFORM, raw, MANAGED_NAME)
+    return True
+
+
+def sync_allowlist(hub, pairing, seen: dict, *, owners=frozenset(), levels: dict | None = None,
+                   version=None) -> dict:
+    """One pass of the allow-list against the hub. `seen` (hash -> raw handle) and `levels` (hash -> what their
+    sessions were built from) are updated in place: handles that are neither a person nor an open request are dropped.
+    Returns {reachable, version, approved, revoked, changed (raw handles whose level moved), dropped (hashes)}."""
+    out = {"reachable": False, "version": version, "approved": [], "revoked": [], "changed": [], "dropped": []}
+    st = hub.state()
+    if st is None:
+        return out
+    out["reachable"], out["version"] = True, st.get("version")
+    if version is not None and st.get("version") != version and hasattr(hub, "forget"):
+        hub.forget()                    # the book moved: ask afresh rather than from a minute-old answer
+    levels = {} if levels is None else levels
+    open_requests = {r.get("hash") for r in st.get("requests") or [] if isinstance(r, dict)}
+    for h, raw in sorted(seen.items()):
+        if raw in owners:
+            continue
+        w = hub.who(raw, raw)
+        if w is None:
+            continue                    # no answer for this one: leave it as it is until the next pass
+        ok = _ok(w)
+        if ok and _approve(pairing, raw):
+            out["approved"].append(raw)
+        elif not ok and pairing.is_approved(PLATFORM, raw):
+            pairing.revoke(PLATFORM, raw)
+            out["revoked"].append(raw)
+        sig = _sig(w) if ok else None
+        prev = levels.get(h)
+        if prev is not None and prev != sig:
+            out["changed"].append(raw)
+        if sig is None:
+            levels.pop(h, None)
+        else:
+            levels[h] = sig
+        if not ok and h not in open_requests:
+            seen.pop(h, None)           # declined, expired or removed: learned again from their next text
+            out["dropped"].append(h)
+    return out
+
+
+class _NoHub:
+    """Stands in when the plugin is not paired with a hub: every answer is 'unreachable', so guests fail closed."""
+
+    def who(self, *a, **k):
+        return None
+
+    def state(self):
+        return None
+
+    def hold(self, *a, **k):
+        return None
+
+
+class Door:
+    def __init__(self, hub, seen_path: Path | str | None = None, owners=None, clock=time.monotonic, pairing=None,
+                 down_after: float = DOWN_AFTER, members_ttl: float = MEMBERS_TTL):
+        self.hub = hub if hub is not None else _NoHub()
+        self.seen_path = Path(seen_path) if seen_path is not None else default_seen_path()
+        self.owners = set(owner_handles() if owners is None else owners)
+        self.clock, self.down_after, self.members_ttl = clock, down_after, members_ttl
+        self.pairing, self.gateway, self.session_store = pairing, None, None
+        self._lock = threading.Lock()
+        self.seen, self.levels = self._load()
+        self.version, self.last_ok, self.parked = None, clock(), False
+        self._members: dict[str, tuple[float, list | None]] = {}
+        self._fetching: set[str] = set()
+        self._tasks: set = set()
+        self._thread: threading.Thread | None = None
+        self._stop = threading.Event()
+        self._wake = threading.Event()
+        self.autostart = False          # register() sets it: the sync thread starts with the first text (a gateway)
+
+    # ---- seen.json
+    def _load(self) -> tuple[dict, dict]:
+        try:
+            d = json.loads(self.seen_path.read_text())
+            hs, lv = d.get("handles") or {}, d.get("levels") or {}
+            if isinstance(hs, dict) and isinstance(lv, dict):
+                return ({str(k): str(v) for k, v in hs.items()}, {str(k): str(v) for k, v in lv.items()})
+        except (OSError, ValueError, AttributeError):
+            pass
+        return {}, {}
+
+    def _save_locked(self) -> None:
+        p = self.seen_path
+        try:
+            p.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            tmp = p.with_name(p.name + ".tmp")
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w") as f:
+                json.dump({"handles": self.seen, "levels": self.levels}, f, indent=1, sort_keys=True)
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, p)
+        except OSError as e:
+            log.warning("daemons_levels: could not keep %s: %s", p, e)
+
+    def _remember(self, h: str | None, raw: str, w: dict | None) -> None:
+        if not h or raw in self.owners:
+            return
+        with self._lock:
+            moved = self.seen.get(h) != raw
+            self.seen[h] = raw
+            if w is not None and _ok(w) and h not in self.levels:
+                self.levels[h] = _sig(w)      # a baseline only: a change is the sync's to notice and act on
+                moved = True
+            if moved:
+                self._save_locked()
+
+    # ---- the hook
+    def on_dispatch(self, event=None, gateway=None, session_store=None, **_):
+        try:
+            return self._door(event, gateway, session_store)
+        except Exception:
+            log.exception("daemons_levels: the door failed; failing closed for guests")
+            src = getattr(event, "source", None)
+            if src is None or _plat(getattr(src, "platform", None)) != PLATFORM:
+                return None
+            if getattr(src, "chat_type", "dm") == "dm" and getattr(src, "user_id", None) in self.owners:
+                return None
+            return _skip("error")
+
+    def _door(self, event, gateway, session_store):
+        src = getattr(event, "source", None)
+        if src is None or _plat(src.platform) != PLATFORM:
+            return None
+        if gateway is not None:
+            self.gateway = gateway
+            self.pairing = getattr(gateway, "pairing_store", None) or self.pairing
+        if session_store is not None:
+            self.session_store = session_store
+        if self.autostart and self._thread is None:
+            self.start()
+        sender = src.user_id
+        if not sender:
+            return None                 # Hermes drops a text with no sender itself
+        is_group = src.chat_type != "dm"
+        if not is_group and sender in self.owners:
+            return None                 # the owner always reaches Hermes, hub or no hub
+        members = None
+        if is_group:
+            members = self._group_members(event, gateway)
+            if members is None:
+                return _skip("group members not known yet")
+        w = self.hub.who(sender, src.chat_id, members)
+        if w is None:
+            return _skip("hub unreachable")
+        if _ok(w):
+            if sender not in self.owners:
+                self._remember(w.get("hash"), sender, w)
+                if self.pairing is not None:
+                    _approve(self.pairing, sender)
+            return None
+        strangers = [sender] if not is_group else self._strangers(sender, members, src.chat_id)
+        first = None
+        for s in strangers:
+            r = self.hub.hold(s, (event.text or "") if s == sender else GROUP_NOTE)
+            if r and not r.get("blocked"):
+                self._remember(r.get("hash"), s, None)
+            if s == sender:
+                first = r
+        if (not is_group and first and not first.get("blocked") and first.get("count") == 1
+                and self._unknown_reply() == "line"):
+            self._send(gateway, src, UNKNOWN_LINE)
+        return HELD
+
+    def _strangers(self, sender: str, members: list, chat: str) -> list:
+        out = []
+        for m in dict.fromkeys([sender, *members]):
+            if m in self.owners:
+                continue
+            w = self.hub.who(m, chat)
+            if w is not None and not _ok(w):
+                out.append(m)
+        return out
+
+    def _unknown_reply(self) -> str:
+        st = self.hub.state() or {}
+        for t in st.get("types") or []:
+            if isinstance(t, dict) and t.get("id") == "acquaintance":
+                return t.get("unknownReply") or "silent"
+        return "silent"
+
+    # ---- groups: who is in them
+    def _group_members(self, event, gateway) -> list | None:
+        chat = event.source.chat_id
+        parts = _participants_in(getattr(event, "raw_message", None))
+        now = self.clock()
+        if parts:
+            self._cache_members(chat, now, parts)
+            return parts
+        hit = self._members.get(chat)
+        if hit and now - hit[0] < self.members_ttl:
+            return hit[1]               # None: BlueBubbles could not say -- fail closed until it is asked again
+        adapter = getattr(gateway, "adapters", {}).get(event.source.platform) if gateway is not None else None
+        if adapter is None or not hasattr(adapter, "get_chat_info") or chat in self._fetching:
+            return None
+        self._fetching.add(chat)
+
+        async def fetch():
+            try:
+                info = await adapter.get_chat_info(chat)
+                got = [a for a in (info or {}).get("participants") or [] if isinstance(a, str) and a.strip()]
+                self._cache_members(chat, self.clock(), got or None)
+                if got and hasattr(adapter, "handle_message"):
+                    await adapter.handle_message(event)       # round again, now that the members are known
+            except Exception:
+                log.exception("daemons_levels: could not read a group's members")
+                self._cache_members(chat, self.clock(), None)
+            finally:
+                self._fetching.discard(chat)
+
+        self._spawn(gateway, fetch())
+        return None
+
+    def _cache_members(self, chat: str, t: float, parts: list | None) -> None:
+        self._members.pop(chat, None)
+        self._members[chat] = (t, parts)
+        while len(self._members) > MAX_GROUPS:
+            self._members.pop(next(iter(self._members)))
+
+    # ---- sending, from a synchronous hook on the gateway's loop (the spike's way: a task on the running loop)
+    def _send(self, gateway, src, text: str) -> None:
+        adapter = getattr(gateway, "adapters", {}).get(src.platform) if gateway is not None else None
+        if adapter is not None:
+            self._spawn(gateway, adapter.send(src.chat_id, text))
+
+    def _spawn(self, gateway, coro) -> None:
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            coro.close()
+            return
+        task = loop.create_task(coro)
+        tasks = getattr(gateway, "_background_tasks", None)
+        tasks = tasks if isinstance(tasks, set) else self._tasks
+        tasks.add(task)
+        task.add_done_callback(tasks.discard)
+
+    # ---- the allow-list
+    def sync(self) -> dict | None:
+        pairing = self.pairing
+        if pairing is None:
+            return None
+        with self._lock:
+            seen, levels = dict(self.seen), dict(self.levels)
+        out = sync_allowlist(self.hub, pairing, seen, owners=self.owners, levels=levels, version=self.version)
+        if not out["reachable"]:
+            if not self.parked and self.clock() - self.last_ok >= self.down_after:
+                for raw in seen.values():
+                    if raw not in self.owners and pairing.is_approved(PLATFORM, raw):
+                        pairing.revoke(PLATFORM, raw)
+                self.parked = True
+                log.warning("daemons_levels: no hub for %ds: guests taken off the allow-list", self.down_after)
+            return out
+        self.last_ok, self.parked, self.version = self.clock(), False, out["version"]
+        with self._lock:
+            for h in out["dropped"]:
+                self.seen.pop(h, None)
+            for h in seen:
+                if h in levels:
+                    self.levels[h] = levels[h]
+                else:
+                    self.levels.pop(h, None)
+            self._save_locked()
+        if out["changed"]:
+            n = end_sessions_of(out["changed"], self.session_store, self.gateway)
+            log.info("daemons_levels: %d session(s) ended for a change of level", n)
+        return out
+
+    # ---- the thread
+    def start(self, interval: float = 60.0) -> None:
+        if self._thread is not None:
+            return
+        self._stop.clear()
+
+        def loop():
+            while not self._stop.is_set():
+                try:
+                    self.sync()
+                except Exception:
+                    log.exception("daemons_levels: allow-list sync failed")
+                self._wake.wait(interval)
+                self._wake.clear()
+
+        self._thread = threading.Thread(target=loop, name="daemons_levels-sync", daemon=True)
+        self._thread.start()
+
+    def kick(self) -> None:
+        self._wake.set()
+
+    def stop(self, timeout: float = 5.0) -> None:
+        t = self._thread
+        if t is None:
+            return
+        self._stop.set()
+        self._wake.set()
+        t.join(timeout)
+        self._thread = None
+
+
+def _participants_in(raw) -> list | None:
+    """Participants, if a BlueBubbles webhook payload carried them (data.chats[0].participants[].address)."""
+    try:
+        data = raw.get("data") if isinstance(raw, dict) else None
+        chats = (data or raw or {}).get("chats") or []
+        parts = chats[0].get("participants") or []
+        got = [(p.get("address") if isinstance(p, dict) else p) for p in parts]
+        got = [a.strip() for a in got if isinstance(a, str) and a.strip()]
+        return got or None
+    except (AttributeError, IndexError, TypeError):
+        return None

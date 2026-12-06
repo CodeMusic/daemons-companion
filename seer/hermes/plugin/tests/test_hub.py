@@ -158,3 +158,48 @@ def test_load_config_reads_injected_file(tmp_path):
     assert load_config(tmp_path / "missing.json", env={}) is None
     p.write_text("not json")
     assert load_config(p, env={}) is None
+
+
+# ---- Task 4: the door and the sync thread share one Hub
+
+def test_hold_returns_the_hubs_request(stub):
+    r = make(stub).hold("+1 555 0101", "hello?")
+    assert r == {"ok": True}                      # the hub's answer (a real hub: {hash, shown, count, ...})
+    stub.up = False
+    assert make(stub).hold("x", "y") is None
+
+
+def test_forget_drops_every_cached_answer(stub):
+    h = make(stub)
+    h.who("a", "c"); h.who("b", "c")
+    h.forget()
+    h.who("a", "c")
+    assert len(stub.calls) == 3
+
+
+def test_who_cache_is_capped(stub):
+    clock = Clock(); h = make(stub, clock, max_cached=4)
+    for i in range(10):
+        h.who(f"h{i}", "c")
+    assert len(h._who) == 4
+    assert ("h9", "c", ()) in h._who and ("h0", "c", ()) not in h._who     # the oldest go first
+
+
+def test_who_cache_is_safe_across_threads():
+    # the gateway loop and the sync thread share one Hub: many threads at once must neither raise nor overfill
+    h = Hub("http://unused.test", "k", clock=Clock(), max_cached=50)
+    h._call = lambda method, path, body=None: {"known": True, "level": LEVEL_FRIEND}
+    errors = []
+
+    def run(n):
+        try:
+            for i in range(300):
+                h.who(f"t{n}-{i % 80}", "c")
+                if i % 50 == 0:
+                    h.forget()
+        except Exception as e:                        # pragma: no cover - the failure being looked for
+            errors.append(e)
+
+    ts = [threading.Thread(target=run, args=(n,)) for n in range(8)]
+    [t.start() for t in ts]; [t.join() for t in ts]
+    assert not errors and len(h._who) <= 50

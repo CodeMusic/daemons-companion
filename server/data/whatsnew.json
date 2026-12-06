@@ -3,7 +3,7 @@
  "builds": [
   {
    "build": 1005,
-   "commit": "450f439b",
+   "commit": "dbe8c641",
    "date": "2026-12-06",
    "sections": [
     {
@@ -57,6 +57,13 @@
      }
     },
     {
+     "ticket": "C-690",
+     "title": "ITS SONG: ask your daemon to sing its own song -- as much of its tune as it knows, its words spoken over it",
+     "lines": [
+      "ITS SONG, a door in ROUTINES — ask your daemon to sing its own song from the game, as much of its tune as it knows, its quotation sung over the verses it knows whole in its own voice (C-710); a verse still being learned plays as music. C-419's card opened in the studio's place. The user's choices, 2026-12-06. DRAFT"
+     ]
+    },
+    {
      "ticket": null,
      "title": "THE GAME",
      "lines": [
@@ -69,7 +76,8 @@
      "title": "ALSO",
      "lines": [
       "Art: T-761 stage 14, fifteen later forms colour in further (companion_export; songs.json's and species.json's drift left to their lanes)",
-      "Art and songs: T-761 stage 15, sixteen later forms colour in further, and their shiny notes (companion_export; engine 65ef84842)"
+      "Art and songs: T-761 stage 15, sixteen later forms colour in further, and their shiny notes (companion_export; engine 65ef84842)",
+      "THE COMPANION's cover on the shelf, from the manual printed for build 1005"
      ]
     }
    ]

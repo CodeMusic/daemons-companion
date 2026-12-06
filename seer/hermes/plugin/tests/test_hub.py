@@ -224,3 +224,16 @@ def test_cached_answers_without_calling(stub):
     assert h.cached("a", "c")["known"] is True and len(stub.calls) == 1
     clock.t += 301
     assert h.cached("a", "c") is None            # past stale_after: fail closed, as who does
+
+
+def test_ask_says_when_the_call_failed_even_with_a_stale_answer(stub):
+    clock = Clock(); h = make(stub, clock)
+    assert h.ask("a", "c") == (h.who("a", "c"), True)          # answered (the second from the young cache)
+    clock.t += 30
+    assert h.ask("a", "c")[1] is True                          # inside the TTL: no call, nothing failed
+    stub.up = False
+    clock.t += 61
+    w, fresh = h.ask("a", "c")
+    assert w["known"] is True and fresh is False               # the stale answer served, and the failure told
+    clock.t += 600
+    assert h.ask("a", "c") == (None, False)

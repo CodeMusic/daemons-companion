@@ -67,12 +67,18 @@ class Hub:
         """The hub's answer ({known, level, person, pool, form, hash}); None when it cannot be had fresh enough. The
         level of a group is the hub's to decide: `members` is passed along as it is. `timeout` overrides the Hub's
         own for this one call (the gateway's dispatch path asks with a short one)."""
+        return self.ask(handle, chat, members, timeout)[0]
+
+    def ask(self, handle: str, chat: str, members: list[str] | None = None,
+            timeout: float | None = None) -> tuple[dict | None, bool]:
+        """(who's answer, fresh): fresh is False whenever a call to the hub was made and failed -- even when an older
+        answer is served from the cache -- so a caller can stop asking (the door's breaker)."""
         k = (handle, chat, tuple(members or ()))
         now = self.clock()
         with self._lock:
             hit = self._who.get(k)
         if hit and now - hit[0] < self.ttl:
-            return hit[1]
+            return hit[1], True
         q = {"handle": handle, "chat": chat}
         if members:
             q["members"] = ",".join(members)
@@ -83,11 +89,11 @@ class Hub:
                 self._who[k] = (now, got)
                 while len(self._who) > self.max_cached:
                     self._who.pop(next(iter(self._who)))
-                return got
+                return got, True
             if hit and now - hit[0] < self.stale_after:
-                return hit[1]
+                return hit[1], False
             self._who.pop(k, None)
-            return None
+            return None, False
 
     def cached(self, handle: str, chat: str, members: list[str] | None = None) -> dict | None:
         """The last answer for this question if it is younger than `stale_after`, without calling the hub."""

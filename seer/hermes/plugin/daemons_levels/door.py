@@ -24,6 +24,7 @@ answers with the request's hash and `/api/hermes/who` with the sender's. It is k
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures
 import json
 import logging
 import os
@@ -43,6 +44,8 @@ DOWN_AFTER = 600.0                  # seconds without the hub before guests come
 MEMBERS_TTL = 600.0                 # a group's participants, as BlueBubbles gave them, are trusted this long
 MAX_GROUPS = 256
 DISPATCH_TIMEOUT = 1.0              # the hook runs on the gateway's loop: a hub call there waits at most this long
+HOLD_WORKERS = 1                    # holds run on the plugin's own executor, never Hermes's (it runs agent turns)
+MAX_PENDING_HOLDS = 8               # holds waiting or running at once; past this a stranger's text is dropped unheld
 BREAKER = 30.0                      # after a failed call on the loop, guests are refused without asking for this long
 HELD = {"action": "skip", "reason": "daemons_levels: held as a request"}
 
@@ -186,6 +189,9 @@ class _NoHub:
     def cached(self, *a, **k):
         return None
 
+    def ask(self, *a, **k):
+        return None, False
+
     def hold(self, *a, **k):
         return None
 
@@ -206,6 +212,8 @@ class Door:
         self._members: dict[str, tuple[float, list | None]] = {}
         self._fetching: set[str] = set()
         self._tasks: set = set()
+        self._holds: set = set()           # handles (or a group's chat) with a hold waiting or running: one each
+        self._pool: concurrent.futures.ThreadPoolExecutor | None = None
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
         self._wake = threading.Event()
@@ -299,9 +307,10 @@ class Door:
             if w is None:
                 return _skip("hub unreachable")
         else:
-            w = self.hub.who(sender, src.chat_id, members, timeout=DISPATCH_TIMEOUT)
+            w, fresh = self._ask(sender, src.chat_id, members)
+            if not fresh:
+                self._trip()            # a failed call: stop asking, even if an older answer was served
             if w is None:
-                self._breaker_until = self.clock() + BREAKER
                 return _skip("hub unreachable")
         if _ok(w):
             if sender not in self.owners:
@@ -316,17 +325,41 @@ class Door:
         self._hold_off_loop(event, gateway, sender, members, is_group)
         return HELD
 
+    def _ask(self, handle, chat, members=None):
+        ask = getattr(self.hub, "ask", None)
+        if ask is not None:
+            return ask(handle, chat, members, timeout=DISPATCH_TIMEOUT)
+        w = self.hub.who(handle, chat, members, timeout=DISPATCH_TIMEOUT)
+        return w, w is not None
+
+    def _trip(self) -> None:
+        self._breaker_until = self.clock() + BREAKER
+
+    def holds_pending(self) -> int:
+        return len(self._holds)
+
+    def _hold_pool(self):
+        if self._pool is None:
+            self._pool = concurrent.futures.ThreadPoolExecutor(HOLD_WORKERS, thread_name_prefix="daemons_levels-hold")
+        return self._pool
+
     def _hold_off_loop(self, event, gateway, sender, members, is_group) -> None:
         """Hold the stranger(s) on a worker thread: the result only feeds `seen` and the one line, so the gateway's
         loop never waits on the hub for it."""
         src, text = event.source, event.text or ""
+        key = src.chat_id if is_group else sender
+        if key in self._holds or len(self._holds) >= MAX_PENDING_HOLDS:
+            return                      # one hold per handle at a time, and only so many: a flood is dropped here
 
         def work() -> bool:
             strangers = [sender] if not is_group else self._strangers(sender, members, src.chat_id)
             first = None
             for s in strangers:
-                r = self.hub.hold(s, text if s == sender else GROUP_NOTE)
-                if r and not r.get("blocked"):
+                r = self.hub.hold(s, text if s == sender else GROUP_NOTE, timeout=DISPATCH_TIMEOUT)
+                if r is None:
+                    self._trip()
+                    continue
+                if not r.get("blocked"):
                     self._remember(r.get("hash"), s, None)
                 if s == sender:
                     first = r
@@ -341,11 +374,14 @@ class Door:
 
         async def job():
             try:
-                if await loop.run_in_executor(None, work):
+                if await loop.run_in_executor(self._hold_pool(), work):
                     self._send(gateway, src, UNKNOWN_LINE)
             except Exception:
                 log.exception("daemons_levels: could not hold a request")
+            finally:
+                self._holds.discard(key)
 
+        self._holds.add(key)            # touched only on the gateway's loop (here and in job), so no lock is needed
         self._spawn(gateway, job())
 
     def _strangers(self, sender: str, members: list, chat: str) -> list:
@@ -359,7 +395,10 @@ class Door:
         return out
 
     def _unknown_reply(self) -> str:
-        st = self.hub.state() or {}
+        st = self.hub.state(timeout=DISPATCH_TIMEOUT)
+        if st is None:
+            self._trip()
+            st = {}
         for t in st.get("types") or []:
             if isinstance(t, dict) and t.get("id") == "acquaintance":
                 return t.get("unknownReply") or "silent"
@@ -478,6 +517,9 @@ class Door:
         self._wake.set()
 
     def stop(self, timeout: float = 5.0) -> None:
+        if self._pool is not None:
+            self._pool.shutdown(wait=False, cancel_futures=True)
+            self._pool = None
         t = self._thread
         if t is None:
             return

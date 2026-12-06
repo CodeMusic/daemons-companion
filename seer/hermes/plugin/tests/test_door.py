@@ -16,6 +16,7 @@ The fakes mirror Hermes v0.13.0's own shapes (never imported here):
 Only +1 555 01xx handles.
 """
 import asyncio
+import concurrent.futures
 import json
 import os
 import stat
@@ -87,6 +88,9 @@ class FakeHub:
         self.answers = {}            # what Hub.cached would give: the last answer for (handle, chat, members)
         self.forgot = 0
         self.hold_gate = None        # a threading.Event the hold waits on, to prove it runs off the loop
+        self.hold_fails = False      # the hub answers who but a hold times out
+        self.hold_timeouts = []
+        self.state_timeouts = []
 
     @staticmethod
     def hash(raw):
@@ -95,14 +99,20 @@ class FakeHub:
     def cached(self, handle, chat, members=None):
         return self.answers.get((handle, chat, tuple(members or ())))
 
-    def who(self, handle, chat, members=None, timeout=None):
-        self.who_calls.append((handle, chat, tuple(members or ())))
+    def ask(self, handle, chat, members=None, timeout=None):
+        """As Hub.ask: (answer, fresh). Down, it serves the last answer it had -- stale, with fresh False -- as the real
+        Hub does until stale_after (this fake keeps it forever: the door must not rely on it running out)."""
+        k = (handle, chat, tuple(members or ()))
+        self.who_calls.append(k)
         self.timeouts.append(timeout)
         if not self.up:
-            return None
+            return self.answers.get(k), False
         w = self._who(handle, members)
-        self.answers[(handle, chat, tuple(members or ()))] = w
-        return w
+        self.answers[k] = w
+        return w, True
+
+    def who(self, handle, chat, members=None, timeout=None):
+        return self.ask(handle, chat, members, timeout)[0]
 
     def _who(self, handle, members):
         everyone = [handle] + [m for m in (members or []) if m != handle]
@@ -114,12 +124,16 @@ class FakeHub:
                 "hash": self.hash(handle)}
 
     def state(self, timeout=None):
+        self.state_timeouts.append(timeout)
         if not self.up:
             return None
         return {"version": self.version, "types": self.types, "people": [],
                 "requests": [{"hash": h, "count": n} for h, n in self.requests.items()]}
 
     def hold(self, handle, text, timeout=None):
+        self.hold_timeouts.append(timeout)
+        if self.hold_fails:
+            return None
         if self.hold_gate is not None:
             assert self.hold_gate.wait(5), "hold was never released"
         if not self.up:
@@ -331,7 +345,7 @@ def test_a_crash_in_the_door_fails_closed_for_guests(world):
     d, hub, gw, sessions, _ = world
     def boom(*a, **k):
         raise RuntimeError("bad answer")
-    hub.who = boom
+    hub.who = hub.ask = boom
     assert dispatch(d, gw, sessions, dm(PAT))["action"] == "skip"
     assert dispatch(d, gw, sessions, dm(OWNER)) is None
 
@@ -642,3 +656,75 @@ def test_seen_unwritable_means_no_approval(world, tmp_path):
         assert not gw.pairing_store.is_approved("bluebubbles", PAT)
     finally:
         os.chmod(tmp_path / "ro", 0o700)
+
+
+# ---- re-review fix 1: a failed call opens the breaker even when a stale answer is served
+
+def test_a_stale_answer_still_opens_the_breaker(world):
+    d, hub, gw, sessions, clock = world
+    assert dispatch(d, gw, sessions, dm(PAT)) is None
+    hub.up = False
+    n = len(hub.who_calls)
+    assert dispatch(d, gw, sessions, dm(PAT)) is None             # the stale answer still lets Pat in...
+    assert len(hub.who_calls) == n + 1
+    for _ in range(5):
+        dispatch(d, gw, sessions, dm(PAT))
+    assert len(hub.who_calls) == n + 1                             # ...but no call is made again inside the window
+    clock.t += door_mod.BREAKER + 1
+    dispatch(d, gw, sessions, dm(PAT))
+    assert len(hub.who_calls) == n + 2
+
+
+# ---- re-review fix 2: holds on their own small, bounded executor
+
+class _NoDefaultExecutor(concurrent.futures.ThreadPoolExecutor):
+    def submit(self, *a, **k):
+        raise AssertionError("the default executor (Hermes's agent turns) was used")
+
+
+def _flood(d, gw, sessions, events, gate):
+    async def go():
+        asyncio.get_running_loop().set_default_executor(_NoDefaultExecutor())
+        outs = [d.on_dispatch(event=e, gateway=gw, session_store=sessions) for e in events]
+        await asyncio.sleep(0)
+        pending = d.holds_pending()
+        gate.set()
+        for _ in range(5):
+            if gw._background_tasks:
+                await asyncio.gather(*list(gw._background_tasks))
+        return outs, pending
+    return asyncio.run(go())
+
+
+def test_a_flood_from_one_handle_queues_one_hold(world):
+    d, hub, gw, sessions, _ = world
+    hub.hold_gate = threading.Event()
+    outs, pending = _flood(d, gw, sessions, [dm(STRANGER, f"hi {i}") for i in range(20)], hub.hold_gate)
+    assert all(o == door_mod.HELD for o in outs)
+    assert pending == 1 and hub.held == [(STRANGER, "hi 0")]
+
+
+def test_pending_holds_are_capped(world):
+    d, hub, gw, sessions, _ = world
+    hub.hold_gate = threading.Event()
+    many = [dm(f"+1555{200 + i:04d}") for i in range(40)]
+    outs, pending = _flood(d, gw, sessions, many, hub.hold_gate)
+    assert all(o == door_mod.HELD for o in outs)
+    assert pending == door_mod.MAX_PENDING_HOLDS and len(hub.held) == door_mod.MAX_PENDING_HOLDS
+    assert door_mod.HOLD_WORKERS <= 2 and d.holds_pending() == 0
+
+
+def test_hold_path_uses_short_timeouts(world):
+    d, hub, gw, sessions, _ = world
+    hub.types[2]["unknownReply"] = "line"
+    dispatch(d, gw, sessions, dm(STRANGER))
+    assert hub.hold_timeouts == [door_mod.DISPATCH_TIMEOUT] and hub.state_timeouts == [door_mod.DISPATCH_TIMEOUT]
+
+
+def test_a_failed_hold_opens_the_breaker(world):
+    d, hub, gw, sessions, _ = world
+    hub.hold_fails = True
+    dispatch(d, gw, sessions, dm(STRANGER))
+    n = len(hub.who_calls)
+    assert dispatch(d, gw, sessions, dm(OTHER))["action"] == "skip"
+    assert len(hub.who_calls) == n                                 # refused unasked

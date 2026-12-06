@@ -1,5 +1,5 @@
 """C-748: PERSPECTIVE -- a chat's form, its card each turn, the 30-minute return, and `@name:` one-offs."""
-from daemons_levels.perspective import BACK, BECAME, REFUSED, Forms
+from daemons_levels.perspective import BACK, BECAME, DOWN, REFUSED, Forms
 
 CHAT = "iMessage;+;chat555 0101"
 OK = {"canSwitchDaemon": True}
@@ -143,6 +143,9 @@ def test_register_adds_pre_llm_call(tmp_path, monkeypatch):
 
     daemons_levels.register(Ctx())
     assert hooks["pre_llm_call"] == [daemons_levels._FORMS.on_pre_llm_call]
+    d = daemons_levels._DOOR                                      # Task 6: the door answers with the same Forms
+    assert d.forms is daemons_levels._FORMS and d.replies.forms is d.forms and d.replies.hub is d.hub
+    assert d.replies.home == tmp_path / "home" and d.forms.timeout == 1.0
     assert "  - pre_llm_call\n" in (__import__("pathlib").Path(daemons_levels.__file__).parent / "plugin.yaml").read_text()
 
 
@@ -170,3 +173,63 @@ def test_pre_llm_call_logs_a_failure(caplog):
     with caplog.at_level("WARNING", logger="daemons_levels"):
         assert f.on_pre_llm_call(platform="bluebubbles") is None
     assert "PERSPECTIVE" in caplog.text
+
+
+# ---- Task 6: the hub-down line, kept apart from "isn't here yet"; the door's short timeout; a seed never undoes
+
+class PutHub(FakeHub):
+    """A hub with put_form, as Hub has: (form, refused)."""
+
+    def __init__(self, answer=None, rows=ROWS):
+        super().__init__()
+        self.answer, self.rows, self.timeouts = answer, rows, []
+
+    def daemons(self, timeout=None):
+        self.timeouts.append(timeout)
+        return self.rows
+
+    def put_form(self, chat, species, timeout=None):
+        self.sets.append((chat, species))
+        self.timeouts.append(timeout)
+        return self.answer if self.answer is not None else ((3 if species is None else species), False)
+
+
+def test_become_hub_down_says_so():
+    f = Forms(PutHub(answer=(None, False)), clock=Clock())
+    assert f.become(CHAT, "spark", OK) == DOWN == "I can't do that just now 🐾"
+    assert f.form(CHAT) == 3
+
+
+def test_become_refused_by_the_hub_is_not_here():
+    f = Forms(PutHub(answer=(None, True)), clock=Clock())
+    assert f.become(CHAT, "spark", OK) == "SPARK isn't here yet — text 'which daemons' to see who is"
+
+
+def test_become_with_no_daemon_list_is_hub_down():
+    f = Forms(PutHub(rows=None), clock=Clock())
+    assert f.become(CHAT, "spark", OK) == DOWN
+
+
+def test_back_hub_down_says_so_and_keeps_the_form():
+    hub = PutHub()
+    f = Forms(hub, clock=Clock())
+    f.become(CHAT, "spark", OK)
+    hub.answer = (None, False)
+    assert f.back(CHAT, OK) == DOWN and f.form(CHAT) == 25
+
+
+def test_timeout_is_passed_to_every_hub_call():
+    hub = PutHub()
+    f = Forms(hub, clock=Clock(), timeout=1.0)
+    f.become(CHAT, "spark", OK)
+    f.back(CHAT, OK)
+    assert hub.timeouts and all(t == 1.0 for t in hub.timeouts)
+
+
+def test_seed_only_when_the_chat_has_no_form():
+    f, _, _ = make()
+    f.note_form(CHAT, 25, seed=True)
+    assert f.form(CHAT) == 25                                     # a form the hub held across a restart
+    f.become(CHAT, "rovercub", OK)
+    f.note_form(CHAT, 25, seed=True)                              # a who answer older than the become
+    assert f.form(CHAT) == 4

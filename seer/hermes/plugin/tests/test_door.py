@@ -821,3 +821,193 @@ def test_guests_refused_lets_only_the_owners_dm_in(world):
     d.seen["h-0111"] = PAT
     d.sync()
     assert not gw.pairing_store.is_approved("bluebubbles", PAT)
+
+
+# ---- C-748, Task 6: commands answered at the door, without the model
+
+TABLE = [
+    {"id": "speak", "match": "starts", "phrases": ["speak"], "on": True},
+    {"id": "which", "match": "fuzzy", "phrases": ["which daemons", "who can i talk to", "list daemons"], "on": True},
+    {"id": "become", "match": "starts", "phrases": ["become", "switch to"], "on": True},
+    {"id": "back", "match": "fuzzy", "phrases": ["back to roverbyte", "be yourself"], "on": True},
+]
+ROWS = [{"species": 3, "name": "ROVERBYTE"}, {"species": 25, "name": "SPARK"}]
+
+
+class CmdHub(FakeHub):
+    """FakeHub, with the command table on state() and Task 5/6's calls."""
+
+    def __init__(self):
+        super().__init__()
+        self.sets, self.state_calls = [], 0
+
+    def state(self, timeout=None):
+        self.state_calls += 1
+        st = super().state(timeout)
+        return dict(st, commands=TABLE) if st is not None else None
+
+    def _who(self, handle, members):
+        """As the hub: a group's level is its lowest -- here, any member's that may not switch daemon."""
+        w = super()._who(handle, members)
+        if w["known"] and members:
+            for m in members:
+                lvl = (self.people.get(m) or (None,))[0]
+                if lvl is not None and not lvl.get("canSwitchDaemon"):
+                    w = dict(w, level=lvl)
+        return w
+
+    def daemons(self, timeout=None):
+        return ROWS if self.up else None
+
+    def put_form(self, chat, species, timeout=None):
+        if not self.up:
+            return None, False
+        self.sets.append((chat, species))
+        return (3 if species is None else species), False
+
+    def card(self, species, timeout=None):
+        return None
+
+
+class Spy:
+    """Stands in for Replies: records what the door asked it to answer."""
+
+    def __init__(self):
+        self.asked = []
+
+    async def answer(self, adapter, chat, sender, cmd, arg, level):
+        self.asked.append((chat, sender, cmd, arg, level))
+
+
+@pytest.fixture
+def cworld(tmp_path):
+    from daemons_levels.perspective import Forms
+    from daemons_levels.replies import Replies
+    hub, clock = CmdHub(), Clock()
+    hub.people[KIM] = (dict(FAMILY, canSwitchDaemon=True), "household", "p2")      # spec 2: on by default
+    d = Door(hub, seen_path=tmp_path / "seen.json", owners={OWNER}, clock=clock)
+    d.forms = Forms(hub, clock=clock, timeout=door_mod.DISPATCH_TIMEOUT)
+    d.replies = Replies(hub, d.forms, tmp_path / "home")
+    return d, hub, FakeGateway(), FakeSessions(), clock
+
+
+def test_stranger_command_is_held(cworld):
+    d, hub, gw, sessions, _ = cworld
+    d.replies = spy = Spy()
+    assert dispatch(d, gw, sessions, dm(STRANGER, "which daemons")) == door_mod.HELD
+    assert spy.asked == [] and hub.held == [(STRANGER, "which daemons")] and gw.adapter.sent == []
+    assert dispatch(d, gw, sessions, dm(STRANGER, "@spark: hi")) == door_mod.HELD
+    assert d.forms._oneoff == {}
+
+
+def test_known_guest_command_is_answered_without_the_model(cworld):
+    d, hub, gw, sessions, _ = cworld
+    assert dispatch(d, gw, sessions, dm(PAT, "which daemons?")) == door_mod.COMMANDED
+    assert gw.adapter.sent == [(f"iMessage;-;{PAT}", "I can be: ROVERBYTE, SPARK")]
+
+
+def test_group_command_needs_switch(cworld):
+    from daemons_levels.perspective import REFUSED
+    d, hub, gw, sessions, _ = cworld
+    hub.people[PAT] = (dict(FRIEND, canSwitchDaemon=False), "person-p1", "p1")
+    hub.people[KIM] = (dict(FAMILY, canSwitchDaemon=True), "household", "p2")
+    chat = "iMessage;+;chat0001"
+    out = dispatch(d, gw, sessions, group(KIM, "become spark", chat=chat, participants=[PAT, KIM]))
+    assert out == door_mod.COMMANDED
+    assert gw.adapter.sent == [(chat, REFUSED)] and hub.sets == []          # Kim may, but the group is at Pat's level
+
+
+def test_owner_new_resets_form_and_passes(cworld):
+    d, hub, gw, sessions, _ = cworld
+    chat = f"iMessage;-;{OWNER}"
+    d.forms.note_form(chat, 25)
+    assert dispatch(d, gw, sessions, dm(OWNER, "/new")) is None            # Hermes still runs /new
+    assert hub.sets == [(chat, None)] and d.forms.form(chat) == 3
+    assert dispatch(d, gw, sessions, dm(OWNER, "/reset please")) is None
+    assert hub.sets[-1] == (chat, None)
+    assert dispatch(d, gw, sessions, dm(OWNER, "/model")) is None and len(hub.sets) == 2
+    assert hub.who_calls == []
+
+
+def test_owner_dm_commands_answered_at_the_owner_level_without_who(cworld):
+    d, hub, gw, sessions, _ = cworld
+    d.replies = spy = Spy()
+    assert dispatch(d, gw, sessions, dm(OWNER, "become SPARK")) == door_mod.COMMANDED
+    assert spy.asked[0][2:4] == ("become", "SPARK") and spy.asked[0][4]["canSwitchDaemon"] is True
+    assert hub.who_calls == []
+
+
+def test_owner_plain_text_passes_hub_up_or_down(cworld):
+    d, hub, gw, sessions, _ = cworld
+    assert dispatch(d, gw, sessions, dm(OWNER, "how was your day")) is None
+    hub.up = False
+    d._table = None
+    assert dispatch(d, gw, sessions, dm(OWNER, "which daemons")) is None   # no table: no commands, still through
+    assert dispatch(d, gw, sessions, dm(OWNER, "hello")) is None
+
+
+def test_at_name_rewrites_text(cworld):
+    d, hub, gw, sessions, _ = cworld
+    assert dispatch(d, gw, sessions, dm(KIM, "@Spark: what do you think?")) == {"action": "rewrite",
+                                                                               "text": "what do you think?"}
+    assert d.forms._oneoff == {f"iMessage;-;{KIM}": 25} and hub.sets == []
+
+
+def test_at_name_needs_switch(cworld):
+    from daemons_levels.perspective import REFUSED
+    d, hub, gw, sessions, _ = cworld
+    hub.people[PAT] = (dict(FRIEND, canSwitchDaemon=False), "person-p1", "p1")
+    out = dispatch(d, gw, sessions, dm(PAT, "@spark: hi"))
+    assert out["action"] == "skip" and gw.adapter.sent == [(f"iMessage;-;{PAT}", REFUSED)]
+    assert d.forms._oneoff == {}
+
+
+def test_at_name_unknown_daemon_says_so(cworld):
+    d, hub, gw, sessions, _ = cworld
+    out = dispatch(d, gw, sessions, dm(KIM, "@nobody: hi"))
+    assert out["action"] == "skip" and "NOBODY isn't here yet" in gw.adapter.sent[0][1]
+
+
+def test_plain_text_passes(cworld):
+    d, hub, gw, sessions, _ = cworld
+    d.replies = spy = Spy()
+    assert dispatch(d, gw, sessions, dm(PAT, "how was your day")) is None
+    assert dispatch(d, gw, sessions, dm(PAT, "email me at pat@example.com")) is None
+    assert spy.asked == []
+
+
+def test_who_form_seeds_the_chat(cworld):
+    d, hub, gw, sessions, _ = cworld
+    dispatch(d, gw, sessions, dm(PAT, "hi"))
+    assert d.forms.form(f"iMessage;-;{PAT}") == 1                  # FakeHub's who says form 1
+    d.forms.note_form(f"iMessage;-;{PAT}", 25)
+    dispatch(d, gw, sessions, dm(PAT, "hi"))
+    assert d.forms.form(f"iMessage;-;{PAT}") == 25                 # a cached answer never undoes a become
+
+
+def test_every_text_marks_the_chat_seen(cworld):
+    d, hub, gw, sessions, clock = cworld
+    chat = f"iMessage;-;{KIM}"
+    dispatch(d, gw, sessions, dm(KIM, "become spark"))
+    assert d.forms.form(chat) == 25
+    clock.t += 1801
+    dispatch(d, gw, sessions, dm(KIM, "hello again"))
+    assert d.forms.form(chat) == 3 and hub.sets[-1] == (chat, None)
+
+
+def test_command_table_is_cached_and_fed_by_the_sync(cworld):
+    d, hub, gw, sessions, clock = cworld
+    d.pairing = gw.pairing_store
+    d.sync()
+    n = hub.state_calls
+    dispatch(d, gw, sessions, dm(PAT, "which daemons"))
+    dispatch(d, gw, sessions, dm(KIM, "how are you"))
+    assert hub.state_calls == n                                    # the sync's table served
+    clock.t += 61
+    dispatch(d, gw, sessions, dm(PAT, "hi"))
+    assert hub.state_calls == n + 1 and hub.state_timeouts[-1] == door_mod.DISPATCH_TIMEOUT
+
+
+def test_guest_slash_command_still_refused_with_forms(cworld):
+    d, hub, gw, sessions, _ = cworld
+    assert dispatch(d, gw, sessions, dm(PAT, "/new")) == door_mod.COMMAND and hub.sets == []

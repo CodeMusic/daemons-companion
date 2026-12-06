@@ -9,12 +9,13 @@ from __future__ import annotations
 import logging
 
 from . import attach
-from .door import Door, _NoHub, default_seen_path, owner_handles
+from .door import DISPATCH_TIMEOUT, Door, _NoHub, default_seen_path, owner_handles
 from .gate import DailyCount, Gate, default_counts_path
 from .hub import Hub, keyfile_path, load_config
 from .levels import allowed
 from .media import MediaGuard
 from .perspective import Forms
+from .replies import Replies, default_home
 
 __all__ = ["Hub", "Door", "Gate", "load_config", "allowed", "register", "preload_pools", "nudges_on"]
 
@@ -115,7 +116,10 @@ def register(ctx) -> None:
     if _MEDIA is None or _MEDIA.gate is not _GATE:
         _MEDIA = MediaGuard(_GATE)
     if _FORMS is None or _FORMS.hub is not _DOOR.hub:
-        _FORMS = Forms(_DOOR.hub)
+        _FORMS = Forms(_DOOR.hub, timeout=DISPATCH_TIMEOUT)    # the door calls it on the gateway's loop
+    _DOOR.forms = _FORMS                                        # C-748: commands answered at the door
+    if _DOOR.replies is None or _DOOR.replies.forms is not _FORMS:
+        _DOOR.replies = Replies(_DOOR.hub, _FORMS, default_home())
     ctx.register_hook("pre_llm_call", _FORMS.on_pre_llm_call)         # C-748: the form's card, each turn
     ctx.register_hook("pre_gateway_dispatch", _DOOR.on_dispatch)
     ctx.register_hook("pre_tool_call", _GATE.on_pre_tool_call)

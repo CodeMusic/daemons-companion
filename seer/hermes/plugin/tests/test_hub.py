@@ -314,3 +314,72 @@ def test_set_form_posts_and_rejects_non_int():
     for bad in ({"form": True}, {"form": None}, {"form": "3"}, {}, None):
         h, _ = fake(bad)
         assert h.set_form("c", 25) is None
+
+
+# ---- C-748 / C-749, Task 6: put_form, speak, art, song, set_notify -- through a fake _call / _fetch
+
+def fetching(answer):
+    """A Hub whose _fetch answers (status, bytes) from `answer(path)`; _call is built on it, as in Hub."""
+    h = Hub("http://x", "k", clock=Clk())
+    h.calls = []
+
+    def _fetch(method, path, body=None, timeout=None):
+        h.calls.append((method, path, body, timeout))
+        return answer(path) if callable(answer) else answer
+    h._fetch = _fetch
+    return h
+
+
+def test_put_form_tells_refused_from_down():
+    h = fetching((200, b'{"form": 25}'))
+    assert h.put_form("c", 25, timeout=1.0) == (25, False)
+    assert h.calls[0] == ("POST", "/api/hermes/form", {"chat": "c", "species": 25}, 1.0)
+    assert fetching((409, b'{"error": "no"}')).put_form("c", 25) == (None, True)       # not sent: refused
+    assert fetching((None, None)).put_form("c", 25) == (None, False)                   # unreachable
+    assert fetching((502, b"")).put_form("c", 25) == (None, False)                     # the hub failed
+    assert fetching((200, b"not json")).put_form("c", 25) == (None, False)
+    assert fetching((200, b'{"form": true}')).put_form("c", 25) == (None, False)
+
+
+def test_speak_posts_and_checks_the_audio():
+    h, _ = fake({"mime": "audio/mp4", "audioBase64": "AAAA"})
+    assert h.speak(25, "hello") == {"mime": "audio/mp4", "audioBase64": "AAAA"}
+    assert h.calls[0] == ("POST", "/api/hermes/speak", {"species": 25, "text": "hello"})
+    for bad in (None, {"mime": "audio/ogg", "audioBase64": "AAAA"}, {"mime": "audio/wav", "audioBase64": ""}, {}):
+        h, _ = fake(bad)
+        assert h.speak(25, "hello") is None
+
+
+def test_art_is_png_bytes_or_none():
+    png = b"\x89PNG\r\n\x1a\n" + b"rest"
+    h = fetching((200, png))
+    assert h.art(25) == png and h.calls[0][:2] == ("GET", "/api/hermes/art?species=25")
+    assert fetching((200, b"<html>")).art(25) is None
+    assert fetching((404, b'{"error": "no art"}')).art(25) is None
+    assert fetching((None, None)).art(25) is None
+
+
+def test_song_needs_audio_and_a_share():
+    ok = {"mime": "audio/wav", "audioBase64": "AAAA", "share": 0.5, "stage": 2}
+    h, _ = fake(ok)
+    assert h.song(25) == ok and h.calls[0][:2] == ("GET", "/api/hermes/song?species=25")
+    for bad in (None, dict(ok, share=None), dict(ok, share=True), dict(ok, mime="text/plain")):
+        h, _ = fake(bad)
+        assert h.song(25) is None
+
+
+def test_set_notify_posts_and_answers_whether_taken():
+    h, _ = fake({"ok": True})
+    assert h.set_notify("+15550111", False) is True
+    assert h.calls[0] == ("POST", "/api/hermes/notify", {"handle": "+15550111", "on": False})
+    assert fake(None)[0].set_notify("+15550111", False) is False
+    assert fake({"error": "x"})[0].set_notify("+15550111", False) is False
+
+
+def test_http_errors_reach_fetch_with_their_status(stub):
+    h = make(stub)
+    stub.up = False
+    assert h._fetch("GET", "/api/hermes/state")[0] == 503
+    assert h._call("GET", "/api/hermes/state") is None
+    h2 = Hub("http://127.0.0.1:9", "k", timeout=0.5)
+    assert h2._fetch("GET", "/api/hermes/state") == (None, None)

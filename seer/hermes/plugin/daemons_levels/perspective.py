@@ -24,6 +24,7 @@ NOT_HERE = "{name} isn't here yet — text 'which daemons' to see who is"       
 AMBIGUOUS = "Did you mean {a} or {b}?"                                                   # DRAFT
 BECAME = "*becomes {name}*"                                                              # DRAFT
 BACK = "*is RoverByte again*"                                                            # DRAFT
+DOWN = "I can't do that just now 🐾"                                                      # DRAFT
 RULE = ("You are RoverByte, using PERSPECTIVE: for this reply you are {name}, completely -- its name, its manner, "
         "its way of seeing. Your skills and memory stay your own. Never say you are an AI model or name RoverByte "
         "unless asked who you really are.")                                              # DRAFT
@@ -39,19 +40,35 @@ def _hermes_session_env():
 
 
 class Forms:
-    def __init__(self, hub, clock=time.monotonic, session_env=None):
-        self.hub, self.clock = hub, clock
+    def __init__(self, hub, clock=time.monotonic, session_env=None, timeout: float | None = None):
+        """`timeout`: each hub call's, when set (the door's hook calls seen and back on the gateway's loop)."""
+        self.hub, self.clock, self.timeout = hub, clock, timeout
         self._env = session_env or _hermes_session_env()
         self._form: dict[str, int] = {}
         self._last: dict[str, float] = {}
         self._oneoff: dict[str, int] = {}
         self._lock = threading.Lock()
 
-    def note_form(self, chat: str, species: int | None) -> None:
-        """Seed (or correct) the cached form from the hub's who answer."""
+    def note_form(self, chat: str, species: int | None, seed: bool = False) -> None:
+        """Record the chat's form. `seed`: only when this chat has none yet -- the door's who answer may be a minute
+        old (Hub caches it), and must not undo a `become` made since; it is there for a form the hub held across a
+        restart."""
         if isinstance(species, int) and not isinstance(species, bool):
             with self._lock:
-                self._form[chat] = species
+                if not seed or chat not in self._form:
+                    self._form[chat] = species
+
+    def _kw(self) -> dict:
+        return {} if self.timeout is None else {"timeout": self.timeout}
+
+    def _put(self, chat: str, species: int | None) -> tuple[int | None, bool]:
+        """(the form the hub holds now, or None; whether the hub refused it). A hub without put_form (a stand-in)
+        is asked set_form, and a None from it read as a refusal."""
+        put = getattr(self.hub, "put_form", None)
+        if put is not None:
+            return put(chat, species, **self._kw())
+        got = self.hub.set_form(chat, species, **self._kw())
+        return got, got is None
 
     def form(self, chat: str) -> int:
         with self._lock:
@@ -69,7 +86,7 @@ class Forms:
                 self._oneoff.pop(chat, None)
         if not stale:
             return False
-        if self.hub.set_form(chat, None) is None:
+        if self._put(chat, None)[0] is None:
             with self._lock:
                 self._last[chat] = last          # the hub did not answer: the chat is still quiet, so ask again next text
             return False
@@ -79,16 +96,21 @@ class Forms:
 
     def resolve(self, name: str) -> tuple[dict | None, list[str]]:
         """(daemon, the names that matched): case-blind; an exact name wins, else a unique prefix, else none."""
+        return self._resolve(name)[:2]
+
+    def _resolve(self, name: str) -> tuple[dict | None, list[str], bool]:
+        """resolve, and whether the hub gave a list of daemons at all (False: it could not be reached)."""
         want = (name or "").strip().lower()
-        rows = self.hub.daemons() or []
+        got = self.hub.daemons(**self._kw())
+        rows = got or []
         if not want:
-            return None, []
+            return None, [], got is not None
         exact = [d for d in rows if d["name"].lower() == want]
         if exact:
-            return exact[0], [exact[0]["name"]]
+            return exact[0], [exact[0]["name"]], True
         pre = [d for d in rows if d["name"].lower().startswith(want)]
         names = [d["name"] for d in pre]
-        return (pre[0] if len(pre) == 1 else None), names
+        return (pre[0] if len(pre) == 1 else None), names, got is not None
 
     @staticmethod
     def _can(level) -> bool:
@@ -97,14 +119,16 @@ class Forms:
     def become(self, chat: str, name: str, level: dict | None) -> str:
         if not self._can(level):
             return REFUSED
-        d, names = self.resolve(name)
+        d, names, reached = self._resolve(name)
         if d is None:
+            if not reached:
+                return DOWN
             if len(names) > 1:
                 return AMBIGUOUS.format(a=names[0], b=names[1])
             return NOT_HERE.format(name=(name or "").strip().upper())
-        got = self.hub.set_form(chat, d["species"])
+        got, refused = self._put(chat, d["species"])
         if got is None:
-            return NOT_HERE.format(name=d["name"].upper())
+            return NOT_HERE.format(name=d["name"].upper()) if refused else DOWN
         self.note_form(chat, got)
         return BECAME.format(name=d["name"].upper())
 
@@ -112,7 +136,10 @@ class Forms:
         """Back to RoverByte. The caller checks canSwitchDaemon with `level` when it passes one."""
         if level is not None and not self._can(level):
             return REFUSED
-        if self.hub.set_form(chat, None) is not None:
+        got, refused = self._put(chat, None)
+        if got is None and not refused:
+            return DOWN
+        if got is not None:
             self.note_form(chat, ROVERBYTE)
         return BACK
 

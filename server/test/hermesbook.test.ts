@@ -198,4 +198,37 @@ describe("HermesBook", () => {
     expect(book.who(PAL, CHAT).person!.id).toBe(p.id);
     expect(book.hold(STRANGER, "hi")).not.toHaveProperty("known");
   });
+
+  it("starts with the seven commands", () => {
+    const { book } = make(), c = book.commands();
+    expect(c.map((x) => x.id)).toEqual(["speak", "look", "sing", "which", "become", "back", "stopNew"]);
+    expect(c.every((x) => x.on)).toBe(true);
+    expect(c.find((x) => x.id === "become")).toMatchObject({ match: "starts", phrases: ["become", "switch to", "channel", "let me talk to"] });
+    c[0].phrases.push("x"); c.pop();
+    expect(book.commands()).toHaveLength(7);
+    expect(book.commands()[0].phrases).toEqual(["speak"]);
+  });
+
+  it("has canSwitchDaemon on for every default type", () => {
+    expect(make().book.types().every((t) => t.canSwitchDaemon)).toBe(true);
+  });
+
+  it("notify follows the type unless the person says", () => {
+    const { book, texts } = make();
+    book.addPerson("Kid", "family", { raw: KID });
+    book.addPerson("Pal", "friend", { raw: PAL });
+    const on = (raw: string) => book.notifyList().find((n) => n.hashes.includes(texts.hash(raw)))!.on;
+    expect(on(KID)).toBe(true);
+    expect(on(PAL)).toBe(false);
+    const v = book.version();
+    expect(book.setNotify({ raw: PAL }, true)).toBe(true);
+    expect(book.version()).toBe(v + 1);
+    expect(on(PAL)).toBe(true);
+  });
+
+  it("setNotify for an unknown handle is false", () => {
+    const { book } = make(), v = book.version();
+    expect(book.setNotify({ raw: STRANGER }, true)).toBe(false);
+    expect(book.version()).toBe(v);
+  });
 });

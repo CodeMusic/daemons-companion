@@ -13,6 +13,8 @@ export interface Person { id: string; name: string; type: string; handles: strin
 export interface HRequest { hash: string; shown: string; first: string; at: string; count: number; blocked?: true; known?: true }
 export interface Who { known: boolean; level: HType | null; person: { id: string; name: string } | null;
                        pool: "owner" | "household" | `person-${string}` | null; form: number }
+export type CommandId = "speak" | "look" | "sing" | "which" | "become" | "back" | "stopNew";
+export interface HCommand { id: CommandId; match: "starts" | "fuzzy"; phrases: string[]; on: boolean }
 export type Handle = { raw?: string; hash?: string };
 
 /** RoverByte's species id: the key of its card in index_cards.json */
@@ -24,12 +26,23 @@ export const ROVERBYTE: number = (() => {
 })();
 
 const day = 86_400_000, MAX_REQUESTS = 20, KEEP_DAYS = 30, FIRST_LEN = 280;
-const base = { canSwitchDaemon: false, dailyLimit: null, web: false, unknownReply: "silent" as const };
+const base = { canSwitchDaemon: true, dailyLimit: null, web: false, unknownReply: "silent" as const };
 const DEFAULT_TYPES: HType[] = [
-  { id: "owner", name: "Owner", tools: "owner", memory: "owner", notifyNewDaemon: false, ...base, canSwitchDaemon: true, web: true },
-  { id: "family", name: "Family", tools: "creative", memory: "household", notifyNewDaemon: true, ...base, canSwitchDaemon: true },
+  { id: "owner", name: "Owner", tools: "owner", memory: "owner", notifyNewDaemon: false, ...base, web: true },
+  { id: "family", name: "Family", tools: "creative", memory: "household", notifyNewDaemon: true, ...base },
   { id: "friend", name: "Friend", tools: "creative", memory: "personal", notifyNewDaemon: false, ...base },
   { id: "acquaintance", name: "Acquaintance", tools: "creative", memory: "none", notifyNewDaemon: false, ...base },
+];
+
+// spec 7: what a text can say to the agent, answered without the model (phrases lower-case, matched after normalising)
+const DEFAULT_COMMANDS: HCommand[] = [
+  { id: "speak", match: "starts", phrases: ["speak"], on: true },
+  { id: "look", match: "fuzzy", phrases: ["show me what you look like", "what do you look like", "send a picture of yourself"], on: true },
+  { id: "sing", match: "fuzzy", phrases: ["sing your song", "your song", "sing for me"], on: true },
+  { id: "which", match: "fuzzy", phrases: ["which daemons", "who can i talk to", "list daemons"], on: true },
+  { id: "become", match: "starts", phrases: ["become", "switch to", "channel", "let me talk to"], on: true },
+  { id: "back", match: "fuzzy", phrases: ["back to roverbyte", "be yourself"], on: true },
+  { id: "stopNew", match: "fuzzy", phrases: ["stop new daemons"], on: true },
 ];
 
 const TOOLS_RANK: Record<Tools, number> = { owner: 0, creative: 1, chat: 2 };
@@ -73,6 +86,9 @@ export class HermesBook {
     this.write("hermes.types", this.types().filter((x) => x.id !== id));
   }
 
+  // ---- commands (editing is plan 3)
+  commands(): HCommand[] { return this.read<HCommand[]>("hermes.commands", DEFAULT_COMMANDS); }
+
   // ---- people
   people(): Person[] { return this.read<Person[]>("hermes.people", []); }
   /** the Owner is TEXTING's trainer list, exactly one person: no one is made an Owner here */
@@ -105,6 +121,20 @@ export class HermesBook {
     this.write("hermes.people", all);
   }
   removePerson(personId: string) { this.write("hermes.people", this.people().filter((p) => p.id !== personId)); }
+
+  /** who hears of a new daemon: each person's own choice, else their type's */
+  notifyList(): { hashes: string[]; on: boolean }[] {
+    const types = this.types();
+    return this.people().map((p) => ({ hashes: p.handles, on: p.notifyNewDaemon ?? types.find((t) => t.id === p.type)?.notifyNewDaemon ?? false }));
+  }
+  setNotify(handle: Handle, on: boolean): boolean {
+    const hash = handle.raw !== undefined ? this.texts.hash(handle.raw) : handle.hash;
+    const all = this.people(), p = hash ? all.find((x) => x.handles.includes(hash)) : undefined;
+    if (!p) return false;
+    p.notifyNewDaemon = on;
+    this.write("hermes.people", all);
+    return true;
+  }
 
   // ---- requests: a stranger's first text, held for the Owner to answer
   requests(): HRequest[] { return this.read<HRequest[]>("hermes.requests", []); }

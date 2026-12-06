@@ -2944,13 +2944,19 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           return send(res, 200, { ...hermes.who(handle, chat, members.length ? members : undefined), hash: texts.hash(handle) });
         }
         if (m === "GET" && path === "/api/hermes/state") {
-          return send(res, 200, { version: hermes.version(), types: hermes.types(),
+          return send(res, 200, { version: hermes.version(), types: hermes.types(), commands: hermes.commands(),
             people: hermes.people().map(({ handles: _h, ...p }) => p), requests: hermes.requests() });
         }
         if (m === "POST" && path === "/api/hermes/request") {
           const b = await body(req), handle = str(b.handle), text = typeof b.text === "string" ? b.text : null;
           if (!handle || text === null) return bad("a request needs a handle and a text");
           return send(res, 200, hermes.hold(handle, text));
+        }
+        if (m === "GET" && path === "/api/hermes/notify") return send(res, 200, { people: hermes.notifyList() });
+        if (m === "POST" && path === "/api/hermes/notify") {
+          const b = await body(req), handle = str(b.handle);
+          if (!handle || typeof b.on !== "boolean") return bad("notify needs a handle and on (true or false)");
+          return hermes.setNotify({ raw: handle }, b.on) ? send(res, 200, { ok: true }) : send(res, 404, { error: "no person holds that handle" });   // DRAFT
         }
         if (m === "POST" && path === "/api/hermes/people") {
           const b = await body(req), name = str(b.name), type = str(b.type), hash = str(b.hash);

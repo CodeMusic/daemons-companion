@@ -92,11 +92,24 @@ describe("/api/hermes", () => {
     expect(await post("/api/hermes/form", { chat: "c2", species: ROVERBYTE }).then((r) => r.json())).toEqual({ form: ROVERBYTE });
     expect((await post("/api/hermes/form", { chat: "c2" })).status).toBe(400);
   });
+  it("carries the commands, and sets who hears of new daemons", async () => {
+    const state = await get("/api/hermes/state").then((x) => x.json());
+    expect(state.commands.map((c: any) => c.id)).toEqual(["speak", "look", "sing", "which", "become", "back", "stopNew"]);
+    expect((await post("/api/hermes/notify", { handle: "+1 555 0178", on: true })).status).toBe(404);
+    expect((await post("/api/hermes/notify", { handle: "+1 555 0178" })).status).toBe(400);
+    const r = await post("/api/hermes/request", { handle: "+1 555 0178", text: "hi" }).then((x) => x.json());
+    await post("/api/hermes/people", { name: "Pal", type: "family", hash: r.hash });
+    expect(await post("/api/hermes/notify", { handle: "+1 555 0178", on: false }).then((x) => x.json())).toEqual({ ok: true });
+    const n = await get("/api/hermes/notify").then((x) => x.json());
+    expect(n.people.find((p: any) => p.hashes.includes(r.hash))).toMatchObject({ on: false });
+    expect(JSON.stringify(n)).not.toContain("5550178");
+  });
   it("is closed through the relay, for every route", async () => {
     const relay = { "x-companion-relay": "anything" };
     for (const [m, p] of [["GET", "/api/hermes/who?handle=x&chat=y"], ["GET", "/api/hermes/state"], ["POST", "/api/hermes/request"],
       ["POST", "/api/hermes/people"], ["POST", "/api/hermes/people/x"], ["DELETE", "/api/hermes/people/x"], ["POST", "/api/hermes/decline"],
-      ["POST", "/api/hermes/types"], ["DELETE", "/api/hermes/types/x"], ["POST", "/api/hermes/form"]]) {
+      ["POST", "/api/hermes/types"], ["DELETE", "/api/hermes/types/x"], ["POST", "/api/hermes/form"],
+      ["GET", "/api/hermes/notify"], ["POST", "/api/hermes/notify"]]) {
       const r = await fetch(base + p, { method: m, headers: { "content-type": "application/json", ...relay }, body: m === "POST" ? "{}" : undefined });
       expect(r.status, `${m} ${p}`).toBe(403);
     }

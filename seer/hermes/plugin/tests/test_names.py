@@ -164,3 +164,13 @@ def test_the_door_reads_them_by_form_and_by_who_is_here():
         assert hit(talk) is None
     f.note_form(CHAT, 25)
     assert hit("end") == ("back", "") and hit("summon roverbyte") == ("back", "")
+
+
+@pytest.mark.parametrize("text", ["who can I call?", "Who's here", "who\u2019s here?", "whos here", "rover who can i call"])
+def test_who_is_here(text):
+    assert commands.whole(text) == "which"
+    assert Door()._whole(forms(), CHAT, text, 3) == ("which", "")
+
+
+def test_who_in_a_sentence_is_talk():
+    assert commands.whole("who can I call about my taxes") is None

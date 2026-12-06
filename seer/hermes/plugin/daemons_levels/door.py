@@ -40,7 +40,7 @@ import threading
 import time
 from pathlib import Path
 
-from .commands import at_name, match
+from .commands import at_name, called, match, whole
 
 log = logging.getLogger("daemons_levels.door")
 
@@ -437,7 +437,7 @@ class Door:
         forms = self.forms
         if forms is None or not isinstance(level, dict):
             return None
-        from .perspective import NOT_HERE, REFUSED   # perspective imports this module: not at the top
+        from .perspective import NOT_HERE, REFUSED, ROVERBYTE   # perspective imports this module: not at the top
         src, text = event.source, event.text or ""
         chat = src.chat_id
         if w is not None:
@@ -449,7 +449,7 @@ class Door:
                 forms.back(chat, level, breaker=self)
             return None
         if self.replies is not None:
-            hit = match(text, self._command_table())
+            hit = self._whole(forms, chat, text, ROVERBYTE) or match(text, self._command_table())
             if hit is not None:
                 adapter = getattr(gateway, "adapters", {}).get(src.platform) if gateway is not None else None
                 if adapter is not None:
@@ -470,6 +470,21 @@ class Door:
                     self._send(gateway, src, NOT_HERE.format(name=name.upper()))
                 return None
             return {"action": "rewrite", "text": rest}
+        return None
+
+    def _whole(self, forms, chat, text, rover):
+        """C-760: the commands that are the whole text -- help, home (only from another form: RoverByte's own chat may
+        say "bye"), and `call <name>` (only the full name of a daemon that is here: "call me later" is talk)."""
+        cmd = whole(text)
+        if cmd == "help":
+            return "help", ""
+        if cmd == "home" and forms.form(chat) != rover:
+            return "back", ""
+        name = called(text)
+        if name:
+            d = forms._resolve(name, breaker=self)[0]
+            if d is not None and d["name"].lower() == name.strip().lower():
+                return ("back", "") if d["species"] == rover else ("become", d["name"])
         return None
 
     def _command_table(self) -> list:

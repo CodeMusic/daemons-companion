@@ -153,6 +153,13 @@ else. Matching is case-blind, after trimming punctuation and emoji. The starting
 | *which daemons* | fuzzy contains ("who can I talk to", "list daemons") | the names it can channel, one line |
 | *become <name>* | starts with (also "switch to", "channel", "let me talk to <name>") | RoverByte uses PERSPECTIVE: takes that form, replies as it, with its sprite |
 | *back to RoverByte* | fuzzy contains (also "be yourself") | the form ends; RoverByte again, with its sprite |
+| *help* | the whole text (also "commands", "what can you do") | what this person can text, and which daemons are here |
+| *call <name>* | the whole text (also "bring in", "summon", "talk to") | as *become*, when it is the full name of a daemon that is here |
+| *go home* | the whole text (also "end", "quit", "exit", "bring back rover") | as *back to RoverByte*, only while in another form |
+
+The last three are the plugin's own, not the hub's table (C-760). **Any daemon but RoverByte says its name first**
+(`Packet: ...`), and **every file is named for the daemon and what it did** (C-759): `Packet - speaks 2`,
+`RoverByte - draws 1`, `RoverByte - sings <the song>` -- the file's own words where it has them, else a count.
 
 Fuzzy: the message contains the phrase, or one within a small edit distance (my call: token-set similarity ≥ 0.85).
 

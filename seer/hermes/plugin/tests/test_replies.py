@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 
 from daemons_levels.perspective import BACK, BECAME, DOWN, REFUSED, Forms
-from daemons_levels.replies import SING_LATER, STOPPED, Replies, shown_name
+from daemons_levels.names import shown_name
+from daemons_levels.replies import SING_LATER, STOPPED, Replies
 
 CHAT = "iMessage;-;+15550111"
 PAT = "+15550111"
@@ -118,7 +119,8 @@ def test_speak_with_nothing_to_say_asks(tmp_path):
 def test_look_sends_png_from_image_cache(tmp_path):
     r, _, _, a = make(tmp_path)
     calls = run(r, a, "look")
-    want = tmp_path / "home" / "image_cache" / f"daemons-art-{hashlib.sha1(PNG).hexdigest()}.png"
+    want = (tmp_path / "home" / "image_cache" / f"daemons-art-{hashlib.sha1(PNG).hexdigest()}"
+            / "RoverByte - poses 1.png")
     assert calls == [("image", CHAT, str(want))] and want.read_bytes() == PNG
 
 
@@ -270,4 +272,38 @@ def test_the_named_file_passes_the_attachment_guard(tmp_path):
 
 def test_one_chat_under_either_id_counts_together(tmp_path):
     r, _, _, _ = make(tmp_path)
-    assert [r._take(c, 25, "speaks") for c in ("any;-;+15550123", "+15550123")] == [1, 2]
+    assert [r.names.take(c, 25, "speaks") for c in ("any;-;+15550123", "+15550123")] == [1, 2]
+
+
+def test_help_lists_the_commands_and_who_is_here(tmp_path):
+    r, _, _, a = make(tmp_path)
+    run(r, a, "help")
+    [(_, _, text)] = a.calls
+    for want in ("speak", "sing your song", "which daemons", "call RoverCub", "@RoverCub", "go home", "RoverCub, Spark"):
+        assert want in text, want
+    assert "\n\n" not in text                 # one bubble
+
+
+def test_help_leaves_out_what_this_person_cannot_do(tmp_path):
+    r, _, _, a = make(tmp_path)
+    r.table = lambda: [{"id": "speak", "on": True}, {"id": "sing", "on": False}]
+    run(r, a, "help", level={"id": "x", "canSwitchDaemon": False, "tools": "chat"})
+    text = a.calls[0][2]
+    assert "speak" in text
+    for no in ("sing your song", "call", "Here now", "music videos"):
+        assert no not in text, no
+
+
+def test_help_answers_with_the_hub_down(tmp_path):
+    r, hub, _, a = make(tmp_path)
+    hub.up = False
+    run(r, a, "help")
+    assert "speak" in a.calls[0][2]
+
+
+def test_another_daemons_line_has_its_name_first(tmp_path):
+    r, hub, forms, a = make(tmp_path)
+    hub.share = 0.5
+    forms.note_form(CHAT, 25)
+    run(r, a, "sing")
+    assert a.calls[-1][2] == f"Spark: {SING_LATER}"

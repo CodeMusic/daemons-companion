@@ -15,6 +15,7 @@ from .gate import DailyCount, Gate, default_counts_path
 from .hub import Hub, keyfile_path, load_config
 from .levels import allowed
 from .media import MediaGuard
+from .names import Names
 from .perspective import Forms
 from .replies import Replies, default_home
 
@@ -27,6 +28,7 @@ _DOOR: Door | None = None
 _GATE: Gate | None = None
 _MEDIA: MediaGuard | None = None
 _FORMS: Forms | None = None
+_NAMES: Names | None = None
 
 
 NUDGES = (("memory", "nudge_interval"), ("skills", "creation_nudge_interval"))
@@ -77,13 +79,29 @@ def _allowed(path) -> bool:
     return _MEDIA is not None and _MEDIA.allowed(path)
 
 
+def _file_name(chat, path, given=None):
+    """C-759: what iMessage calls a file sent to `chat`; None leaves it."""
+    if _NAMES is None or _FORMS is None:
+        return None
+    return _NAMES.file(chat, _FORMS.speaking(chat), path, given)
+
+
+def _on_reply(response_text: str = "", platform: str = "", **kw) -> str | None:
+    """transform_llm_output: the media guard, then the daemon's name (Hermes takes only the first hook's answer, so
+    the two are one). The guard's word stands whatever the name does."""
+    out = _MEDIA.on_transform_llm_output(response_text=response_text, platform=platform, **kw)
+    body = response_text if out is None else out
+    named = _FORMS.label(body, platform) if body and _FORMS is not None else body
+    return out if named == body else named
+
+
 def install_attachment_guard() -> bool:
     """C-754: wrap BlueBubblesAdapter._send_attachment (attach.py says why the class, and why only once)."""
     cls = _bluebubbles_class()
     if cls is None:
         log.info("daemons_levels: Hermes's BlueBubbles adapter is not importable here; no attachment guard needed")
         return False
-    if not attach.install(cls, attach.AttachmentGuard(owners=_owners, allowed=_allowed)):
+    if not attach.install(cls, attach.AttachmentGuard(owners=_owners, allowed=_allowed), _file_name):
         log.error("daemons_levels: BlueBubblesAdapter has no _send_attachment: the attachment guard is NOT on")
         return False
     return True
@@ -105,7 +123,7 @@ def register(ctx) -> None:
     and transform_tool_result, and wrap BlueBubblesAdapter._send_attachment (C-754). One Door (and one Hub) per process, which
     the gate shares -- one cache, one breaker; the door's sync thread starts with the first text the gateway passes
     it, so a CLI session that loads plugins never touches the allow-list."""
-    global _DOOR, _GATE, _MEDIA, _FORMS
+    global _DOOR, _GATE, _MEDIA, _FORMS, _NAMES
     if _DOOR is None:
         cfg = load_config()
         if cfg is None:
@@ -134,10 +152,13 @@ def register(ctx) -> None:
         _DOOR.notifier = Notifier(_DOOR.hub, default_notify_path())      # C-750: a text for each new daemon
     if _DOOR.replies is None or _DOOR.replies.forms is not _FORMS:
         _DOOR.replies = Replies(_DOOR.hub, _FORMS, default_home())
+        door = _DOOR
+        _DOOR.replies.table = lambda: door._table[1] if door._table else None
+    _NAMES = _DOOR.replies.names                                # one count of files, for commands and for replies
     ctx.register_hook("pre_llm_call", _FORMS.on_pre_llm_call)         # C-748: the form's card, each turn
     ctx.register_hook("pre_gateway_dispatch", _DOOR.on_dispatch)
     ctx.register_hook("pre_tool_call", _GATE.on_pre_tool_call)
-    ctx.register_hook("transform_llm_output", _MEDIA.on_transform_llm_output)
+    ctx.register_hook("transform_llm_output", _on_reply)
     ctx.register_hook("transform_tool_result", _MEDIA.on_transform_tool_result)
     install_attachment_guard()
     install_once()

@@ -34,6 +34,7 @@ newest guard decides.
 """
 from __future__ import annotations
 
+import asyncio
 import functools
 import logging
 
@@ -105,23 +106,29 @@ class AttachmentGuard:
             return None
 
 
-def install(cls, guard) -> bool:
+def install(cls, guard, namer=None) -> bool:
     """Put `guard` on `cls._send_attachment`, replacing any wrapper this plugin put there before. False (and nothing
-    changed) when the class has no such method."""
+    changed) when the class has no such method. `namer(chat_id, path, given name)` (C-759), run off the loop, gives the name
+    iMessage shows, or None to leave it; whatever goes wrong there, the file goes under the name it had."""
     current = getattr(cls, "_send_attachment", None)
     if current is None:
         return False
     original = getattr(current, ORIGINAL, current)
 
     @functools.wraps(original)
-    async def _send_attachment(self, chat_id, file_path, *args, **kwargs):
+    async def _send_attachment(self, chat_id, file_path, filename=None, *args, **kwargs):
         try:
             guid = await guard.target(self, chat_id, file_path)
         except Exception:
             guid = None
         if guid is None:
             return _refused()
-        return await original(self, guid, file_path, *args, **kwargs)
+        if namer is not None:
+            try:
+                filename = await asyncio.to_thread(namer, chat_id, file_path, filename) or filename
+            except Exception:
+                log.exception("daemons_levels: could not name a file; sending it as it is")
+        return await original(self, guid, file_path, filename, *args, **kwargs)
 
     setattr(_send_attachment, ORIGINAL, original)
     try:

@@ -769,3 +769,21 @@ def test_slash_command_in_a_group_with_the_owner_is_skipped(tmp_path):
 def _door_for_commands(tmp_path, hub):
     d = Door(hub, seen_path=tmp_path / "seen.json", owners={OWNER})
     return d, []
+
+
+def test_a_group_answer_is_never_a_persons_baseline(world):
+    """Final review I5: a group's answer (the lowest level of its members, the group's pool) recorded as a member's
+    baseline made the next sync see a change, and end their sessions once, for nothing."""
+    d, hub, gw, sessions, _ = world
+    real = hub._who
+    hub._who = lambda handle, members: (dict(real(handle, members), level=ACQ, pool=None) if members
+                                        else real(handle, members))
+    sessions.entries = [Entry(f"agent:main:bluebubbles:dm:iMessage;-;{PAT}",
+                              Source(Platform.BLUEBUBBLES, f"iMessage;-;{PAT}", "dm", PAT))]
+    assert dispatch(d, gw, sessions, group(PAT, participants=[PAT, KIM])) is None
+    assert d.seen.get("h-0111") == PAT and "h-0111" not in d.levels     # learned, but no baseline from a group
+    assert gw.pairing_store.is_approved("bluebubbles", PAT)
+    d.sync()
+    assert sessions.resets == [] and d.levels.get("h-0111")             # the sync sets the person's own baseline
+    d.sync()
+    assert sessions.resets == []

@@ -313,7 +313,9 @@ class Door:
             return _skip("hub unreachable")
         if _ok(w):
             if sender not in self.owners:
-                if self._remember(w.get("hash"), sender, w):
+                # a group's answer is the group's (its lowest level, its pool), never this person's own baseline:
+                # the sync sets that from their own answer (final review I5)
+                if self._remember(w.get("hash"), sender, None if is_group else w):
                     if self.pairing is not None:
                         _approve(self.pairing, sender)
                 elif not (self.pairing is not None and self.pairing.is_approved(PLATFORM, sender)):

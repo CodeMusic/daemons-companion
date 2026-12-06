@@ -62,6 +62,12 @@ failing closed when the hub cannot answer) and `plugin/daemons_pools` (each chat
 
 **Rollback**: put back the three backups, remove the two folders from `~/.hermes/plugins/`, restart the gateway.
 
+**The commands** (C-748 to C-750; `docs/HERMES.md` 7) are answered by the plugin, without the model: `speak <words>`,
+*show me what you look like*, *sing your song*, *which daemons*, `become <name>`, *back to RoverByte*, `@name: ...` for
+one message, and stopping the new-daemon texts. **Updating**: deploy the hub first, copy `~/.hermes/plugins/daemons_levels`
+aside, run `install.sh`, restart the gateway. To go back, put that copy in place and restart; the newer hub still serves
+the older plugin.
+
 ## The morning brief
 
 Every day at 07:30 Hermes sends a text to its iMessage home chat (BlueBubbles): the day, the meetings since yesterday

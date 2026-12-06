@@ -2,6 +2,7 @@
 callback); invoke_hook calls it with event=, gateway=, session_store=), and starts no thread until a gateway texts."""
 import json
 import threading
+from pathlib import Path
 
 import daemons_levels
 from daemons_levels import door as door_mod
@@ -62,3 +63,19 @@ def test_unpaired_plugin_fails_closed(tmp_path, monkeypatch):
     monkeypatch.setattr(daemons_levels, "_DOOR", None)
     daemons_levels.register(Ctx())
     assert isinstance(daemons_levels._DOOR.hub, door_mod._NoHub)
+
+
+def test_register_adds_the_media_guard_on_both_transform_hooks(tmp_path, monkeypatch):
+    """C-745 (final review C1): transform_llm_output (the reply) and transform_tool_result (what run.py re-appends)."""
+    monkeypatch.setenv("DAEMONS_HERMES_KEYFILE", str(tmp_path / "missing.json"))
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(daemons_levels, "_DOOR", None)
+    monkeypatch.setattr(daemons_levels, "_GATE", None)
+    ctx = Ctx()
+    daemons_levels.register(ctx)
+    [out] = ctx.hooks["transform_llm_output"]
+    [res] = ctx.hooks["transform_tool_result"]
+    m = daemons_levels._MEDIA
+    assert out == m.on_transform_llm_output and res == m.on_transform_tool_result and m.gate is daemons_levels._GATE
+    y = (Path(daemons_levels.__file__).parent / "plugin.yaml").read_text()
+    assert "  - transform_llm_output\n" in y and "  - transform_tool_result\n" in y

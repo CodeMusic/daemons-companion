@@ -11,7 +11,7 @@ import { api } from "../platform/net";
 import { Cast, PlayerState } from "../state/types";
 import { Action, Art, Card, Eyebrow, Small } from "../shared/ui/ui";
 import { EngineRoom } from "../shared/ui/engineRoom";   // C-330
-import { Studio, type StudioPage } from "./Studio";   // C-590: IT SINGS, THE EASEL, REVERIE and SYNESTHESIA, each its own page
+import { Studio, type StudioPage } from "./Studio";   // C-590: IT SINGS, THE EASEL, REVERIE and SYNESTHESIA, each its own page; C-690: ITS SONG
 export const CASINO_BOOT = Math.floor(Math.random() * 0x10000).toString(16).padStart(4, "0");
    // this start of the app
 export let casinoSeq = 0;

@@ -964,10 +964,52 @@ def test_at_name_needs_switch(cworld):
     assert d.forms._oneoff == {}
 
 
-def test_at_name_unknown_daemon_says_so(cworld):
+def test_at_name_unknown_daemon_says_so_and_lets_the_text_through(cworld):
+    # Review Focus 5: one line saying that daemon is not here, and the message still goes on as RoverByte
     d, hub, gw, sessions, _ = cworld
-    out = dispatch(d, gw, sessions, dm(KIM, "@nobody: hi"))
-    assert out["action"] == "skip" and "NOBODY isn't here yet" in gw.adapter.sent[0][1]
+    assert dispatch(d, gw, sessions, dm(KIM, "@nobody: hi")) is None
+    assert len(gw.adapter.sent) == 1 and "NOBODY isn't here yet" in gw.adapter.sent[0][1]
+    assert d.forms._oneoff == {}
+
+
+def test_at_someone_in_a_group_is_not_swallowed(cworld):
+    d, hub, gw, sessions, _ = cworld
+    hub.people[PAT] = (dict(FRIEND, canSwitchDaemon=True), "person-p1", "p1")
+    ev = group(KIM, "@pat: are you coming tonight?", participants=[PAT, KIM])
+    assert dispatch(d, gw, sessions, ev) is None
+    assert d.forms._oneoff == {}
+
+
+def test_at_name_with_the_hub_down_lets_the_text_through_without_not_here(cworld):
+    d, hub, gw, sessions, _ = cworld
+    assert dispatch(d, gw, sessions, dm(KIM, "hi")) is None       # known, and cached
+    hub.up = False
+    out = dispatch(d, gw, sessions, dm(KIM, "@spark: hi"))
+    assert out is None
+    assert not any("isn't here" in t for _, t in gw.adapter.sent)
+    assert d.forms._oneoff == {}
+
+
+@pytest.mark.parametrize("text", ["@roverbyte: /background x", "@roverbyte: /model y", "@spark:   /reset"])
+def test_at_name_slash_command_from_a_guest_is_refused(cworld, text):
+    # C1: the rest of `@name:` would be run by the gateway as a slash command
+    d, hub, gw, sessions, _ = cworld
+    out = dispatch(d, gw, sessions, dm(KIM, text))
+    assert out == door_mod.COMMAND
+    assert d.forms._oneoff == {} and gw.adapter.sent == []
+
+
+def test_at_name_slash_command_from_the_owner_in_a_group_is_refused(cworld):
+    d, hub, gw, sessions, _ = cworld
+    hub.people[OWNER] = ({"id": "owner", "name": "Owner", "canSwitchDaemon": True}, "owner", None)
+    ev = group(OWNER, "@roverbyte: /background x", participants=[OWNER, KIM])
+    assert dispatch(d, gw, sessions, ev) == door_mod.COMMAND
+    assert d.forms._oneoff == {}
+
+
+def test_at_name_slash_command_in_the_owners_dm_is_unchanged(cworld):
+    d, hub, gw, sessions, _ = cworld
+    assert dispatch(d, gw, sessions, dm(OWNER, "@roverbyte: /model y")) == {"action": "rewrite", "text": "/model y"}
 
 
 def test_plain_text_passes(cworld):
@@ -1031,8 +1073,8 @@ def test_breaker_open_forms_make_no_hub_call(cworld):
     d._trip()
     assert dispatch(d, gw, sessions, dm(OWNER, "hello")) is None   # seen: the return is not asked for
     assert dispatch(d, gw, sessions, dm(OWNER, "/new")) is None    # /new's back: not asked for
-    assert dispatch(d, gw, sessions, dm(OWNER, "@spark: hi"))["action"] == "skip"   # @name:'s daemons: not asked
-    assert hub.form_calls == [] and hub.state_calls == 0
+    assert dispatch(d, gw, sessions, dm(OWNER, "@spark: hi")) is None   # @name:'s daemons: not asked; text goes on
+    assert hub.form_calls == [] and hub.state_calls == 0 and gw.adapter.sent == []
     assert d.forms.form(owner_chat) == 25                          # nothing changed without the hub
 
 

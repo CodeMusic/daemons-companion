@@ -431,12 +431,17 @@ class Door:
         named = at_name(text)
         if named is not None:
             name, rest = named
+            if rest.lstrip().startswith("/") and not owner_dm:
+                return COMMAND          # the rewrite would run as a gateway command: as a leading "/", refused (C1)
             if not level.get("canSwitchDaemon"):
                 self._send(gateway, src, REFUSED)
                 return _skip("this chat may not change form")
             if forms.one_off(chat, name, breaker=self) is None:
-                self._send(gateway, src, NOT_HERE.format(name=name.upper()))
-                return _skip("no such daemon")
+                # the words still go on, as RoverByte (Review Focus 5); a resolve that could not reach the hub has
+                # opened the breaker, and then nobody is told the daemon is not here
+                if not self._hub_open():
+                    self._send(gateway, src, NOT_HERE.format(name=name.upper()))
+                return None
             return {"action": "rewrite", "text": rest}
         return None
 

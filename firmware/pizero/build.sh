@@ -37,6 +37,8 @@ jobs=${ZERO_JOBS:-$jobs}
 
 cmake -S . -B "$out" "${args[@]}" >/dev/null
 cmake --build "$out" -j "$jobs"
-ctest --test-dir "$out" --output-on-failure >/dev/null && echo "checks: all passed"
+# C-773: a check that fails stops the build, and says which
+checks=$(ctest --test-dir "$out" --output-on-failure 2>&1) || { echo "$checks" >&2; echo "checks: FAILED" >&2; exit 1; }
+echo "checks: all passed"
 echo "built: $out/daemons-zero ($board)"
 if (( run )); then exec "$out/daemons-zero" "$@"; fi

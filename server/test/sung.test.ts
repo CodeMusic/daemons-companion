@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { SungVerses, singDoor, sungId, sungParts } from "../src/machine/sungverses.js";
 import { PLANS } from "../src/machine/schedule.js";
-import { SONGS } from "../src/damagotchi/ownsong.js";
+import { SONGS, type SongPart } from "../src/damagotchi/ownsong.js";
 
 describe("sungParts", () => {
   it("is a line's verses with its chorus runs between them, each with its words on its notes", () => {
@@ -103,7 +103,8 @@ describe("SungVerses", () => {
 });
 
 describe("the app's sung parts (app/sound/sung.ts)", async () => {
-  const { sungFiles } = (await import(/* @vite-ignore */ new URL("../../app/sound/sung.ts", import.meta.url).pathname)) as typeof import("../../app/sound/sung");
+  const { sungFiles } = (await import(/* @vite-ignore */ new URL("../../app/sound/sung.ts", import.meta.url).pathname)) as {
+    sungFiles(parts: SongPart[], shares: number[], list: { part: string; words: string; sung: { state: string; file: string | null } | null }[]): (string | null)[] };
   const { withChorus, songOf } = await import("../src/damagotchi/ownsong.js");
   const final = Object.keys(SONGS.chorus ?? {}).find((f) => (SONGS.songs[f] ?? []).length === 3)!;
   const listed = sungParts(final).map((p, i) => ({ part: p.name, words: p.sung.map(([w]) => w).join(" "),

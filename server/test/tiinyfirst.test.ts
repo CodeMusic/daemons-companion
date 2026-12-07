@@ -63,6 +63,13 @@ describe("the Tiiny first", () => {
     await h.write("system", "user", 300, { quick: true });
     expect(sent[0].body).toMatchObject({ model: "tiiny-9b", chat_template_kwargs: { enable_thinking: false } });
   });
+  it("gives a write-up whole to whichever mind takes it (C-777)", async () => {
+    tiinyUp();
+    const long = "a meeting's words. ".repeat(300), ep = { id: "e", name: "Desk", url: "http://10.0.0.5/v1", key: "", model: "m" };
+    await preferTiiny(boards(), () => ({ at, model: "m" })).write("system", long, 300, { quick: true });
+    await preferTiiny(boards(), () => null, undefined, () => [{ e: ep, model: "m", home: true }]).write("system", long, 300);
+    expect(sent.map((x) => x.body.messages[1].content)).toEqual([long, long]);
+  });
   it("hears on the board when the Tiiny has no hearing model", async () => {
     tiinyUp();
     expect(await preferTiiny(boards(), () => ({ at, model: "m" })).transcribe(new Uint8Array([1]))).toBe("heard on the board");

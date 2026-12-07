@@ -13,6 +13,7 @@ import { savedUnity } from "./library/unity.js";            // C-312: the aurora
 import { conjugateLight } from "./psyche/aurora.js";       // C-312: and both lines on the other edition's daemon
 import { readProfile } from "./game/save/profile.js";
 import { HOUSE_AT, syncSave } from "./game/save/writer.js";
+import { wireSync } from "./game/wire.js";   // C-569: THE MAILBOX
 import { firstSight, HERMETIC_FLAG, readHermetic, spellcraftToWrite } from "./library/hermetic.js";   // C-238
 import { halloweenView } from "./psyche/halloween.js";   // C-240
 import { season } from "./psyche/seasons.js";
@@ -131,12 +132,15 @@ export function sync(h: Host, store: Store, now = new Date()) {
   const r = syncSave(file, { link: true, met: { seen, friendship: friendshipGain }, grow, money: casino.delta, house, evolve, gift,
                               sounding: soundingOf(daemonLife(store, now)), vars: dream?.vars, trade, locks: tradeLocks(store, game),
                               spellcraft: spellcraftToWrite(store, file) ? HERMETIC_FLAG : undefined });   // C-238
-  const backup = r.changed ? h.save.write(r.save, now) : null;   // a copy of the save as it was goes beside it first
+  // C-569: THE WIRE's nights into the save's mailbox, and what THE TELEPHONE played taken out of the queue
+  const wire = wireSync((k) => store.getSetting(k), (k, v) => store.setSetting(k, v), r.save, today(h, store, now).date);
+  const backup = r.changed || wire.save !== r.save ? h.save.write(wire.save, now) : null;   // a copy of the save as it was goes beside it first
   // only once the save holds them: what was met, and what was grown, are written -- together (C-157), so a SYNC never
   // records one as applied and not another (the save itself is a file: it is written, whole, just before)
   store.together(() => {
     if (meetings.length) store.setSetting("met.applied", String(meetings[meetings.length - 1].id));
     if (r.grew) store.setSetting(`exp.applied.${r.grew.personality}`, String(growLast.get(r.grew.personality) ?? 0));
+    wire.keep();
     for (const e of r.evolved) evolutionWritten(store, e.personality);   // C-184: the save holds it now
     if (r.gifted) giftWritten(store);                              // C-185: and the gift
     tradesWritten(store, r.traded.map((t) => t.id));              // C-219: and what was traded, for the exchange to hear
@@ -165,7 +169,7 @@ export function sync(h: Host, store: Store, now = new Date()) {
            returned: r.answered.filter((a) => a.now === "home").map((a) => a.nickname),
            refused: r.refused, firstLink: r.firstLink, recalledSeen: r.recalledSeen, backup,
            met: { companions: meetings.length, newlySeen: r.newlySeen.length, friendship: r.friendship },
-           gifted: r.gifted ? HANDSHAKE.name : null,
+           gifted: r.gifted ? HANDSHAKE.name : null, wire: wire.said,
            traded: r.traded.map((t) => ({ nickname: t.nickname, species: t.species, where: t.where, ...(t.gave ? { gave: true } : {}), ...(t.item ? { count: t.item.count } : {}) })), tradeWaits: r.tradeWaits.map((t) => t.why),
            grew: r.grew ? { nickname: r.grew.nickname, exp: r.grew.exp, from: r.grew.from, to: r.grew.to } : null,
            casino: casino.delta || casino.spins ? { won: casino.delta, spins: casino.spins, from: r.money?.from ?? p.money, to: r.money?.to ?? p.money } : null };

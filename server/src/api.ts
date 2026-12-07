@@ -122,6 +122,7 @@ import { SEE_SCHEMA } from "./psyche/photovoice.js";
 import { PiBuilds, CHECK_EVERY_MS } from "./machine/pibuilds.js";   // C-541: the Pi program built by volunteers
 import { FRAME_MOST, InPlay, SOURCES } from "./game/inplay.js";   // C-478: THE GAMES IN PLAY
 import { dropSmall, smallCover } from "./thumbs.js";   // C-413: a cover's small copy
+import { heardIn, knownWords, learn, nothingLearned, readLearned, speechLine, stageOf, toSay, wordOf, type Learned } from "./damagotchi/words.js";   // C-572
 import { renderAhead, VoiceBank } from "./machine/voicebank.js";   // C-251: fixed lines rendered ahead, said again in the same voice
 import { readIndex } from "./game/save/index.js";
 import { Songs, type Song } from "./machine/songs.js";   // C-362: THE DAEMON SINGS
@@ -415,6 +416,20 @@ const TEXT_TOKENS = 160;  // TEXTING: a text or two
 const TALK_TOKENS = 90;   // C-249: a talk's answer through the Tiiny -- two or three sentences
 const selfText = (ecfg: Config, store: Store, deviceId: string, length: SelfLength) =>
   selfOf(selfFacts(ecfg, store, deviceId), length, store.getSetting("self.instructions") || SELF_INSTRUCTIONS);
+// C-572: the words the daemon a body carries has learned (damagotchi/words.ts), kept by its personality under one setting
+function learnedFor(ecfg: Config, store: Store, deviceId: string) {
+  const d = carriedDaemon(ecfg, store, deviceId);
+  if (!d) return null;
+  const all = readLearned(store.getSetting("words.learned")), key = String(d.personality >>> 0);
+  const names = [d.nickname, store.getSetting("self.trainer")].filter((x): x is string => !!x);
+  const l: Learned = { ...nothingLearned(d.species, names), ...(all[key] ?? {}), species: d.species, names };
+  return { l, keep: (v: Learned) => store.setSetting("words.learned", JSON.stringify({ ...all, [key]: v })) };
+}
+// the voice they are said ahead in: its own, not shaded by how it feels, so a line kept is the same line the next day
+const wordsVoice = (store: Store, species: number) => {
+  const row = SPECIES[String(species)];
+  return voiceRecipe({ types: row?.types, category: row?.category, species }, null, store.getSetting(`voice.recipe.${species}`) ?? "");
+};
 // C-251: the voice the carried daemon speaks in -- its trainer's own recipe for it (voice.recipe.<species>), else its
 // type's, shaded by how it feels now; said to a voice-design model with every line
 function voiceFor(ecfg: Config, store: Store, deviceId: string, now = new Date()) {
@@ -890,10 +905,10 @@ const THINKER_DOOR = [
   (m: string, p: string) => m === "GET" && p.startsWith("/api/ai/voice/"),
 ];
 
-// C-571: all that a robot body's own key may ask -- who its daemon is, a turn of talk, and that turn's voice
+// C-571: all that a robot body's own key may ask -- who its daemon is and the words it has, a turn of talk, and that turn's voice
 const BODY_DOOR = [
-  (m: string, p: string) => m === "GET" && (p === "/api/self" || p.startsWith("/api/ai/voice/")),
-  (m: string, p: string) => m === "POST" && p === "/api/ai/talk",
+  (m: string, p: string) => m === "GET" && (p === "/api/self" || p === "/api/self/words" || p === "/api/self/said" || p.startsWith("/api/ai/voice/")),   // C-572: its words
+  (m: string, p: string) => m === "POST" && (p === "/api/ai/talk" || p === "/api/self/words"),
 ];
 
 // C-33: where a device on the Wi-Fi finds this server -- this machine's address on the local network.
@@ -1640,7 +1655,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const voiceBank = process.env.VITEST ? null : new VoiceBank(join(dirname(cfg.database), "voicebank"));
   const bankRecipe = (recipe?: string) => recipe || store.getSetting("voice.recipe.index") || INDEX_VOICE;
   const entryLine = (text: string) => String(text).replace(/\n/g, " ").slice(0, 600);
-  const aheadLines = () => {
+  // C-572: first, what the daemons in bodies have learned to say
+  const learnedLines = () => Object.values(readLearned(store.getSetting("words.learned"))).flatMap((l) => { const recipe = wordsVoice(store, l.species); return toSay(l).map((text) => ({ text, recipe })); });
+  const aheadLines = () => [...learnedLines(), ...entryLines()];
+  const entryLines = () => {
     const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) }, save = hostOf(ecfg).save.read();
     if (!save) return [];
     const recipe = store.getSetting("voice.recipe.entry") || ENTRY_VOICE, carried = carriedDaemon(ecfg, store)?.species;
@@ -3075,9 +3093,31 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       if (req.method === "GET" && path === "/api/self") {
         const length = (["short", "day", "full"] as const).find((l) => l === url.searchParams.get("length")) ?? "day";
-        if (robot) return send(res, 200, { length, text: selfText(ecfg, store, deviceId, length) });   // C-571: who it is, not the settings behind it
+        const words = robot ? learnedFor(ecfg, store, deviceId) : null;                                // C-572
+        if (robot) return send(res, 200, { length, text: selfText(ecfg, store, deviceId, length) + (words ? `\n${speechLine(words.l)}` : "") });   // C-571: who it is, not the settings behind it
         return send(res, 200, { length, text: selfText(ecfg, store, deviceId, length), trainer: store.getSetting("self.trainer") ?? "",
                                 box: store.getSetting("self.box") ?? "", instructions: store.getSetting("self.instructions") ?? "" });
+      }
+      // C-572: the words the daemon carried has learned. GET: them all, and `say`, what the house says ahead for a body to
+      // keep, each `ready` or not yet. GET /api/self/said?line=: one of those, as sound, in its own voice. POST {word, how:
+      // "shown" | "tried", keep?}: a word taught, or one it tried -- keep false, it did not land and is let go
+      if (path === "/api/self/words" || (req.method === "GET" && path === "/api/self/said")) {
+        const w = learnedFor(ecfg, store, deviceId);
+        if (!w) return send(res, 404, { error: "no daemon is carried there" });   // DRAFT
+        const at = (line: string) => VoiceBank.key(line, wordsVoice(store, w.l.species), voiceGeneration((k) => store.getSetting(k)));
+        if (path === "/api/self/said") {
+          const line = url.searchParams.get("line") ?? "", v = toSay(w.l).includes(line) ? voiceBank?.get(at(line)) : null;
+          if (!v) return send(res, 404, { error: "that is not said yet" });   // DRAFT
+          res.writeHead(200, { "content-type": "audio/wav", "content-length": v.audio.length, "cache-control": "no-store" });
+          return res.end(v.audio);
+        }
+        if (req.method === "POST") {
+          const b = await body(req), word = wordOf(b.word), how = (["shown", "tried"] as const).find((x) => x === b.how);
+          if (!word || !how) return send(res, 400, { error: "a word, and how: shown or tried" });   // DRAFT
+          w.l = learn(w.l, word, how, b.keep !== false);
+          w.keep(w.l);
+        } else if (req.method !== "GET") return send(res, 405, { error: "GET or POST" });
+        return send(res, 200, { stage: stageOf(w.l), words: knownWords(w.l), line: speechLine(w.l), say: toSay(w.l).map((line) => ({ line, ready: !!voiceBank?.has(at(line)) })) });
       }
       // C-251: the carried daemon's voice recipe -- as said to the voice model, and the trainer's own words for it if any
       // C-334: sleep sounds made for the carried daemon. GET: tonight's recipe, its piece if made, and the pieces kept for it.
@@ -3810,7 +3850,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       const talkOn = async (p: ReturnType<typeof talkPayload>): Promise<Record<string, unknown>> => {
         const asked = (p as { guide?: unknown }).guide;           // C-209: the GUIDE is answered on the hub's module only (n8n knows the daemon)
         if (asked && ((p.provider !== "module" && p.provider !== "tiiny") || !house.any)) return { error: "Asking the GUIDE needs the hub." };   // DRAFT
-        const ask: TalkAsk = { text: p.text, wav: p.audioBase64 ? Buffer.from(p.audioBase64, "base64") : undefined,
+        const learned = robot && !asked ? learnedFor(ecfg, store, deviceId) : null, speech = learned ? speechLine(learned.l) : undefined;   // C-572
+        const ask: TalkAsk = { speech, text: p.text, wav: p.audioBase64 ? Buffer.from(p.audioBase64, "base64") : undefined,
           history: (p.history as { text?: string; said?: string; answer: string }[]).map((x) => ({ said: x.said ?? x.text ?? "", answer: x.answer })),
           daemon: p.daemon, day: p.day, season: p.season, goal: p.goal, speak: p.speak, guide: (p as { guide?: (heard: string) => string }).guide,
           book: (p as { book?: string }).book,                                                                  // C-229
@@ -3828,7 +3869,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
             if (said) {
               const model = pickQuick(tiiny, TALK_HEALTH.tiiny?.models ?? []);   // the foreground thinker: someone is waiting
               // a spoken answer kept to a few sentences: every word is a moment of voice to make (2026-11-03: 220 tokens, 20 s)
-              const answer = await tiinyChat(tiiny, model, selfText(ecfg, store, deviceId, "full"), ask.history, said, fetch, 30_000, TALK_TOKENS);
+              const answer = await tiinyChat(tiiny, model, selfText(ecfg, store, deviceId, "full") + (speech ? `\n${speech}` : ""), ask.history, said, fetch, 30_000, TALK_TOKENS);
               // its own voice model if one is chosen, else the house board speaks the Tiiny's words -- never silent
               const v = !p.speak ? null : (await tiinySpeak(tiiny, answer, voiceFor(ecfg, store, deviceId).recipe))
                 ?? (house.any ? await house.voice(answer).then((x) => x && x.audio.length ? { audio: x.audio, mime: "audio/wav" } : null).catch(() => null) : null);
@@ -3927,6 +3968,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const said = typeof r.heard === "string" && r.heard ? r.heard : typeof b.text === "string" ? b.text : "";
         if (typeof r.answer === "string") talks.add(who, said, r.answer);
         if (typeof r.answer === "string" && said) try { workingMind(ecfg, store, deviceId)?.fromTalk(said); } catch { /* not held */ }   // C-469
+        if (robot && typeof r.answer === "string" && said) {                                     // C-572: in a body, it learns from what is said to it
+          const w = learnedFor(ecfg, store, deviceId);
+          if (w) w.keep(heardIn(w.l, said, r.answer, new Date().toLocaleDateString("en-CA")));
+        }
         return r;
       };
       // A handheld's answer: the words, and its voice as a link to 16 kHz PCM it streams into its speaker (ai/voice.ts).

@@ -28,6 +28,7 @@ export type TalkAsk = {
   guide?: (heard: string, chars?: number) => string;      // C-209: asked of a book -- its pages nearest what was heard (guidePages), cut to chars
   book?: string;                                          // which book: THE GUIDE (the default), THE SUBTLE LAYER (C-229)
   fixed?: { setup: string; question: string };            // C-220: a fixed setup (one thinker for every meeting) and this turn's question
+  speech?: string;                                        // C-572: in a body, the words its daemon has learned, and how it is to use them
   home?: boolean;                                         // C-307: THE MIND's "only at home" ring -- no endpoint off the house's networks
 };
 export type TalkAnswer = { answer: string; heard: string | null; audio: Uint8Array | null; provider: string; firstMs: number | null };
@@ -67,7 +68,7 @@ export function persona(a: TalkAsk, heard = "", roomy = false): string {
   // C-252's rest: the one short self (self.ts shortSelf). Said positively, never the word AI: a 0.5B loses the "never" and
   // keeps the word (the hardware lane, 2026-10-28); the style rides here, not in the system message (a long system message
   // at a pooled client's setup made every answer empty); the name said again at the end, the 0.5B drifts from it
-  return shortSelf({ ...a.daemon, day: a.day, season: a.season, goal: a.goal }, roomy);
+  return shortSelf({ ...a.daemon, day: a.day, season: a.season, goal: a.goal }, roomy) + (a.speech ? ` ${a.speech}` : "");
 }
 // The persona a thinker is set up with: what changes within a day (mood, fed and watered, the goal's next step) left out,
 // so one daemon's thinker is set up about once a day rather than at every meal

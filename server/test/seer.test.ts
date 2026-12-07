@@ -47,6 +47,20 @@ describe("seer/make.py", () => {
       if (tiiny === "yes" && parts) expect(reach("seer-talk")).toContain("seer-talk-away");   // talk: as the user picked
     }
   });
+  it("C-778: n8n's local asks a home name, whatever its environment; auto as before", () => {
+    const dir = mkdtempSync(join(tmpdir(), "seer-"));
+    execFileSync("python3", [join(ROOT, "seer", "n8n", "make_workflows.py"), dir, "seer"], { encoding: "utf8" });
+    const talk = JSON.parse(readFileSync(join(dir, "DAEMONS - daemon_talk (internal).json"), "utf8"));
+    rmSync(dir, { recursive: true, force: true });
+    const build: string = talk.nodes.find((n: { name: string }) => n.name === "Build Chat").parameters.jsCode;
+    const model = (want: string, env: object, localModel = "") => new Function("$input", "$env", build)(
+      { first: () => ({ json: { want, provider: "local", daemon: { nickname: "X" }, history: [], text: "hi", localModel } }) }, env)[0].json.completionBody.model;
+    expect(model("local", { DAEMONS_LLM_MODEL: "seer-talk" })).toBe("seer-home");
+    expect(model("local", { DAEMONS_LLM_MODEL: "seer-talk" }, "seer-talk")).toBe("seer-home");
+    expect(model("local", {})).toBe("google/gemma-3-4b");                     // LM Studio itself, no local cloud
+    expect(model("local", { DAEMONS_LLM_MODEL: "seer-talk" }, "my-model")).toBe("my-model");
+    expect(model("auto", { DAEMONS_LLM_MODEL: "seer-talk" })).toBe("seer-talk");
+  });
   it("without one: local models first, then OpenRouter; no voice", () => {
     const n = names(make("SEER_TIINY=no\nSEER_PARTS=local\nOPENROUTER_API_KEY=k\nSEER_HOST=seer\n", "--print"));
     expect(n).toEqual(["seer-talk", "seer-quick", "seer-hear", "seer-home", "seer-talk-away"]);
@@ -61,7 +75,6 @@ describe("seer/make.py", () => {
       make("SEER_TIINY=yes\nSEER_PARTS=local\nLITELLM_MASTER_KEY=the-key\nTIINY_API_KEY=tk\nSEER_HOST=seer\n");
       const env = readFileSync(join(out, "n8n.env"), "utf8"), lite = readFileSync(join(out, "litellm.yaml"), "utf8");
       expect(env).toMatch(/^DAEMONS_LLM_MODEL=seer-talk$/m);
-      expect(env).toMatch(/^DAEMONS_LLM_HOME_MODEL=seer-home$/m);
       expect(env).toMatch(/^DAEMONS_STT_MODEL=seer-hear$/m);
       expect(env).toMatch(/^DAEMONS_LLM_KEY=the-key$/m);
       expect(env).toMatch(/^DAEMONS_LLM_URL=http:\/\/host\.docker\.internal:4000$/m);

@@ -160,7 +160,7 @@ def n8n_env(c, secrets):
     has_talk = c["tiiny"] or c["local"] or c["openrouter"]
     env = {
         "DEX_SHARED_SECRET": secrets.get("N8N_SHARED_SECRET", ""),
-        "DAEMONS_LLM_URL": lite if has_talk else "", "DAEMONS_LLM_MODEL": "seer-talk", "DAEMONS_LLM_HOME_MODEL": "seer-home" if (c["tiiny"] or c["local"]) else "", "DAEMONS_LLM_KEY": secrets.get("LITELLM_MASTER_KEY", ""),
+        "DAEMONS_LLM_URL": lite if has_talk else "", "DAEMONS_LLM_MODEL": "seer-talk", "DAEMONS_LLM_KEY": secrets.get("LITELLM_MASTER_KEY", ""),
         "DAEMONS_STT_URL": lite if (c["tiiny"] or c["local"]) else "", "DAEMONS_STT_MODEL": "seer-hear",
         "OPENROUTER_API_KEY": secrets.get("OPENROUTER_API_KEY", ""), "DAEMONS_OPENROUTER_MODEL": c["OPENROUTER_MODEL"],
         "DEXTER_TTS_URL": c["DEXTER_TTS_URL"],

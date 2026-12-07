@@ -113,10 +113,11 @@ for (const h of v.history) {
 }
 messages.push({ role: 'user', content: v.text || '(they spoke, but nothing could be made out)' });
 const local = v.provider === 'local';
-// 'local' asked for: the name that never falls back to OpenRouter (C-778).
 // The local model by name -- LM Studio loads it on the first request (2026-10-07: nothing stays loaded there).
-const model = local ? (v.localModel || (v.want === 'local' && $env.DAEMONS_LLM_HOME_MODEL) || $env.DAEMONS_LLM_MODEL || 'google/gemma-3-4b')
+const named = local ? (v.localModel || $env.DAEMONS_LLM_MODEL || 'google/gemma-3-4b')
                     : ($env.DAEMONS_OPENROUTER_MODEL || 'meta-llama/llama-3.1-8b-instruct');
+// 'local' asked for: the local cloud's name that never falls back to OpenRouter (C-778) -- refused where there is none
+const model = v.want === 'local' && /^seer-(talk|quick)/.test(named) ? 'seer-home' : named;
 return [{ json: { ...v,
   url: local ? (($env.DAEMONS_LLM_URL || $env.DEX_LLM_URL || 'http://host.docker.internal:1234') + '/v1/chat/completions')
              : 'https://openrouter.ai/api/v1/chat/completions',

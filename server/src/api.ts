@@ -153,7 +153,7 @@ import { BATTLE_PATHS, battleRoute } from "./game/battleroute.js";   // C-328
 import { fileURLToPath } from "node:url";
 import * as core from "./core.js";
 import { boardSong, SONGS, songOf } from "./damagotchi/ownsong.js";   // C-479: a board's TRAIN, sung on the board
-import { phrasesOf, setLines, THIN, thinness } from "./damagotchi/singabout.js";   // C-740
+import { misfit, phrasesOf, setLines, OFF, tooLongOrShort } from "./damagotchi/singabout.js";   // C-740
 import { gameDream, mindNow } from "./damagotchi/mind.js";   // C-254: the mind portal
 import { isLineKind, writtenLine, type LineKind, saying } from "./damagotchi/lines.js";
 import { appNight, handles, route, takeFix, takeNight, takeSubtle, type Reply } from "./routes.js";
@@ -1794,12 +1794,12 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
                    `Write exactly ${counts.length} short lines, one per line, no numbering, no title, about what the player asks. ` +
                    `Line lengths in syllables, in order: ${counts.join(", ")}. Fill each line: whole phrases, never one or two words. ` +
                    `Plain words, warm, a little playful.`;
-    const ask = async () => ((await w.write(system, about, 300).catch(() => null)) ?? "").split("\n")
-      .map((l) => l.replace(/^[\s\d.)*-]+/, "").trim()).filter(Boolean).slice(0, counts.length);
-    let out = await ask();
-    if (out.length && thinness(out, counts) > THIN) {          // C-740: "yes", "go on" -- once more, and the fuller is kept
-      const again = await ask();
-      if (again.length && thinness(again, counts) < thinness(out, counts)) out = again;
+    const ask = async (what: string) => ((await w.write(system, what, 300).catch(() => null)) ?? "").split("\n")
+      .map((l) => l.replace(/^[\s\d.)*-]+/, "").replace(/\s*\([^)]*\)\s*$/, "").trim()).filter(Boolean).slice(0, counts.length);
+    let out = await ask(about);
+    if (out.length && misfit(out, counts) > OFF) {             // C-740: too short or too long to sing -- told so, once, and the closer kept
+      const again = await ask(tooLongOrShort(about, out, counts));
+      if (again.length && misfit(again, counts) < misfit(out, counts)) out = again;
     }
     w.end(out.length ? "done" : "failed", out.length ? {} : { error: "no words came" });
     return out;

@@ -506,7 +506,7 @@ static void showLetters() {
   if (letterAt < (int)all.size() - 1) button(nav, "OLDER >", tapLetterAt, (void *)(long)(letterAt + 1), false);
 }
 
-// C-581: the DIPLOMA as the game draws it (DAEMONS src/school_exam.c DrawDiploma; the app's Library.tsx Diploma): the
+// C-581: the DIPLOMA as the game draws it (DAEMONS src/school_exam.c DrawDiploma; the app's School.tsx Diploma): the
 // school's own paper and ink on the GBA's black, 240 by 160 -- the game's own words, the player's name and the best mark
 static lv_obj_t *diploma(lv_obj_t *parent, const String &name, JsonObject s) {
   auto gba = [](int r, int g, int b) { return lv_color_make(r * 255 / 31, g * 255 / 31, b * 255 / 31); };

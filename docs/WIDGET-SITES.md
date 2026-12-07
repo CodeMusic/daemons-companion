@@ -11,7 +11,7 @@ the lock screen are set up. The daemon can also be talked to straight from the l
 
 ## What the user decided
 
-- **DAEMON tab.** The care numbers (MOOD, REST, FED, the meals: `CareStats` in `damagotchi/Daemon.tsx`) start
+- **DAEMON tab.** The care numbers (MOOD, REST, FED, the meals: `CareStats` in `damagotchi/CareStats.tsx`) start
   **collapsed**, behind a SHOW button that turns into HIDE.
 - **A gear at the upper right, above the daemon**, opens **WIDGET SETTINGS** (a modal):
   - **SLEEP FROM**: the hour the widget's TRAIN key turns into SLEEP. It is 18:00 today (`DUSK_HOUR`).

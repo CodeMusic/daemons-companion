@@ -7,7 +7,7 @@ import { Card, Choice, Eyebrow, Pending, Small } from "../../shared/ui/ui";
 import { useApi } from "../../platform/useApi";
 
 // a shared setting's row (a component of its own, so a redraw never builds the rows again)
-export const Row = (p: { label: string; children: React.ReactNode }) =>
+const Row = (p: { label: string; children: React.ReactNode }) =>
   <YStack gap={4} marginTop={6}><Text fontFamily="$mono" fontSize={11} letterSpacing={1} color="$color10">{p.label}</Text>{p.children}</YStack>;
 export function DeviceSettingsCard({ ink }: { ink: string }) {
   const [s, setS, failed] = useApi<DeviceSettings>("/api/device/settings");

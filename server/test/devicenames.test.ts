@@ -1,4 +1,4 @@
-// C-405: THE ENGINE ROOM names a device as the app does (app/art/deviceSprites.tsx lookFor, Places.tsx nameOf)
+// C-405: THE ENGINE ROOM names a device as the app does (app/art/deviceSprites.tsx lookFor, Devices.tsx nameOf)
 import { describe, expect, it } from "vitest";
 import { deviceName, kindOfId } from "../src/devices/devicenames.js";
 import { makeServer } from "../src/api.js";

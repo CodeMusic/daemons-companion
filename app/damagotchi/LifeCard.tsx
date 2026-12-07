@@ -121,7 +121,10 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
     return () => { on = false; clearInterval(t); };
   }, []);
   const talkMark = useTalkMark(talk?.state ?? "");        // C-684: its listening and thinking faces
-  if (!l) return talk ? <TalkCard ink={ink} talk={talk} /> : null;            // TALK still there while its day loads, or if it never does
+  // TALK still there while its day loads, or if it never does -- and the same TALK once it has (its key): drawn anew, the
+  // finger holding it would never be seen to let go, and the microphone would stay on
+  const talkCard = talk ? <TalkCard key="talk" ink={ink} talk={talk} /> : null;
+  if (!l) return <>{null}{talkCard}{null}</>;
   const shown = pretendLife(l);                             // C-269: as </> sets it, or as it is
   const care = async (what: "feed" | "water" | "train" | "sleep" | "wake", word: string, meal?: string) => {   // THE MEALS: the meal chosen, if one was
     setSaid(word); setUnder(""); if (what !== "sleep") setHop((n) => n + 1);   // C-118: seen at once; the life it brings back follows
@@ -235,7 +238,7 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
       {witching ? <WitchingHour nickname={name} species={daemon.species} note={note} /> : null}
       <HalloweenNote h={halloween} masked={masked} name={name} />
     </Card>
-    {talk ? <TalkCard ink={ink} talk={talk} /> : null}{/* the user, 2026-11-29: HOLD TO TALK right under the daemon, not a scroll away below ITS SONG */}
+    {talkCard}{/* the user, 2026-11-29: HOLD TO TALK right under the daemon, not a scroll away below ITS SONG */}
     <SongCard song={l.song} ink={ink} />{/* C-419: ITS SONG, every part so far */}
   </>);
 }

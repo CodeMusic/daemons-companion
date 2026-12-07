@@ -8,6 +8,8 @@ import { keepStreamed, keepVoice } from "../platform/voiceFile";
 import { useVoice } from "../shared/ui/useVoice";   // C-752: TALK's voice, which the LIBRARY and THE MIND play too
 import { Spoken } from "../state/types";
 
+const SHORTEST_MS = 400;   // shorter than this nothing was said: a thumb resting before a scroll
+
 export type Talk = ReturnType<typeof useTalk>;
 export function useTalk(name: string) {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
@@ -27,27 +29,34 @@ export function useTalk(name: string) {
   };
   // held is the finger, step is how far this talk has come. Let go before the microphone is ready (its permission asked, the
   // first time) and nothing is recorded: the recorder is never left running with no finger to stop it.
-  const held = useRef(false), step = useRef<"idle" | "starting" | "on" | "thinking">("idle"), turn = useRef(0);
+  const held = useRef(false), step = useRef<"idle" | "starting" | "on" | "thinking">("idle"), turn = useRef(0), began = useRef(0);
+  // Put away unrecorded: stopped, so the next hold may prepare it again (Android refuses a recorder already prepared).
+  const putAway = async () => {
+    await recorder.stop().catch(() => {});
+    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+  };
   const idle = () => { step.current = "idle"; setState(""); };
   const failed = (e: unknown) => setSaid({ error: (e as Error).message });
   const start = async () => {
     if (step.current !== "idle") return;
-    held.current = true; step.current = "starting"; turn.current++;
+    held.current = true; step.current = "starting";
     try {
       const ok = await requestRecordingPermissionsAsync();
       if (!ok.granted) { setSaid({ error: "The microphone is off for this app (Settings, then DAEMONS)." }); return idle(); }
       if (!held.current) return idle();
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
-      if (!held.current) { await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }); return idle(); }
-      recorder.record(); step.current = "on"; setState("listening");
-    } catch (e) { failed(e); idle(); }
+      if (!held.current) { await putAway(); return idle(); }
+      recorder.record(); turn.current++; began.current = Date.now(); step.current = "on"; setState("listening");
+    } catch (e) { failed(e); await putAway(); idle(); }
   };
   const stop = async () => {
     held.current = false;
     if (step.current !== "on") return;
     step.current = "thinking";
     const mine = turn.current;
+    const still = () => turn.current === mine && step.current !== "starting";   // not held again since
+    if (Date.now() - began.current < SHORTEST_MS) { await putAway(); return idle(); }   // a touch, not a talk
     try {
       await recorder.stop();
       await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
@@ -58,11 +67,11 @@ export function useTalk(name: string) {
       const r = await meshTalk({ kind: "talk", name, recording: uri, audioBase64: () => fileBase64(uri), audioMime: "audio/mp4" });
       setSaid(r); setTrail(trailSaid(r.trail)); idle();   // it may be held again while its voice is made
       const v = await r.voice;
-      if (turn.current !== mine) return;                  // held again since: not talked over
+      if (!still()) return;                               // held again since: not talked over
       setTrail(trailSaid(r.trail));
       if (v?.stream && r.answer) streamed(r.answer, v.stream);
       else if (v?.audioBase64) answered({ ...r, audioBase64: v.audioBase64 });
-    } catch (e) { if (turn.current === mine) { failed(e); idle(); } }
+    } catch (e) { if (still()) { failed(e); idle(); } }
   };
   return { name, state, said, trail, heard, speak, start, stop };
 }

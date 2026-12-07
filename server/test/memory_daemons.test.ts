@@ -115,7 +115,7 @@ beforeAll(async () => {
     if ([PIP, ROVER, QUIET, BOXED].every((p) => s2.getSetting(memoryKey("for", p)) !== null)) break;
     await new Promise((r) => realTimeout(r, 50));
   }
-});
+}, 20_000);   // longer than its own deadline: vitest gives a hook ten seconds
 afterAll(() => { server.close(); tiiny.close(); });
 
 describe("the night, each daemon its own", () => {

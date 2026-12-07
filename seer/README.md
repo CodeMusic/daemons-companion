@@ -56,7 +56,7 @@ Everything is written from **one file**, `seer/.seer`: your answers and keys, mo
 | `n8n/*.json` | the companion's workflows, `daemon/talk` and `daemon/hear`, for the internal n8n and a public relay |
 | `hub.txt` | what to give the hub |
 
-LiteLLM always answers by the same four names, whatever is behind them:
+LiteLLM always answers by the same names, whatever is behind them:
 
 | name | with a Tiiny | without one |
 |---|---|---|
@@ -64,8 +64,12 @@ LiteLLM always answers by the same four names, whatever is behind them:
 | `seer-quick` | its quick thinker | the local quick model, then OpenRouter |
 | `seer-hear` | its speech recognition | Whisper on this machine |
 | `seer-voice` | its voice design | none (the hub speaks in its own) |
+| `seer-home` | its big thinker, then the local model | the local model |
 
-n8n's workflows and the hub ask only for these names. So changing your answers, for example plugging a Tiiny in later,
+`seer-home` is for what must stay in the house: nothing behind it ever reaches OpenRouter, and neither do the Tiiny's
+own names, which the hub takes for home.
+
+n8n's workflows ask only for these names, and `hub.txt` says which to give the hub. So changing your answers, for example plugging a Tiiny in later,
 changes `litellm.yaml` and nothing else. With a Tiiny, its own older names (`tiiny-35b`, `tiiny-9b`, `tiiny-hear`,
 `tiiny-voice`) are kept as well, so a hub set up before this package keeps working.
 

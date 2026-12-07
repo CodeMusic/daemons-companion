@@ -13,6 +13,7 @@ const make = (conf: string, ...args: string[]) => {
   return execFileSync("python3", [join(ROOT, "seer", "make.py"), ...args], { env: { ...process.env, SEER_CONFIG: f }, encoding: "utf8" });
 };
 const names = (out: string) => (out.match(/LiteLLM names: (.*)/)?.[1] ?? "").split(" ").filter(Boolean);
+const LITE = "import importlib.util,sys; s=importlib.util.spec_from_file_location('m',sys.argv[1]); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.litellm(m.conf()))";
 
 describe("seer/make.py", () => {
   it("with a Tiiny: its old names kept, the four names on it, local and OpenRouter behind it", () => {
@@ -23,15 +24,32 @@ describe("seer/make.py", () => {
   it("gives the Tiiny's own names this machine's model behind them (a model it has set aside answers 404)", () => {
     const dir = mkdtempSync(join(tmpdir(), "seer-")), f = join(dir, "seer.env");
     writeFileSync(f, "SEER_TIINY=yes\nSEER_PARTS=local\nSEER_HOST=seer\n");
-    const yaml = execFileSync("python3", ["-c", "import importlib.util,sys; s=importlib.util.spec_from_file_location('m',sys.argv[1]); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.litellm(m.conf()))",
+    const yaml = execFileSync("python3", ["-c", LITE,
                                           join(ROOT, "seer", "make.py")], { env: { ...process.env, SEER_CONFIG: f }, encoding: "utf8" });
     rmSync(dir, { recursive: true, force: true });
-    expect(yaml).toMatch(/"tiiny-35b": \["seer-talk-here"\]/);
-    expect(yaml).toMatch(/"tiiny-9b": \["seer-talk-here"\]/);
+    expect(yaml).toMatch(/"tiiny-35b": \["seer-home-here"\]/);
+    expect(yaml).toMatch(/"tiiny-9b": \["seer-home-here"\]/);
+  });
+  it("C-778: no home name leads to OpenRouter, however long the chain", () => {
+    for (const tiiny of ["yes", "no"]) for (const parts of ["local", ""]) {
+      const dir = mkdtempSync(join(tmpdir(), "seer-")), f = join(dir, "seer.env");
+      writeFileSync(f, `SEER_TIINY=${tiiny}\nSEER_PARTS=${parts}\nOPENROUTER_API_KEY=k\nSEER_HOST=seer\n`);
+      const yaml = execFileSync("python3", ["-c", LITE, join(ROOT, "seer", "make.py")], { env: { ...process.env, SEER_CONFIG: f }, encoding: "utf8" });
+      rmSync(dir, { recursive: true, force: true });
+      const models = new Map([...yaml.matchAll(/model_name: (\S+)[\s\S]*?model: (\S+)/g)].map((m) => [m[1], m[2]]));
+      const next: Record<string, string[]> = Object.assign({}, ...JSON.parse(yaml.match(/fallbacks: (.*)/)?.[1] ?? "[]"));
+      const reach = (n: string): string[] => [n, ...(next[n] ?? []).flatMap(reach)];
+      for (const n of ["tiiny-35b", "tiiny-9b", "seer-home"]) for (const r of models.has(n) ? reach(n) : []) {
+        expect(models.get(r), `${n} -> ${r}`).toBeTruthy();
+        expect(models.get(r)).not.toMatch(/^openrouter\//);
+      }
+      if (tiiny === "yes" || parts) expect(models.has("seer-home")).toBe(true);
+      if (tiiny === "yes" && parts) expect(reach("seer-talk")).toContain("seer-talk-away");   // talk: as the user picked
+    }
   });
   it("without one: local models first, then OpenRouter; no voice", () => {
     const n = names(make("SEER_TIINY=no\nSEER_PARTS=local\nOPENROUTER_API_KEY=k\nSEER_HOST=seer\n", "--print"));
-    expect(n).toEqual(["seer-talk", "seer-quick", "seer-hear", "seer-talk-away"]);
+    expect(n).toEqual(["seer-talk", "seer-quick", "seer-hear", "seer-home", "seer-talk-away"]);
   });
   it("says so when nothing can talk", () => {
     expect(make("SEER_TIINY=no\nSEER_HOST=seer\n", "--print")).toMatch(/nothing here can talk/);
@@ -43,6 +61,7 @@ describe("seer/make.py", () => {
       make("SEER_TIINY=yes\nSEER_PARTS=local\nLITELLM_MASTER_KEY=the-key\nTIINY_API_KEY=tk\nSEER_HOST=seer\n");
       const env = readFileSync(join(out, "n8n.env"), "utf8"), lite = readFileSync(join(out, "litellm.yaml"), "utf8");
       expect(env).toMatch(/^DAEMONS_LLM_MODEL=seer-talk$/m);
+      expect(env).toMatch(/^DAEMONS_LLM_HOME_MODEL=seer-home$/m);
       expect(env).toMatch(/^DAEMONS_STT_MODEL=seer-hear$/m);
       expect(env).toMatch(/^DAEMONS_LLM_KEY=the-key$/m);
       expect(env).toMatch(/^DAEMONS_LLM_URL=http:\/\/host\.docker\.internal:4000$/m);

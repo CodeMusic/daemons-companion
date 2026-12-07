@@ -37,6 +37,8 @@ export class Store {
       CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS interactions (id INTEGER PRIMARY KEY, at TEXT NOT NULL, kind TEXT NOT NULL, detail TEXT);
       CREATE TABLE IF NOT EXISTS phones (token TEXT PRIMARY KEY, name TEXT NOT NULL, paired TEXT NOT NULL, seen TEXT);
+      -- C-766: the keys that only think and speak -- a table apart, so an older build that has never heard of one takes it for no key at all
+      CREATE TABLE IF NOT EXISTS thinkers (token TEXT PRIMARY KEY, name TEXT NOT NULL, paired TEXT NOT NULL, seen TEXT);
       -- the daemon's log is read by when (its life, its feelings, its spirits): by when it is found, not by every row
       CREATE INDEX IF NOT EXISTS interactions_at ON interactions (at);
       CREATE INDEX IF NOT EXISTS interactions_kind_at ON interactions (kind, at);`);
@@ -108,9 +110,20 @@ export class Store {
     return r ?? null;
   }
   phones(): { name: string; paired: string; seen: string | null }[] {
-    return this.db.prepare("SELECT name, paired, seen FROM phones ORDER BY paired").all() as any;
+    return this.db.prepare("SELECT name, paired, seen FROM phones UNION ALL SELECT name, paired, seen FROM thinkers ORDER BY paired").all() as any;
   }
-  forgetPhone(name: string) { this.db.prepare("DELETE FROM phones WHERE name = ?").run(name); }
+  forgetPhone(name: string) { for (const t of ["phones", "thinkers"]) this.db.prepare(`DELETE FROM ${t} WHERE name = ?`).run(name); }
+  // C-766: a key that only thinks and speaks; its name says so in the paired list, and is never a phone's of the same name
+  addThinker(token: string, name: string): string {
+    const shown = `${name} (think and speak)`;   // DRAFT
+    this.db.prepare("INSERT INTO thinkers (token, name, paired) VALUES (?, ?, ?)").run(token, shown, new Date().toISOString());
+    return shown;
+  }
+  thinkerFor(token: string): { name: string } | null {
+    const r = this.db.prepare("SELECT name FROM thinkers WHERE token = ?").get(token) as { name: string } | undefined;
+    if (r) this.db.prepare("UPDATE thinkers SET seen = ? WHERE token = ?").run(new Date().toISOString(), token);
+    return r ?? null;
+  }
   // C-648: a browser signed in to THE HOARD's site signs out -- its own key forgotten, nothing else
   forgetToken(token: string) { this.db.prepare("DELETE FROM phones WHERE token = ?").run(token); }
   // C-337: a paired phone renames itself -- by its own key, so it can name nothing but itself

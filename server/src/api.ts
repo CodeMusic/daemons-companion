@@ -884,6 +884,11 @@ export const DEVICE_DOOR = [
   (m: string, p: string) => m === "GET" && /^\/api\/community\/file\/\d{1,6}\/[a-z.]{5,16}$/.test(p),
   (m: string) => m === "OPTIONS",
 ];
+// C-766: all that a key which only thinks and speaks may ask -- words in a daemon's persona, and their voice
+const THINKER_DOOR = [
+  (m: string, p: string) => m === "POST" && (p === "/api/ai/say" || p === "/api/ai/speak"),
+  (m: string, p: string) => m === "GET" && p.startsWith("/api/ai/voice/"),
+];
 
 // C-33: where a device on the Wi-Fi finds this server -- this machine's address on the local network.
 // The name this computer answers to on whatever network it is on (Bonjour: M2cBook.local), so a phone paired by it finds
@@ -2177,6 +2182,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // Authorization of its own would replace the password the browser sends, and the gate would ask for it forever
       const bearer = /^Bearer (.+)$/.exec(String(req.headers.authorization ?? ""))?.[1] ?? (String(req.headers["x-daemons-key"] ?? "") || undefined);
       const phone = bearer ? store.phoneFor(bearer) : null;              // C-53: a paired phone has the whole API
+      const thinker = !phone && bearer ? store.thinkerFor(bearer) : null;  // C-766: a key that only thinks and speaks, at home
+      if (thinker && (outside || req.headers[RELAY_HEADER] !== undefined || !THINKER_DOOR.some((d) => d(req.method ?? "", path))))
+        return send(res, 403, { error: "this key only thinks and speaks, at home" });   // DRAFT
       const board = !phone && bearer ? devices.deviceFor(bearer) : null;  // C-82: a board's own key: its own door only
       if (outside) {                                                     // C-499: the outside world -- a paired key, or nothing
         if (board) return send(res, 403, { error: "a board's key works at home, not from outside" });   // DRAFT
@@ -2287,7 +2295,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const r = await homeRoute(store, KEYS, player, name, req.method === "GET" ? {} : b);   // and THE COMMONS through it
         return send(res, r?.error === "not found" ? 404 : r?.error ? 400 : 200, r);
       }
-      if (!isLoopback(req.socket.remoteAddress) && !phone && !(req.method === "POST" && path === "/api/pair") && !isHoardSignIn(path) &&
+      if (!isLoopback(req.socket.remoteAddress) && !phone && !thinker && !(req.method === "POST" && path === "/api/pair") && !isHoardSignIn(path) &&
           !DEVICE_DOOR.some((d) => d(req.method ?? "", path)))   // C-648: and THE HOARD's sign-in, which a browser does before it has a key
         return send(res, 403, { error: "only the device's endpoints answer the network -- pair this phone first" });
       // C-212 (the review, 2026-10-28): what was said in a meeting, or to a voice note, is private -- through the device's
@@ -2427,8 +2435,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (req.method === "POST" && path === "/api/pair") {
         const b = await body(req);
         const name = typeof b.name === "string" && b.name.trim() ? b.name.trim().slice(0, 40) : "a phone";
+        if (b.only !== undefined && b.only !== "think") return send(res, 400, { error: "only: think, or leave it out" });   // DRAFT
         if (!pairing.take(b.code, isLoopback(req.socket.remoteAddress) ? "" : req.socket.remoteAddress ?? "?")) return send(res, 403, { error: "that code is not right, or has run out -- show a new one on the site" });
         const token = randomBytes(24).toString("base64url");
+        if (b.only === "think") return send(res, 200, { token, name: store.addThinker(token, name), away: null, tailnet: null });   // C-766
         store.addPhone(token, name);
         return send(res, 200, { token, name, away: store.getSetting("relay.url"), tailnet: tailnetHome(cfg.port) });   // C-56: the way back from anywhere
       }

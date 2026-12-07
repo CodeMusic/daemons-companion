@@ -57,9 +57,8 @@ function LendCard({ ink }: { ink: string }) {
 
 export function MindCard({ ink }: { ink: string }) {
   const [s, setS] = useState<Sense | null>(null);
-  const [chooses, setChooses] = useState(false);   // C-480
+  const [chooses, setChooses] = useState<boolean | null | undefined>(undefined);   // C-480
   const [rings, setRings] = useState<Record<Kind, Ring> | null>(null);
-  const [dream, setDream] = useState<"anywhere" | "home" | null | undefined>(undefined);   // C-344: undefined, not asked yet
   const [e, setE] = useState<{ url: string; model: string; name: string; key: string; keySet: boolean } | null>(null);
   const [models, setModels] = useState<string[]>([]);
   const [note, setNote] = useState("");
@@ -91,18 +90,15 @@ export function MindCard({ ink }: { ink: string }) {
     look();
     if (ON_PHONE) Promise.all([ringOf("talk"), ringOf("guide")]).then(([talk, guide]) => setRings({ talk, guide }));
     else setRings({ talk: "anywhere", guide: "anywhere" });   // the site: every ring is a phone's own
-    api<{ rings?: { dream?: "anywhere" | "home" }; chooseMind?: boolean }>("/api/talk/settings")
-      .then((t) => { setDream(t.rings?.dream ?? "anywhere"); setChooses(!!t.chooseMind); }).catch(() => setDream(null));
+    api<{ chooseMind?: boolean }>("/api/talk/settings")
+      .then((t) => setChooses(!!t.chooseMind)).catch(() => setChooses(null));
   }, []);
-  if (!s || !rings || !e || dream === undefined) return <Pending title="THE MIND" height={ON_PHONE ? [1650, 1300] : [1199, 857]} />;   // C-344: its place held
+  if (!s || !rings || !e || chooses === undefined) return <Pending title="THE MIND" height={ON_PHONE ? [1650, 1300] : [1199, 857]} />;   // C-344: its place held
 
   const pick = async (k: Kind, r: Ring) => { await setRing(k, r); setRings({ ...rings, [k]: r }); };
   // C-480: the daemon chooses its mind for the hub's write-ups, or the minds are asked in their usual order
   const pickChoose = async (on: boolean) => {
     try { await api("/api/talk/settings", { chooseMind: on }); setChooses(on); } catch (err) { setNote((err as Error).message); }
-  };
-  const pickDream = async (r: "anywhere" | "home") => {
-    try { await api("/api/talk/settings", { rings: { dream: r } }); setDream(r); } catch (err) { setNote((err as Error).message); }
   };
   const keep = async () => {
     if (!e.url.trim()) { setNote("Its address first: a base ending in /v1."); return; }
@@ -157,19 +153,13 @@ export function MindCard({ ink }: { ink: string }) {
         </YStack>
       ))}
       </> : null}
-      {dream ? (
-        <YStack gap={4}>
-          <Eyebrow color="$color10">DREAMS</Eyebrow>
-          <Choice value={dream} ink={ink} options={[["anywhere", "ANYWHERE"], ["home", "AT HOME"]]} onPick={pickDream} />
-        </YStack>
-      ) : null}
-      <Small color="$color10">The GUIDE and dreams are kept on the hub, so they cannot be thought on this phone alone. The JOURNAL is always written at home.</Small>
-      {dream ? (
+      <Small color="$color10">The GUIDE is kept on the hub, so it cannot be thought on this phone alone. Your journal, meetings, memories, dreams, studies, stories and files are always thought about at home: with no mind at home answering, they wait or fail rather than leave.</Small>{/* DRAFT, C-670 */}
+      {typeof chooses === "boolean" ? (
         <YStack gap={4}>
           <Eyebrow color="$color10">LET THE DAEMON CHOOSE ITS MIND</Eyebrow>
           <Choice value={chooses ? "on" : "off"} ink={ink} options={[["off", "USUAL ORDER"], ["on", "IT CHOOSES"]]} onPick={(v) => pickChoose(v === "on")} />
           <Small color="$color10">{chooses
-            ? "For each write-up it weighs the job: someone waiting goes to the quickest lately, a long one to the strongest; your journal, meetings, memories and dreams stay on minds at home; a mind that has been failing rests a while; one that may cost money comes last. With no mind fit and free, the job waits in LATER and says so."
+            ? "For each write-up it weighs the job: someone waiting goes to the quickest lately, a long one to the strongest; a mind that has been failing rests a while; one that may cost money comes last. With no mind fit and free, the job waits in LATER and says so."
             : "The hub's minds are asked strongest first, as they are doing now."}</Small>
         </YStack>
       ) : null}

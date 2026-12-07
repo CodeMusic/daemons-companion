@@ -50,4 +50,30 @@ describe("C-480: the daemon chooses its mind", () => {
     ctl.abort();
     await expect(w).rejects.toThrow(/stopped/);
   });
+
+  // C-670 (the user, 2026-12-04, by multiple choice: "Yes, always home")
+  it("off, the person's own write-up never reaches the world: home minds only, or it fails", async () => {
+    class FakeHouse { get any() { return true; } async talk() { return {}; } async voice() { return null; } async transcribe() { return null; }
+                      async write() { return "module"; } }
+    const ep = (id: string, home: boolean) => ({ e: { id, name: id, url: `http://${id}/v1`, key: "", model: "m" }, model: "m", home });
+    const all = [ep("cloud", false), ep("studio", true)], was = globalThis.fetch, asked: string[] = [];
+    globalThis.fetch = (async (u: unknown) => { asked.push(String(u)); return new Response(JSON.stringify({ choices: [{ message: { content: "words" } }] }),
+                                                                                          { headers: { "content-type": "application/json" } }); }) as typeof fetch;
+    try {
+      let eps = all;
+      const house = new FakeHouse() as unknown as House;
+      preferTiiny(house, () => null, undefined, (homeOnly) => eps.filter((x) => !homeOnly || x.home) as any, () => [], () => 0, () => false);
+      const long = "s".repeat(6000);
+      await house.write(long, "u", 100, { private: true });
+      expect(asked.length).toBeGreaterThan(0);
+      expect(asked.filter((u) => u.includes("cloud"))).toEqual([]);
+      asked.length = 0; eps = [ep("cloud", false)];
+      await expect(house.write(long, "u", 100, { private: true })).rejects.toThrow();
+      expect(asked).toEqual([]);
+      expect(await house.write("short", "u", 100, { private: true })).toBe("module");
+      expect(asked).toEqual([]);
+      await house.write(long, "u", 100, {});                    // a job that is not the person's own: as before
+      expect(asked.some((u) => u.includes("cloud"))).toBe(true);
+    } finally { globalThis.fetch = was; }
+  });
 });

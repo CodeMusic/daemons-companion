@@ -36,10 +36,20 @@ export function syllables(word: string): number {
   return Math.max(1, (w.match(/[aeiouy]+/g) ?? []).length - silent);
 }
 
-/** How far lines fall short of their syllables: 0 none, 1 a line missing. Past THIN they are written once more. */
-export const THIN = 0.35;
-export const thinness = (lines: string[], counts: number[]): number =>
-  Math.max(0, ...counts.map((n, i) => 1 - (lines[i] ?? "").split(/\s+/).filter(Boolean).reduce((t, w) => t + syllables(w), 0) / n));
+const sounds = (line: string) => line.split(/\s+/).filter(Boolean).reduce((t, w) => t + syllables(w), 0);
+
+/** How far the worst of the lines misses its syllables: 0 not at all, 1 a line missing or twice too long. A short line is held, a long one
+ *  loses its end (some thinkers write only the one, some only the other), so past OFF they are written once more. */
+export const OFF = 0.35;
+export const misfit = (lines: string[], counts: number[]): number =>
+  Math.max(0, ...counts.map((n, i) => Math.abs((lines[i] ? sounds(lines[i]) : 0) - n) / n));
+
+/** What is asked the second time: each line, how long it came out, and how long it must be. */
+export const tooLongOrShort = (about: string, lines: string[], counts: number[]): string =>
+  `${about}\n\nYou wrote:\n` + counts.map((n, i) => {
+    const l = lines[i] ?? "", k = l ? sounds(l) : 0;
+    return `${l} (${k} syllables; it must be ${n}${k > n ? ", so cut words" : k < n ? ", so add words" : ""})`;
+  }).join("\n") + "\n\nWrite the lines again at the right lengths. Only the lines.";
 
 const SHORTEST = 1;                                        // a note of fewer beats than this is never sung twice
 const MOST_WORDS = 48, MOST_NOTES = 64;                    // the singing door's own limits

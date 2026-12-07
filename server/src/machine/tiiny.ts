@@ -42,7 +42,7 @@ export type WriteJob = { signal?: AbortSignal; spent?: (t: { in?: number; out?: 
                          fell?: (error: string) => void;   // C-319 later: the mind just tried failed, and the write goes on
                          named?: (mind: string) => void;   // C-402: the mind just tried, by its own name (which module of the house)
                          quick?: boolean;                   // C-338: someone is waiting -- the quick thinker, thinking off
-                         private?: boolean;                 // C-480: the person's own (a journal, a meeting): home minds only, when the daemon chooses
+                         private?: boolean;                 // C-480: the person's own (a journal, a meeting): home minds only, choosing on or off (C-670)
                          ring?: "home" | "world" };         // C-518 night 7: THE BRAIN's ring -- "home": home minds only, choosing on or off
 export const STOPPED = "stopped";
 async function timed<T>(ms: number, run: (signal: AbortSignal) => Promise<T>, outer?: AbortSignal): Promise<T> {

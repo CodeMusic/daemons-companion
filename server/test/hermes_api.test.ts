@@ -70,7 +70,7 @@ describe("/api/hermes daemons, card, art, speak and song (C-749)", () => {
     expect((await get("/api/hermes/card")).status).toBe(404);
   });
   it("draws the art four times as wide, a PNG", async () => {
-    const plain = Buffer.from(await get("/art/species/1.png").then((r) => r.arrayBuffer()));
+    const plain = Buffer.from(await (await get("/art/species/1.png")).arrayBuffer());
     const r = await get("/api/hermes/art?species=1");
     expect(r.headers.get("content-type")).toBe("image/png");
     const big = Buffer.from(await r.arrayBuffer());

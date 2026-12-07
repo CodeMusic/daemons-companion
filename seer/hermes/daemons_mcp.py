@@ -9,7 +9,7 @@ What it may do is narrow on purpose (the ticket, the user 2026-11-28):
     front page shows it, any ticket, a lane's open tickets.
   * WRITE only two things: an action item ticked done (or open again) on the hub, with Hermes's OWN paired key; and a
     new ticket in Redmine, as lane `hermes`, with Hermes's OWN lane key (REDMINE_KEY_HERMES in ~/.redmine.env). Without
-    that key, opening a ticket is refused and says so: it never borrows another lane's.
+    that key, opening a ticket is refused and says so: it never borrows another lane's. At most ten a day (C-730).
   * NEVER: a paid model (this server calls none -- Hermes thinks with whatever its own config names, the Tiiny today),
     a device, a driver or a motor (DAEMONS EMBODIED's gate), or anything that sends a message on the user's behalf.
 
@@ -22,17 +22,20 @@ stops at once.
     hermes mcp add daemons --command python3 --args /path/to/daemons_mcp.py
 
 Settings, from the environment: DAEMONS_HUB (default http://daemons-hearth:4730), DAEMONS_REPO (default
-~/Projects/DAEMONS, for tools/tickets.py), DAEMONS_HERMES_KEYFILE (default ~/.hermes/daemons-companion.json).
+~/Projects/DAEMONS, for its origin/main's tools/tickets.py), DAEMONS_HERMES_KEYFILE (default ~/.hermes/daemons-companion.json).
 Nothing personal is written in this file: it is public (CodeMusic/daemons-companion).
 """
 from __future__ import annotations
 
+import contextlib
 import datetime
+import fcntl
 import json
 import os
 import re
 import subprocess
 import sys
+import types
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -42,6 +45,9 @@ SERVER_NAME, SERVER_VERSION = "daemons", "0.1.0"
 HUB = os.environ.get("DAEMONS_HUB", "http://daemons-hearth:4730").rstrip("/")
 REPO = Path(os.environ.get("DAEMONS_REPO", str(Path.home() / "Projects" / "DAEMONS")))
 KEYFILE = Path(os.environ.get("DAEMONS_HERMES_KEYFILE", str(Path.home() / ".hermes" / "daemons-companion.json")))
+COPY = Path.home() / ".hermes" / "daemons-tools"               # tickets_tool's copy
+COUNT = Path.home() / ".hermes" / "daemons-mcp-tickets"         # "2026-12-07 3": the day, and the tickets opened in it
+TICKETS_A_DAY = 10
 LANE = "hermes"
 LOG = Path.home() / ".hermes" / "logs" / "daemons-mcp.log"
 
@@ -124,12 +130,13 @@ def meetings(days: int = 7, limit: int = 20) -> dict:
 
 
 def meeting(id: int, transcript: bool = False) -> dict:
-    m = next((x for x in hub("GET", "/api/meeting/list").get("meetings", []) if x.get("id") == int(id)), None)
+    heard = hub("GET", "/api/meeting/list").get("meetings", [])
+    m = next((x for x in heard if x.get("id") == int(id)), None)
     if not m:
         raise HubError(f"no meeting {id}")
     out = {k: m.get(k) for k in ("id", "title", "startedAt", "endedAt", "state", "from", "summary", "takeaways", "daydream", "daemon")}
     out["actions"] = [{"id": a["id"], "text": a["text"], "done": a.get("done", False)} for a in m.get("actionItems") or []]
-    out["also_heard"] = [x["id"] for x in hub("GET", "/api/meeting/list").get("meetings", []) if x.get("sameAs") == m["id"]]
+    out["also_heard"] = [x["id"] for x in heard if x.get("sameAs") == m["id"]]
     if transcript:
         out["transcript"] = " ".join(p for p in m.get("parts") or [] if p)
     return out
@@ -154,11 +161,34 @@ TICKET = re.compile(r"^[TCEB]-\d{1,5}$")
 LANE_NAME = re.compile(r"^[a-z][a-z0-9-]{1,20}$")
 
 
+def _git(*args: str) -> bytes:
+    return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, timeout=20, check=True).stdout
+
+
+def tickets_tool() -> Path:
+    """C-730: tools/tickets.py as DAEMONS' origin/main has it, copied out of git -- never the checkout's own file, which
+    another session may be halfway through editing. It is one file that needs no other. Copied again when origin/main's
+    changes; the last copy serves while git cannot say."""
+    tool = COPY / "tools" / "tickets.py"
+    try:
+        blob = _git("rev-parse", "--verify", "origin/main:tools/tickets.py").decode().strip()
+        mark = COPY / "blob"
+        if not tool.exists() or not mark.exists() or mark.read_text() != blob:
+            tool.parent.mkdir(parents=True, exist_ok=True)
+            for path, data in ((tool, _git("cat-file", "blob", blob)), (mark, blob.encode())):
+                part = path.with_name(f"{path.name}.{os.getpid()}")
+                part.write_bytes(data)
+                os.replace(part, path)
+    except (OSError, subprocess.SubprocessError) as e:
+        if not tool.exists():
+            raise HubError(f"no tickets tool in {REPO}'s origin/main ({type(e).__name__}): set DAEMONS_REPO")
+        log(f"tickets.py: using the last copy ({type(e).__name__})")
+    return tool
+
+
 def tickets_py(*args: str, timeout: float = 60) -> str:
-    tool = REPO / "tools" / "tickets.py"
-    if not tool.exists():
-        raise HubError(f"no tickets tool at {tool}: set DAEMONS_REPO")
-    r = subprocess.run([sys.executable, str(tool), *args], cwd=REPO, capture_output=True, text=True, timeout=timeout)
+    tool = tickets_tool()
+    r = subprocess.run([sys.executable, str(tool), *args], cwd=COPY, capture_output=True, text=True, timeout=timeout)
     out = (r.stdout + ("\n" + r.stderr if r.returncode else "")).strip()
     if r.returncode:
         raise HubError(out[-2000:] or f"tickets.py {args[0]} failed")
@@ -185,6 +215,28 @@ def lane_tickets(lane: str) -> dict:
     return {"lane": lane, "tickets": tickets_py("mine", "--lane", lane)}
 
 
+@contextlib.contextmanager
+def _a_days_tickets():
+    """C-730: how many tickets Hermes has opened today, held under a lock and kept again after. A count that cannot be
+    read or kept stops the ticket: no count, no cap."""
+    try:
+        COUNT.parent.mkdir(parents=True, exist_ok=True)
+        with open(COUNT, "a+") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            f.seek(0)
+            day, _, n = f.read().strip().partition(" ")
+            today_ = datetime.date.today().isoformat()
+            count = types.SimpleNamespace(n=int(n) if day == today_ else 0)
+            before = count.n
+            yield count
+            if count.n != before:
+                f.seek(0)
+                f.truncate()
+                f.write(f"{today_} {count.n}")
+    except (OSError, ValueError) as e:
+        raise HubError(f"Hermes's count of today's tickets ({COUNT}) cannot be kept, so it may not open one ({e})")
+
+
 def ticket_new(project: str, title: str, body: str, asked_by: str) -> dict:
     if not has_lane_key():
         raise HubError("Hermes has no lane of its own in Redmine yet (REDMINE_KEY_HERMES in ~/.redmine.env), so it may "
@@ -193,6 +245,11 @@ def ticket_new(project: str, title: str, body: str, asked_by: str) -> dict:
         raise HubError("project is daemons, companion, eudaimonia or embodied")
     if not title.strip() or not asked_by.strip():
         raise HubError("a ticket needs a title, and who asked for it and when (e.g. 'the user, 2026-12-01')")
+    with _a_days_tickets() as count:
+        if count.n >= TICKETS_A_DAY:
+            raise HubError(f"Hermes has opened {count.n} tickets today, the most it may in a day: say what you would "
+                           "have filed instead")
+        count.n += 1             # an attempt counts: one that failed may still have opened its ticket
     out = tickets_py("new", "--lane", LANE, "--project", project, "--title", title.strip()[:200],
                      "--body", " ".join(body.split())[:1500], "--from", asked_by.strip()[:120])
     return {"opened": out}
@@ -201,9 +258,7 @@ def ticket_new(project: str, title: str, body: str, asked_by: str) -> dict:
 def _tickets_module():
     """DAEMONS' tools/tickets.py as a module, for what it has no command for (its rules stay there)."""
     import importlib.util
-    spec = importlib.util.spec_from_file_location("daemons_tickets", REPO / "tools" / "tickets.py")
-    if not spec or not (REPO / "tools" / "tickets.py").exists():
-        raise HubError(f"no tickets tool at {REPO / 'tools' / 'tickets.py'}: set DAEMONS_REPO")
+    spec = importlib.util.spec_from_file_location("daemons_tickets", tickets_tool())
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -360,7 +415,10 @@ def check() -> int:
         print(f"  meetings: {len(meetings(30)['meetings'])} in the last 30 days")
     except HubError as e:
         print(f"  {e}")
-    print(f"repo {REPO}: tickets.py {'found' if (REPO / 'tools' / 'tickets.py').exists() else 'MISSING'}")
+    try:
+        print(f"repo {REPO}: tickets.py copied to {tickets_tool()}")
+    except HubError as e:
+        print(f"  {e}")
     print(f"lane {LANE}: {'its own key' if has_lane_key() else 'no key yet (reads only; no new tickets)'}")
     return 0
 

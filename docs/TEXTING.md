@@ -1,11 +1,10 @@
 # TEXTING: a daemon you can text
 
-*DRAFT, 2026-11-29; **the hub's half BUILT 2026-12-01** (section 3 and the switchboard of 4.1-4.2), as a patch on
-daemons-companion's main at 8b56cf1 with its tests -- `docs/drafts/companion-texting.patch` beside this file, applied with `git am`.
-This note belongs at `companion/docs/TEXTING.md` (the patch puts it there); it waits here because the session that
-wrote it could read that repository but not push to it. **The night reading the texts BUILT 2026-12-01** (3.3), as the
-patch's second commit; **each daemon its own memory BUILT 2026-12-01** (ticket 5, 3.2), as its third. **Not built**: the Hermes side (4.4) and the house board's fallback when the Tiiny is away
-(3.5). Tickets to file are named at the end.*
+*DRAFT, 2026-11-29. **The hub's half is built and on main**: the texting door and the switchboard (3, 4.1-4.2), the
+night reading the texts (3.3) and each daemon's own memory (3.2). **The Hermes half is built too, and differently from
+what this note first planned**: `docs/HERMES.md` is its design and `seer/hermes/README.md` how it is installed; on the
+Hermes path they replace 3.4 and 4.1-4.4 (section 7). Hermes runs at v0.13.0, so read 4.2's and 4.4's "v0.23" as a plan
+never tested. **Not built**: the house board's fallback when the Tiiny is away (3.5).*
 
 *The user, 2026-11-29: an agent already answers text messages on this machine, but it was set up before the Tiiny and
 its replies were poor. Rework it so messages come in **through our system**, on **the models we keep hot**, with the
@@ -300,15 +299,15 @@ there.
    name from its self; it does not list them like a menu). *"back to DAEMONS. who is in my party?"* → DAEMONS calls
    `party` and lists all six.
 
-## 6. Tickets to file (not yet filed: Redmine was out of reach from a cloud session)
+## 6. The tickets as first planned (2026-11-29; kept as a record, the live ones are in Redmine)
 
 | # | lane (a suggestion) | ticket |
 |---|---|---|
 | 1 | ops | **Hermes on the hot model**: the main and every helper model set to `tiiny-35b` through LiteLLM; reply quality checked before anything else is built |
 | 2 | ops | **The plus-address test**: a bot Apple Account, one `+name` address added; does Apple take it, and does the Mac record which address was texted? Decides 4.3 |
-| 3 | hub | ***BUILT 2026-12-01 as a patch (`companion-texting.patch`)*** **the texting door and the switchboard** (sections 3, 4.1-4.2); was: `selfFactsFor`, the party self, the filtered history, the refusal, the sender list, the tests |
+| 3 | hub | ***BUILT 2026-12-01*** **the texting door and the switchboard** (sections 3, 4.1-4.2); was: `selfFactsFor`, the party self, the filtered history, the refusal, the sender list, the tests |
 | 4 | ops | **The switchboard** (section 4): A if Hermes's plugin API allows it, else B; the thread switch first, the address second |
-| 5 | hub | ***BUILT 2026-12-01 (the patch's third commit)*** **YESTERDAY, THE MONTH and KEPT per daemon** (3.2): today they are one setting each, so two daemons away would share a memory |
+| 5 | hub | ***BUILT 2026-12-01*** **YESTERDAY, THE MONTH and KEPT per daemon** (3.2): today they are one setting each, so two daemons away would share a memory |
 
 **Order**: 1 (an hour, and it may fix most of what was wrong), then 2 and 3 together, then 4 once 2 and Hermes's
 plugin API are known. 5 can go any time and is not texting's to block on.

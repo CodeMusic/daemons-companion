@@ -6,7 +6,7 @@
 //                each a name with what it does on hover (or after its dash on a narrow screen); download; delete.
 //   WEAVE        several pictures picked, cast as one.
 //   A FRIEND     (C-613) someone from outside the household, invited with a member's invite code: they type it once with
-//                their name and make a passkey; signed in, they see only what is shared with them and download it.
+//                their name and make a passkey; signed in, a gallery of only what is shared with them.
 // The page holds nothing of anyone's: it asks the hub, with this browser's own key. Every word DRAFT.
 const NAME = "THE AETHER";           // the containing site (the user's choice, 2026-11-30): THE HOARD, FIND MY DAEMON, FRIENDS
 const PART = "THE HOARD";            // this part of it: the household's files
@@ -115,7 +115,7 @@ async function friendApi(path, body) {
   let r;
   try { r = await fetch(path, body === undefined ? { headers } : { method: "POST", headers, body: JSON.stringify(body) }); }
   catch { throw new Error("the hub is not answering"); }
-  if (body === undefined && r.ok && !/json/.test(r.headers.get("content-type") ?? "")) return r;   // a file
+  if (body === undefined && r.ok && path.endsWith("/file")) return r;   // a file, whatever it is (a .json too)
   const j = await r.json().catch(() => ({}));
   if (r.status === 401) throw new Out(j.error ?? "sign in");
   if (!r.ok) throw new Error(j.error ?? `the hub said ${r.status}`);
@@ -130,35 +130,92 @@ async function friendFirst(code, name) {
   const j = await friendApi("/api/aether-friend/made", { challenge: q.challenge, credential: { clientDataJSON: b64(c.response.clientDataJSON), attestationObject: b64(c.response.attestationObject) } });
   keep(null); keepFriend(j.token); toast(`Welcome, ${j.name}. You're ${q.of}'s friend here now.`); start();
 }
+// Their gallery: each thing a tile, looked at in place. Every byte is asked for with the friend's own sign-in and held
+// only in this page (no address a revoked friend could keep). A ONCE-ONLY file is never shown, only downloaded: looking
+// at it would be the one download. A tile loads its picture when it comes into sight; a film or a song only when opened.
+const FRIEND_TILE_MOST = 12e6, FRIEND_LOOK_MOST = 300e6;
+const F = { me: null, files: [], urls: new Map(), look: null, seen: null };
+function friendForget() { F.seen?.disconnect(); F.seen = null; for (const u of F.urls.values()) u.then(URL.revokeObjectURL, () => {}); F.urls.clear(); F.files = []; F.look = null; $("look").hidden = true; $("look").innerHTML = ""; document.body.style.overflow = ""; }
+/** one file's own address in this page, asked for once */
+function friendUrl(f) {
+  if (!F.urls.has(f.id)) {
+    const u = friendApi(`/api/aether-friend/files/${f.id}/file`).then((r) => r.blob()).then((b) => URL.createObjectURL(new Blob([b], { type: f.mime })));
+    u.catch(() => F.urls.delete(f.id));
+    F.urls.set(f.id, u);
+  }
+  return F.urls.get(f.id);
+}
+const friendShows = (f) => !f.sealed && !f.once && f.size <= FRIEND_LOOK_MOST && looksOf(f.mime) !== "other";
+const friendFacts = (f) => `from ${f.ownerName} · ${f.sealed ? `a time capsule: it opens ${when(f.opensAt)}` : `${size(f.size)}${f.once ? " · it can be downloaded once" : ""}${f.until ? ` · shared until ${when(f.until)}` : ""}`}`;
+function friendTile(f) {
+  const face = `<div class="face"><b>${f.sealed ? "✉" : GLYPH[looksOf(f.mime)]}</b><span>${esc(f.name)}</span></div>`;
+  const pic = friendShows(f) && looksOf(f.mime) === "image" && f.size <= FRIEND_TILE_MOST;
+  return `<button class="tile" data-id="${f.id}"${pic ? " data-pic" : ""} title="${esc(f.name)}">${face}
+    ${f.sealed ? `<span class="badge">OPENS ${esc(when(f.opensAt).toUpperCase())}</span>` : f.once ? `<span class="badge">ONCE</span>` : ""}</button>`;
+}
+async function friendGet(f) {
+  try {
+    const kept = !f.once && F.urls.get(f.id), url = kept ? await kept
+      : URL.createObjectURL(await (await friendApi(`/api/aether-friend/files/${f.id}/file`)).blob());
+    const a = document.createElement("a"); a.href = url; a.download = f.name; document.body.append(a); a.click(); a.remove();
+    if (!kept) setTimeout(() => URL.revokeObjectURL(url), 60000);
+    if (f.once) { friendLook(null); setTimeout(friendStart, 500); }
+  } catch (e) { friendSaid(e); }
+}
+/** a refusal while looking: signed out (or the friendship ended) goes back to the way in; anything else is said */
+function friendSaid(e) { if (e instanceof Out) { friendForget(); keepFriend(null); return drawGate("That sign-in has ended."); } toast(e.message); }
+async function friendLook(id) {
+  const el = $("look"), f = F.files.find((x) => x.id === id);
+  F.look = f ? id : null;
+  el.hidden = !f; document.body.style.overflow = f ? "hidden" : "";
+  if (!f) { el.innerHTML = ""; return; }
+  const l = looksOf(f.mime), shows = friendShows(f);
+  el.innerHTML = `<div class="lhead"><button class="btn small" id="lclose" aria-label="close">✕</button><span class="lname">${esc(f.name)}</span>
+      ${f.sealed ? "" : `<button class="btn small gold" id="lget">DOWNLOAD</button>`}</div>
+    <div class="stage" id="stage"><div id="fstage" style="display:contents"><p class="dim">${f.sealed ? `It opens ${when(f.opensAt)}.` : f.once ? "This can be downloaded once, so it isn't shown here."
+      : shows ? "Opening…" : f.size > FRIEND_LOOK_MOST ? "This is too big to show here: download it." : `${GLYPH.other} Download it to open it.`}</p></div>
+      <button class="nav prev" id="lprev" aria-label="previous">‹</button><button class="nav next" id="lnext" aria-label="next">›</button></div>
+    <div class="lfoot"><div class="facts">${esc(friendFacts(f))}</div></div>`;
+  const step = (by) => { const i = F.files.findIndex((x) => x.id === id); friendLook(F.files[(i + by + F.files.length) % F.files.length].id); };
+  $("lclose").onclick = () => friendLook(null);
+  $("lget") && ($("lget").onclick = () => friendGet(f));
+  $("lprev").onclick = () => step(-1); $("lnext").onclick = () => step(1);
+  let x0 = null;
+  $("stage").ontouchstart = (e) => { x0 = e.touches[0].clientX; };
+  $("stage").ontouchend = (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) >= 50) step(dx < 0 ? 1 : -1); };
+  if (!shows) return;
+  try {
+    const url = await friendUrl(f), words = l === "text" ? (await (await fetch(url)).text()).slice(0, 200000) : "";
+    if (F.look !== id) return;                                  // they have gone on to another
+    $("fstage").innerHTML = l === "image" ? `<img src="${url}" alt="${esc(f.name)}">` : l === "video" ? `<video src="${url}" controls autoplay playsinline></video>`
+      : l === "audio" ? `<audio src="${url}" controls autoplay></audio>` : `<pre>${esc(words)}</pre>`;
+  } catch (e) { if (F.look === id) friendSaid(e); }
+}
 async function friendStart() {
   try {
     const me = await friendApi("/api/aether-friend");
     if (!me.signedIn) { keepFriend(null); return drawGate("That sign-in has ended."); }
+    friendForget(); F.me = me;
     $("who").innerHTML = `<span>${esc(me.name)}</span><button class="btn small" id="out">SIGN OUT</button>`;
-    $("out").onclick = async () => { try { await friendApi("/api/aether-friend/out", {}); } catch { /* */ } keepFriend(null); drawGate("Signed out."); };
-    const { files } = await friendApi("/api/aether-friend/files");
-    const row = (f) => `<div class="job"><div class="what"><b>${esc(f.name)}</b>
-        <div class="step">from ${esc(f.ownerName)} · ${f.sealed ? `a time capsule: it opens ${when(f.opensAt)}` : `${size(f.size)}${f.once ? " · it can be downloaded once" : ""}${f.until ? ` · shared until ${when(f.until)}` : ""}`}</div></div>
-      ${f.sealed ? "" : `<button class="btn small gold" data-get="${f.id}">DOWNLOAD</button>`}</div>`;
-    $("main").innerHTML = `<div class="bar"><div class="tabs"><span class="tab on">SHARED WITH YOU<span class="n">${files.length}</span></span></div><span class="grow"></span>
+    $("out").onclick = async () => { try { await friendApi("/api/aether-friend/out", {}); } catch { /* */ } friendForget(); keepFriend(null); drawGate("Signed out."); };
+    F.files = (await friendApi("/api/aether-friend/files")).files.sort((a, b) => b.added - a.added);
+    $("main").innerHTML = `<div class="bar"><div class="tabs"><span class="tab on">SHARED WITH YOU<span class="n">${F.files.length}</span></span></div><span class="grow"></span>
       <button class="btn small bad" id="leave" title="End this friendship: nothing shared opens for you after">END THE FRIENDSHIP</button></div>
-      ${files.length ? `<div class="queue">${files.map(row).join("")}</div>` : `<div class="empty">Nothing is shared with you yet. When ${esc(me.of)} shares something, it appears here.</div>`}`;
-    document.querySelectorAll("[data-get]").forEach((b) => b.onclick = async () => {
-      const f = files.find((x) => x.id === b.dataset.get);
-      try {
-        const r = await friendApi(`/api/aether-friend/files/${f.id}/file`), url = URL.createObjectURL(await r.blob());
-        const a = document.createElement("a"); a.href = url; a.download = f.name; document.body.append(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-        if (f.once) setTimeout(friendStart, 500);
-      } catch (e) { toast(e.message); }
-    });
+      ${F.files.length ? `<div class="grid">${F.files.map(friendTile).join("")}</div>` : `<div class="empty">Nothing is shared with you yet. When ${esc(me.of)} shares something, it appears here.</div>`}`;
+    document.querySelectorAll(".tile").forEach((t) => t.onclick = () => friendLook(t.dataset.id));
+    const show = async (t) => {
+      const f = F.files.find((x) => x.id === t.dataset.id);
+      try { const url = await friendUrl(f), img = new Image(); img.alt = ""; img.onload = () => t.querySelector(".face")?.replaceWith(img); img.src = url; } catch { /* its name stays */ }
+    };
+    F.seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { F.seen?.unobserve(e.target); show(e.target); } }, { rootMargin: "200px" });
+    document.querySelectorAll("[data-pic]").forEach((t) => F.seen.observe(t));
     $("leave").onclick = async () => {
       if (!confirm(`End your friendship with ${me.of}? Nothing they share opens for you after, and your passkey signs you in no more.`)) return;
       try { await friendApi("/api/aether-friend/leave", {}); } catch (e) { return toast(e.message); }
-      keepFriend(null); drawGate("The friendship has ended.");
+      friendForget(); keepFriend(null); drawGate("The friendship has ended.");
     };
   } catch (e) {
-    if (e instanceof Out) { keepFriend(null); return drawGate(); }
+    if (e instanceof Out) { friendForget(); keepFriend(null); return drawGate(); }
     $("main").innerHTML = `<p class="pad dim">${esc(e.message)}</p>`;
   }
 }
@@ -307,8 +364,8 @@ function drawLook() {
   };
 }
 document.addEventListener("keydown", (e) => {
-  if (!S.look || /INPUT|TEXTAREA/.test(document.activeElement?.tagName ?? "")) return;
-  if (e.key === "Escape") { S.look = null; drawLook(); }
+  if (!(S.look || F.look) || /INPUT|TEXTAREA/.test(document.activeElement?.tagName ?? "")) return;
+  if (e.key === "Escape") { if (F.look) friendLook(null); else { S.look = null; drawLook(); } }
   if (e.key === "ArrowLeft") $("lprev")?.click();
   if (e.key === "ArrowRight") $("lnext")?.click();
 });

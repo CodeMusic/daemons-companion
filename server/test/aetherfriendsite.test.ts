@@ -100,6 +100,15 @@ describe("a friend from outside, on THE AETHER's site (C-613)", () => {
     expect(got.status).toBe(200); expect(got.text).toBe("the secret of the good soup");
   });
 
+  it("a once-only file says so in the list (so the gallery never opens it), and one whole download ends it", async () => {
+    ids.once = (await put("only once", { name: "once.txt", mime: "text/plain", share: "friends", friends: friendId, once: "1" })).json.file.id;
+    const row = (await friend("GET", "/api/aether-friend/files", undefined, token)).json.files.find((f: any) => f.id === ids.once);
+    expect(row).toMatchObject({ once: true, sealed: false, size: 9, mime: "text/plain" });
+    expect((await friend("GET", `/api/aether-friend/files/${ids.once}/file`, undefined, token)).text).toBe("only once");
+    expect((await friend("GET", "/api/aether-friend/files", undefined, token)).json.files.map((f: any) => f.id)).not.toContain(ids.once);
+    expect((await friend("GET", `/api/aether-friend/files/${ids.once}/file`, undefined, token)).status).not.toBe(200);
+  });
+
   it("is refused what is not shared with them, and a capsule until it opens", async () => {
     for (const k of ["capsule", "private", "household", "inHousehold"]) {
       const r = await friend("GET", `/api/aether-friend/files/${ids[k]}/file`, undefined, token);

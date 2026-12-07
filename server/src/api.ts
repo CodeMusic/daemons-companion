@@ -152,7 +152,8 @@ import { accountsRelay } from "./commons/accountslink.js";   // C-226
 import { BATTLE_PATHS, battleRoute } from "./game/battleroute.js";   // C-328
 import { fileURLToPath } from "node:url";
 import * as core from "./core.js";
-import { boardSong, songOf } from "./damagotchi/ownsong.js";   // C-479: a board's TRAIN, sung on the board
+import { boardSong, SONGS, songOf } from "./damagotchi/ownsong.js";   // C-479: a board's TRAIN, sung on the board
+import { phrasesOf, setLines } from "./damagotchi/singabout.js";   // C-740
 import { gameDream, mindNow } from "./damagotchi/mind.js";   // C-254: the mind portal
 import { isLineKind, writtenLine, type LineKind, saying } from "./damagotchi/lines.js";
 import { appNight, handles, route, takeFix, takeNight, takeSubtle, type Reply } from "./routes.js";
@@ -1781,6 +1782,17 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     const row = SPECIES[String(species)];
     return row ? voiceRecipe({ types: row.types, category: row.category, species }, null, store.getSetting(`voice.recipe.${species}`) ?? "") : null;
   };
+  /** C-739: a line of words for each phrase of a daemon's own song, `counts` syllables long, about what was asked. */
+  const wordsFor = async (who: string, about: string, counts: number[]): Promise<string[]> => {
+    const w = ledgered({ kind: "work", title: `words for ${who}'s own song`, quick: true });   // DRAFT
+    const system = `You are ${who}, a small creature who lives with the player. You are putting words to your own song's melody. ` +
+                   `Write exactly ${counts.length} short lines, one per line, no numbering, no title, about what the player asks. ` +
+                   `Line lengths in syllables, in order: ${counts.join(", ")}. Plain words, warm, a little playful.`;
+    const t = await w.write(system, about, 300).catch(() => null);
+    const out = (t ?? "").split("\n").map((l) => l.replace(/^[\s\d.)*-]+/, "").trim()).filter(Boolean).slice(0, counts.length);
+    w.end(out.length ? "done" : "failed", out.length ? {} : { error: "no words came" });
+    return out;
+  };
   const sungOut = (x: Sung | undefined) => x ? { id: x.id, state: x.state, seconds: x.seconds ?? null, ...(x.error ? { error: x.error } : {}),
                                                  file: x.state === "ready" ? `/api/sung/${x.id}.m4a` : null } : null;
   /** A species' song, part by part, sung or being sung; `ask`: what is missing is asked for now (one at a time). */
@@ -3255,15 +3267,27 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (!about || !lines.length) return send(res, 400, { error: "What to sing about, and its song's phrases." });   // DRAFT
         if (!house.any) return send(res, 503, { error: "Nothing in the house can write words just now." });            // DRAFT
         const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
-        const who = carriedDaemon(ecfg, store, deviceId)?.nickname ?? "a daemon";
-        const w = ledgered({ kind: "work", title: `words for ${who}'s own song`, quick: true });   // DRAFT
-        const system = `You are ${who}, a small creature who lives with the player. You are putting words to your own song's melody. ` +
-                       `Write exactly ${lines.length} short lines, one per line, no numbering, no title, about what the player asks. ` +
-                       `Line lengths in syllables, in order: ${lines.join(", ")}. Plain words, warm, a little playful.`;
-        const t = await w.write(system, about, 300).catch(() => null);
-        const out = (t ?? "").split("\n").map((l) => l.replace(/^[\s\d.)*-]+/, "").trim()).filter(Boolean).slice(0, lines.length);
-        w.end(out.length ? "done" : "failed", out.length ? {} : { error: "no words came" });
+        const out = await wordsFor(carriedDaemon(ecfg, store, deviceId)?.nickname ?? "a daemon", about, lines);
         return out.length ? send(res, 200, { lines: out }) : send(res, 503, { error: "No words came." });   // DRAFT
+      }
+      // C-740: the same, SUNG -- POST /api/sing/own {about}: the carried daemon's own part and share, its new words, and
+      // their voice on the part's own notes (singabout.ts), asked of the singing door; GET /api/sung/<id> says when it is
+      // ready. `sung` is null with no singer, or a long line of parts before it (the night's): the phone speaks them instead.
+      if (req.method === "POST" && path === "/api/sing/own") {
+        const b = await body(req);
+        const about = typeof b.about === "string" ? b.about.replace(/\s+/g, " ").trim().slice(0, 200) : "";
+        if (!about) return send(res, 400, { error: "What to sing about." });   // DRAFT
+        const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
+        const song = core.songNow(hostOf(ecfg), store, deviceId, new Date()), part = song && songOf(song.species, song.shiny).at(-1);
+        if (!song || !part) return send(res, 404, { error: "It has no song of its own to sing yet." });   // DRAFT
+        if (!house.any) return send(res, 503, { error: "Nothing in the house can write words just now." });            // DRAFT
+        const lines = await wordsFor(carriedDaemon(ecfg, store, deviceId)?.nickname ?? "a daemon", about, phrasesOf(part).map((p) => p.notes).slice(0, 16));
+        if (!lines.length) return send(res, 503, { error: "No words came." });   // DRAFT
+        const set = setLines(part, song.share, lines), recipe = singRecipe(song.species);
+        const free = !!singDoor((k) => store.getSetting(k)) && sungVerses().list().filter((x) => x.state === "making").length < 4;
+        const x = set && recipe && free
+          ? sungVerses().ask({ name: "about", bpm: part.bpm, ring: SONGS.ring ?? 2.5, notes: set.notes, sung: set.sung }, recipe, song.species) : undefined;
+        return send(res, 200, { lines: x ? set!.lines : lines, part, share: song.share, sung: sungOut(x) });
       }
       if (req.method === "GET" && path === "/api/songs") return send(res, 200, { songs: songs().list() });
       // C-413: a song's small cover (256px JPEG), for a page that shows many -- the painting itself when none can be made
@@ -3470,6 +3494,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (sp == null || !Number.isInteger(sp) || !SPECIES[String(sp)]) return send(res, 404, { error: "no such daemon" });   // DRAFT
         const shiny = url.searchParams.get("shiny") === "1";
         return send(res, 200, { species: sp, singer: !!singDoor((k) => store.getSetting(k)), parts: singSong(sp, shiny, true) });
+      }
+      if (req.method === "GET" && /^\/api\/sung\/[0-9a-f]{32}$/.test(path)) {   // C-740: one part, made or being made
+        const x = sungVerses().byId(path.slice("/api/sung/".length));
+        return x ? send(res, 200, { sung: sungOut(x) }) : send(res, 404, { error: "no such part" });   // DRAFT
       }
       if (req.method === "GET" && /^\/api\/sung\/[0-9a-f]{32}\.m4a$/.test(path)) {
         const f = sungVerses().file(path.slice("/api/sung/".length, -4));

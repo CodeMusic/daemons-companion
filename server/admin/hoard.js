@@ -210,6 +210,7 @@ export function hoard({ api, esc, ago, note, stale, page, ui }) {
   // a select's change is its act (the page's click handler takes buttons and ticks)
   page.addEventListener("change", async (ev) => {
     const el = ev.target;
+    if (el?.dataset?.keep === "dir") return draw().catch(() => {});       // C-660: another folder typed is offered MOVE IT THERE
     if (el?.dataset?.act !== "hperson") return;
     try { await api("/api/engine/hoard/person", { key: el.dataset.id, person: el.value || null }); ui().note = el.value ? "Set together." : "Apart again."; }
     catch (e) { ui().note = e.message; }

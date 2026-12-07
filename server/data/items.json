@@ -1916,7 +1916,7 @@
  },
  "356": {
   "name": "LIFT KEY",
-  "description": "A key that operates the elevator in TEAM CORPUS's HIDEOUT. It bears the TEAM CORPUS logo.",
+  "description": "A key that operates the elevator in the CORPUS HIDEOUT. It bears the CORPUS logo.",
   "pocket": "POCKET_KEY_ITEMS",
   "importance": 1
  },

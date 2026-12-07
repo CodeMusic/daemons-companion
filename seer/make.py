@@ -12,6 +12,10 @@ The one rule that keeps them in step: LiteLLM always answers by the same four na
     seer-hear    speech to text                            the Tiiny's ASR, or Whisper on this machine (seer/stt)
     seer-voice   a voice                                   the Tiiny's voice design; none without one (the hub's own)
 
+and one that never leaves the house, whatever fails (C-778; the person's own words are only ever sent here) --
+
+    seer-home    what must stay home                       the Tiiny's big thinker, or a local model; never OpenRouter
+
 so n8n's workflows (DAEMONS_LLM_MODEL=seer-talk, DAEMONS_STT_MODEL=seer-hear) and the hub's MIND settings never change
 when the set-up does. With a Tiiny the old names stay too (tiiny-35b, tiiny-9b, tiiny-hear, tiiny-voice), so a hub set
 up before this keeps working. Without a Tiiny: local models first, then OpenRouter if a key is given (the user's pick,
@@ -111,11 +115,17 @@ def litellm(c):
             fallbacks += [{"seer-talk": ["seer-talk-here"]}, {"seer-quick": ["seer-talk-here"]}, {"seer-hear": ["seer-hear-here"]}]
             # the Tiiny's own names too: it keeps one large model in memory at a time, and a hub asking for one it has
             # just set aside heard "is not loaded" (404) with nothing behind it (companion C-360, 2026-11-14)
-            fallbacks += [{"tiiny-35b": ["seer-talk-here"]}, {"tiiny-9b": ["seer-talk-here"]}]
+            fallbacks += [{"tiiny-35b": ["seer-home-here"]}, {"tiiny-9b": ["seer-home-here"]}, {"seer-home": ["seer-home-here"]}]
     elif c["local"]:
         out += [entry("seer-talk", "openai/" + c["LOCAL_TALK_MODEL"], lb, lk, bridge=True),
                 entry("seer-quick", "openai/" + quick_local, lb, lk, bridge=True),
                 entry("seer-hear", "openai/whisper-1", c["STT_URL"], lk, mode="audio_transcription")]
+    # C-778: LiteLLM follows a fallback's own fallback, so seer-talk-here leads on to seer-talk-away -- and the hub takes the
+    # Tiiny's names for home. seer-home and the Tiiny's names have the same local model behind them under a name of its own.
+    if t or c["local"]:
+        out.append(entry("seer-home", "openai/" + c["TIINY_TALK_MODEL"], tb, tk) if t else entry("seer-home", "openai/" + c["LOCAL_TALK_MODEL"], lb, lk, bridge=True))
+    if t and c["local"]:
+        out.append(entry("seer-home-here", "openai/" + c["LOCAL_TALK_MODEL"], lb, lk, bridge=True))
     if c["openrouter"]:
         away = entry("seer-talk-away", "openrouter/" + c["OPENROUTER_MODEL"], key="os.environ/OPENROUTER_API_KEY",
                      note="OpenRouter: only when nothing in the house answers (words leave the house)")
@@ -150,7 +160,7 @@ def n8n_env(c, secrets):
     has_talk = c["tiiny"] or c["local"] or c["openrouter"]
     env = {
         "DEX_SHARED_SECRET": secrets.get("N8N_SHARED_SECRET", ""),
-        "DAEMONS_LLM_URL": lite if has_talk else "", "DAEMONS_LLM_MODEL": "seer-talk", "DAEMONS_LLM_KEY": secrets.get("LITELLM_MASTER_KEY", ""),
+        "DAEMONS_LLM_URL": lite if has_talk else "", "DAEMONS_LLM_MODEL": "seer-talk", "DAEMONS_LLM_HOME_MODEL": "seer-home" if (c["tiiny"] or c["local"]) else "", "DAEMONS_LLM_KEY": secrets.get("LITELLM_MASTER_KEY", ""),
         "DAEMONS_STT_URL": lite if (c["tiiny"] or c["local"]) else "", "DAEMONS_STT_MODEL": "seer-hear",
         "OPENROUTER_API_KEY": secrets.get("OPENROUTER_API_KEY", ""), "DAEMONS_OPENROUTER_MODEL": c["OPENROUTER_MODEL"],
         "DEXTER_TTS_URL": c["DEXTER_TTS_URL"],
@@ -167,8 +177,13 @@ def hub_txt(c):
     lines = ["What to give the hub (the app: THE MIND -> the Tiiny; or the hub's settings), for this local cloud:", "",
              "  address      http://%s:%s/v1      (LiteLLM: every model below)" % (h, p),
              "  key          LITELLM_MASTER_KEY from seer/.seer (or a virtual key made from it)"]
-    if c["tiiny"] or c["local"] or c["openrouter"]:
-        lines += ["  thinker      seer-talk", "  quick        seer-quick"]
+    # C-778: the hub takes these for home, so they are the names that never reach OpenRouter
+    if c["tiiny"]:
+        lines += ["  thinker      tiiny-35b", "  quick        tiiny-9b"]
+    elif c["local"]:
+        lines += ["  thinker      seer-home", "  quick        seer-home"]
+    elif c["openrouter"]:
+        lines += ["  (no mind in the house: give this address as an ENDPOINT, model seer-talk, marked GOES OUT)"]
     if c["tiiny"] or c["local"]:
         lines.append("  hearing      seer-hear")
     if c["tiiny"]:

@@ -8,7 +8,9 @@
 import { STOPPED, tiinyChat, tiinyModels, tiinyUrl, type TiinyAt, type Turn, type WriteJob } from "./tiiny.js";
 import { due, keepProbe, ollamaChat, probe, probeOf, probesIn, type Probe } from "./endpointprobe.js";   // C-706
 
-export type Endpoint = { id: string; name: string; url: string; key: string; model: string; probe?: Probe };   // probe: only as it is asked, never kept
+// world (C-669): the player says this one sends what it is asked out of the house, though its address is at home (a LiteLLM
+// proxy that passes to a cloud model)
+export type Endpoint = { id: string; name: string; url: string; key: string; model: string; world?: true; probe?: Probe };   // probe: only as it is asked, never kept
 export type EndpointView = Omit<Endpoint, "key"> & { keySet: boolean; home: boolean };
 export type EndpointHealth = { id: string; ok: boolean; at: string; models: string[]; probe?: Probe; trying?: true };   // C-706: its trial
 
@@ -26,10 +28,14 @@ export function atHome(url: string): boolean {
   return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 100 && b >= 64 && b <= 127);
 }
 
+// Whether what an endpoint is asked stays in the house: at home, and not marked world
+export const staysHome = (e: { url: string; world?: boolean }): boolean => !e.world && atHome(e.url);
+
 const clean = (e: any): Endpoint | null => {
   const url = typeof e?.url === "string" ? tiinyUrl(e.url) : null;
   if (!url || typeof e?.id !== "string" || !e.id) return null;
-  return { id: e.id.slice(0, 40), name: String(e.name ?? "").trim().slice(0, 40), url, key: String(e.key ?? ""), model: String(e.model ?? "").trim().slice(0, 200) };
+  return { id: e.id.slice(0, 40), name: String(e.name ?? "").trim().slice(0, 40), url, key: String(e.key ?? ""), model: String(e.model ?? "").trim().slice(0, 200),
+           ...(e.world === true ? { world: true as const } : {}) };
 };
 
 // What the store holds, in the order the player gave them
@@ -41,9 +47,9 @@ const keep = (set: (k: string, v: string | null) => void, list: Endpoint[]) => s
 
 // As the app is shown them: the key never, only whether there is one
 export const endpointsView = (get: (k: string) => string | null): EndpointView[] =>
-  endpointsIn(get).map(({ key, ...e }) => ({ ...e, keySet: !!key, home: atHome(e.url) }));
+  endpointsIn(get).map(({ key, ...e }) => ({ ...e, keySet: !!key, home: staysHome(e) }));
 
-// One given or changed: {id?, name, url, key?, model}. A key left out (or empty) keeps the one held. An error said, or the list.
+// One given or changed: {id?, name, url, key?, model, world?}. A key left out (or empty) keeps the one held. An error said, or the list.
 export function keepEndpoint(get: (k: string) => string | null, set: (k: string, v: string | null) => void, b: any,
                              newId = () => Math.random().toString(36).slice(2, 10)): Endpoint[] | string {
   const list = endpointsIn(get), was = typeof b?.id === "string" ? list.find((e) => e.id === b.id) : undefined;
@@ -54,7 +60,8 @@ export function keepEndpoint(get: (k: string) => string | null, set: (k: string,
   const e: Endpoint = { id: was?.id ?? newId(), url,
     name: (typeof b?.name === "string" ? b.name : was?.name ?? "").trim().slice(0, 40) || new URL(url).hostname,
     key: typeof b?.key === "string" && b.key.trim() ? b.key.trim().slice(0, 400) : was?.key ?? "",
-    model: (typeof b?.model === "string" ? b.model : was?.model ?? "").trim().slice(0, 200) };
+    model: (typeof b?.model === "string" ? b.model : was?.model ?? "").trim().slice(0, 200),
+    ...((typeof b?.world === "boolean" ? b.world : was?.world) ? { world: true as const } : {}) };
   const next = was ? list.map((x) => (x.id === e.id ? e : x)) : [...list, e];
   keep(set, next);
   keepProbe(get, set, e.id, null);                               // C-706: changed, so tried again
@@ -128,7 +135,7 @@ export async function tryEndpoints(get: (k: string) => string | null, set: (k: s
 export type EndpointNow = { e: Endpoint; model: string; home: boolean };
 export function endpointsNow(list: Endpoint[], health: EndpointHealth[] | undefined, homeOnly = false): EndpointNow[] {
   return list.flatMap((e) => {
-    const h = health?.find((x) => x.id === e.id), home = atHome(e.url);
+    const h = health?.find((x) => x.id === e.id), home = staysHome(e);
     if (!h?.ok || (homeOnly && !home)) return [];
     const model = modelOf(e, h.models);
     return model ? [{ e: h.probe ? { ...e, probe: h.probe } : e, model, home }] : [];

@@ -23,6 +23,7 @@
 
 #include "board.h"
 #include "hal/hal.h"
+#include "hat.h"
 #include "paths.h"
 #include "touch.h"
 #include <ctime>
@@ -332,6 +333,8 @@ bool touched(double &x, double &y) {
   return true;
 }
 
+static Hat hat;
+
 bool poll(KeyEvent &e) {
   input_event ev;
   fromTouch = true;    // until a key from anything else is given
@@ -356,10 +359,15 @@ bool poll(KeyEvent &e) {
       fprintf(stderr, "keys: a keyboard is here again\n");
     }
   }
+  if (hat.next(e)) { keyDown[(size_t)e.key] = e.down; return true; }
   for (size_t i = 0; i < keyFds.size(); i++) {
   const int fd = keyFds[i];
   ssize_t n;
   while ((n = read(fd, &ev, sizeof ev)) == (ssize_t)sizeof ev) {
+    if (ev.type == EV_ABS && (ev.code == ABS_HAT0X || ev.code == ABS_HAT0Y)) {   // C-784
+      hat.axis(ev.code == ABS_HAT0Y, ev.value);
+      if (hat.next(e)) { keyDown[(size_t)e.key] = e.down; return true; }
+    }
     if (ev.type != EV_KEY || ev.value == 2) continue;   // 2: the key repeating -- every page counts its own
     Key k = keyOf(ev.code);
     const char mark = k == Key::None ? markOf(ev.code, shiftHeld) : 0;
@@ -374,6 +382,7 @@ bool poll(KeyEvent &e) {
   }
   if (n < 0 && errno == ENODEV) {   // it left (switched off, or pulled out)
     close(fd);
+    hat.letGo();
     keyFds.erase(keyFds.begin() + i);
     i--;
     if (keyFds.empty()) {

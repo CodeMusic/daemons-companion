@@ -7,6 +7,14 @@ cfg=$boot/config.txt
 here=$(cd "$(dirname "$0")" && pwd)
 command -v dtc >/dev/null || apt-get install -y -qq device-tree-compiler
 
+# backlight_rule -- the video group (start_at_boot puts the user in it) may write the backlight, for THE SANCTUM's SCREEN
+backlight_rule() {
+  cat > /etc/udev/rules.d/90-daemons-backlight.rules <<'EOF'
+SUBSYSTEM=="backlight", ACTION=="add", RUN+="/bin/chgrp video /sys/class/backlight/%k/brightness", RUN+="/bin/chmod g+w /sys/class/backlight/%k/brightness"
+EOF
+  udevadm control --reload-rules 2>/dev/null; udevadm trigger --subsystem-match=backlight --action=add 2>/dev/null || true
+}
+
 # pad_buttons "UP DOWN LEFT RIGHT A B X Y START SELECT L R" -- twelve BCM pins in that order. One gpio-keys device
 # (twelve dtoverlay=gpio-key lines would make twelve; DAEMONS reads one), pulled up, pressed low, each button sending
 # the gamepad code it is named for (BTN_A, BTN_START...), so hal/device.cpp reads them as Key::PadA and the rest.

@@ -17,5 +17,6 @@ dtparam=spi=on
 dtoverlay=piscreen,speed=16000000,rotate=90
 CFG
 
+backlight_rule   # C-784
 start_at_boot daemicom
 echo "now: sudo reboot -- then, if a tap lands in the wrong place, write ~/.config/daemons/touch.conf (touch.h)"

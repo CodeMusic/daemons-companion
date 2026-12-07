@@ -6,6 +6,7 @@
 #include <WiFi.h>
 #include <Preferences.h>
 #include <mbedtls/base64.h>
+#include "../../common/say.h"
 #include "app.h"
 #include "kit.h"
 #include "sound.h"
@@ -153,7 +154,7 @@ bool kitTurn(const uint8_t *wav, size_t bytes, String &heard, String &answer, St
 
   // 3. the answer to melotts; each piece of 16 kHz samples played as it arrives
   { JsonDocument q; q["request_id"] = String("t") + nextId++; q["work_id"] = workTts; q["action"] = "inference";
-    q["object"] = "tts.utf-8"; q["data"] = answer; sendJson(q); }
+    q["object"] = "tts.utf-8"; q["data"] = String(sayable(answer.c_str()).c_str()); sendJson(q); }   // C-705
   JsonDocument a;
   while (readJson(a, 30000)) {
     if (String(a["work_id"] | "") != workTts) continue;

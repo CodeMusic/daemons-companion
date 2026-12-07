@@ -128,5 +128,6 @@ said **DAY-mon**: the Greek *daimon*, a guiding spirit, and the background proce
   daemon/chat (`seer/n8n/make_workflows.py`, `SAYABLE`). The book recordings respell the same way, and so does
   EUDAIMONIA's speaking dashboard (E-29, daemons-eudaimonia `src/speak.ts` `sayable`) before it hands a lane's daemon's
   words to `/api/ai/speak`.
-- **Not covered yet**: the LLM630 board's on-device MeloTTS (`firmware/esp32/src/kit.cpp`) and the BOX-3's Home
-  Assistant voice pipeline both speak without going through the hub.
+- **The boards' own voices** respell with `firmware/common/say.h`: the LLM630's MeloTTS from the ESP32
+  (`firmware/esp32/src/kit.cpp`) and from a Pi (`firmware/pizero/src/kit/kit.cpp`).
+- **Not covered yet**: the BOX-3's Home Assistant voice pipeline, which speaks without going through the hub.

@@ -24,6 +24,8 @@
 #include "front.h"
 #include "levels.h"
 #include "hands.h"
+#include "hat.h"
+#include "common/say.h"
 
 // patch: 576 bytes; target sha1 571603f8103cd9791fc11f5957a81c1d6944eaac, size 8692
 static const uint8_t PATCH[] = {
@@ -327,6 +329,22 @@ int main() {
                                                        lg::layerAfter(lg::Cmd::Marks, 0) == 2 && lg::layerAfter(lg::Cmd::Marks, 2) == 3 && lg::layerAfter(lg::Cmd::Marks, 3) == 2 &&
                                                        std::string(lg::label(lg::Cmd::Marks, 2)) == "#+=" && std::string(lg::label(lg::Cmd::Shift, 0)) == "ABC");
   }
+
+  {
+    Hat h;
+    KeyEvent e;
+    CHECK("hat: nothing pressed is no key", !h.next(e));
+    h.axis(false, -1); h.axis(false, -1);
+    CHECK("hat: left goes down once", h.next(e) && e.key == Key::Left && e.down && !h.next(e));
+    h.axis(false, 1);
+    CHECK("hat: across to the right lets go of left first", h.next(e) && e.key == Key::Left && !e.down && h.next(e) && e.key == Key::Right && e.down && !h.next(e));
+    h.axis(true, 1);
+    CHECK("hat: both axes at once", h.next(e) && e.key == Key::Down && e.down);
+    h.letGo();
+    CHECK("hat: the controller gone, both let go", h.next(e) && e.key == Key::Right && !e.down && h.next(e) && e.key == Key::Down && !e.down && !h.next(e));
+  }
+  CHECK("say: DAEMONS is said DAY-mons", sayable("DAEMONS, a daemon's Daemon; eudaemon!") == "Daymons, a daymon's Daymon; eudaymon!");
+  CHECK("say: daemonic and the rest are left alone", sayable("daemonic caf\xc3\xa9 demo") == "daemonic caf\xc3\xa9 demo" && sayable(sayable("daemons")) == "daymons" && sayable("").empty());
 
   printf(failed ? "%d FAILED\n" : "all passed\n", failed);
   return failed ? 1 : 0;

@@ -1,6 +1,7 @@
 // BRAIN: host kit (cortex.language, cortex.auditory, cortex.motor) -- driven from the Zero
 // C-453: the Kit, from the Zero's side (kit.h). One thread holds the one link; jobs are done one at a time in the order
 // asked, and a page reads what came of them through view().
+#include "common/say.h"
 #include "kit/kit.h"
 
 #include <ArduinoJson.h>
@@ -268,7 +269,7 @@ static std::string textOf(const JsonDocument &d) {
 static void speakOut(const std::string &words) {
   if (workTts.empty() || words.empty()) return;
   std::string why;
-  if (!link->send(link->newRequest(workTts, "inference", "tts.utf-8", "\"" + stackflow::escape(words) + "\""), why)) return;
+  if (!link->send(link->newRequest(workTts, "inference", "tts.utf-8", "\"" + stackflow::escape(sayable(words)) + "\""), why)) return;   // C-736
   bool fin;
   collect(workTts, [](const JsonDocument &d) {
     Bytes pcm;

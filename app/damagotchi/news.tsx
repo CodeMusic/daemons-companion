@@ -9,9 +9,9 @@ import { Eyebrow } from "../shared/ui/ui";
 // C-154 (the user, 2026-10-18: "all devices (even if not in casino) should get the notifications (either messages, daemons
 // moves, or casino)"): what another daemon says or does -- a word, an act, a JACKPOT -- shown on every tab as it arrives,
 // not only on NEARBY. Asked every 15 s; the first answer only learns what is already there. A tap opens NEARBY.
-export const NEWS_SEEN = new Set<string>();
+const NEWS_SEEN = new Set<string>();
 
-export let newsPrimed = false;
+let newsPrimed = false;
 
 export function useNews(onTap: () => void, ink = "#fbfaf6") {
   const [news, setNews] = useState<{ id: string; line: string } | null>(null);

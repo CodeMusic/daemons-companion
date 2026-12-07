@@ -5,7 +5,7 @@ import { api } from "../../platform/net";
 import { EngineRoom } from "../../shared/ui/engineRoom";   // C-330: MAKE THE VOICES AGAIN moved there
 import { Action, Card, Choice, Eyebrow, Pending, Small } from "../../shared/ui/ui";
 import { useApi } from "../../platform/useApi";
-import { TALK_H } from "./Weather";
+const TALK_H: [number, number] = [1180, 773];
 
 // C-66: who answers when you talk to your daemon -- a privacy choice, so it is said plainly. C-180: or the modules in the
 // house (the hub's Module LLM, an AX630 board), and, beside it, the one voice that reads the INDEX aloud.

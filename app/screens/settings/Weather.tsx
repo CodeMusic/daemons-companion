@@ -6,7 +6,7 @@ import { Action, Card, Eyebrow, Pending, Small } from "../../shared/ui/ui";
 
 // C-344: each card's usual height on a page 375 and 720 wide, held while its first answer is awaited (measured on the
 // site, 2026-11-11)
-export const WEATHER_H: [number, number] = [231, 191], TALK_H: [number, number] = [1180, 773];
+export const WEATHER_H: [number, number] = [231, 191];
 
 // C-158 (the user, 2026-10-18: real weather, "a city set on the site"): the city whose weather the devices and the
 // CASINO's luck follow (GET/POST /api/weather; Open-Meteo, no account). "" forgets it. Every word DRAFT.

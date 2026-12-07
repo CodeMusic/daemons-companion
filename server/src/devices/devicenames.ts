@@ -1,4 +1,4 @@
-// C-405: a device's name as the app says it (app/art/deviceSprites.tsx lookFor, app/screens/places/Places.tsx nameOf),
+// C-405: a device's name as the app says it (app/art/deviceSprites.tsx lookFor, app/screens/places/Devices.tsx nameOf),
 // for THE ENGINE ROOM, which named devices by their ids (t-watch-ultra-f351d4). From the same data/devices.json: its alias,
 // then its own kind, then the longest kind its name begins with; then KIND_NAMES (kindnames.ts, the app's own table); a
 // widget is its phone's (C-394). Node only (api.ts).

@@ -8,7 +8,6 @@ import { Action, Choice, Small } from "../../shared/ui/ui";
 import { useApi } from "../../platform/useApi";
 import { TalkFirstRow } from "./Hub";   // C-190; C-211
 import { type Face, FacePicture } from "./FacePicture";
-import { Row } from "./DeviceSettings";
 import { WhereRow } from "./Whereabouts";
 
 // C-160 (the user, 2026-10-18: "tap the device to open its specific settings -- sound style, volume (or mute), along with

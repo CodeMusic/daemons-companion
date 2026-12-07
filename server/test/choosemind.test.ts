@@ -41,7 +41,7 @@ describe("C-480: the daemon chooses its mind", () => {
     const house = new FakeHouse() as unknown as House;
     let on = false;
     const cloud = [{ e: { id: "c", name: "OpenRouter", url: "https://openrouter.ai/api/v1", key: "k", model: "m" }, model: "m", home: false }];
-    preferTiiny(house, () => null, undefined, () => cloud as any, () => [], () => 0, () => on);
+    preferTiiny(house, () => null, undefined, (homeOnly) => (homeOnly ? [] : cloud) as any, () => [], () => 0, () => on);
     const ctl = new AbortController(), hops: string[] = [];
     on = true;
     const w = house.write("s".repeat(3000), "u".repeat(3000), 100, { private: true, signal: ctl.signal, by: (m) => hops.push(m) });

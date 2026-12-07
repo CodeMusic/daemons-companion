@@ -84,7 +84,7 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
   house.write = async (system: string, user: string, maxTokens = 400, job?: WriteJob) => {
     let minds = mindsFor(system, user, maxTokens, job);
     const fits = system.length + user.length <= MODULE_WRITE_MOST;
-    if (!minds.length) throw new Error("too long for the house's module, and no other mind answered");   // DRAFT
+    if (!minds.length && !choosing()) throw new Error("too long for the house's module, and no other mind answered");   // DRAFT
     // C-480: the daemon chooses -- and, when no mind fits now, the job waits for one (LATER), saying so, then goes on
     if (choosing()) {
       const want = { quick: !!job?.quick, size: system.length + user.length, private: homeOnly(job) };

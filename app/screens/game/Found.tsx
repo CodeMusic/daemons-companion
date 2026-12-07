@@ -9,7 +9,7 @@ import { Text, XStack, YStack } from "tamagui";
 import { api } from "../../platform/net";
 import { Index, IndexEntry, Notebook } from "../../state/types";
 import { Art, Card, Eyebrow, Small } from "../../shared/ui/ui";
-import { NotebookPage } from "../library/Library";
+import { NotebookPage } from "../library/Notebook";
 import { heldKeys, newlyFound, type Found as FoundT } from "../../../server/src/game/save/found";
 
 type Page = Notebook["sections"][number]["pages"][number];

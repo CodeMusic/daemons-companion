@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { House } from "../src/machine/house.js";
 import { preferTiiny } from "../src/machine/tiinyfirst.js";
 import type { TiinyAt } from "../src/machine/tiiny.js";
-import { atHome, checkEndpoints, endpointsIn, endpointsNow, endpointsView, forgetEndpoint, keepEndpoint, moveEndpoint,
+import { atHome, checkEndpoints, endpointsIn, endpointsNow, endpointsView, forgetEndpoint, keepEndpoint, moveEndpoint, staysHome,
          type Endpoint } from "../src/machine/endpoints.js";
 
 const store = () => { const m = new Map<string, string>();
@@ -37,6 +37,19 @@ describe("the endpoints kept", () => {
     expect(endpointsIn(s.get).map((e) => e.name)).toEqual(["B", "openrouter.ai"]);
     forgetEndpoint(s.get, s.set, b.id);
     expect(endpointsIn(s.get).map((e) => e.name)).toEqual(["openrouter.ai"]);
+  });
+  it("C-669: one at home can be marked world -- kept through a change, unmarked when said, and out of the home ring", () => {
+    const s = store();
+    keepEndpoint(s.get, s.set, { name: "Proxy", url: "http://box:4000/v1", model: "m", world: true }, id);
+    const [p] = endpointsIn(s.get), up = [{ id: p.id, ok: true, at: "", models: ["m"] }];
+    expect(endpointsView(s.get)[0]).toMatchObject({ home: false, world: true });
+    expect(endpointsNow([p], up, true)).toEqual([]);
+    expect(endpointsNow([p], up)).toMatchObject([{ home: false }]);
+    keepEndpoint(s.get, s.set, { id: p.id, model: "n" }, id);
+    expect(staysHome(endpointsIn(s.get)[0])).toBe(false);
+    keepEndpoint(s.get, s.set, { id: p.id, world: false }, id);
+    expect(endpointsNow(endpointsIn(s.get), up, true)).toMatchObject([{ home: true }]);
+    expect(staysHome({ url: "https://openrouter.ai/api/v1" })).toBe(false);   // never made home by a mark
   });
   it("says what is at home", () => {
     for (const u of ["http://localhost:1234/v1", "http://roverbyteseer:4000/v1", "http://192.168.1.4/v1", "http://100.90.1.2/v1", "https://x.tail1.ts.net/v1"])

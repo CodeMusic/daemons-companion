@@ -13,7 +13,7 @@
 import * as SecureStore from "expo-secure-store";
 import { ALONE, api, apiLater, apiLive, OFFLINE, ON_PHONE, homeBase } from "./net";
 import { canHear, canThink, hearHere, mindHere, sayHere, selfText, thinkHere } from "./mind";
-import { atHome, endpoint, endpointThink } from "./endpoint";
+import { endpoint, endpointThink, staysHome } from "./endpoint";
 import { fit, UNFIT, UNSAID } from "../../server/src/answersafe";   // C-700
 import type { Spoken } from "../state/types";
 import { deviceName, whoAmI } from "../state/me";   // C-319
@@ -64,7 +64,7 @@ export async function sense(fresh = false): Promise<Sense> {
   // C-360: NEVER -- this phone's processing is not part of the mind at all, not even its own talks' hedge
   const never = lent === "never";
   return { phone: { mind: mindHere() && can.mind && !never, hear: canHear() && !never, why: never ? "THIS PHONE IN THE MESH: NEVER" : can.why }, hub,
-           endpoint: e ? { set: true, name: e.name || "your endpoint", home: atHome(e.url), model: e.model } : { set: false } };   // DRAFT
+           endpoint: e ? { set: true, name: e.name || "your endpoint", home: staysHome(e), model: e.model } : { set: false } };   // DRAFT
 }
 
 // ---- a mind's answer, and who it came from ----

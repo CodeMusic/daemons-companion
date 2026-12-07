@@ -121,6 +121,14 @@ function pressedBefore(store: Store, press: unknown, now: Date): boolean {
   return false;
 }
 
+// C-584: a press kept while the companion was out of reach says when it was made ("at"), and is kept as of then -- a SLEEP
+// pressed at ten and sent at seven is last night's, not a nap that begins at breakfast. Never the future, at most two days.
+export function pressedAt(b: { press?: unknown; at?: unknown } | undefined, now: Date): Date {
+  if (typeof b?.press !== "string" || !b.press || typeof b.at !== "string") return now;
+  const t = Date.parse(b.at);
+  return t <= now.getTime() && now.getTime() - t <= PRESS_KEPT ? new Date(t) : now;
+}
+
 export function route(h: Host, store: Store, a: Ask, now = new Date()): Reply {
   const { method, path, body: b, deviceId } = a;
   if (method === "GET") {
@@ -493,15 +501,16 @@ export function route(h: Host, store: Store, a: Ask, now = new Date()): Reply {
     const care = path.match(CARE);                      // C-13: care -- feed, water, train, and SLEEP (C-114) -- kept as the device's are
     if (care && pressedBefore(store, b?.press, now)) return lifeNow(h, store, deviceId, now);   // C-738: a kept press sent again
     if (care) {
-      const night = care[1] === "sleep" ? null : appNight(h, store, deviceId, now, b?.stirs);   // C-283: woken -- the night it slept
+      const when = pressedAt(b, now);                   // C-584: a kept press counts when it was pressed
+      const night = care[1] === "sleep" ? null : appNight(h, store, deviceId, when, b?.stirs);   // C-283: woken -- the night it slept
       // C-196: the daemon's written line for it, as the boards show (chosen before the care counts, as api.ts's careLine)
       const owner = careOwner(h, store, care[1], deviceId);   // C-415: the daemon this device carries
       const l = daemonLife(store, now, caresFor(store, owner)), kind = care[1] as LineKind;
       const said = writtenLine(kind, l.mood, now.toLocaleDateString("en-CA"), kind === "feed" ? l.fed.today : kind === "water" ? l.watered.today : 0);
       const meal = typeof b?.meal === "string" ? foodOf(b.meal) : null;   // C-635: a meal chosen -- a food for FEED, a drink for DRINK
-      if (meal && fits(care[1], meal)) store.logInteraction("meal", meal.id, new Date(now.getTime() - 1), owner);   // before the care, which stays the last
-      store.logInteraction(care[1], "site", now, owner); careGiven(h, store, care[1], deviceId, now);
-      const lessonOf = care[1] === "train" ? trainSong(h, store, deviceId, now) : null;   // C-418: TRAIN sings, and learns
+      if (meal && fits(care[1], meal)) store.logInteraction("meal", meal.id, new Date(when.getTime() - 1), owner);   // before the care, which stays the last
+      store.logInteraction(care[1], "site", when, owner); careGiven(h, store, care[1], deviceId, now);
+      const lessonOf = care[1] === "train" ? trainSong(h, store, deviceId, when) : null;   // C-418: TRAIN sings, and learns
       const r = lifeNow(h, store, deviceId, now), save = h.save.read();
       return { ...r, body: { ...(r.body as object), ...saying(said, !!save && readSubtle(save).held),   // C-204: and under it
                              ...(lessonOf ? { lesson: lessonOf } : {}),
@@ -613,7 +622,8 @@ export function takeFix(store: Store, detail: string, deviceId: string, now = ne
 // which checkNight refuses, and its dream was lost. `byItself` (the hub's own round, api.ts): only once it has woken.
 export const NIGHT_MOST = 16 * 3600000;
 export function appNight(h: Host, store: Store, deviceId: string, now: Date, stirs: unknown, byItself = false): Dream | null {
-  const since = store.interactionsSince(new Date(now.getTime() - 40 * 3600000)), at = (e: { at: string }) => Date.parse(e.at);
+  const at = (e: { at: string }) => Date.parse(e.at);
+  const since = store.interactionsSince(new Date(now.getTime() - 40 * 3600000)).filter((e) => at(e) <= now.getTime());   // C-584: as it stood then
   const sleep = [...since].reverse().find((e) => e.kind === "sleep");
   if (!sleep) return null;
   const h0 = new Date(sleep.at).getHours();

@@ -81,7 +81,7 @@ export async function sendWidgetKept(api: <T>(path: string, body?: unknown) => P
   shared.set("sending", new Date().toISOString().replace(/\.\d{3}Z$/, "Z"));   // as Swift's ISO8601DateFormatter reads it
   try {
     for (let k = readKept()[0]; k; k = readKept()[0]) {
-      if (CARE.test(k.path)) { try { await api(k.path, k.id ? { press: k.id } : {}); } catch { break; } }   // counted once (routes.ts)
+      if (CARE.test(k.path)) { try { await api(k.path, k.id ? { press: k.id, at: k.at } : {}); } catch { break; } }   // counted once (routes.ts)
       shared.set("queue", JSON.stringify(readKept().filter((x) => !same(x, k))));
     }
   } finally { shared.remove("sending"); }

@@ -422,11 +422,13 @@ export function caresFor(store: Store, personality: number | null | undefined): 
 }
 // C-415: the daemon a care was given to -- the one the device that gave it carries, kept whatever the setting, so the
 // cares can be read apart later; anything other than a care stays the household's
+export const NO_ONE = 0;   // C-683: no daemon's personality, in practice
 export const CARE_KINDS = ["feed", "water", "train", "sleep", "wake"];
 export function careOwner(h: Host, store: Store, kind: string, deviceId = ""): number | null {
   if (!CARE_KINDS.includes(kind)) return null;
   const d = carriedDaemon(h, store, deviceId);
-  return d ? d.personality >>> 0 : null;
+  // C-683: a device that carries none, while daemons are out, tends no one's -- kept as the household's it fed them all
+  return d ? d.personality >>> 0 : awayNow(h).length ? NO_ONE : null;
 }
 export function daemonLife(store: Store, now = new Date(), who: number | null = null): Life {
   const r = readingOf(store, now, who);

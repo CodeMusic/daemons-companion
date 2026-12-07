@@ -116,7 +116,7 @@ export async function tryEndpoints(get: (k: string) => string | null, set: (k: s
                                    f: typeof fetch = fetch, ms = 90_000): Promise<boolean> {
   const todo = endpointsIn(get).flatMap((e) => {
     const h = health.find((x) => x.id === e.id), model = h && (h.models.length || h.trying || h.probe) ? modelOf(e, h.models) : "";
-    return model && !trying.has(e.id) && due(probesIn(get)[e.id], probeOf(e.url, model), atHome(e.url)) ? [{ e, model }] : [];
+    return model && !trying.has(e.id) && due(probesIn(get)[e.id], probeOf(e.url, model), staysHome(e)) ? [{ e, model }] : [];
   });
   await Promise.all(todo.map(async ({ e, model }) => {
     trying.add(e.id);

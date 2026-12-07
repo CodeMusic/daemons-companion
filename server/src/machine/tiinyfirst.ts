@@ -12,6 +12,7 @@ import { persona } from "./house.js";
 import { STOPPED, tiinyChat, tiinyHear, tiinySpeak, type TiinyAt, type WriteJob } from "./tiiny.js";
 import { INDEX_VOICE, voiceRecipe } from "../psyche/voices.js";   // C-387: the INDEX's voice is a character, kept with the others
 import { fit } from "../answersafe.js";   // C-700
+import { TIERS } from "./endpointprobe.js";   // C-706
 import { chatOn, type EndpointNow } from "./endpoints.js";   // C-280 (1)
 import { choose, MIND_POWER, order, think, type Mind, HEDGE_QUICK_MS } from "./thoughtroute.js";   // C-360; C-480
 
@@ -46,7 +47,13 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
         // the foreground: someone is waiting -- the quick thinker, thinking off; then each endpoint in turn
         const minds: { provider: string; ask: () => Promise<string> }[] = [
           ...(t ? [{ provider: `tiiny:${t.quick || t.model}`, ask: () => tiinyChat(t.at, t.quick || t.model, system, history, said, fetch, 30_000, most) }] : []),
-          ...eps.map((n) => ({ provider: `endpoint:${n.e.name}:${n.model}`, ask: () => chatOn(n.e, n.model, system, history, said, fetch, 30_000, most) })),
+          ...eps.map((n) => {                                       // C-706: a small one is given a shorter self, less talk, a shorter answer
+            const tier = n.e.probe ? TIERS[n.e.probe.tier] : null, own = !a.fixed && !a.guide;
+            const self = tier && !tier.roomy && own ? persona(a, text, false) : system;
+            const past = tier ? history.slice(-tier.turns) : history;
+            return { provider: `endpoint:${n.e.name}:${n.model}`,
+                     ask: () => chatOn(n.e, n.model, self, past, said, fetch, 30_000, own && tier ? Math.min(most, tier.answer) : most) };
+          }),
         ];
         for (const m of minds) {
           const start = Date.now();

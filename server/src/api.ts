@@ -90,7 +90,7 @@ import { connectome, isAddress } from "./machine/brain/connectome.js";   // C-53
 import { admit, isTheHub, Slots, type Sender } from "./machine/brain/door.js";   // C-533, C-518 night 8: THE BRAIN's door
 import type { Response } from "./machine/brain/signal.js";
 import { cerebellum } from "./machine/thoughtroute.js";   // the router's cerebellum, which the connectome reads
-import { chatOn, checkEndpoints, plainChat, endpointsIn, endpointsNow, endpointsView, forgetEndpoint, keepEndpoint, moveEndpoint, type EndpointHealth } from "./machine/endpoints.js";   // C-280 (1)
+import { chatOn, checkEndpoints, plainChat, endpointsIn, endpointsNow, endpointsView, forgetEndpoint, keepEndpoint, moveEndpoint, tryEndpoints, type EndpointHealth } from "./machine/endpoints.js";   // C-280 (1)
 import { bondTrend, feelingsSaid, keepBondDay, selfOf, SELF_INSTRUCTIONS, type SelfFacts, type SelfLength } from "./damagotchi/self.js";   // C-252
 import { readProfile } from "./game/save/profile.js";
 import { sleepRecipe, sleepSaid, sleepAsk, cleanImage, moodMinor, reverieRecipe, SLEEP_SYSTEM, type SleepContext } from "./psyche/sleepsound.js";   // C-334; C-554
@@ -198,6 +198,7 @@ import { cadenceOk, cadenceSaid, fallsOn, isDue, keepPlan, nextDue, plans, planT
 import { SPAN, SPANS, writeMention, type Span } from "./psyche/mentions.js";   // C-455: MENTIONS FROM YOUR DAEMON
 import { DIGEST_SYSTEM, NOTES, digestAsk, digests, forgetDigest, keepDigest, readDigest, spanOf, type Digest } from "./site/whatsnew.js";   // C-318
 import { readSubtle } from "./game/save/subtle.js";   // C-204
+import { probesIn } from "./machine/endpointprobe.js";   // C-706
 import { fit, fitTalk, safeAnswer } from "./answersafe.js";   // C-700
 import { sayable } from "./machine/say.js";   // C-270
 import { encodeM4a, instrumentFor, renderSong, scalePng, speechAnswer } from "./machine/hermesmedia.js";   // C-749
@@ -1271,6 +1272,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // C-220: daemons out together meet on their own, one pair each quarter hour
   setInterval(() => { meetOnTheirOwn(store).catch(() => {}); }, 15 * 60_000).unref();
   discoveryLoop(store);                                        // C-180: the hub's link and the addresses given (ai/discover.ts)
+  const healthOfEndpoints = () => checkEndpoints(endpointsIn((k) => store.getSetting(k)), fetch, undefined, probesIn((k) => store.getSetting(k)));
   const checkTalk = async () => {                              // C-211: each talk source's health, every minute
     const at = new Date().toISOString();
     const n8nOk = cfg.talk.url ? { ok: await reachable(cfg.talk.url), at } : null;
@@ -1285,7 +1287,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         start: (id) => TASKS.open({ kind: "processing", title: `the Tiiny loads ${id.split("/").pop()}`, state: "thinking", mind: "the Tiiny" }).id,   // DRAFT
         end: (task, ok) => { TASKS.update(task, ok ? { state: "done" } : { state: "failed", error: "it would not load" }); },   // DRAFT
       }).catch(() => {});
-    const endpoints = await checkEndpoints(endpointsIn((k) => store.getSetting(k)));   // C-280 (1)
+    const endpoints = await healthOfEndpoints();   // C-280 (1)
+    // C-706: one not tried yet is tried, out of this check's way; what it found is seen at once
+    tryEndpoints((k) => store.getSetting(k), (k, v) => store.setSetting(k, v), endpoints)
+      .then(async (any) => { if (any) TALK_HEALTH = { ...TALK_HEALTH, endpoints: await healthOfEndpoints() }; }).catch(() => {});
     TALK_HEALTH = { n8n: n8nOk, modules, tiiny: t ? { ok: !!held && !!pickThinker(t, held) && !sub, at, models: held ?? [], standIn: sub, why: tiinyWhy(t.url, held) } : null, endpoints };
   };
   checkTalk().catch(() => {});
@@ -3568,7 +3573,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           if (typeof b.forgetEndpoint === "string") forgetEndpoint(get, set, b.forgetEndpoint);
           if (b.moveEndpoint !== undefined && typeof b.moveEndpoint?.id === "string" && (b.moveEndpoint.by === -1 || b.moveEndpoint.by === 1))
             moveEndpoint(get, set, b.moveEndpoint.id, b.moveEndpoint.by);
-          TALK_HEALTH = { ...TALK_HEALTH, endpoints: await checkEndpoints(endpointsIn(get)) };
+          let seen = await healthOfEndpoints();
+          if (b.endpoint !== undefined && await tryEndpoints(get, set, seen, fetch, 25_000)) seen = await healthOfEndpoints();   // C-706
+          TALK_HEALTH = { ...TALK_HEALTH, endpoints: seen };
         }
         if (b.indexVoice !== undefined && !["n8n", "module"].includes(b.indexVoice)) return send(res, 400, { error: "indexVoice is n8n or module" });
         if (b.first !== undefined && !["n8n", "module", "tiiny"].includes(b.first)) return send(res, 400, { error: "first is module, n8n or tiiny" });

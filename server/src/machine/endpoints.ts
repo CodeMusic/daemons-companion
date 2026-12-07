@@ -6,10 +6,11 @@
 // hub's store and never shown again. Whether an endpoint is AT HOME (a private, local or tailnet address) decides
 // whether THE MIND's "only at home" ring may use it (C-307). No node: imports -- the phone reads atHome from here too.
 import { STOPPED, tiinyChat, tiinyModels, tiinyUrl, type TiinyAt, type Turn, type WriteJob } from "./tiiny.js";
+import { due, keepProbe, ollamaChat, probe, probeOf, probesIn, type Probe } from "./endpointprobe.js";   // C-706
 
-export type Endpoint = { id: string; name: string; url: string; key: string; model: string };
+export type Endpoint = { id: string; name: string; url: string; key: string; model: string; probe?: Probe };   // probe: only as it is asked, never kept
 export type EndpointView = Omit<Endpoint, "key"> & { keySet: boolean; home: boolean };
-export type EndpointHealth = { id: string; ok: boolean; at: string; models: string[] };
+export type EndpointHealth = { id: string; ok: boolean; at: string; models: string[]; probe?: Probe; trying?: true };   // C-706: its trial
 
 export const MOST_ENDPOINTS = 8;
 const KEY = "mind.endpoints";
@@ -56,11 +57,13 @@ export function keepEndpoint(get: (k: string) => string | null, set: (k: string,
     model: (typeof b?.model === "string" ? b.model : was?.model ?? "").trim().slice(0, 200) };
   const next = was ? list.map((x) => (x.id === e.id ? e : x)) : [...list, e];
   keep(set, next);
+  keepProbe(get, set, e.id, null);                               // C-706: changed, so tried again
   return next;
 }
 export function forgetEndpoint(get: (k: string) => string | null, set: (k: string, v: string | null) => void, id: string): Endpoint[] {
   const next = endpointsIn(get).filter((e) => e.id !== id);
   keep(set, next);
+  keepProbe(get, set, id, null);
   return next;
 }
 // Moved up or down the chain: the order given is the order asked
@@ -73,23 +76,52 @@ export function moveEndpoint(get: (k: string) => string | null, set: (k: string,
 }
 
 // The client is the Tiiny's (tiiny.ts) -- it was always a general one; an endpoint only thinks
-const asAt = (e: Endpoint): TiinyAt => ({ url: e.url, key: e.key, model: e.model, quick: "", tts: "", asr: "", voice: "" });
+const asAt = (e: Endpoint): TiinyAt => ({ url: e.url, key: e.key, model: e.model, quick: "", tts: "", asr: "", voice: "", other: true });
 export const modelsOn = (e: Endpoint, f: typeof fetch = fetch, ms = 5000) => tiinyModels(asAt(e), f, ms);
 // the model it was given, else the first it holds that thinks
 const SIDE = /asr|tts|whisper|speech|voice|image|flux|embed|rerank|ocr|music|3d|dall-e|moderation/i;
 export const modelOf = (e: Endpoint, held: string[]) => e.model || held.find((m) => !SIDE.test(m)) || "";
 export async function chatOn(e: Endpoint, model: string, system: string, history: Turn[], said: string,
                              f: typeof fetch = fetch, ms = 30_000, maxTokens = 220, think = false, job?: WriteJob): Promise<string> {
+  if (e.probe?.kind === "ollama") {                              // C-706: its own door, where its window can be set
+    try { return await ollamaChat(e, model, e.probe, system, history, said, f, ms, maxTokens, job); }
+    catch (err) { if (job?.signal?.aborted) throw new Error(STOPPED); throw new Error(`${e.name}: ${(err as Error).message}`); }
+  }
   try { return await tiinyChat(asAt(e), model, system, history, said, f, ms, maxTokens, think, !atHome(e.url), job); }
   catch (err) { if ((err as Error).message === STOPPED) throw err; throw new Error(`${e.name}: ${(err as Error).message.replace(/^the Tiiny /, "")}`); }
 }
 
 // Each one's health, for the dots (C-211) and so the chain skips one that is not answering
-export async function checkEndpoints(list: Endpoint[], f: typeof fetch = fetch, now = () => new Date().toISOString()): Promise<EndpointHealth[]> {
+// C-706: with `probes`, one that has not passed its trial is not answering yet
+export async function checkEndpoints(list: Endpoint[], f: typeof fetch = fetch, now = () => new Date().toISOString(),
+                                     probes?: Record<string, Probe>): Promise<EndpointHealth[]> {
   return Promise.all(list.map(async (e) => {
     const held = await modelsOn(e, f);
-    return { id: e.id, ok: !!held && !!modelOf(e, held), at: now(), models: held ?? [] };
+    const model = held ? modelOf(e, held) : "", p = probes?.[e.id], mine = p?.of === probeOf(e.url, model) ? p : undefined;
+    return { id: e.id, ok: !!held && !!model && (!probes || !!mine?.ok), at: now(), models: held ?? [],
+             ...(mine ? { probe: mine } : {}), ...(probes && model && !mine ? { trying: true as const } : {}) };
   }));
+}
+
+// C-706: try every endpoint that is due a trial, and keep what was found. One at a time per endpoint; true if any was tried.
+const trying = new Set<string>();
+export async function tryEndpoints(get: (k: string) => string | null, set: (k: string, v: string | null) => void, health: EndpointHealth[],
+                                   f: typeof fetch = fetch, ms = 90_000): Promise<boolean> {
+  const todo = endpointsIn(get).flatMap((e) => {
+    const h = health.find((x) => x.id === e.id), model = h && (h.models.length || h.trying || h.probe) ? modelOf(e, h.models) : "";
+    return model && !trying.has(e.id) && due(probesIn(get)[e.id], probeOf(e.url, model), atHome(e.url)) ? [{ e, model }] : [];
+  });
+  await Promise.all(todo.map(async ({ e, model }) => {
+    trying.add(e.id);
+    try {
+      // room for a model that thinks first; it is asked for five words
+      const p = await probe(e, model, (what) => chatOn({ ...e, probe: what.kind === "ollama" ? { ...what } as Probe : undefined }, model,
+                                                       "Answer in five words or fewer.", [], "Say hello.", f, ms, 200), f);
+      const now = endpointsIn(get).find((x) => x.id === e.id);     // changed or forgotten while it was tried: not this one's
+      if (now && now.url === e.url && now.key === e.key && now.model === e.model) keepProbe(get, set, e.id, p);
+    } finally { trying.delete(e.id); }
+  }));
+  return todo.length > 0;
 }
 
 // The ones to ask now, in order: answering, a model to ask, and -- for the "only at home" ring -- at home
@@ -99,7 +131,7 @@ export function endpointsNow(list: Endpoint[], health: EndpointHealth[] | undefi
     const h = health?.find((x) => x.id === e.id), home = atHome(e.url);
     if (!h?.ok || (homeOnly && !home)) return [];
     const model = modelOf(e, h.models);
-    return model ? [{ e, model, home }] : [];
+    return model ? [{ e: h.probe ? { ...e, probe: h.probe } : e, model, home }] : [];
   });
 }
 

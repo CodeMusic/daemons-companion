@@ -7,7 +7,11 @@ import { api } from "../../platform/net";
 import { Action, Choice, Eyebrow, Small, useHeld } from "../../shared/ui/ui";
 
 type View = { id: string; name: string; url: string; model: string; keySet: boolean; home: boolean };
-type Health = { id: string; ok: boolean; at: string; models: string[] };
+type Health = { id: string; ok: boolean; at: string; models: string[]; probe?: { ok: boolean; tier: "XS" | "S" | "M" | "L"; ms?: number; why?: string }; trying?: boolean };
+// C-706: what its trial found -- its size, and how long one short reply took; or why it did not pass
+const SIZE = { XS: "tiny", S: "small", M: "medium", L: "large" } as const;
+const tried = (h?: Health) => !h ? "" : h.trying ? " · being tried" : h.ok && h.probe ? ` · ${SIZE[h.probe.tier]}${h.probe.ms ? `, answers in ${(h.probe.ms / 1000).toFixed(1)} s` : ""}`
+  : !h.ok ? ` · not answering${h.probe?.why ? `: ${h.probe.why}` : ""}` : "";
 type Settings = { endpoints?: View[]; health?: { endpoints?: Health[] } };
 const BLANK = { id: "", url: "", key: "", model: "", name: "" };
 const field = { backgroundColor: "$color1", borderColor: "$color6", color: "$color12", fontSize: 14 } as const;
@@ -48,7 +52,7 @@ export function HubEndpoints({ ink }: { ink: string }) {
           <XStack key={e.id} gap={8} alignItems="center" flexWrap="wrap">
             <YStack width={10} height={10} borderRadius={5} backgroundColor={!h ? "$color6" : h.ok ? "#3fb950" : "#e5534b"} />
             <Text fontFamily="$mono" fontSize={12} letterSpacing={1} color="$color12">{`${i + 1}. ${e.name}`}</Text>
-            <Small color="$color10">{`${e.model || "its first model"} · ${e.home ? "at home" : "on the internet"}${e.keySet ? " · key kept" : ""}${h && !h.ok ? " · not answering" : ""}`}</Small>
+            <Small color="$color10">{`${e.model || "its first model"} · ${e.home ? "at home" : "on the internet"}${e.keySet ? " · key kept" : ""}${tried(h)}`}</Small>
             <XStack gap={6}>
               {i > 0 ? <Action label="↑" ink={ink} onPress={() => send({ moveEndpoint: { id: e.id, by: -1 } }, "")} /> : null}
               {i < list.length - 1 ? <Action label="↓" ink={ink} onPress={() => send({ moveEndpoint: { id: e.id, by: 1 } }, "")} /> : null}

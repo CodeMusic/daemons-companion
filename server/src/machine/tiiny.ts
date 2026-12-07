@@ -17,7 +17,7 @@ import { sayable } from "./say.js";   // C-270
 // 1-1.5 s, first words streamed in 0.4 s, no slower than Qwen3.5-9B -- it wakes only 3B of itself per word).
 // stream (C-317): where its voice streams from, a /v1 base (roverbyteseer's keyed forwarder, :4001) -- LiteLLM holds a voice
 // back until it is whole; "" asks LiteLLM, in parts
-export type TiinyAt = { url: string; key: string; model: string; quick: string; tts: string; asr: string; voice: string; stream?: string };
+export type TiinyAt = { url: string; key: string; model: string; quick: string; tts: string; asr: string; voice: string; stream?: string; other?: true };   // other (C-706): an endpoint, so never the Tiiny's stand-in (C-373)
 
 export const TIINY_SETTINGS = ["tiiny.url", "tiiny.key", "tiiny.model", "tiiny.quick", "tiiny.tts", "tiiny.asr", "tiiny.voice", "tiiny.stream"] as const;
 
@@ -133,7 +133,7 @@ export async function tiinyChat(at: TiinyAt, model: string, system: string, hist
                              ...(plain ? {} : { chat_template_kwargs: { enable_thinking: think } }) }) });
     if (!r.ok) throw new Error(`the Tiiny answered ${r.status}`);
     const j = await r.json();
-    if (j?.model) noteAnswer({ asked: model, by: String(j.model), at: Date.now() });   // C-373
+    if (j?.model && !at.other) noteAnswer({ asked: model, by: String(j.model), at: Date.now() });   // C-373
     if (j?.usage) job?.spent?.({ in: Number(j.usage.prompt_tokens) || undefined, out: Number(j.usage.completion_tokens) || undefined });
     // a thinking model's reasoning is left out: only what it says
     let text = String(j?.choices?.[0]?.message?.content ?? "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();

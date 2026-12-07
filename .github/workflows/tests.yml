@@ -24,6 +24,7 @@ jobs:
             app/package-lock.json
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null      # the mesh's and the sounds' tests run it
       # generated.test.ts runs firmware/common/casino_art.py, whose pictures are drawn by Pillow 11 (DRAWN_WITH)
       - run: pip install -q "pillow==11.*"
       - run: npm ci --no-audit --no-fund

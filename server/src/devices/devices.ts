@@ -73,6 +73,7 @@ export class Devices {
   forget(id: string) {
     const rows = this.all(); delete rows[id]; this.save(rows);
     const keys = this.keys(); delete keys[id]; this.store.setSetting(KEYS, JSON.stringify(keys));   // its key stops working
+    this.store.forgetBody(id);                                                          // C-571: and a body's
   }
 
   // C-82: a key of its own, for a board away from home that reaches the relay on its own Wi-Fi. Made the first time the

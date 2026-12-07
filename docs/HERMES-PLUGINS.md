@@ -19,7 +19,7 @@ A hook is a function Hermes calls at one moment. **Can** says what its answer ch
 | `transform_llm_output` | the reply is written | replace the reply | `media.py`; `names.py`: the daemon's name first |
 | `transform_terminal_output` | the terminal has answered | replace it | not used |
 | `post_tool_call`, `post_llm_call` | after a tool, after a turn | watch (a tool's time taken) | not used |
-| `pre_api_request`, `post_api_request` | each call to a model | watch (model, tokens, time taken) | not used |
+| `pre_api_request`, `post_api_request` | each call to a model **in the main chat only** (not the helpers that shorten a chat or read a picture) | watch (model, tokens, time taken) | not used |
 | `on_session_start`, `_end`, `_finalize`, `_reset` | a chat starts, each turn ends, it closes, it is reset | watch | not used |
 | `subagent_stop` | a helper agent ends | watch | not used |
 | `pre_approval_request`, `post_approval_response` | Hermes asks to run something risky, and is answered | watch; it cannot answer | not used |
@@ -48,8 +48,9 @@ nothing to wrap, and has a test. Run the tests before updating Hermes.
 ## 3. What building on them taught
 
 - **A hook that fails is ignored.** Hermes logs the error and carries on, so a guard must catch its own and refuse.
-- **The first answer wins** for both `transform_` hooks: one plugin's change hides another's. Ours share one function.
-- **Who is asking** comes from `get_session_env("HERMES_SESSION_USER_ID")`. The `session_id` a tool hook gets is empty.
+- **The first answer wins** for the `transform_` hooks: one plugin's change hides another's. Ours share one function.
+- **Who is asking** comes from `get_session_env("HERMES_SESSION_USER_ID")`. The `session_id` that
+  `pre_tool_call` gets is empty.
 - **No hook covers everything.** A text that arrives during a reply skips the dispatch hook, and a reply cut off for
   length skips `transform_llm_output`. So each rule is kept in two places.
 - **Work with no chat has no sender.** Hermes's background review runs outside every gate; while it is on, no guest is
@@ -63,16 +64,14 @@ nothing to wrap, and has a test. Run the tests before updating Hermes.
 
 | Plugin | On | Size |
 |---|---|---|
-| **The paid-model alarm**: texts the owner if a call goes to a model that costs money | `post_api_request` | small |
-| **The ledger**: each turn's model, tokens and time, shown in THE ENGINE ROOM | `post_api_request`, `post_tool_call` | small |
-| **"Still working"**: a line by text when a reply has taken two minutes | `pre_tool_call`, a timer | small |
+| **The ledger**: each turn's model, tokens and time (not the helpers'), shown in THE ENGINE ROOM | `post_api_request`, `post_tool_call` | small |
 | **Approval waiting**: an owner's approval also rings the phone app (it is still answered where Hermes asked) | `pre_approval_request` | small |
-| **Secrets kept in**: keys and passwords taken out of terminal output before a model reads it | `transform_terminal_output` | small |
-| **Voice notes heard**: a spoken iMessage turned to words by our own machines, then answered as a text | `pre_gateway_dispatch` | medium |
 | **The 1:1**: text a lane's daemon, through FIELDS (C-756, C-767: designed apart) | `pre_gateway_dispatch` | medium |
 | **The day's diary**: what each chat made, kept in its own pool, for THE REVERIE | `on_session_finalize` | medium |
 | **THE AETHER as a place**: the app's chat reaches Hermes as a text does | `register_platform` | large |
 | **Our own shortening**: a long chat summed up by the Tiiny, each pool kept apart | `register_context_engine` | large |
 
-**First, if any**: the paid-model alarm. It watches and changes nothing, and it guards the rule that a guest never
-costs money (HERMES.md 1), which today rests on Hermes's settings alone.
+**Not worth building**: "still working" texts (Hermes has them; C-758 turned them off), taking secrets out of terminal
+output and hearing voice notes (Hermes does both), and **a paid-model alarm on `post_api_request`**: every paid call
+C-726 found came from Hermes's helpers, which call no hook, so it would stay silent. What guards that rule is which
+models LiteLLM and Hermes's own settings let them reach.

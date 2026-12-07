@@ -1,6 +1,6 @@
 // C-319: THE MIND's ledger of work, and C-318: WHAT'S NEW's spans
 import { describe, expect, it } from "vitest";
-import { Tasks, queuedTask, traceTask, tasksView, usersOf } from "../src/machine/tasks.js";
+import { Tasks, mindOfProvider, queuedTask, seen, traceTask, tasksView, usersOf } from "../src/machine/tasks.js";
 import { STOPPED, tiinyChat } from "../src/machine/tiiny.js";
 import { NOTES, digestAsk, digests, keepDigest, readDigest, spanOf, spanText } from "../src/site/whatsnew.js";
 
@@ -15,6 +15,19 @@ describe("tasks", () => {
     t0 += 4200;
     expect(tasks.update(t.id, { state: "done" })).toMatchObject({ state: "done", ms: 4200, can: { retry: false } });
     expect(tasks.update(t.id, { state: "failed" })!.state).toBe("done");   // a late failure changes nothing
+  });
+  it("C-319: keeps a thought nobody else reports, with the mind that answered, and passes its answer or its failure on", async () => {
+    const s = mem(), tasks = new Tasks(s.get, s.set), o = { kind: "talk" as const, title: "a talk, someone waiting", device: "watch" };
+    const r = await seen(tasks, o, async () => { expect(tasks.all()[0].state).toBe("thinking"); return { answer: "a secret", provider: "tiiny:quick" }; }, (x) => ({ by: x.provider }));
+    expect(r.answer).toBe("a secret");
+    expect(tasks.all()[0]).toMatchObject({ state: "done", mind: "the Tiiny", device: "watch" });
+    expect(s.get("mind.tasks")).not.toContain("secret");
+    await expect(seen(tasks, o, async () => { throw new Error("the board is away"); })).rejects.toThrow("away");
+    expect(await seen(tasks, o, async () => null)).toBe(null);
+    await seen(tasks, o, async () => ({ error: "no mind answered" }), (x) => ({ error: x.error }));
+    expect(tasks.all().map((t) => t.error).filter(Boolean).sort()).toEqual(["no mind answered", "no words came", "the board is away"]);
+    expect(["command:rules", "command:tiiny:x", "endpoint:Study", "module", "openrouter", null].map(mindOfProvider))
+      .toEqual([undefined, "the Tiiny", "Study", "the house's module", "openrouter", undefined]);
   });
   it("says what a restart left unfinished", () => {
     const s = mem();

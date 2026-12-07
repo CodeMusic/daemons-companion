@@ -36,7 +36,8 @@ import { FRESH_MS, HISTORY, Nodes, freeOf, marked, reliability, scoreOf, type Ne
 
 export { FRESH_MS, HISTORY, reliability };
 export type Caps = string[];
-export type MeshNode = NetNode & { cores: number; speed: number; load: number };
+export type MeshNode = NetNode & { cores: number; speed: number; load: number;
+                                   reads?: number };   // C-543: how long a writing its model can be given, in characters, where it says
 export type ProcJob = {
   id: string; kind: "ffmpeg" | "build"; title: string; args: string[];      // a build's args: [recipe, commit, board]
   inputs: Record<string, string>; outputs: Record<string, string>;     // name -> the hub's own path
@@ -87,9 +88,12 @@ export const runFfmpeg = (argv: string[]) => new Promise<void>((done, fail) =>
 
 // C-360, thought: a write asked of one phone that lends its on-device model (its node's caps include "think") -- given to
 // that node alone; not taken in TAKE_MS, or not answered in THINK_MOST_MS, it fails and the house asks its next mind
-export type ThinkJob = { id: string; node: string; title: string; system: string; user: string; most: number; at: number; taken?: number;
+export type ThinkJob = { id: string; node: string; title: string; system: string; user: string; most: number; at: number; ms: number; taken?: number;
                          ok: (text: string) => void; no: (e: Error) => void };
 export const THINK_MOST_MS = 120_000;
+// C-543: the night's work -- memory and dreams written by a computer that lends MEMORY (its caps include "night"), given
+// longer, for nobody is waiting
+export const NIGHT_MOST_MS = 8 * 60_000, READS_MOST = 60_000;
 
 export class ProcMesh {
   nodes: Nodes<MeshNode>;
@@ -108,10 +112,11 @@ export class ProcMesh {
   private now: () => number;
 
   // a worker says it is here (each time it asks for work)
-  heard(n: { id: string; name?: string; caps?: unknown; cores?: unknown; speed?: unknown; load?: unknown; holds?: unknown }): MeshNode {
+  heard(n: { id: string; name?: string; caps?: unknown; cores?: unknown; speed?: unknown; load?: unknown; holds?: unknown; reads?: unknown }): MeshNode {
     return this.nodes.hear(n, (was) => ({
       cores: Math.max(1, Math.min(128, Number(n.cores) || was?.cores || 1)), speed: Math.max(0.05, Math.min(100, Number(n.speed) || was?.speed || 1)),
-      load: Math.max(0, Math.min(4, Number(n.load) || 0)) }));
+      load: Math.max(0, Math.min(4, Number(n.load) || 0)),
+      ...(Number(n.reads) > 0 ? { reads: Math.min(READS_MOST, Math.floor(Number(n.reads))) } : {}) }));
   }
   // the nodes as THE MIND AT WORK shows them: fresh or not, their potential and their score now
   view() {
@@ -171,22 +176,25 @@ export class ProcMesh {
   }
 
   // ---- thought: the phones that lend, each one a mind the house can ask ----
-  thinkers(): { id: string; name: string }[] {
-    return [...this.nodes.values()].filter((n) => !n.here && this.nodes.fresh(n) && n.caps.includes("think"))
-      .map((n) => ({ id: n.id, name: n.name }));
+  thinkers(): { id: string; name: string; reads?: number }[] { return this.lending("think"); }
+  /** C-543: the computers that lend MEMORY, whether or not they also lend their thinking by day */
+  nighters(): { id: string; name: string; reads?: number }[] { return this.lending("night"); }
+  private lending(cap: string) {
+    return [...this.nodes.values()].filter((n) => !n.here && this.nodes.fresh(n) && n.caps.includes(cap))
+      .map((n) => ({ id: n.id, name: n.name, ...(n.reads ? { reads: n.reads } : {}) }));
   }
-  thinkOn(nodeId: string, system: string, user: string, most: number, title: string, signal?: AbortSignal): Promise<string> {
+  thinkOn(nodeId: string, system: string, user: string, most: number, title: string, signal?: AbortSignal, ms = THINK_MOST_MS): Promise<string> {
     return new Promise<string>((ok, no) => {
       const id = randomBytes(12).toString("hex");
       const n = this.nodes.get(nodeId);
       const end = (f: () => void) => { if (!this.thoughts.has(id)) return; this.thoughts.delete(id); if (n) n.holds = Math.max(0, n.holds - 1); f(); };
-      const job: ThinkJob = { id, node: nodeId, title, system, user, most, at: this.now(),
+      const job: ThinkJob = { id, node: nodeId, title, system, user, most, at: this.now(), ms,
                               ok: (t) => end(() => { if (n) n.history = marked(n.history, true); ok(t); }),
                               no: (e) => end(() => { if (n) n.history = marked(n.history, false); no(e); }) };
       this.thoughts.set(id, job);
       if (n) n.holds++;
       setTimeout(() => { const j = this.thoughts.get(id); if (j && !j.taken) j.no(new Error(`${n?.name ?? "the phone"} did not take it`)); }, TAKE_MS).unref?.();   // DRAFT
-      setTimeout(() => this.thoughts.get(id)?.no(new Error(`${n?.name ?? "the phone"} took too long`)), THINK_MOST_MS).unref?.();   // DRAFT
+      setTimeout(() => this.thoughts.get(id)?.no(new Error(`${n?.name ?? "the phone"} took too long`)), ms).unref?.();   // DRAFT
       signal?.addEventListener("abort", () => this.thoughts.get(id)?.no(new Error("stopped")), { once: true });
     });
   }

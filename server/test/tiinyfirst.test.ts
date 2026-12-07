@@ -63,6 +63,15 @@ describe("the Tiiny first", () => {
     await h.write("system", "user", 300, { quick: true });
     expect(sent[0].body).toMatchObject({ model: "tiiny-9b", chat_template_kwargs: { enable_thinking: false } });
   });
+  it("asks the next mind when an answer is not fit to say, and never voices it (C-700)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (u: string, init: RequestInit) => {
+      sent.push({ u, body: JSON.parse(String(init.body)) });
+      return new Response(JSON.stringify({ choices: [{ message: { content: "Oh shit, hello." } }] }));
+    }));
+    const r = await preferTiiny(boards(), () => ({ at, model: "m" })).talk({ text: "hi", history: [], daemon: { nickname: "PING" }, speak: true });
+    expect(r.answer).toBe("from the board");
+    expect(sent.some((x) => x.u.endsWith("/audio/speech"))).toBe(false);
+  });
   it("gives a write-up whole to whichever mind takes it (C-777)", async () => {
     tiinyUp();
     const long = "a meeting's words. ".repeat(300), ep = { id: "e", name: "Desk", url: "http://10.0.0.5/v1", key: "", model: "m" };

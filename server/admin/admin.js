@@ -337,10 +337,16 @@ function opened(f, v, ts, now) {
     const settled = mine.filter((t) => !LIVE(t)), fails = settled.filter((t) => t.state === "failed").length;
     const avg = settled.filter((t) => t.ms).reduce((a, t, _, all) => a + t.ms / all.length, 0);
     const m = f.type === "mind" ? (v.minds ?? []).find((x) => x.name === f.id) : null;
+    // C-689: its QUEUE -- what it is doing now, then what waits for it, the first come first
+    const doing = mine.filter((t) => t.state === "thinking"), line = mine.filter((t) => t.state === "waiting").sort((a, b) => a.at.localeCompare(b.at));
+    const queue = [...doing, ...line].map((t) => `<div class="item" data-act="into" data-f="task:${esc(t.id)}">
+      ${stepDot(t, ts)}<span class="t">${t.state === "waiting" ? `${line.indexOf(t) + 1}. ` : ""}${esc(t.title)}</span>
+      <span class="small">${esc(t.user)} · ${t.state === "waiting" ? `waiting · asked ${ago(t.at, now)}` : "now"}</span></div>`).join("");
     const what = f.type === "hub" ? "THE HUB -- its queue, and work no mind took" : f.type === "mind" ? `MIND · ${f.id}` : `DEVICE · ${f.id}`;
     return `<div class="card"><p class="eyebrow">${esc(what)}</p>
-      <p class="small">${m ? (m.ok ? "answering · " : "not answering · ") : ""}${mine.filter(LIVE).length} thinking now · ${settled.length} finished lately${avg ? ` · ${took(Math.round(avg))} on average` : ""}${fails ? ` · <span class="warm">${fails} failed</span>` : ""}${f.type === "hub" && v.load ? ` · ${v.load.running} running, ${v.load.waiting} waiting in its talk queue` : ""}</p>
-      <div class="list">${treed(mine.slice(0, 40)).map(row).join("") || `<p class="small">Nothing here lately.</p>`}</div></div>`;
+      <p class="small">${m ? (m.ok ? "answering · " : "not answering · ") : ""}${doing.length} thinking now${line.length ? ` · ${line.length} waiting` : ""} · ${settled.length} finished lately${avg ? ` · ${took(Math.round(avg))} on average` : ""}${fails ? ` · <span class="warm">${fails} failed</span>` : ""}${f.type === "hub" && v.load ? ` · ${v.load.running} running, ${v.load.waiting} waiting in its talk queue` : ""}</p>
+      <p class="eyebrow" style="margin-top:10px">ITS QUEUE</p><div class="list">${queue || `<p class="small">Nothing waiting.</p>`}</div>
+      <p class="eyebrow" style="margin-top:10px">LATELY</p><div class="list">${treed(settled.slice(0, 40)).map(row).join("") || `<p class="small">Nothing here lately.</p>`}</div></div>`;
   }
   const t = ts.find((x) => x.id === f.id);
   if (!t) return `<div class="card"><p class="small">That task is no longer in the ledger.</p></div>`;

@@ -14,10 +14,12 @@
 
 import { candidates, Cerebellum, relayThrough, type Host, type Ring, type Signal } from "./brain/signal.js";
 
-export const MIND_POWER = { tiiny: 40, endpoint: 30, phone: 8, module: 2 } as const;
+export const MIND_POWER = { tiiny: 40, endpoint: 30, host: 16, phone: 8, module: 2 } as const;
 export const HEDGE_QUICK_MS = 25_000;
 export type Mind = { name: string; power: number; ask: () => Promise<string>;
                      home?: boolean;    // C-480: on the house's own networks (false: an endpoint out in the world)
+                     strong?: boolean;  // C-689: up to work that needs a strong mind
+                     on?: string;       // C-689: the machine it thinks on, when another mind shares it
                      paid?: boolean };  // C-480: may cost money to ask (an endpoint out in the world)
 
 // how each mind has done lately, kept while the hub runs -- and (C-480) how long its answers took, and when it last failed.

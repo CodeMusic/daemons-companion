@@ -36,6 +36,17 @@ describe("the house's minds, in order", () => {
     await expect(p).resolves.toBe("hi there");
     expect(mesh.nodes.get("phone-1")!.history).toEqual([true]);
   });
+  it("C-543: a computer that lends MEMORY is asked at night only, and says how much it reads", async () => {
+    const mesh = new ProcMesh(null, { speed: 1 });
+    mesh.heard({ id: "study", name: "the study", caps: ["night"], reads: 24_000.5 });
+    mesh.heard({ id: "den", name: "the den", caps: ["think", "night"], reads: 9e9 });
+    expect(mesh.thinkers()).toEqual([{ id: "den", name: "the den", reads: 60_000 }]);
+    expect(mesh.nighters()).toEqual([{ id: "study", name: "the study", reads: 24_000 }, { id: "den", name: "the den", reads: 60_000 }]);
+    const p = mesh.thinkOn("study", "s", "u", 10, "the night's work", undefined, 480_000), j = mesh.takeThought("study")!;
+    expect(j.ms).toBe(480_000);
+    mesh.thought(j.id, "study", true, "it rained");
+    await expect(p).resolves.toBe("it rained");
+  });
   it("lets a stopped thought go at once", async () => {
     const mesh = new ProcMesh(null, { speed: 1 });
     mesh.heard({ id: "phone-1", caps: ["think"] });

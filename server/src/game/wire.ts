@@ -5,8 +5,9 @@
 // (the game says its written line instead). The line comes back already wrapped and encoded in the game's own bytes.
 //
 // Also the settings (which of the companion's kinds may be gamified at night: each opt-in, all off until chosen) and the
-// queue (the dispatches waiting for the next SYNC). The nightly job and the save's mailbox (sectors 30 and 31) wait on
-// the game's half and on the user's choice between the telephone and the recap on Continue. No node: imports.
+// queue (the dispatches waiting for the next SYNC), the nightly job that fills it, and SYNC's part: the queue into the
+// save's mailbox for THE TELEPHONE to play, and what was heard taken out of it (save/mailbox.ts). No node: imports.
+import { calls, clearCalling, hasMailbox, inboxBatch, inboxOf, putInbox, readOutbox, wireFlags, type Mail } from "./save/mailbox.js";
 import charmapJson from "../../data/charmap.json" with { type: "json" };
 
 const CM = charmapJson as { bytes: Record<string, string>; widths?: Record<string, number> };
@@ -198,4 +199,57 @@ export async function runNight(get: (k: string) => string | null, set: (k: strin
   set("wire.queue", JSON.stringify(keepQueue([...wireQueue(get), ...add])));
   set("wire.night.last", night);
   return { night, ran: true, added: add.length, by: answer.by };
+}
+
+// ---- SYNC -------------------------------------------------------------------------------------------------------------
+// The queue into the save's inbox, under a batch number; once the game's outbox says that batch was heard, what was in it
+// leaves the queue. The same messages keep their number, so a batch heard is never offered again and one not heard is
+// not lost; anything new makes a new batch. A game with THE WIRE off is sent nothing (T-627), but is still listened to.
+export type WireSync = { delivered: number; heard: number; calling: boolean };
+type Sent = { batch: number; items: { night: string; text: string }[] };
+const same = (a: { night: string; text: string }, b: { night: string; text: string }) => a.night === b.night && a.text === b.text;
+const utcDay = (date: string) => Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000);
+/** this SYNC's save and what to say of it; `keep` is called once the save holds it. date: today's, as the player has it */
+export function wireSync(get: (k: string) => string | null, set: (k: string, v: string | null) => void, save: Uint8Array, date: string):
+    { save: Uint8Array; said: WireSync; keep: () => void } {
+  const said: WireSync = { delivered: 0, heard: 0, calling: false };
+  if (!hasMailbox(save)) return { save, said, keep: () => {} };
+  const flags = wireFlags(save), out = readOutbox(save);
+  let sent: Sent | null = null;
+  try { sent = JSON.parse(get("wire.sent") ?? "null"); } catch { /* none */ }
+  let queue = wireQueue(get), file = save;
+  // what was heard
+  if (sent && out && out.batchRead === sent.batch) {
+    for (const i of sent.items) { const at = queue.findIndex((d) => same(d, i)); if (at >= 0) { queue = queue.filter((_, k) => k !== at); said.heard++; } }
+    sent = null;
+  }
+  // the calls: the outbox has each, and the flag is there once the game was saved after it -- one call is said once
+  const seen = out ? Math.min(Number(get("wire.calls.seen") ?? 0), out.count) : 0;
+  said.calling = out?.count ? calls(out, seen) > 0 : flags.calling;
+  if (flags.calling) file = clearCalling(file);
+  // what is waiting
+  if (flags.on && queue.length) {
+    const day = utcDay(date), mail: { d: Dispatch; m: Mail }[] = queue.flatMap((d) => {
+      const boxes = d.bytes ? null : check(d.text, denyOf(get)).boxes;
+      const words = d.bytes ? Uint8Array.from(d.bytes.match(/../g) ?? [], (x) => parseInt(x, 16)) : boxes ? encode(boxes) : null;
+      const ago = day - utcDay(d.night.split("..").pop()!);
+      return words ? [{ d, m: { kind: d.kind, nightsAgo: Number.isFinite(ago) ? ago : 1, words } }] : [];
+    });
+    const since2000 = day - utcDay("2000-01-01"), at = (batch: number) => inboxOf(batch, since2000, mail.map((x) => x.m));
+    const items = at(0).took.map((i) => ({ night: mail[i].d.night, text: mail[i].d.text }));
+    const again = !!sent && sent.items.length === items.length && sent.items.every((x, i) => same(x, items[i]));
+    // never one the game has heard, nor the one in its inbox now; 1 to 65,535
+    const batch = again ? sent!.batch : Math.max(Number(get("wire.batch") ?? 0), out?.batchRead ?? 0, inboxBatch(save) ?? 0) % 0xffff + 1;
+    if (items.length) {
+      if (!again) said.delivered = items.length;
+      sent = { batch, items };
+      file = putInbox(file, at(batch).sector);
+    }
+  }
+  return { save: file, said, keep: () => {
+    if (said.heard) set("wire.queue", queue.length ? JSON.stringify(queue) : null);
+    set("wire.sent", sent ? JSON.stringify(sent) : null);
+    if (sent) set("wire.batch", String(sent.batch));
+    if (out) set("wire.calls.seen", String(out.count));
+  } };
 }

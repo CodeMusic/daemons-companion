@@ -19,6 +19,7 @@
 // write-up path: the Tiiny first) and keeps a write-up with a title; the history shows the title, or the time
 // (dd/MMM/yyyy hh:mm TT) until there is one. Every word a player reads is DRAFT. No node: imports.
 import type { Store } from "../shared/store.js";
+import { safeAnswer } from "../answersafe.js";   // C-700
 import { safeLine } from "../meetsafe.js";
 import { cardOf, factsFrom, personaOf, personaVoice, speciesFacts, systemOf, type PersonaFacts } from "../psyche/personaof.js";
 import week from "../../data/week.json" with { type: "json" };
@@ -154,7 +155,7 @@ export async function run(store: Store, id: string, personas: Record<Side, strin
         try {
           const r = await think(ask.system, ask.user, 160);
           const said = trimSaid(r.text ?? "", d[who].nickname);
-          const ok = !said ? null : filtered ? safeLine(said, known, LINE_MOST) : said;
+          const ok = !said ? null : filtered ? safeLine(said, known, LINE_MOST) : safeAnswer(said);
           if (ok) line = { said: ok, by: r.by }; else failed = "a line did not pass";
         } catch (e) { failed = (e as Error).message || "no mind answered"; break; }
       }

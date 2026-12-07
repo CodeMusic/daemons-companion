@@ -5,6 +5,7 @@
 // which of THE MIND's rings may use it. Plain fetch, no node: imports.
 import * as SecureStore from "expo-secure-store";
 import { atHome as atHomeUrl, staysHome as staysHomeOf } from "../../server/src/machine/endpoints";
+import { homeModel } from "../../server/src/machine/tiiny";
 
 export type Endpoint = { url: string; model: string; name: string; world?: boolean };   // world: C-669, the hub's own meaning
 const AT = "mind.endpoint", KEY = "mind.endpoint.key";
@@ -30,7 +31,7 @@ export async function forgetEndpoint() {
 
 // At home: the hub's own rule (server/src/machine/endpoints.ts), so the phone and the hub agree on what stays in the house
 export const atHome = (url: string) => atHomeUrl(baseOf(url));
-export const staysHome = (e: Endpoint) => staysHomeOf({ url: baseOf(e.url), world: e.world });
+export const staysHome = (e: Endpoint) => staysHomeOf({ url: baseOf(e.url), world: e.world }) && (!e.model || !!homeModel(e.model, []));   // C-781: and by its model's name
 
 const timed = (ms: number) => { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); return { signal: c.signal, done: () => clearTimeout(t) }; };
 async function call(path: string, body?: unknown, ms = 30_000): Promise<any> {

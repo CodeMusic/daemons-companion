@@ -250,7 +250,8 @@ hyperdirect stops everything at once; dopamine teaches which actions paid off. H
 - `stop` -- the hyperdirect pathway: everything on this body stops (a RoverByte walking toward the stairs)
 
 **Today**: THE HANDS on the Mac (`hands_main.ts`, only the commands `jobs.ts` names), C-462's HANDS on every Pi, the
-playtester's button presses. **Hosts**: wherever the body is -- the actions run on the device that has them, always;
+playtester's button presses; and the choosing lent by the hub (C-695: `basal_ganglia` `select` through its door, with what
+was asked and the device's manifest: `{ asked, actions }`). **Hosts**: wherever the body is -- the actions run on the device that has them, always;
 the choosing can be lent. Learning from reward (which actions helped a goal) is later.
 
 ### 5.8 CEREBELLUM: timing, prediction, correction

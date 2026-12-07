@@ -15,6 +15,7 @@
 // that sees, the house's writer, the voice door, the hearing, THE MESH's ffmpeg, the music door -- so nothing here names
 // a model, and a test makes everything with stand-ins. Who may read the file a making is made of is rules.ts's to say,
 // asked when the job is queued and again when it runs. Every word a person reads is DRAFT.
+import { safeAnswer } from "../answersafe.js";   // C-700
 import { randomBytes } from "node:crypto";
 import { createReadStream, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -420,7 +421,7 @@ class Making {
     const { f, at } = await this.source(a.of);
     const self = await this.selfOf(f, at);
     this.step("thinking", 0.4);
-    const answer = cleanAnswer(await this.write(`${this.j.title}: its answer`, askedAsk(self, question), 220));
+    const answer = safeAnswer(cleanAnswer(await this.write(`${this.j.title}: its answer`, askedAsk(self, question), 220)));   // C-700
     if (!answer) throw new Error("it found nothing to say");
     const wav = await this.voice(answer, self.persona ?? "", 0.6, 0.9, "finding its voice");
     const audio = await this.asAudio(wav, this.j.title);

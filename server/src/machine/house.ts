@@ -7,6 +7,7 @@
 // One talk at a time on each module (one small model; a second waits rather than slowing the first). A talk asks the
 // first idle module; with none idle, or no first words within the deadline, it is LATE and the caller takes it elsewhere
 // (n8n, the way it goes today). No node: imports -- the words and the WAV are plain bytes.
+import { fit } from "../answersafe.js";   // C-700
 import { chat, hear, LATE, listModels, pickModels, speak, type ModuleModel } from "./module.js";
 import type { StackFlow, Thought } from "./stackflow.js";
 import type { WriteJob } from "./tiiny.js";   // C-319 next
@@ -28,6 +29,7 @@ export type TalkAsk = {
   guide?: (heard: string, chars?: number) => string;      // C-209: asked of a book -- its pages nearest what was heard (guidePages), cut to chars
   book?: string;                                          // which book: THE GUIDE (the default), THE SUBTLE LAYER (C-229)
   fixed?: { setup: string; question: string };            // C-220: a fixed setup (one thinker for every meeting) and this turn's question
+  speech?: string;                                        // C-572: in a body, the words its daemon has learned, and how it is to use them
   home?: boolean;                                         // C-307: THE MIND's "only at home" ring -- no endpoint off the house's networks
 };
 export type TalkAnswer = { answer: string; heard: string | null; audio: Uint8Array | null; provider: string; firstMs: number | null };
@@ -67,7 +69,7 @@ export function persona(a: TalkAsk, heard = "", roomy = false): string {
   // C-252's rest: the one short self (self.ts shortSelf). Said positively, never the word AI: a 0.5B loses the "never" and
   // keeps the word (the hardware lane, 2026-10-28); the style rides here, not in the system message (a long system message
   // at a pooled client's setup made every answer empty); the name said again at the end, the 0.5B drifts from it
-  return shortSelf({ ...a.daemon, day: a.day, season: a.season, goal: a.goal }, roomy);
+  return shortSelf({ ...a.daemon, day: a.day, season: a.season, goal: a.goal }, roomy) + (a.speech ? ` ${a.speech}` : "");
 }
 // The persona a thinker is set up with: what changes within a day (mood, fed and watered, the goal's next step) left out,
 // so one daemon's thinker is set up about once a day rather than at every meal
@@ -277,9 +279,10 @@ export class House {
       // ("Hello, RO[ERROR: Extra data: ...]", the hardware lane): what came before it is kept
       const cut = r.text.indexOf("[ERROR:");
       if (cut >= 0) this.fault("garbled");
-      const answer = (cut >= 0 ? r.text.slice(0, cut) : r.text).trim();
+      const words = (cut >= 0 ? r.text.slice(0, cut) : r.text).trim();
       // a module that says nothing has failed (2026-10-28: its LLM answering "" with its slots leaked) -- never silence
-      if (!answer) { this.fault("empty"); throw new Error("the hub's AI board answered nothing"); }
+      if (!words) { this.fault("empty"); throw new Error("the hub's AI board answered nothing"); }
+      const answer = fit(words);                                // C-700: before it is spoken
       const audio = a.speak && h.tts && answer ? new Uint8Array((await speak(m.url, h.tts, answer)).audio) : null;
       return { answer, heard, audio, provider: `module:${m.name}`, firstMs: r.firstMs };
     } finally { this.busy.delete(m.url); }

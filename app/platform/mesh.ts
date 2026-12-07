@@ -14,6 +14,7 @@ import * as SecureStore from "expo-secure-store";
 import { ALONE, api, apiLater, apiLive, OFFLINE, ON_PHONE, homeBase } from "./net";
 import { canHear, canThink, hearHere, mindHere, sayHere, selfText, thinkHere } from "./mind";
 import { endpoint, endpointThink, staysHome } from "./endpoint";
+import { fit, UNFIT, unsaid } from "../../server/src/answersafe";   // C-700
 import type { Spoken } from "../state/types";
 import { deviceName, whoAmI } from "../state/me";   // C-319
 import { lendOf } from "./lend";   // C-360
@@ -159,8 +160,8 @@ export async function meshTalk(o: { kind: Kind; name: string; recording?: string
   };
   const endpointOk = s.endpoint.set && o.kind === "talk" && (ring === "anywhere" || (ring === "home" && !!s.endpoint.home));
   const askEndpoint = async (): Promise<Thought> =>
-    ({ answer: await endpointThink(await selfText(o.name, "day"), history, said), by: s.endpoint.name ?? "your endpoint" });
-  const askPhone = async (): Promise<Thought> => ({ answer: await thinkHere(await selfText(o.name), history, said), by: "this phone" });   // DRAFT
+    ({ answer: fit(await endpointThink(await selfText(o.name, "day"), history, said)), by: s.endpoint.name ?? "your endpoint" });
+  const askPhone = async (): Promise<Thought> => ({ answer: fit(await thinkHere(await selfText(o.name), history, said)), by: "this phone" });   // DRAFT
 
   const arms: { tier: number; name: string; go: () => Promise<Thought> }[] = [];
   if (hubOk) arms.push({ tier: s.hub.first === "tiiny" && s.hub.tiiny ? 3 : 2, name: hubLikely(s.hub), go: askHub });
@@ -169,7 +170,12 @@ export async function meshTalk(o: { kind: Kind; name: string; recording?: string
   const cover = s.phone.mind && o.kind === "talk" && said ? askPhone : null;
   const slow = !!arms[0] && (sp[arms[0].name]?.ms ?? 0) > HEDGE_MS;   // lately slower than the budget
   const thinking = clock();
-  const t: Hedged = ring === "phone" ? { ...await askPhone(), failed: [] } : await hedge(arms, cover, slow);
+  let t: Hedged;
+  try { t = ring === "phone" ? { ...await askPhone(), failed: [] } : await hedge(arms, cover, slow); }
+  catch (e) {                                                   // C-700: no mind left, and the last one's words were unfit
+    if ((e as Error).message !== UNFIT) throw e;
+    t = { answer: unsaid(said), by: "a written line", failed: [] };   // DRAFT
+  }
   ms.think = thinking();
   trail.thought = t.by;
   const heard = said || t.heard || null;

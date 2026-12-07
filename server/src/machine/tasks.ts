@@ -49,7 +49,7 @@ export type Task = {
   size?: { in?: number; out?: number }; tokens?: { in?: number; out?: number };
 };
 export const LIVE: TaskState[] = ["waiting", "thinking"];
-export const MOST_TASKS = 120;
+export const MOST_TASKS = 240;   // twice what it was, now that talks are kept too
 const KEY = "mind.tasks";
 type Get = (k: string) => string | null;
 type Set_ = (k: string, v: string | null) => void;
@@ -93,7 +93,7 @@ export class Tasks {
       if (patch.size) n.size = { ...t.size, ...patch.size };
       if (patch.tokens) n.tokens = { in: (t.tokens?.in ?? 0) + (patch.tokens.in ?? 0) || undefined,   // a write asked twice counts both
                                      out: (t.tokens?.out ?? 0) + (patch.tokens.out ?? 0) || undefined };
-      if (patch.state === "thinking" && !t.started) n.started = nowIso;
+      if (patch.state === "thinking" && (!t.started || t.state === "waiting")) n.started = nowIso;
       if (patch.state && !LIVE.includes(patch.state)) {
         n.ended = nowIso;
         n.ms = Date.parse(nowIso) - Date.parse(t.started ?? t.at);
@@ -136,6 +136,23 @@ export class Tasks {
   clear(user?: string) { this.keep(this.all().filter((t) => LIVE.includes(t.state) || (user !== undefined && t.user !== user))); }
 }
 
+// C-319: a thought nobody else reports -- a watch's command, a talk n8n answered, two daemons' lines, a text's answer --
+// kept as a task while it runs and as it ended. Its mind is read from the answer's provider ("tiiny:...", "endpoint:...").
+export const mindOfProvider = (p: unknown): string | undefined => {
+  const s = typeof p === "string" ? p.trim() : "";
+  return !s || s === "command" || s === "command:rules" ? undefined : s.startsWith("command:") ? mindOfProvider(s.slice(8))
+    : s.startsWith("tiiny") ? "the Tiiny" : s.startsWith("endpoint:") ? s.slice(9) : s.startsWith("module") || s === "the house" ? "the house's module" : s;
+};
+export async function seen<T>(tasks: Tasks, o: { kind: TaskKind; title: string; device?: string }, run: () => Promise<T>,
+                              how: (r: T) => { by?: unknown; error?: unknown } = () => ({})): Promise<T> {
+  const t = tasks.open({ ...o, state: "thinking" });
+  try {
+    const r = await run(), h = r === null || r === undefined || r === "" ? { error: "no words came" } : how(r), mind = mindOfProvider(h.by);   // DRAFT
+    tasks.update(t.id, { ...(mind ? { mind } : {}), ...(h.error ? { state: "failed", error: String(h.error).slice(0, 120) } : { state: "done" }) });
+    return r;
+  } catch (e) { tasks.update(t.id, { state: "failed", error: ((e as Error)?.message ?? String(e)).slice(0, 120) }); throw e; }
+}
+
 // A talk a phone reported (mindlog.ts), as a settled task
 type TraceLike = { at: string; kind: string; ring: string; from: string; user?: string; device?: string; thought?: string;
                    ms: { hear?: number; think?: number; voice?: number }; covered?: boolean; failed?: string[] };
@@ -159,6 +176,7 @@ export type QueuedJob = { id: string; who: string; status: "waiting" | "thinking
                           priority?: number; what?: string };
 // what a queued job is, by its priority (talkjobs.ts PRIORITY) when it was not named -- DRAFT
 const QUEUED = [["talk", "a talk, someone waiting"], ["voice", "a voice made"], ["chatter", "a daemon's chatter"]] as const;
+export const queuedAs = (priority: number) => { const [kind, title] = QUEUED[priority] ?? QUEUED[0]; return { kind, title }; };
 export function queuedTask(j: QueuedJob): Task {
   const [kind, title] = QUEUED[j.priority ?? 0] ?? QUEUED[0];
   return { id: `queue-${j.id}`, kind, title: j.what || title, user: "the house", device: j.who || "a device",   // DRAFT

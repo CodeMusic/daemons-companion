@@ -463,6 +463,9 @@ export async function apiTruth<T>(path: string, body?: unknown): Promise<T> {
         KEPT.queue = KEPT.queue.filter((q) => q.path !== path);
         body = { ...was, ...(body as object) };
       }
+      // C-584: a care says when it was pressed, so sent late it counts for then -- and once (routes.ts pressedAt)
+      if (/^\/api\/daemon\/(feed|water|train|sleep|wake)$/.test(path))
+        body = { ...(body as object), press: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`, at: new Date().toISOString() };
       KEPT.queue.push({ path, body }); saveKept(); setOffline(KEPT.at);
       throw new Error("Kept on this phone. It goes to the companion the next time it answers.");
     }

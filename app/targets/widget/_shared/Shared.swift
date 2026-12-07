@@ -40,7 +40,6 @@ struct Snapshot: Codable {
   var rest: Int? = nil              // C-279: how well it has slept, 0..100 (C-266's care.rest), for the moon
   var wakesAt: Date? = nil          // C-300: asleep -- when it would wake by itself, so the widget is drawn again then
   var sky: Sky? = nil               // C-312: what the aurora waits on (the book mended; both editions met)
-  var slot: Int? = nil              // C-682: its party slot, so its picture can be asked for again in a new expression
   var song: SongSnap? = nil         // C-418: its own song, and the part it is learning -- TRAIN sings it
 }
 
@@ -237,6 +236,7 @@ enum Shared {
     if s.tired == "asleep", let w = s.wakesAt, w <= now { rouse(&s) }
     if s.carries, !Calendar.current.isDate(s.at, inSameDayAs: now) {
       s.fed = 0; s.watered = 0; s.trained = false; s.cue = nil; s.said = nil; s.song?.trainsToday = 0
+      s.at = now                                              // today's from here: pressed after this, it is not cleared again
     }
     return s
   }
@@ -368,11 +368,14 @@ enum Companion {
     }
   }
 
-  // C-682: the picture is shaded for its expression; one that changed with a press is asked for again
+  // C-682: the picture is shaded for its expression; one that changed with a press is asked for again -- for the daemon the
+  // companion says is here now, by the slot it is in now
   static func relook() async {
-    guard let s = Shared.snapshot, s.carries, let key = s.artKey, let look = s.expr?.name, let slot = s.slot,
+    guard let s = Shared.snapshot, s.carries, let key = s.artKey, let look = s.expr?.name,
           let cut = key.lastIndex(of: "/"), key[key.index(after: cut)...] != look else { return }
-    let art: Art? = await fetched("/api/art?party=\(slot)" + (look == "awake" ? "" : "&expression=\(look)"))
+    let st: DeviceState? = await fetched("/api/device/state")
+    guard let d = st?.daemon, d.artKey == key[..<cut], d.expression?.name == look else { return }
+    let art: Art? = await fetched("/api/art?party=\(d.slot)" + (look == "awake" ? "" : "&expression=\(look)"))
     if let png = art?.png, var now = Shared.snapshot, now.artKey == key, now.expr?.name == look {
       now.png = png; now.artKey = "\(key[..<cut])/\(look)"; Shared.snapshot = now
     }
@@ -403,7 +406,7 @@ enum Companion {
                        fed: d.life.fed.today, watered: d.life.watered.today, trained: d.life.trained, tired: d.life.tired,
                        cue: d.life.cue, png: png, artKey: key, said: nil, den: d.den, expr: d.expression, at: Date(),
                        sound: st.settings?.sound, volume: st.settings?.volume, edition: st.edition, rest: d.life.care?.rest,
-                       wakesAt: isoDate(d.life.wakesAt), sky: st.sky, slot: d.slot)
+                       wakesAt: isoDate(d.life.wakesAt), sky: st.sky)
       if s.png == nil { s.png = await art?.png }
       s.song = await song
       if let now = Shared.snapshot, now.said != nil, now.at > asked { return now }   // pressed meanwhile: the press stands

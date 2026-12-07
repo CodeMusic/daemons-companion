@@ -422,13 +422,17 @@ export function caresFor(store: Store, personality: number | null | undefined): 
 }
 // C-415: the daemon a care was given to -- the one the device that gave it carries, kept whatever the setting, so the
 // cares can be read apart later; anything other than a care stays the household's
-export const NO_ONE = 0;   // C-683: no daemon's personality, in practice
 export const CARE_KINDS = ["feed", "water", "train", "sleep", "wake"];
 export function careOwner(h: Host, store: Store, kind: string, deviceId = ""): number | null {
   if (!CARE_KINDS.includes(kind)) return null;
-  const d = carriedDaemon(h, store, deviceId);
-  // C-683: a device that carries none, while daemons are out, tends no one's -- kept as the household's it fed them all
-  return d ? d.personality >>> 0 : awayNow(h).length ? NO_ONE : null;
+  return tendedBy(h, store, deviceId);
+}
+// C-683: the daemon a device tends -- the one it carries, or, carrying none, the first out, which is the one the app shows
+// there (damagotchi/Daemon.tsx). It was no one's, so its cares were kept as the household's and fed every daemon, and what
+// it showed was every daemon's cares at once. null: none is out.
+export function tendedBy(h: Host, store: Store, deviceId = ""): number | null {
+  const d = carriedDaemon(h, store, deviceId) ?? awayNow(h)[0];
+  return d ? d.personality >>> 0 : null;
 }
 export function daemonLife(store: Store, now = new Date(), who: number | null = null): Life {
   const r = readingOf(store, now, who);
@@ -522,7 +526,7 @@ export function trainSong(h: Host, store: Store, deviceId = "", now = new Date()
   const evolves = (SPECIES[String(s.species)]?.evolutions ?? []).length > 0;
   const l = lesson(s.species, s.total, s.growth, s.trainsToday, evolves, s.shiny);   // C-482: a shiny learns a shiny's part
   if (l.part) l.tried = triedFor(l.part, l.before, triesOf(store));                       // C-587: the notes asked to be tried
-  if (l.gain > 0) store.logInteraction("exp", `${d.personality} ${l.gain} train ${now.toISOString()}`);
+  if (l.gain > 0) store.logInteraction("exp", `${d.personality} ${l.gain} train ${now.toISOString()}`, now);
   return { ...l, species: s.species };
 }
 

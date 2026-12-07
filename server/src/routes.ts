@@ -44,7 +44,7 @@ import grovesJson from "../data/groves.json" with { type: "json" };
 import schoolJson from "../data/school.json" with { type: "json" };
 const GROVES = grovesJson, SCHOOL = schoolJson;
 import { readIndex } from "./game/save/index.js";
-import { indexOf, artName, awayNow, careGiven, indexSongsWith, songNow, trainSong, careOwner, caresFor, soundings, carriedDaemon, daemonExpression, daemonFeelings, daemonLife, doStep, ENTRY_LIMIT, entry, grown, setWalk, skyOf, sync, today, walk, type Host } from "./core.js";
+import { indexOf, artName, awayNow, careGiven, indexSongsWith, songNow, trainSong, careOwner, tendedBy, caresFor, soundings, carriedDaemon, daemonExpression, daemonFeelings, daemonLife, doStep, ENTRY_LIMIT, entry, grown, setWalk, skyOf, sync, today, walk, type Host } from "./core.js";
 
 const SPECIES = speciesJson as unknown as Record<string, any>;
 
@@ -122,11 +122,13 @@ function pressedBefore(store: Store, press: unknown, now: Date): boolean {
 }
 
 // C-584: a press kept while the companion was out of reach says when it was made ("at"), and is kept as of then -- a SLEEP
-// pressed at ten and sent at seven is last night's, not a nap that begins at breakfast. Never the future, at most two days.
+// pressed at ten and sent at seven is last night's, not a nap that begins at breakfast. Never the future, at most two days;
+// and one just made is now, so a phone's clock a little behind the hub's puts no press before another device's.
 export function pressedAt(b: { press?: unknown; at?: unknown } | undefined, now: Date): Date {
   if (typeof b?.press !== "string" || !b.press || typeof b.at !== "string") return now;
   const t = Date.parse(b.at);
-  return t <= now.getTime() && now.getTime() - t <= PRESS_KEPT ? new Date(t) : now;
+  const ago = now.getTime() - t;
+  return ago > 2 * 60000 && ago <= PRESS_KEPT ? new Date(t) : now;
 }
 
 export function route(h: Host, store: Store, a: Ask, now = new Date()): Reply {
@@ -141,7 +143,7 @@ export function route(h: Host, store: Store, a: Ask, now = new Date()): Reply {
     }
     if (path === "/api/song/tries") return ok({ tries: triesOf(store) });
     if (path === "/api/meals") {                                       // C-635, C-636: the day's choices, and what the meals have done
-      const who = caresFor(store, carriedDaemon(h, store, deviceId)?.personality);
+      const who = caresFor(store, tendedBy(h, store, deviceId));
       return ok({ ...choicesNow(now), measures: measuresOf(mealsIn(store.interactionsSince(new Date(now.getTime() - 48 * 3600000), who)), now) });
     }   // C-587: the notes asked to be tried
     if (path === "/api/perspective") return ok({ ...perspectiveOf(store), about: PERSPECTIVE_TASKS });   // C-588: PERSPECTIVE THINKING
@@ -587,7 +589,7 @@ export function route(h: Host, store: Store, a: Ask, now = new Date()): Reply {
 
 function lifeNow(h: Host, store: Store, deviceId: string, now: Date): Reply {
   const d = carriedDaemon(h, store, deviceId);
-  const who = caresFor(store, d?.personality);              // C-415: its own cares
+  const who = caresFor(store, tendedBy(h, store, deviceId));   // C-415: its own cares; C-683: or the one shown here
   const lf = daemonLife(store, now, who);
   // C-357 (5): CONTAINER -- the form it is now (what it became here, until SYNC writes it), and a line under it for a week
   const save = d ? h.save.read() : null, form = d ? (evolvedOf(store, d.personality)?.to ?? d.species) : null;

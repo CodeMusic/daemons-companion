@@ -1,7 +1,7 @@
 // C-644 (the user, 2026-11-30, by multiple choice): THE AETHER's FRIENDS -- by invite code. You MAKE A CODE and give it
 // to someone; they ENTER it once, and you are friends until either of you REVOKES it. A file in your own hoard can then
-// be shared with them by name (its page, WHO IT IS SHARED WITH). How a friend from outside the household reaches what
-// you share is still to be decided (C-613), and the page says so. Every word DRAFT.
+// be shared with them by name (its page, WHO IT IS SHARED WITH). A friend from outside the household
+// reaches it on THE AETHER's site, by a passkey (C-613). Every word DRAFT.
 import { useCallback, useEffect, useState } from "react";
 import { Text, XStack, YStack } from "tamagui";
 import { enterInvite, friendsNow, makeInvite, revokeFriend, type Friend, type FriendsNow } from "../../platform/aether";
@@ -84,7 +84,7 @@ export function FriendsPage({ ink }: { ink: string }) {
         <Small color="$color10">Share a file of your own with a friend from its page in THE HOARD: WHO IT IS SHARED WITH, then FRIENDS. Revoking a friend closes everything shared with them by name. Never your daemons' places: FIND MY DAEMON is never shown to friends.</Small>
         {now && said ? <Small color="$color8">{said}</Small> : null}
       </Card>
-      <Small color="$color8">{"A friend outside the household cannot reach a shared file yet: how they will is still to be decided. DRAFT"}</Small>
+      <Small color="$color8">{"A friend outside the household opens what you share on THE AETHER's site, signed in with a passkey made from your code. DRAFT"}</Small>
     </YStack>
   );
 }

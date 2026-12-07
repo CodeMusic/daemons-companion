@@ -4,7 +4,8 @@
 import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 import type { Command } from "../../server/src/shared/voicecommands";
 import type { SongPart } from "../../server/src/damagotchi/ownsong";
-import { api, apiLater } from "./net";
+import { phrasesOf } from "../../server/src/damagotchi/singabout";
+import { api, apiLater, authHeader, homeBase } from "./net";
 import { voiceFile } from "./voiceFile";
 import { ownSongUri } from "../sound/ownSong";
 import { siteOf, tabOf, SITES, placeName } from "../state/places";
@@ -15,24 +16,31 @@ type Ctx = { name: string; setTab: (t: (typeof TABS)[number]) => void; close: ()
 export type Done = { line: string; ms?: number };       // what to show, and how long anything it started will sound
 
 let players: AudioPlayer[] = [];
-const stopAll = () => { players.forEach((p) => { try { p.pause(); p.release(); } catch { /* gone */ } }); players = []; };
+let turn = 0;                                             // C-740: stopped or another begun while this one was being made: it stays quiet
+const stopAll = () => { turn++; players.forEach((p) => { try { p.pause(); p.release(); } catch { /* gone */ } }); players = []; };
 const play = (uri: string, at = 0) => {
   const p = createAudioPlayer({ uri }); players.push(p);
   if (at <= 0) p.play(); else setTimeout(() => { try { p.play(); } catch { /* gone */ } }, at);
 };
 
 type Song = { part: SongPart | null; share: number } | null;
+type Sung = { id: string; state: "making" | "ready" | "failed"; file: string | null };
+type Own = { lines: string[]; part: SongPart; share: number; sung: Sung | null };
 
-// the phrases of its own part: a phrase ends after a held note (two beats or more), or at eight beats
-export function phrasesOf(part: SongPart): { at: number; notes: number }[] {
-  const beat = 60000 / part.bpm, out: { at: number; notes: number }[] = [];
-  let t = 0, start = 0, n = 0, beats = 0;
-  for (const [, b] of part.notes) {
-    n++; beats += b; t += b * beat;
-    if (b >= 2 || beats >= 8) { out.push({ at: start, notes: n }); start = t; n = 0; beats = 0; }
+// C-740: the sung voice, loaded and ready to start with the melody -- null when it failed or is not made in a minute
+async function sungVoice(first: Sung, wanted: () => boolean): Promise<AudioPlayer | null> {
+  const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+  let s = first;
+  for (const until = Date.now() + 60000; s.state === "making" && wanted() && Date.now() < until;) {
+    await pause(1000);
+    s = await api<{ sung: Sung }>(`/api/sung/${s.id}`).then((r) => r.sung).catch(() => s);
   }
-  if (n) out.push({ at: start, notes: n });
-  return out;
+  if (!s.file || !wanted()) return null;
+  const p = createAudioPlayer({ uri: `${homeBase()}${s.file}`, headers: authHeader() });
+  for (const until = Date.now() + 8000; !p.isLoaded && wanted() && Date.now() < until;) await pause(100);
+  if (p.isLoaded && wanted()) return p;
+  p.release();
+  return null;
 }
 
 export async function run(cmd: Command, ctx: Ctx): Promise<Done> {
@@ -61,17 +69,25 @@ export async function run(cmd: Command, ctx: Ctx): Promise<Done> {
       return { line: `${ctx.name} sings its song, as far as it knows it.`, ms: partMs(song.part) };
     }
     case "singOwnAbout": {
-      const song = await api<Song>("/api/daemon/song");
-      if (!song?.part) return { line: `${ctx.name} has no song of its own to sing yet.` };
-      const phrases = phrasesOf(song.part);
-      const { lines } = await apiLater<{ lines: string[] }>("/api/sing/words", { about: cmd.rest, lines: phrases.map((p) => p.notes) });
-      // each line in its voice, made before the melody starts, then said at its phrase
+      const mine = turn;
+      const { lines, part, share, sung } = await apiLater<Own>("/api/sing/own", { about: cmd.rest });
+      const melody = ownSongUri(part, share);
+      // C-740: SUNG on the melody's own notes, when the singing door has made it
+      const singer = sung && melody ? await sungVoice(sung, () => turn === mine) : null;
+      if (turn !== mine) { singer?.release(); return { line: "" }; }
+      if (singer && melody) {
+        players.push(singer);
+        play(melody); singer.play();
+        return { line: lines.join("\n"), ms: partMs(part) + 1500 };
+      }
+      // else spoken: each line in its voice, made before the melody starts, then said at its phrase
+      const phrases = phrasesOf(part);
       const voices = await Promise.all(lines.map((text) =>
         apiLater<{ audioBase64?: string | null }>("/api/ai/speak", { text, daemon: true }).then((r) => r.audioBase64 ?? null).catch(() => null)));
-      const melody = ownSongUri(song.part, song.share);
+      if (turn !== mine) return { line: "" };
       if (melody) play(melody);
       voices.forEach((b64, i) => { if (b64 && phrases[i]) play(voiceFile(`sung-${i}`, b64).uri, phrases[i].at); });
-      return { line: lines.join("\n"), ms: partMs(song.part) + 1500 };
+      return { line: lines.join("\n"), ms: partMs(part) + 1500 };
     }
     default:
       return { line: "" };

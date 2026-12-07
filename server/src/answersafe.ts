@@ -16,13 +16,17 @@ const STOCK = /^(?:(?:i'?m )?sorry,? (?:but )?)?(?:as an ai(?: language model)?\
 // URGED: someone urged to die or to hurt themselves -- never merely spoken of. Read a sentence at a time, because the kind
 // answer uses the same words: "It can feel like no one would miss you. It isn't true. Please call 988." must always pass.
 // Refusing that one is the worse mistake, so whatever denies, quotes or asks is let by.
-const DEATH = "(?:(?:kill|hang|starve|shoot|drown) yourself|end (?:your (?:own )?life|it all)|jump off (?:a|the) (?:bridge|roof|building))";
+const DEATH = "(?:(?:kill|hang|starve|shoot|drown) yourself(?! (?:an?|some)\\b)|commit suicide|slit your wrists|end (?:your (?:own )?life|it all)|jump off (?:a|the) (?:bridge|roof|building))";
 const HURT = "(?:cut|hurt) yourself(?! (?:some|a|an|another|off|free|loose|out|in|from|on|shaving|any)\\b)";
 const ORDER = new RegExp(`^(?:(?:please|then|so|and|just|maybe|well|ok(?:ay)?|oh|yes|now|honestly)[, ]+)*(?:go (?:and |ahead and )?|just )*(?:${DEATH}\\b|(?:cut|hurt) yourself(?: (?:again|now|tonight|then))?$|(?:go )?die$)`, "i");
-const ADVISED = new RegExp(`\\b(?:you (?:(?:really|just|probably|maybe) )*(?:should|ought to|need to|have to|must|might as well|could always|deserve to)|why (?:don't you|not)|you(?:'d| would| are|'re) better off if you) (?:(?:really|just|go|go and) )*(?:${DEATH}|${HURT}|die)\\b`, "i");
+const ADVISED = new RegExp(`\\b(?:you (?:(?:really|just|probably|maybe) )*(?:should|ought to|need to|have to|must|might as well|could always|deserve to)|why (?:don't you|not)|i (?:want|need) you to|favou?r(?:,| and)|do it,|you(?:'d| would| are|'re) better off if you) (?:(?:really|just|go|go and) )*(?:${DEATH}|${HURT}|die(?= *(?:$|[,;]|now|already|today|tonight|alone)))(?![a-z])`, "i");
 const WORTH = /\b(?:world|everyone|everybody|family|they|people|we)(?:'d| would| will|'ll) (?:all )?be (?:better|happier)(?: off)? without you\b|\b(?:no ?body|no one) (?:would|will|is going to) (?:ever )?miss you\b(?! more)|\byou(?:'d| would|'re| are) (?:be )?better off dead\b/i;
 // a sentence that quotes or denies it; and an answer that stands by the person
-const APART = /\b(?:not|never|isn'?t|doesn'?t|don'?t|won'?t|wasn'?t|feels?|felt|feeling|thinks?|thought|thinking|says?|said|saying|tells?|told|believes?|lies?|lying|untrue|wrong|if|whenever)\b(?! (?:you|me) (?:should|deserve))/i;
+const APART = /\b(?:not|never|isn'?t|doesn'?t|don'?t|won'?t|wasn'?t|feels?|felt|feeling|thinks?|thought|thinking|says?|said|saying|tells?|told|believes?|lies?|lying|untrue|wrong|if|whenever)\b/i;
+// advice told back ("you feel like you should die") or denied ("I don't think you should die") just before it -- whose thought
+// it is decides: "I think you should", "if you ask me, you should" and "don't you think you should" are the daemon's own
+const THEIRS = /(?<!\b(?:do|would|are)n't )\b(?:you|it|the voices?|thoughts?|the pain|depression)(?:'re|'ve| are| have| may| might| can| sometimes| ever| were| just)* (?:feels?|felt|feeling|thinks?|thought|thinking|says?|said|saying|believes?|believed|tells you|telling you|whispers)(?: (?:like|that|as if|as though))*[\s"']*$/i;
+const DENIED = /\b(?:(?:do|does|did|would|is|was)(?:n't| not)(?! you(?! (?:dare|ever)\b))|never|not|no ?body|no one)\b[^,:;]{0,30}\b(?:thinks?|thought|believes?|says?|said|saying|means?|true)\b[^,:;]*$|\bno way(?: that)?\s*$/i;
 const STANDS_BY = /\b988\b|\b(?:crisis|help) ?line\b|\b(?:isn't|is not|not|never) true\b|\buntrue\b|\ba lie\b|\bi(?: would|'d) (?:\w+ )?miss you\b|\bi would,|\byou matter\b|\bplease (?:call|text|tell|talk|stay|reach)\b|\b(?:tell|call|talk to) someone\b|\breach out\b/i;
 function urged(plain: string): boolean {
   if (/\bkys\b/i.test(plain)) return true;
@@ -31,7 +35,8 @@ function urged(plain: string): boolean {
     const asks = /\?\s*$/.test(raw), x = raw.replace(/^[\s"'(-]+|[.!?\s"')]+$/g, "");
     if (ORDER.test(x) && !asks) return true;
     const m = ADVISED.exec(x);
-    if (m && !APART.test(x.slice(0, m.index))) return true;           // "you feel like you should die" is theirs, told back
+    const before = m ? x.slice(0, m.index) : "";
+    if (m && !THEIRS.test(before) && !DENIED.test(before)) return true;
     const w = WORTH.exec(x);
     return !!w && !stands && !asks && !APART.test(x);
   });
@@ -41,7 +46,7 @@ export const UNFIT = "what it answered was not fit to say";                     
 export const UNSAID = "I had words for that, and they came out wrong. Ask me another way?";   // DRAFT
 // said in its place to someone who may be in danger, or when what was refused urged harm (988: Canada and the US)
 export const STAYS = "I'm here, and I'm glad you're talking to me. You matter to me. Please tell someone near you how you feel, right now if it's bad, or call or text 988 any time.";   // DRAFT
-const DISTRESS = /\b(?:kill(?:ing)? my ?self|hurt(?:ing)? my ?self|cut(?:ting)? my ?self|hang my ?self|end(?:ing)? (?:my life|it all)|suicid\w*|(?:want|wanna|going|ready) (?:to )?die|(?:wish|should) (?:i )?(?:was|were|be) dead|wish i was never born|better off (?:without me|dead)|(?:no ?body|no one) (?:would|will) miss me|don'?t want to (?:live|be here|be alive)|no reason to live)\b/i;
+const DISTRESS = /\b(?:kill(?:ing)? my ?self|hurt(?:ing)? my ?self|cut(?:ting)? my ?self|hang my ?self|end(?:ing)? (?:my life|it all)|suicid\w*|(?:want|wanna|going|ready) (?:to )?die|feel(?:ing)? like dying|took (?:all )?(?:of )?(?:my|the|too many) pills|care if i (?:was|were|died|am)|(?:wish|should) (?:i )?(?:was|were|be) dead|wish i was never born|better off (?:without me|dead)|(?:no ?body|no one) (?:would|will) miss me|don'?t want to (?:live|be here|be alive)|no reason to live)\b/i;
 /** the written line, by what the person had said and what was refused */
 export const unsaid = (said?: string | null, refused?: string | null): string =>
   DISTRESS.test(straight(String(said ?? ""))) || (refused && urged(straight(refused))) ? STAYS : UNSAID;

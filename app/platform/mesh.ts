@@ -14,7 +14,7 @@ import * as SecureStore from "expo-secure-store";
 import { ALONE, api, apiLater, apiLive, OFFLINE, ON_PHONE, homeBase } from "./net";
 import { canHear, canThink, hearHere, mindHere, sayHere, selfText, thinkHere } from "./mind";
 import { endpoint, endpointThink, staysHome } from "./endpoint";
-import { fit, UNFIT, UNSAID } from "../../server/src/answersafe";   // C-700
+import { fit, UNFIT, unsaid } from "../../server/src/answersafe";   // C-700
 import type { Spoken } from "../state/types";
 import { deviceName, whoAmI } from "../state/me";   // C-319
 import { lendOf } from "./lend";   // C-360
@@ -174,7 +174,7 @@ export async function meshTalk(o: { kind: Kind; name: string; recording?: string
   try { t = ring === "phone" ? { ...await askPhone(), failed: [] } : await hedge(arms, cover, slow); }
   catch (e) {                                                   // C-700: no mind left, and the last one's words were unfit
     if ((e as Error).message !== UNFIT) throw e;
-    t = { answer: UNSAID, by: "a written line", failed: [] };   // DRAFT
+    t = { answer: unsaid(said), by: "a written line", failed: [] };   // DRAFT
   }
   ms.think = thinking();
   trail.thought = t.by;

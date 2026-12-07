@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Text, XStack, YStack } from "tamagui";
 import { api, apiLater, ON_PHONE } from "../../platform/net";
-import { sendSaveNow } from "../game/Game";   // C-190: SEND THE SAVE NOW
+import { sendSaveNow } from "../../game/save";   // C-190: SEND THE SAVE NOW
 import { KIND_NAMES } from "../../state/data";
 import { lookFor } from "../../art/deviceSprites";
 const kindName = (k: string) => lookFor(k)?.name ?? KIND_NAMES[k] ?? k;   // as YOUR DEVICES names it

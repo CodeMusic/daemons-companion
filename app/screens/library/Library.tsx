@@ -1,6 +1,6 @@
 // the LIBRARY -- THE PLAYER'S MANUAL, CALLOW SCHOOL, THE GUIDE, NOTEBOOK, SONGBOOK, STREAM (C-145, C-156, C-233). (C-157: out of App.tsx.)
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioRecorder } from "expo-audio";
-import { File } from "expo-file-system";
+import { fileBase64 } from "../../platform/files";
 import { useState, type ReactElement } from "react";
 import { Image, Linking } from "react-native";
 import { Button, Text, XStack, YStack } from "tamagui";
@@ -417,7 +417,7 @@ function AskGuide() {
     try {
       const uri = b.recording;
       const r = await meshTalk({ kind: "guide", name: "THE GUIDE", text: b.text, recording: uri,
-                                 audioBase64: uri ? () => new File(uri).base64() : undefined, audioMime: "audio/mp4" });
+                                 audioBase64: uri ? () => fileBase64(uri) : undefined, audioMime: "audio/mp4" });
       setSaid(r); setState("");
       const v = await r.voice;
       if (v?.stream) speak({ stream: v.stream }); else if (v?.audioBase64) speak(v.audioBase64);   // C-317

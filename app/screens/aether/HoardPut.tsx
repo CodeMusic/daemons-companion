@@ -3,7 +3,7 @@
 // only once the hub's copy has been checked against it (platform/hoard.ts settle), and says plainly what it could not
 // remove: a picked file is a copy, and the one it was picked from is never this app's to delete. A file that WHEN
 // (SETTINGS, THE HOARD) holds back waits in a short queue here, each with SEND IT NOW. Every word DRAFT.
-import * as DocumentPicker from "expo-document-picker";
+import { blobOf, pickFiles } from "../../platform/files";
 import { useEffect, useState } from "react";
 import { Text, XStack, YStack } from "tamagui";
 import { mimeOf, sizeSaid, type Place } from "../../../server/src/hoard/rules";
@@ -58,10 +58,9 @@ export function PutIn({ ink, onBack, onPut }: { ink: string; onBack: () => void;
   const pick = async () => {
     setSaid("");
     try {
-      const r = await DocumentPicker.getDocumentAsync({ type: "*/*", copyToCacheDirectory: true, multiple: false });
-      if (r.canceled || !r.assets?.[0]) return;
-      const a = r.assets[0];
-      setPicked({ uri: a.uri, name: a.name, mime: mimeOf(a.name, a.mimeType), size: a.size ?? null, blob: (a as { file?: Blob }).file });
+      const [a] = await pickFiles("*/*");
+      if (!a) return;
+      setPicked({ uri: a.uri, name: a.name, mime: mimeOf(a.name, a.mimeType), size: a.size ?? null, blob: blobOf(a) });
       setDone(null); setHeld(null);
     } catch (e) { setSaid((e as Error).message); }
   };

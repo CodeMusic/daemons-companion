@@ -1,7 +1,7 @@
 // DAEMON -- Yours (its life, care, TALK, SYNC, NEARBY, meetings), Party; the INDEX and the Routines are their own files. (C-157: out of App.tsx.)
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioRecorder } from "expo-audio";
 import { creatorNow } from "../../server/src/psyche/witching";   // C-314: only the real hour keeps a dawn
-import { File } from "expo-file-system";
+import { fileBase64 } from "../platform/files";
 import { keepStreamed, keepVoice, readingVoice } from "../platform/voiceFile";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Pressable } from "react-native";
@@ -310,7 +310,7 @@ export function TalkCard({ ink, name }: { ink: string; name: string }) {
   const [state, setState] = useState<"" | "listening" | "thinking">("");
   const [said, setSaid] = useState<Spoken | null>(null);
   const [trail, setTrail] = useState("");   // C-307: which minds took part
-  const [heard, setHeard] = useState<File | null>(null);   // the answer's voice, kept on the phone to hear again
+  const [heard, setHeard] = useState<{ uri: string } | null>(null);   // the answer's voice, kept on the phone to hear again
   const answered = (r: Spoken) => {
     const f = r.audioBase64 && r.answer ? keepVoice(`talk:${r.answer}`, r.audioBase64) : null;
     setHeard(f); speak(f ?? r.audioBase64);
@@ -335,7 +335,7 @@ export function TalkCard({ ink, name }: { ink: string; name: string }) {
     try {
       // C-307: THE MIND -- heard, thought and said by whichever minds the ring allows; the words shown as soon as thought
       const uri = recorder.uri;
-      const r = await meshTalk({ kind: "talk", name, recording: uri, audioBase64: () => new File(uri).base64(), audioMime: "audio/mp4" });
+      const r = await meshTalk({ kind: "talk", name, recording: uri, audioBase64: () => fileBase64(uri), audioMime: "audio/mp4" });
       setSaid(r); setTrail(trailSaid(r.trail)); setState("");
       const v = await r.voice;
       setTrail(trailSaid(r.trail));

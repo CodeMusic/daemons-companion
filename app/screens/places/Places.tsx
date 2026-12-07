@@ -7,8 +7,8 @@ import { Input, Text, XStack, YStack } from "tamagui";
 import { KIND_NAMES } from "../../state/data";
 import { DeviceSprite, lookFor, makerOf, MAKERS } from "../../art/deviceSprites";
 import { setPalette } from "../../state/look";
-import * as SecureStore from "expo-secure-store";
-import { ALONE, api, HANDHELD, HandheldNow, isAway, KEEP, OFFLINE, ON_PHONE, redrawWidgetNow, WIDGET } from "../../platform/net";
+import { remember, remembered } from "../../platform/remember";
+import { ALONE, api, HANDHELD, HandheldNow, isAway, OFFLINE, redrawWidgetNow, WIDGET } from "../../platform/net";
 import { Brand, Carried, DeviceRow, DeviceSettings, Link, type Yours } from "../../state/types";
 import { Action, Art, Card, Choice, Eyebrow, Pending, Result, Small } from "../../shared/ui/ui";
 import { useApi } from "../../platform/useApi";
@@ -359,15 +359,10 @@ function OwnSettingsCard({ id, ink, daemon, firmware = null }: { id: string; ink
 type Order = "recent" | "maker" | "name";
 const ORDER_KEY = "devices-order";
 async function loadOrder(): Promise<Order> {
-  try {
-    const v = ON_PHONE ? await SecureStore.getItemAsync(ORDER_KEY, KEEP) : globalThis.localStorage?.getItem(`daemons-${ORDER_KEY}`);
-    return v === "maker" || v === "name" ? v : "recent";
-  } catch { return "recent"; }
+  const v = await remembered(ORDER_KEY);
+  return v === "maker" || v === "name" ? v : "recent";
 }
-function saveOrder(o: Order) {
-  try { if (ON_PHONE) SecureStore.setItemAsync(ORDER_KEY, o, KEEP).catch(() => {}); else globalThis.localStorage?.setItem(`daemons-${ORDER_KEY}`, o); }
-  catch { /* remembered for this visit only */ }
-}
+const saveOrder = (o: Order) => remember(ORDER_KEY, o);
 // the user, 2026-11-16: four rows read "This phone's widget" -- only the asker's own is; another is named for its phone
 const nameOf = (d: DeviceRow) => d.kind === "iphone-widget" && d.mine === false
   ? (d.owner ? `${d.owner}'s widget` : "Another phone's widget")   // DRAFT

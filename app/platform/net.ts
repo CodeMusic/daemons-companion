@@ -464,7 +464,7 @@ export async function apiTruth<T>(path: string, body?: unknown): Promise<T> {
         KEPT.queue = KEPT.queue.filter((q) => q.path !== path);
         body = { ...was, ...(body as object) };
       }
-      KEPT.queue = hold(KEPT.queue, path, body); saveKept();   // C-584: a care says when it was pressed, and is counted once setOffline(KEPT.at);
+      KEPT.queue = hold(KEPT.queue, path, body); saveKept(); setOffline(KEPT.at);   // C-584: a care says when it was pressed, and is counted once
       throw new Error("Kept on this phone. It goes to the companion the next time it answers.");
     }
     throw e;

@@ -30,6 +30,7 @@ import os
 import tempfile
 from pathlib import Path
 
+from .admin import COMMANDS as ADMIN
 from .names import Names, shown_name
 from .perspective import DOWN, ROVERBYTE, labelled
 
@@ -58,6 +59,7 @@ HELP_LINES = (("speak", "• speak hello there: I say it out loud"),
 HELP_OTHERS = ("• call {name}: talk with {name} instead of me",
                "• @{name}: hello: ask {name} just one thing",
                "• go home (or end, exit, quit): brings RoverByte back")
+HELP_ADMIN = "• who's waiting: people not on your list, for you to approve"
 HELP_HERE = "Here now: {names}"
 HELP_ALONE = "No other daemons are here yet. Send one over from your game and you can talk with it."
 HELP_MAKE = "Or just talk to me. I can make pictures, songs and music videos too."
@@ -75,6 +77,7 @@ class Replies:
         self._pool: concurrent.futures.ThreadPoolExecutor | None = None
         self.names = Names(hub, self.home)
         self.table = lambda: None           # register(): the hub's command table, for `help`; None: not known
+        self.admin = None                   # register(): C-765
         self._busy: set[str] = set()        # chats with an answer waiting or running: touched only on the loop
 
     def _executor(self):
@@ -126,6 +129,8 @@ class Replies:
     # ---- on a worker thread
     def _work(self, chat: str, sender: str, cmd: str, arg: str, level: dict) -> list[tuple[str, str]]:
         """What to send, in order: [("voice"|"image"|"text", a path or a line)]."""
+        if cmd in ADMIN:                    # C-765: the door sends these only from an owner's own DM
+            return [("text", self.admin.answer(chat, cmd, arg))] if self.admin is not None else []
         species = self.forms.form(chat)
         if cmd == "speak":
             text = " ".join(arg.split())[:MAX_SPEAK].strip()
@@ -192,6 +197,8 @@ class Replies:
                 out += [line.format(name=others[0]) for line in HELP_OTHERS] + [HELP_HERE.format(names=", ".join(others))]
             else:
                 out.append(HELP_ALONE)
+        if level.get("id") == "owner" and self.admin is not None:
+            out.append(HELP_ADMIN)
         out.append(HELP_MAKE if level.get("tools", "owner") != "chat" else HELP_TALK)
         return "\n".join(out)
 

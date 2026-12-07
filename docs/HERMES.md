@@ -155,6 +155,8 @@ else. Matching is case-blind, after trimming punctuation and emoji. The starting
 | *become <name>* | starts with (also "switch to", "channel", "let me talk to <name>") | RoverByte uses PERSPECTIVE: takes that form, replies as it, with its sprite |
 | *back to RoverByte* | fuzzy contains (also "be yourself") | the form ends; RoverByte again, with its sprite |
 | *help* | the whole text (also "commands", "what can you do") | what this person can text, and which daemons are here |
+| *who's waiting* | the owner's own DM only (also "has anyone texted who is not on the allow list") | the people held as requests, numbered; a handle is shown whole when this Mac has seen it (C-765) |
+| *approve 1 as family* | the owner's own DM only | lets that one in at that level; with no level it asks which, and the next text may be just the level; `named Sam` gives a name. Never as Owner (C-765) |
 | *call <name>* | the whole text (also "bring in", "summon", "talk to") | as *become*, when it is the full name of a daemon that is here |
 | *go home* | the whole text (also "end", "quit", "exit", "bring back rover") | as *back to RoverByte*, only while in another form |
 

@@ -265,6 +265,9 @@ class _NoHub:
     def set_notify(self, *a, **k):
         return False
 
+    def add_person(self, *a, **k):
+        return False
+
     def notify_list(self, *a, **k):
         return None
 
@@ -449,7 +452,9 @@ class Door:
                 forms.back(chat, level, breaker=self)
             return None
         if self.replies is not None:
-            hit = self._whole(forms, chat, text, ROVERBYTE) or match(text, self._command_table())
+            admin = getattr(self.replies, "admin", None) if owner_dm else None      # C-765: the owner's own DM only
+            hit = (admin.read(chat, text) if admin is not None else None)
+            hit = hit or self._whole(forms, chat, text, ROVERBYTE) or match(text, self._command_table())
             if hit is not None:
                 adapter = getattr(gateway, "adapters", {}).get(src.platform) if gateway is not None else None
                 if adapter is not None:
@@ -751,6 +756,13 @@ class Door:
             asyncio.run_coroutine_threadsafe(n.run(adapter, chats), loop).result(timeout=120)
         except Exception:
             log.exception("daemons_levels: the new-daemon poll did not finish")
+
+    def let_in(self, raw: str | None) -> None:
+        """C-765: the owner has just let someone in: their next text is asked about afresh, and the sync runs now."""
+        forget = getattr(self.hub, "forget_handle", None)
+        if raw and forget is not None:
+            forget(raw)
+        self.kick()
 
     def kick(self) -> None:
         self._wake.set()

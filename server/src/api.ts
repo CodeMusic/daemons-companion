@@ -59,6 +59,7 @@ import { deviceArt, headOf, repaint, streakColours } from "./art.js";
 import { prunable } from "./backups.js";
 import { createConnection } from "node:net";
 import { fixesOf, walkedSince } from "./where.js";   // C-569: the night's places, in shapes
+import { wireFlags } from "./game/save/mailbox.js";
 import { denyOf, keepWireSettings, lineAsk, lineFor, runNight, wireQueue, wireSettings, type DayShapes } from "./game/wire.js";   // C-569: THE WIRE
 import { aim, DeviceHub, type Via } from "./devices/device.js";
 import { Devices, validDeviceId } from "./devices/devices.js";
@@ -337,7 +338,7 @@ export function watchSave(cfg: Config, store: Store, every = 2000) {
     }
     if (!changedAt || Date.now() - changedAt < 2 * every) return;     // held still
     let bytes: Uint8Array, asks: boolean;
-    try { bytes = new Uint8Array(readFileSync(path)); asks = readSave(bytes).party.some((d) => d.asked); } catch { changedAt = 0; return; }
+    try { bytes = new Uint8Array(readFileSync(path)); asks = readSave(bytes).party.some((d) => d.asked) || wireFlags(bytes).calling; } catch { changedAt = 0; return; }
     recordSave(cfg, bytes, "game", "this computer");                  // C-364: a SYNC's own write is already there
     const id = sha1(bytes), wed = store.married(), p = (() => { try { return readProfile(bytes); } catch { return null; } })();
     const ours = !!wed && !!p && wed.name === p.name && wed.trainerId === p.trainerId && wed.secretId === p.secretId;

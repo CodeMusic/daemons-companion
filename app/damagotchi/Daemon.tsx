@@ -81,6 +81,7 @@ export function DaemonScreen({ ink, goSettings }: { ink: string; goSettings: () 
                           returned: string[]; refused: string[]; firstLink: boolean; recalledSeen: boolean;
                           grew: { nickname: string; exp: number; from: number; to: number } | null;
                           backup: string | null; casino: { won: number; spins: number; from: number; to: number } | null;
+                          wire?: { delivered: number; heard: number; calling: boolean };
                           player?: string; arrivals?: Arrival[] }>("/api/sync", {});
     heardSync(r);                                               // C-261: RECEIVED, for what it brought
     const said: string[] = [];
@@ -90,6 +91,9 @@ export function DaemonScreen({ ink, goSettings }: { ink: string; goSettings: () 
     r.returned.forEach((n) => said.push(`${n} is home.`));
     r.refused.forEach((n) => said.push(n));                     // T-397: the server says why, whole
     if (r.recalledSeen) said.push("The daemon you brought home in the game is settled here too.");
+    // C-569: THE TELEPHONE in the player's house (DRAFT)
+    if (r.wire?.calling) said.push("Your call from the telephone came through.");
+    if (r.wire?.delivered) said.push(`${r.wire.delivered} message${r.wire.delivered === 1 ? " is" : "s are"} waiting on the telephone in BLANCHE.`);
     if (r.casino) {                                             // C-149: the CASINO's coins, written into the save's money (DRAFT)
       const c = r.casino, spins = `${c.spins} spin${c.spins === 1 ? "" : "s"}`;
       said.push(c.to === c.from && c.won > 0 ? `The CASINO won ${c.won.toLocaleString()} over ${spins}, but your MONEY is already full.`

@@ -4,10 +4,9 @@
 // choose KEPT IN THE HOARD as a text file of your own. C-629: a note is written in WORDS or EMOJI ALONE (Tongue.tsx).
 // server/src/lifemanagement/notes.ts keeps the rules. Every word DRAFT.
 import { useState } from "react";
-import { Platform, TextInput } from "react-native";
+import { TextInput } from "react-native";
 import { Text, XStack, YStack } from "tamagui";
-import * as DocumentPicker from "expo-document-picker";
-import { File } from "expo-file-system";
+import { pickFiles, textOf } from "../platform/files";
 import { api, ALONE } from "../platform/net";
 import { useApi } from "../platform/useApi";
 import { Action, Card, Entry, Eyebrow, Small, whenSaid } from "../shared/ui/ui";
@@ -35,13 +34,6 @@ export const NOTES_WORDS = {   // DRAFT, every one
 };
 const W = NOTES_WORDS;
 const paper = { color: "#1b1d22", fontSize: 16, paddingHorizontal: 12 } as const;
-
-// a picked file's text: the browser's File on the site, the file on disk in the app
-async function textOf(a: DocumentPicker.DocumentPickerAsset): Promise<string> {
-  const web = (a as unknown as { file?: Blob }).file;
-  if (Platform.OS === "web" && web) return await web.text();
-  return await (new File(a.uri) as unknown as { text(): Promise<string> }).text();
-}
 
 export function NotesSection({ ink }: { ink: string }) {
   const [view, setView, err] = useApi<View>("/api/notes");
@@ -190,10 +182,10 @@ function BringIn({ ink, onDone }: { ink: string; onDone: (v: View | null) => voi
   };
   const pick = async () => {
     try {
-      const r = await DocumentPicker.getDocumentAsync({ type: ["text/*", "text/markdown", "text/plain"], copyToCacheDirectory: true, multiple: true });
-      if (r.canceled || !r.assets?.length) return;
+      const picked = await pickFiles(["text/*", "text/markdown", "text/plain"], true);
+      if (!picked.length) return;
       setSaid(W.bring.reading);
-      await send(await Promise.all(r.assets.map(async (a) => ({ name: a.name, text: await textOf(a) }))));
+      await send(await Promise.all(picked.map(async (a) => ({ name: a.name, text: await textOf(a) }))));
     } catch (e) { setSaid((e as Error).message); }
   };
   return (

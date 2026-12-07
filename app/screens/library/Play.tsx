@@ -290,6 +290,11 @@ function Instrument({ p, song, keyAt, onKey, onSongs }: { p: PlayData; song: Son
   let done = 0;
   for (let k = Math.min(target.length, played.length); k > 0; k--)
     if (played.slice(-k).every((m, i) => pc(m) === pc(target[i]))) { done = k; break; }
+  // T-521 (the user, 2026-11-04: "it makes it hard to play songs"): each note ahead says which string or hole it is, and
+  // the next one's is the one that stands out
+  const degreeOf = (m: number) => SCALE.indexOf(pc(m - keyAt));
+  const next = song && !joined && done < target.length ? degreeOf(target[done]) : -1;
+  const isNext = (d: number) => next >= 0 && SCALE[d] % 12 === SCALE[next];
   const shown = joined ? joined.song.notes.map((n) => midiOf(n) ?? 60) : song ? target : played.slice(-12);
 
   return (
@@ -303,7 +308,13 @@ function Instrument({ p, song, keyAt, onKey, onSongs }: { p: PlayData; song: Son
             <XStack key={i} alignItems="center">
               {joined && i > 0 ? <YStack width={10} height={3} backgroundColor={p.keyColours[pc(m)]} /> : null}
               <YStack width={glow ? 22 : 18} height={glow ? 22 : 18} borderRadius={12} borderWidth={2} borderColor={ghost ? p.keyColours[pc(m)] : p.outline}
-                      backgroundColor={ghost ? "transparent" : joined ? (glow ? "#fff6d8" : p.keyColours[pc(m)]) : p.keyColours[pc(m)]} />
+                      alignItems="center" justifyContent="center"
+                      backgroundColor={ghost ? "transparent" : joined ? (glow ? "#fff6d8" : p.keyColours[pc(m)]) : p.keyColours[pc(m)]}>
+                {song && !joined && degreeOf(m) >= 0 ? (
+                  <Text allowFontScaling={false} fontFamily="$mono" fontSize={11} lineHeight={13} fontWeight={i === done ? "900" : "600"}
+                        color={ghost ? (i === done ? "$color12" : "$color10") : pc(m) >= 7 ? "#fbfaf6" : "#1d2026"}>{degreeOf(m) + 1}</Text>
+                ) : null}
+              </YStack>
             </XStack>
           );
         })}
@@ -314,21 +325,22 @@ function Instrument({ p, song, keyAt, onKey, onSongs }: { p: PlayData; song: Son
       <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: H, borderRadius: 8, backgroundColor: "#1d2026", overflow: "hidden" }}
             {...(harp ? harpTouch : flutePan.panHandlers)}>
         {harp ? Array.from({ length: 8 }, (_, d) => (
-          <View key={d} pointerEvents="none" style={{ position: "absolute", left: ((d + 0.5) * w) / 8 - (lit === d ? 2.5 : 1.5), top: 14, bottom: 14,
-                                                     width: lit === d ? 5 : 3, borderRadius: 2, backgroundColor: p.keyColours[pc(midiAt(d))],
-                                                     opacity: lit === d ? 1 : 0.75 }} />
+          <View key={d} pointerEvents="none" style={{ position: "absolute", left: ((d + 0.5) * w) / 8 - (lit === d || isNext(d) ? 2.5 : 1.5), top: 14, bottom: 24,
+                                                     width: lit === d || isNext(d) ? 5 : 3, borderRadius: 2, backgroundColor: p.keyColours[pc(midiAt(d))],
+                                                     opacity: lit === d || isNext(d) ? 1 : next >= 0 ? 0.4 : 0.75 }} />
         )) : Array.from({ length: 8 }, (_, d) => {
           const size = Math.min(w / 4, H / 2) * 0.62;
           return (
             <View key={d} pointerEvents="none" style={{ position: "absolute", left: ((d % 4) + 0.5) * (w / 4) - size / 2,
                                                        top: (d < 4 ? H * 0.28 : H * 0.72) - size / 2, width: size, height: size, borderRadius: size,
-                                                       borderWidth: 4, borderColor: p.keyColours[pc(midiAt(d))],
+                                                       borderWidth: isNext(d) ? 8 : 4, borderColor: p.keyColours[pc(midiAt(d))],
+                                                       opacity: isNext(d) || hole === d || next < 0 ? 1 : 0.5,
                                                        backgroundColor: hole === d ? p.keyColours[pc(midiAt(d))] : "transparent" }} />
           );
         })}
         {Array.from({ length: 8 }, (_, d) => (
           <Text key={`n${d}`} allowFontScaling={false} pointerEvents="none" position="absolute" fontFamily="$mono" fontSize={11} color="#9aa0aa"
-                left={harp ? ((d + 0.5) * w) / 8 - 4 : ((d % 4) + 0.5) * (w / 4) - 4} top={harp ? H - 14 : (d < 4 ? H * 0.28 : H * 0.72) - 7}>{d + 1}</Text>
+                left={harp ? ((d + 0.5) * w) / 8 - 4 : ((d % 4) + 0.5) * (w / 4) - 4} top={harp ? H - 20 : (d < 4 ? H * 0.28 : H * 0.72) - 7}>{d + 1}</Text>
         ))}
         {came ? <Came species={came.species} ms={came.ms} top={H * 0.1} /> : null}
         {floats.map((f) => <Floating key={f.id} pcAt={f.pcAt} x={f.x} y={f.y} onDone={() => setFloats((all) => all.filter((o) => o.id !== f.id))} />)}

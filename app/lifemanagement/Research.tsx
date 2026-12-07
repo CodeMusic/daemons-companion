@@ -4,10 +4,9 @@
 // expert's proposed to KEEP or DECLINE. A finding kept is 2 ARETE. What the expert may draw in is ticked per study, all off
 // until you turn it on, and each answer says what it read (server/src/lifemanagement/research.ts). Every word DRAFT.
 import { useCallback, useEffect, useState } from "react";
-import { Platform, TextInput } from "react-native";
+import { TextInput } from "react-native";
 import { Text, XStack, YStack } from "tamagui";
-import * as DocumentPicker from "expo-document-picker";
-import { File } from "expo-file-system";
+import { base64Of, pickFiles } from "../platform/files";
 import { api, ALONE } from "../platform/net";
 import { useApi } from "../platform/useApi";
 import { Action, Card, Entry, Eyebrow, Pending, Small } from "../shared/ui/ui";
@@ -34,18 +33,6 @@ function Area({ value, onChange, placeholder, rows = 4 }: { value: string; onCha
                  style={{ ...paper, minHeight: rows * 22 + 20, textAlignVertical: "top", lineHeight: 22 }} />
     </YStack>
   );
-}
-
-// a picked file's bytes as base64: the browser's File on the site, the file on disk in the app
-async function base64Of(a: DocumentPicker.DocumentPickerAsset): Promise<string> {
-  const web = (a as unknown as { file?: Blob }).file;
-  if (Platform.OS === "web" && web) {
-    const bytes = new Uint8Array(await web.arrayBuffer());
-    let s = "";
-    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    return btoa(s);
-  }
-  return await (new File(a.uri) as unknown as { base64(): Promise<string> }).base64();
 }
 
 function NewStudy({ ink, onDone }: { ink: string; onDone: (v: View | null) => void }) {
@@ -119,9 +106,8 @@ function Sources({ s, ink, onView }: { s: Study; ink: string; onView: (v: View) 
   };
   const file = async () => {
     try {
-      const r = await DocumentPicker.getDocumentAsync({ type: ["application/pdf", "text/*", "application/json"], copyToCacheDirectory: true, multiple: false });
-      if (r.canceled || !r.assets?.[0]) return;
-      const a = r.assets[0];
+      const [a] = await pickFiles(["application/pdf", "text/*", "application/json"]);
+      if (!a) return;
       setSaid(`Sending ${a.name} to the companion…`);
       const v = await post("/api/research/source/file", { name: a.name, mime: a.mimeType ?? "", data: await base64Of(a) });
       if (v?.read) setSaid(v.read.chars ? `Kept, and ${v.read.chars.toLocaleString()} characters read.` : "Kept, but its text could not be read here -- paste it as text too.");

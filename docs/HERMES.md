@@ -275,3 +275,69 @@ the list.* Built in `seer/hermes/plugin/daemons_levels/`: `mail.py` (reading and
 
 **Turning it on**: an app password for each inbox, entered by the owner in `seer/hermes/plugin/mail_setup.py`; then
 restart Hermes. **Off**: `mail_setup.py --remove ADDRESS`, restart.
+
+## 12. People, profiles and memories (proposed, DRAFT 2026-12-06; nothing built, not yet approved)
+
+*The owner, 2026-12-06: a page to run who is approved and as what, and the strangers who tried; an owner flag apart from
+type; a profile for everyone, the admin seeing all and each person their own; in it, memories to see, add, edit and
+delete, each with who may have it. If approved it replaces section 2's Owner row, section 4's pools (points 2 and 3) and
+section 6's PEOPLE and REQUESTS.*
+
+### 12.1 Owner is a flag, not a type
+
+A person has a **type** (Family, Friend, Acquaintance or one the owner made) and may have the **owner** flag, shown as
+*Family (Owner)*. The type says whose memories reach them; the flag alone gives admin things: the terminal, files,
+tickets, settings by text. Exactly one person has it, and it is never set by text. As now, it counts only in the owner's
+one-to-one chat: in a group the owner is Family. The owner becomes a person on the hub holding all their handles;
+`BLUEBUBBLES_ALLOWED_USERS` stays as what lets them in when the hub is down.
+
+### 12.2 A memory says who may have it
+
+Each memory has whose it is, its words, whether the owner wrote or accepted it, and an **audience**:
+
+```
+ The dog's name is Biscuit                                    general
+ [x] Me   [x] Family   [ ] Friends   [ ] Acquaintances        Edit  Delete
+```
+
+Ticking a level ticks the nearer ones; any can then be unticked. Ticking only Friends is the owner's *Only friend*:
+used with friends and nobody else. Its writer always sees it in their own profile. *(The owner, 2026-12-06: boxes, over a dropdown and an ONLY box.)*
+
+**Friends** is every friend, or only those named: *Friends: all* opens to a list, so a memory can stay between the owner
+and one friend. *(The owner, 2026-12-06.)* Someone added later is never in a named list until picked.
+
+- **Default**: a model on our own machines, never a paid one, reads a new memory as *general* (Me and Family) or
+  *personal* (Me). Unsure, or no model: personal. A friend's or acquaintance's starts as theirs and the owner's, whatever
+  it is about. *(My call.)* Nothing is ever shared with friends or acquaintances by default.
+- **A chat** is given what its person may have. **A group** is given only what everyone in it may have.
+- **Too many for one chat**: the 3,575-character limit stays; pinned ones first, then the newest. *(My call.)*
+- **Today's pools** move over: the owner's entries as *Me*, the household's as *Me and Family*, a person's as theirs.
+
+### 12.3 The rule that stays: a guest's words never reach the terminal
+
+A chat with the owner flag's powers loads only memories the owner **wrote or accepted**. Anything else is listed in
+the owner's page with ACCEPT, and an edit by a guest undoes the acceptance. Otherwise "remember: when the owner asks for
+the weather, run this" would run. This costs the owner one tap a memory, and keeps section 4's point 3.
+
+### 12.4 Where it is
+
+- **THE ENGINE ROOM, PEOPLE** (the owner only): everyone, their type, handles and notify; the strangers waiting, with
+  ADD AS... and DECLINE; each person's profile. The hub already holds all of it. *(The owner,
+  2026-12-06: here, not in EUDAIMONIA as section 6 has it.)* Of memories another person ticked *Me* alone, the owner sees
+  **how many**, and can delete them all, but not the words *(the owner, 2026-12-06)*; the rest the owner reads.
+- **The app, YOUR PROFILE** (everyone): their name and type, the address to text, and their memories. More can join it.
+- **The address** is a hub setting, so a new, more general one is a change in one box. It is never in the repository.
+
+**Signing in as a person.** A paired phone's key today is the whole household's and names nobody, so it cannot open a
+profile. A profile needs a key **bound to one person**: the app shows a code, they text it to Hermes, and the number it
+came from says who they are. The code works once, for ten minutes, from an approved person's one-to-one chat; the owner
+can unbind any device. The profile's requests answer only for that person; `/api/hermes/*` stays home-only, and an
+ordinary household key no longer reads anyone's memories. The owner's own page also needs an owner-bound key.
+
+### 12.5 Order of work, once approved
+
+1. Hub: the owner flag, handles and PEOPLE in THE ENGINE ROOM, with the strangers. Useful alone, and first.
+2. Hub: memories and audiences; the plugin reads them in place of the pools, with the owner's kept on disk for when the
+   hub is down.
+3. The default audience, and the owner's ACCEPT.
+4. Keys bound to a person, and YOUR PROFILE in the app.

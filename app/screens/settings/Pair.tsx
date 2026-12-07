@@ -1,9 +1,8 @@
 // pairing a phone with its companion, or the phone alone with Delta (C-53, C-111). (C-157: out of App.tsx.)
-import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
 import { Linking, Platform } from "react-native";
 import { Input, Text, YStack } from "tamagui";
-import { api, AWAY, hostAlone, KEEP, keepSiteToken, keepTailnet, LOCAL, ON_PHONE, SERVER, setConnection, WIDGET } from "../../platform/net";
+import { api, AWAY, hostAlone, keepConnection, keepSiteToken, keepTailnet, LOCAL, ON_PHONE, SERVER, setConnection, WIDGET } from "../../platform/net";
 import { Action, Choice, Small } from "../../shared/ui/ui";
 
 export function PairScreen({ onPaired }: { onPaired: () => void }) {
@@ -22,9 +21,7 @@ export function PairScreen({ onPaired }: { onPaired: () => void }) {
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? `the companion answered ${r.status}`);
       if (!ON_PHONE) { keepSiteToken(j.token, base); setConnection({ server: base, token: j.token }); onPaired(); return; }   // C-170: kept under the server it was paired with
-      await SecureStore.setItemAsync("server", base, KEEP);
-      await SecureStore.setItemAsync("token", j.token, KEEP);
-      if (j.away) { await SecureStore.setItemAsync("away", j.away, KEEP); setConnection({ away: j.away }); }   // C-56
+      await keepConnection(base, j.token, j.away);                    // C-56: and the way from away
       await keepTailnet(j.tailnet);                                   // the way home on the tailnet, from anywhere
       setConnection({ server: base, token: j.token });
       WIDGET?.shareWithWidget({ server: base, token: j.token, away: AWAY });   // C-100

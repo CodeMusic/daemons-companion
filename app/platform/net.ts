@@ -593,6 +593,12 @@ export function setConnection(c: { server?: string; token?: string | null; away?
   if (c.token !== undefined) TOKEN = c.token;
   if (c.away !== undefined) AWAY = c.away;
 }
+// what pairing gave a phone, kept with its keys: the companion's address, this phone's key, and the way from away (C-56)
+export async function keepConnection(server: string, token: string, away?: string | null) {
+  await SecureStore.setItemAsync("server", server, KEEP);
+  await SecureStore.setItemAsync("token", token, KEEP);
+  if (away) { await SecureStore.setItemAsync("away", away, KEEP); setConnection({ away }); }
+}
 export function onUnpaired(f: () => void) { unpaired = f; }
 
 // C-100 / C-111: the widget drawn again -- by the companion it asks, or on a phone alone, by the app

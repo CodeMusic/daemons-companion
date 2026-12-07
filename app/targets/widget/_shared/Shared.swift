@@ -161,6 +161,11 @@ func isoDate(_ s: String?) -> Date? {
   return f.date(from: s) ?? ISO8601DateFormatter().date(from: s)
 }
 
+// Read if it can be, and never a reason to refuse the rest of an answer
+struct Lenient<T: Decodable>: Decodable {
+  let value: T?
+  init(from d: Decoder) throws { value = try? T(from: d) }
+}
 // The day's life, as GET /api/daemon/life and POST /api/daemon/<care> answer (server/src/damagotchi/life.ts)
 struct Life: Decodable {
   struct Count: Decodable { let today: Int; let due: Int }
@@ -169,6 +174,7 @@ struct Life: Decodable {
   struct Care: Decodable { let rest: Int }   // C-279: the rest of C-266's care is not drawn here
   let care: Care?
   let wakesAt: String?                       // C-300
+  let expression: Lenient<Expr>?             // C-682: how it looks now, so a press that wakes it opens its eyes
   struct Song: Decodable { let share: Double; let ready: Bool; let trainsToday: Int }
   let song: Song?                            // C-418: where its song stands after a TRAIN
 }
@@ -204,7 +210,7 @@ enum Shared {
   static var alonePicture: Snapshot? {
     guard let s = string("aloneSnapshot").flatMap({ try? JSONDecoder().decode(Snapshot.self, from: Data($0.utf8)) }) else { return nil }
     let iso = ISO8601DateFormatter()
-    return countedOn(s, kept.filter { (($0["at"] as? String).flatMap(iso.date(from:)).map { $0 > s.at }) ?? true })
+    return countedOn(aged(s), kept.filter { (($0["at"] as? String).flatMap(iso.date(from:)).map { $0 > s.at }) ?? true })
   }
 
   // C-122: presses still kept counted on top of what the companion said, by the same rule as the press -- tended, it wakes
@@ -212,8 +218,26 @@ enum Shared {
   static func countedOn(_ snap: Snapshot, _ presses: [[String: Any]]) -> Snapshot {
     var s = snap
     let at = s.at, said = s.said, did = s.did
-    for k in presses { if let kind = kindOf(k) { presume(kind, &s) } }
+    for k in presses {
+      guard let kind = kindOf(k) else { continue }
+      let when = isoDate(k["at"] as? String) ?? Date()
+      if Calendar.current.isDateInToday(when) { presume(kind, &s, at: when) }
+      else if kind != .sleep { rouse(&s) }                    // C-584: yesterday's meal is not today's; it was still tended
+      else if wakesBy(when) > Date() { lieDown(&s, at: when) }
+    }
     s.at = at; s.said = said; s.did = did
+    if s.tired == "asleep", let w = s.wakesAt, w <= Date() { rouse(&s) }
+    return s
+  }
+  // C-682: what was last heard, as it stands now -- a widget out of reach since yesterday does not show yesterday's meals,
+  // nor a nap that has ended
+  static func aged(_ snap: Snapshot, now: Date = Date()) -> Snapshot {
+    var s = snap
+    if s.tired == "asleep", let w = s.wakesAt, w <= now { rouse(&s) }
+    if s.carries, !Calendar.current.isDate(s.at, inSameDayAs: now) {
+      s.fed = 0; s.watered = 0; s.trained = false; s.cue = nil; s.said = nil; s.song?.trainsToday = 0
+      s.at = now                                              // today's from here: pressed after this, it is not cleared again
+    }
     return s
   }
   static func kindOf(_ k: [String: Any]) -> CareKind? {
@@ -254,9 +278,10 @@ enum Shared {
 
   // C-738: the companion's answer to a press sent, over what is drawn: its counts, with any press still kept on top
   static func correct(with l: Life) {
-    guard var now = snapshot, now.carries else { return }
+    guard var now = snapshot.map({ aged($0) }), now.carries else { return }
     now.word = l.word; now.fed = l.fed.today; now.watered = l.watered.today; now.trained = l.trained; now.tired = l.tired
     now.cue = l.cue; now.wakesAt = isoDate(l.wakesAt)   // C-300
+    if let e = l.expression?.value { now.expr = e }    // C-682
     if let r = l.care?.rest { now.rest = r }           // C-279
     if let lv = l.level { now.level = lv }
     if let g = l.song, now.song != nil {               // C-418: where its song stands, now the companion has taught it
@@ -274,12 +299,14 @@ enum Companion {
   // C-738: `quick` for what the widget only reads, inside the few seconds iOS gives it to draw: shorter waits and no second
   // try at home. A press is never sent quick -- one given up on that had in fact arrived would be sent, and counted, twice.
   // C-738: `press` is a kept press's own id, sent with it, so the companion counts it once even when it is sent again.
-  static func call<T: Decodable>(_ path: String, post: Bool = false, quick: Bool = false, press: String? = nil) async throws -> T {
+  // C-584: `at`, when it was pressed, so one sent late counts for when it was made.
+  static func call<T: Decodable>(_ path: String, post: Bool = false, quick: Bool = false, press: String? = nil, at: String? = nil) async throws -> T {
     guard let server = Shared.string("server"), let token = Shared.string("token"), let device = Shared.string("device"),
           let homeURL = URL(string: server + path + (path.contains("?") ? "&" : "?") + "device=\(device)")
     else { throw Unreachable() }
     let full = path + (path.contains("?") ? "&" : "?") + "device=\(device)"
-    let sent: [String: Any] = press.map { ["press": $0] } ?? [:]
+    var sent: [String: Any] = [:]
+    if let press { sent["press"] = press; if let at { sent["at"] = at } }
     let wait: Double = Shared.string("away") == nil ? (quick ? 4 : 8) : (quick ? 2 : 2.5)
     var home = URLRequest(url: homeURL, timeoutInterval: wait)
     home.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
@@ -321,7 +348,7 @@ enum Companion {
     defer { Shared.releaseSending() }
     while let k = Shared.kept.first {
       guard let path = k["path"] as? String, Shared.kindOf(k) != nil else { Shared.sent(k); continue }   // nothing a widget sends
-      do { let l: Life = try await call(path, post: true, press: k["id"] as? String); Shared.sent(k); Shared.correct(with: l) } catch { break }
+      do { let l: Life = try await call(path, post: true, press: k["id"] as? String, at: k["at"] as? String); Shared.sent(k); Shared.correct(with: l) } catch { break }
     }
   }
 
@@ -333,10 +360,24 @@ enum Companion {
       let done = DispatchSemaphore(value: 0)
       Task.detached {
         await sendKept()
+        await relook()
         WidgetCenter.shared.reloadAllTimelines()
         done.signal()
       }
       done.wait()
+    }
+  }
+
+  // C-682: the picture is shaded for its expression; one that changed with a press is asked for again -- for the daemon the
+  // companion says is here now, by the slot it is in now
+  static func relook() async {
+    guard let s = Shared.snapshot, s.carries, let key = s.artKey, let look = s.expr?.name,
+          let cut = key.lastIndex(of: "/"), key[key.index(after: cut)...] != look else { return }
+    let st: DeviceState? = await fetched("/api/device/state")
+    guard let d = st?.daemon, d.artKey == key[..<cut], d.expression?.name == look else { return }
+    let art: Art? = await fetched("/api/art?party=\(d.slot)" + (look == "awake" ? "" : "&expression=\(look)"))
+    if let png = art?.png, var now = Shared.snapshot, now.artKey == key, now.expr?.name == look {
+      now.png = png; now.artKey = "\(key[..<cut])/\(look)"; Shared.snapshot = now
     }
   }
 
@@ -373,7 +414,7 @@ enum Companion {
       Shared.snapshot = s
       return s
     } catch {
-      return Shared.snapshot
+      return Shared.snapshot.map { Shared.aged($0) }           // C-682: out of reach
     }
   }
 }

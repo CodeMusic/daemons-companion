@@ -70,7 +70,7 @@ struct Provider: TimelineProvider {
                                                     floor: "#0f1727", glow: "#adc0e1")), paired: true)
   }
   func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
-    completion(context.isPreview ? placeholder(in: context) : Entry(date: Date(), snapshot: Shared.snapshot, paired: Shared.paired))
+    completion(context.isPreview ? placeholder(in: context) : Entry(date: Date(), snapshot: Shared.snapshot.map { Shared.aged($0) }, paired: Shared.paired))
   }
   func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
     Task {
@@ -276,8 +276,14 @@ struct CareButton<I: AppIntent>: View {
     }
     .buttonStyle(.plain)
     .foregroundStyle(Color(hex: den.deep))
-    .background(RoundedRectangle(cornerRadius: 8).fill(pressed ? Color.white : Color(hex: den.glow).opacity(done ? 0.45 : 0.95)))
+    .background(RoundedRectangle(cornerRadius: 8).fill(pressed ? Color.white : Color(hex: den.glow).opacity(done ? 0.75 : 0.95)))
     .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: den.glow), lineWidth: pressed ? 2 : 0))
+    // C-682 (the user: "some buttons seem not to work or grey out once the daemon is full"): a ✓ says the day's are done; it is
+    // not greyed as if it were off, and it still works
+    .overlay(alignment: .topTrailing) {
+      if done && !hop { Image(systemName: "checkmark").font(.system(size: 7 * k, weight: .black)).foregroundStyle(Color(hex: den.deep)).padding(3 * k) }
+    }
+    .accessibilityLabel(done ? "\(label), done for today" : label)   // DRAFT
     .scaleEffect(hop ? 1.08 : 1)
     .animation(.spring(duration: 0.35, bounce: 0.5), value: hop)
   }

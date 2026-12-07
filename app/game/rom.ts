@@ -1,6 +1,6 @@
 // C-187: DAEMONS from the player's own ROM, made on this device (docs/ONEAPP.md). The player gives their FireRed or
 // LeafGreen once, from Files; it is known by its SHA-1 (server/data/patches.json), our patch for it is fetched from the
-// release on GitHub and checked, applied here (server/src/game/bps.ts) and the result checked against the release's own
+// release on GitHub and checked, applied here (server/src/game/patched.ts) and the result checked against the release's own
 // SHA-1. The ROM made is kept in the app's documents (game/); the player's file is only read, never changed. A copy of
 // it, untouched, is kept there too (the player's own, on their own device, never sent anywhere), so a new release is
 // made from it with one tap. Which releases there are is read from this repository on GitHub as published now, so a
@@ -8,8 +8,8 @@
 // and can be updated only from the player's original. Nothing of Nintendo's is in the app.
 import * as DocumentPicker from "expo-document-picker";
 import { Directory, File, Paths } from "expo-file-system";
-import { applyBps } from "../../server/src/game/bps";
 import { sha1 } from "../../server/src/game/hash";
+import { makePatched } from "../../server/src/game/patched";
 import { latestRelease, patchFor, releasedAs, usePatches, type Patch } from "../../server/src/game/patches";
 import { api } from "../platform/net";
 
@@ -56,10 +56,9 @@ async function patched(rom: Uint8Array, id: string, onStep: (s: Step) => void): 
   const res = await fetch(p.url);
   if (!res.ok) throw new Error(`The patch did not come down (${res.status}). Is this device online?`);   // DRAFT
   const patch = new Uint8Array(await res.arrayBuffer());
-  if (patch.length !== p.patch.size || sha1(patch) !== p.patch.sha1) throw new Error("The patch came down damaged. Try again.");   // DRAFT
   onStep("patching");
-  const out = applyBps(rom, patch);
-  if (sha1(out) !== p.target.sha1) throw new Error("The patched game did not check out. Nothing was kept.");   // DRAFT
+  const out = makePatched(rom, patch, p, { damaged: "The patch came down damaged. Try again.",   // DRAFT
+                                           wrong: "The patched game did not check out. Nothing was kept." });   // DRAFT
   return { out, edition: p.edition };
 }
 function keep(out: Uint8Array, made: { edition: Game["edition"]; release: string; testing?: boolean }, from: string, stock?: Uint8Array): Game {
@@ -124,10 +123,9 @@ export async function makeTestingBuild(onStep: (s: Step) => void = () => {}): Pr
   onStep("fetching");
   const { b64 } = await api<{ b64: string }>(`/api/game/debug/file?file=${encodeURIComponent(p.file)}`);
   const patch = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-  if (patch.length !== p.patch.size || sha1(patch) !== p.patch.sha1) throw new Error("The testing build came down damaged. Try again.");   // DRAFT
   onStep("patching");
-  const out = applyBps(rom, patch);
-  if (sha1(out) !== p.target.sha1) throw new Error("The testing build did not check out. Nothing was kept.");   // DRAFT
+  const out = makePatched(rom, patch, p, { damaged: "The testing build came down damaged. Try again.",   // DRAFT
+                                           wrong: "The testing build did not check out. Nothing was kept." });   // DRAFT
   onStep("keeping");
   return keep(out, { edition: p.edition, release: p.version, testing: true }, g.from);
 }

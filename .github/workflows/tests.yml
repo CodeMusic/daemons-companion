@@ -34,6 +34,10 @@ jobs:
         working-directory: app
       - run: npm run typecheck
         working-directory: server
+      - name: the app's types        # C-702
+        if: ${{ !cancelled() }}
+        run: npx tsc --noEmit
+        working-directory: app
       - name: npm test
         if: ${{ !cancelled() }}          # a type error does not hide a failing test
         run: npm test

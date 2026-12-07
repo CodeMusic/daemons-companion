@@ -148,6 +148,7 @@ else. Matching is case-blind, after trimming punctuation and emoji. The starting
 | command | match | does |
 |---|---|---|
 | `speak <words>` | starts with | `<words>` in the daemon's voice: hub `POST /api/ai/speak {text, voice: "daemon:<species>"}` (sayable() inside), sent as an audio attachment. Up to 300 characters. |
+| `speak {a prompt}` | starts with | what is in the braces is answered as the daemon (the common persona, `personaOf`, with who found it and where), then the answer is spoken (C-762). Words outside the braces are said as written. Only the owner, alone with it, is given its days, goals and dreams; anyone else, who it is. |
 | *show me what you look like* | fuzzy contains (also "what do you look like", "send a picture of yourself") | the daemon's sprite as an image: hub `GET /api/device/art?species=N`, scaled ×4 nearest-neighbour |
 | *sing your song* | fuzzy contains (also "your song", "sing for me") | the daemon's own song, as much as it knows — see below |
 | *which daemons* | fuzzy contains ("who can I talk to", "list daemons") | the names it can channel, one line |

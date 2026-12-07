@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 
-from . import attach, once, redact
+from . import attach, once, post, redact
 from .admin import Admin
 from .notify import Notifier, default_notify_path
 from .door import DISPATCH_TIMEOUT, Door, _NoHub, default_seen_path, owner_handles, widened_owners
@@ -162,6 +162,7 @@ def register(ctx) -> None:
     ctx.register_hook("pre_tool_call", _GATE.on_pre_tool_call)
     ctx.register_hook("transform_llm_output", _on_reply)
     ctx.register_hook("transform_tool_result", _MEDIA.on_transform_tool_result)
+    post.register(ctx, lambda: _DOOR, _allowed)         # C-769: email, where mail_setup.py has been run
     install_attachment_guard()
     install_once()
     redact.install()                    # the webhook's password stays out of Hermes's logs

@@ -35,7 +35,7 @@ import os
 import re
 from pathlib import Path
 
-from .door import PLATFORM
+from .door import MAIL, PLATFORM
 
 log = logging.getLogger("daemons_levels.media")
 
@@ -216,7 +216,7 @@ class MediaGuard:
         the owner's DM; None: not a BlueBubbles turn."""
         who = self.gate._who()
         if who is None:
-            return True if (platform or "") == PLATFORM else None
+            return True if (platform or "") in (PLATFORM, MAIL) else None
         _sender, _chat, _is_group, owner_dm = who
         return not owner_dm
 
@@ -231,7 +231,7 @@ class MediaGuard:
             try:
                 guest = self._guest(platform)
             except Exception:
-                guest = (platform or PLATFORM) == PLATFORM
+                guest = (platform or PLATFORM) in (PLATFORM, MAIL)
             if guest is False or guest is None:
                 return None
             try:

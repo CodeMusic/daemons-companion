@@ -250,3 +250,26 @@ Endpoint shapes and storage on the hub; the plugin's file layout (inside `seer/h
 `~/.hermes/plugins/` by a small install script); caching; the exact fuzzy-match method; image scaling; how the plugin
 reaches the gateway's BlueBubbles adapter to send an attachment; tests (the hub's with vitest as today; the plugin's
 with pytest against fake events).
+
+## 11. Email (C-769)
+
+*The owner, 2026-12-06: family may email RoverByte as well as text it; it watches two inboxes and answers only people on
+the list.* Built in `seer/hermes/plugin/daemons_levels/`: `mail.py` (reading and proving letters), `post.py` (the adapter).
+
+- **Who is answered**: the people in the hub's HERMES book, whose handles may be email addresses. Everyone else is
+  passed over without a word, and not kept as a request: a spammed inbox would fill the list.
+- **A From line proves nothing.** A letter counts only when the service that received it says `dmarc=pass` for that very
+  domain. Not proved means never read: a stranger's letter has its headers looked at and no more.
+- **Nobody runs at the Owner's level by email, the Owner included**, and the Owner's memory is never opened. Family get
+  the household pool, a friend their own, as by text.
+- **An answer goes to the sender alone**, never to Cc or Reply-To, as one email with any files. Nothing here can write to
+  someone who did not write first. (Reply to all, and a daemon writing first, are T-793.)
+- **The inbox is never changed**: opened read-only, nothing marked read, and mail from before it was set up is not answered.
+- The commands (`speak`, `become`) are for texts; an email is talk.
+- A letter being answered when Hermes stops is read again when it starts; an answer that will not send is tried again.
+- **Approaches**: *Hermes's own email adapter* was not used: one box only, it believes From, and it can interrupt a chat
+  before any plugin is asked. The door refuses it, should it ever be turned on. *The hub reading the mail* would put the
+  inbox's passwords on a second machine.
+
+**Turning it on**: an app password for each inbox, entered by the owner in `seer/hermes/plugin/mail_setup.py`; then
+restart Hermes. **Off**: `mail_setup.py --remove ADDRESS`, restart.

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { hold } from "../../app/platform/press.js";
 import * as core from "../src/core.js";
 import { carriedFor, hostNone } from "../src/damagotchi/carry.js";
 import { Store } from "../src/shared/db.js";
@@ -93,6 +92,8 @@ describe("a device that carries no daemon", () => {
   });
 });
 
+const { hold } = (await import(/* @vite-ignore */ new URL("../../app/platform/press.ts", import.meta.url).pathname)) as
+  { hold: (queue: { path: string; body: unknown }[], path: string, body: unknown, now?: Date) => { path: string; body: unknown }[] };
 describe("the app's own kept queue", () => {
   it("holds a widget's press once, with its own id and time, however often it is tried out of reach", () => {
     const k = { press: "w-1", at: "2026-12-06T22:00:00Z" };

@@ -70,7 +70,7 @@ const TAB_VIEW: Record<Exclude<Tab, "game">, (p: TabProps) => React.JSX.Element 
 function Shell() {
   // the page's width in points, never "100%": inside a vertical ScrollView on iOS a percentage is not resolved, and on an
   // iPad (wider than the 720 cap) every line of the books was laid out at its full length and ran off the right edge
-  // (the user's mom's iPad, 2026-10-25)
+  // (seen on an iPad, 2026-10-25)
   const { width, height } = useWindowDimensions();
   const beside = isBeside(width, height);                     // C-189
   const dev = useDev();                                       // C-268: DEVELOPER MODE's LOGS, at the right

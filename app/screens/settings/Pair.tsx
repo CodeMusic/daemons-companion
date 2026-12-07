@@ -9,7 +9,7 @@ export function PairScreen({ onPaired }: { onPaired: () => void }) {
   // C-170: the site away from home pairs with the companion that served it -- no address to type, its key in the browser
   const [server, setServer] = useState(ON_PHONE ? "" : SERVER), [code, setCode] = useState(""), [name, setName] = useState(ON_PHONE ? "my phone" : "a browser");
   const [error, setError] = useState("");
-  // hosting alone is folded away (2026-10-24: on the user's mom's iPad, its "choose a save" under the pairing boxes read
+  // hosting alone is folded away (2026-10-24: on an iPad, its "choose a save" under the pairing boxes read
   // as the app wanting a save, when all it needed was the code)
   const [alone, setAlone] = useState(false);
   const pair = async (at = server, with_ = code) => {

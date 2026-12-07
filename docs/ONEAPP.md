@@ -6,7 +6,7 @@ them to the game ... as you read and explore the notes you found in the game -- 
 "We will start internals, and test as a full app -- then we can review at a later point if we can make it fully public
 or adapt -- but right now, the all in 1 experience is the goal."*
 
-Internal first: built and tested as one app on the user's own iPad and iPhone (and their mom's iPad). Whether it can be
+Internal first: built and tested as one app on the user's own iPad and iPhone. Whether it can be
 published, and how, is reviewed later. Nothing of Nintendo's is ever in the app either way.
 
 ## The one idea: one save, on the device

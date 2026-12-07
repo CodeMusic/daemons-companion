@@ -20,7 +20,7 @@ JSON_OUT = os.path.join(ROOT, "server", "data", "devices.json")
 H_OUT = os.path.join(HERE, "device_sprites.h")
 
 # The makers, in the order the lists show them.
-MAKERS = ["LilyGO", "M5Stack", "Espressif", "This phone"]
+MAKERS = ["LilyGO", "M5Stack", "Espressif", "SunFounder", "This phone"]
 
 # Colours shared between devices
 SCREEN = "#46a8e0"       # a lit screen
@@ -174,6 +174,19 @@ DEVICES = {
         circle(9, 3.3, 0.7, "#55585e"), circle(23, 3.3, 0.7, "#55585e"),
     ]),
     # ---- this phone ---------------------------------------------------------------------------------------------------
+    # ---- SunFounder: a robot body (C-571) ----------------------------------------------------------------------------
+    # the PiDog from its side: the long dark body on four bent legs, the head up at the right with its two round eyes
+    # (the ranger), the tail at the left, the strip of lights on its chest
+    "pidog": ("SunFounder", "PiDog", [
+        r(1, 8, 2, 7, "#2b2e33", 1),
+        r(3, 13, 19, 7, "#2b2e33", 2), r(5, 11, 12, 3, "#3f8f4f", 0.5),
+        r(19, 9, 3, 6, "#17181b", 1),
+        r(19, 2, 11, 8, "#3a3e45", 2), r(18, 1, 3, 5, "#17181b", 1),
+        circle(24, 6, 4, "#c9ced6"), circle(24, 6, 2, "#17181b"), circle(28, 6, 4, "#c9ced6"), circle(28, 6, 2, "#17181b"),
+        r(20, 15, 2, 4, SCREEN, 0.5),
+        r(4, 18, 4, 7, "#9aa0a8", 1), r(6, 23, 3, 7, "#6d727a", 1), r(5, 29, 4, 2, "#17181b", 1),
+        r(17, 18, 4, 7, "#9aa0a8", 1), r(19, 23, 3, 7, "#6d727a", 1), r(18, 29, 4, 2, "#17181b", 1),
+    ]),
     # the phone's widget: a phone, and the widget on its home screen
     "iphone-widget": ("This phone", "This phone's widget", [
         r(9, 1, 14, 30, "#1b1c20", 4),

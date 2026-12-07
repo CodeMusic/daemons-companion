@@ -39,6 +39,8 @@ export class Store {
       CREATE TABLE IF NOT EXISTS phones (token TEXT PRIMARY KEY, name TEXT NOT NULL, paired TEXT NOT NULL, seen TEXT);
       -- C-766: the keys that only think and speak -- a table apart, so an older build that has never heard of one takes it for no key at all
       CREATE TABLE IF NOT EXISTS thinkers (token TEXT PRIMARY KEY, name TEXT NOT NULL, paired TEXT NOT NULL, seen TEXT);
+      -- C-571: a robot body's own key, one to a body, by its device id -- a table apart for the same reason
+      CREATE TABLE IF NOT EXISTS bodies (token TEXT PRIMARY KEY, id TEXT NOT NULL UNIQUE, name TEXT NOT NULL, paired TEXT NOT NULL, seen TEXT);
       -- the daemon's log is read by when (its life, its feelings, its spirits): by when it is found, not by every row
       CREATE INDEX IF NOT EXISTS interactions_at ON interactions (at);
       CREATE INDEX IF NOT EXISTS interactions_kind_at ON interactions (kind, at);`);
@@ -110,9 +112,9 @@ export class Store {
     return r ?? null;
   }
   phones(): { name: string; paired: string; seen: string | null }[] {
-    return this.db.prepare("SELECT name, paired, seen FROM phones UNION ALL SELECT name, paired, seen FROM thinkers ORDER BY paired").all() as any;
+    return this.db.prepare("SELECT name, paired, seen FROM phones UNION ALL SELECT name, paired, seen FROM thinkers UNION ALL SELECT name, paired, seen FROM bodies ORDER BY paired").all() as any;
   }
-  forgetPhone(name: string) { for (const t of ["phones", "thinkers"]) this.db.prepare(`DELETE FROM ${t} WHERE name = ?`).run(name); }
+  forgetPhone(name: string) { for (const t of ["phones", "thinkers", "bodies"]) this.db.prepare(`DELETE FROM ${t} WHERE name = ?`).run(name); }
   // C-766: a key that only thinks and speaks; its name says so in the paired list, and is never a phone's of the same name
   addThinker(token: string, name: string): string {
     const shown = `${name} (think and speak)`;   // DRAFT
@@ -124,6 +126,18 @@ export class Store {
     if (r) this.db.prepare("UPDATE thinkers SET seen = ? WHERE token = ?").run(new Date().toISOString(), token);
     return r ?? null;
   }
+  // C-571: a body's key -- pairing the same body again replaces it; the paired list names the body by its id, so it is never a phone
+  addBody(token: string, id: string, name: string): string {
+    const shown = `${name} (the body ${id})`;   // DRAFT
+    this.db.prepare("INSERT OR REPLACE INTO bodies (token, id, name, paired) VALUES (?, ?, ?, ?)").run(token, id, shown, new Date().toISOString());
+    return shown;
+  }
+  bodyFor(token: string): { id: string } | null {
+    const r = this.db.prepare("SELECT id FROM bodies WHERE token = ?").get(token) as { id: string } | undefined;
+    if (r) this.db.prepare("UPDATE bodies SET seen = ? WHERE token = ?").run(new Date().toISOString(), token);
+    return r ?? null;
+  }
+  forgetBody(id: string) { this.db.prepare("DELETE FROM bodies WHERE id = ?").run(id); }
   // C-648: a browser signed in to THE HOARD's site signs out -- its own key forgotten, nothing else
   forgetToken(token: string) { this.db.prepare("DELETE FROM phones WHERE token = ?").run(token); }
   // C-337: a paired phone renames itself -- by its own key, so it can name nothing but itself

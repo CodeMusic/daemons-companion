@@ -5,7 +5,7 @@
 // speaks); the ones given here follow it in the order given, then the house's boards, then n8n. A key is kept in the
 // hub's store and never shown again. Whether an endpoint is AT HOME (a private, local or tailnet address) decides
 // whether THE MIND's "only at home" ring may use it (C-307). No node: imports -- the phone reads atHome from here too.
-import { STOPPED, tiinyChat, tiinyModels, tiinyUrl, type TiinyAt, type Turn, type WriteJob } from "./tiiny.js";
+import { firstThinker, homeModel, STOPPED, tiinyChat, tiinyModels, tiinyUrl, type TiinyAt, type Turn, type WriteJob } from "./tiiny.js";
 
 // world (C-669): the player says this one sends what it is asked out of the house, though its address is at home (a LiteLLM
 // proxy that passes to a cloud model)
@@ -46,7 +46,7 @@ const keep = (set: (k: string, v: string | null) => void, list: Endpoint[]) => s
 
 // As the app is shown them: the key never, only whether there is one
 export const endpointsView = (get: (k: string) => string | null): EndpointView[] =>
-  endpointsIn(get).map(({ key, ...e }) => ({ ...e, keySet: !!key, home: staysHome(e) }));
+  endpointsIn(get).map(({ key, ...e }) => ({ ...e, keySet: !!key, home: staysHome(e) && (!e.model || !!homeModel(e.model, [])) }));   // C-781
 
 // One given or changed: {id?, name, url, key?, model, world?}. A key left out (or empty) keeps the one held. An error said, or the list.
 export function keepEndpoint(get: (k: string) => string | null, set: (k: string, v: string | null) => void, b: any,
@@ -83,8 +83,7 @@ export function moveEndpoint(get: (k: string) => string | null, set: (k: string,
 const asAt = (e: Endpoint): TiinyAt => ({ url: e.url, key: e.key, model: e.model, quick: "", tts: "", asr: "", voice: "" });
 export const modelsOn = (e: Endpoint, f: typeof fetch = fetch, ms = 5000) => tiinyModels(asAt(e), f, ms);
 // the model it was given, else the first it holds that thinks
-const SIDE = /asr|tts|whisper|speech|voice|image|flux|embed|rerank|ocr|music|3d|dall-e|moderation/i;
-export const modelOf = (e: Endpoint, held: string[]) => e.model || held.find((m) => !SIDE.test(m)) || "";
+export const modelOf = (e: Endpoint, held: string[]) => e.model || firstThinker(held);
 export async function chatOn(e: Endpoint, model: string, system: string, history: Turn[], said: string,
                              f: typeof fetch = fetch, ms = 30_000, maxTokens = 220, think = false, job?: WriteJob): Promise<string> {
   try { return await tiinyChat(asAt(e), model, system, history, said, f, ms, maxTokens, think, !atHome(e.url), job); }
@@ -103,10 +102,12 @@ export async function checkEndpoints(list: Endpoint[], f: typeof fetch = fetch, 
 export type EndpointNow = { e: Endpoint; model: string; home: boolean };
 export function endpointsNow(list: Endpoint[], health: EndpointHealth[] | undefined, homeOnly = false): EndpointNow[] {
   return list.flatMap((e) => {
-    const h = health?.find((x) => x.id === e.id), home = staysHome(e);
-    if (!h?.ok || (homeOnly && !home)) return [];
-    const model = modelOf(e, h.models);
-    return model ? [{ e, model, home }] : [];
+    const h = health?.find((x) => x.id === e.id);
+    if (!h?.ok) return [];
+    // C-781: at home by its address, and by the name it is asked under
+    const named = modelOf(e, h.models), here = staysHome(e) ? homeModel(named, h.models) : "";
+    const model = homeOnly ? here : named;
+    return model ? [{ e, model, home: here === model }] : [];
   });
 }
 

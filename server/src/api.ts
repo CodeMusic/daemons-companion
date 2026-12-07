@@ -78,7 +78,7 @@ import { keepSave, listSaves } from "./game/saves.js";   // C-215
 import { recordSave, savedBytes, trail } from "./game/savehistory.js";   // C-364
 import { StackFlow } from "./machine/stackflow.js";
 import { keepLoaded, keepOf } from "./machine/tiinykeep.js";   // C-375
-import { pickQuick, pickThinker, standIn, unloaded, tiinyChat, tiinyEnhance, tiinyWhy, tiinyHear, tiinyIn, tiinyModels, tiinySpeak, tiinySpeakStream, tiinyUrl, tiinyView, STOPPED, type WriteJob } from "./machine/tiiny.js";   // C-249
+import { homeModel, pickQuick, pickThinker, standIn, unloaded, tiinyChat, tiinyEnhance, tiinyWhy, tiinyHear, tiinyIn, tiinyModels, tiinySpeak, tiinySpeakStream, tiinyUrl, tiinyView, STOPPED, type WriteJob } from "./machine/tiiny.js";   // C-249
 import { ENTRY_VOICE, INDEX_VOICE, voiceGeneration, voiceRecipe } from "./psyche/voices.js";   // C-251; C-303: the voices' generation; C-387: the INDEX's and the entry's too
 import { speakerNamed, voiceOf } from "./psyche/voiceof.js";   // C-323: a voice by name, from what is known of its speaker
 import { SAY_HOW, metOf, sayLine } from "./damagotchi/hermessay.js";   // C-762
@@ -1012,7 +1012,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const tiinyNow = () => {
     const at = tiinyIn((k) => store.getSetting(k));
     if (!at || !TALK_HEALTH.tiiny?.ok) return null;
-    return { at, model: pickThinker(at, TALK_HEALTH.tiiny.models), quick: pickQuick(at, TALK_HEALTH.tiiny.models) };
+    return { at, model: pickThinker(at, TALK_HEALTH.tiiny.models), quick: pickQuick(at, TALK_HEALTH.tiiny.models), held: TALK_HEALTH.tiiny.models };
   };
   // C-280 (1): then the player's endpoints, in order, each answering (checkTalk) -- only those at home for the home ring
   const endpointsNowAll = (homeOnly: boolean) => endpointsNow(endpointsIn((k) => store.getSetting(k)), TALK_HEALTH.endpoints, homeOnly);
@@ -1940,8 +1940,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       let answer: string | undefined;
       const tiiny = tiinyIn((k) => store.getSetting(k));
-      if (p === "tiiny" && tiiny) {
-        try { answer = await tiinyChat(tiiny, pickQuick(tiiny, TALK_HEALTH.tiiny?.models ?? []), `${self}\n${store.getSetting("self.instructions") || SELF_INSTRUCTIONS}`, [], ask); } catch { /* the next */ }
+      const held = TALK_HEALTH.tiiny?.models ?? [], dreamer = tiiny ? homeModel(pickQuick(tiiny, held), held) : "";   // C-781: a dream is told at home
+      if (p === "tiiny" && tiiny && dreamer) {
+        try { answer = await tiinyChat(tiiny, dreamer, `${self}\n${store.getSetting("self.instructions") || SELF_INSTRUCTIONS}`, [], ask); } catch { /* the next */ }
       }
       if (!answer && p === "module") answer = await viaHouse().catch(() => undefined);
       if (!answer) {
@@ -3826,7 +3827,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
             const said = ask.text ?? (!ask.wav ? null : tiiny.asr ? (await tiinyHear(tiiny, ask.wav)) ?? await onBoard(ask.wav)
                                                           : (await onBoard(ask.wav)) ?? await tiinyHear(tiiny, ask.wav));
             if (said) {
-              const model = pickQuick(tiiny, TALK_HEALTH.tiiny?.models ?? []);   // the foreground thinker: someone is waiting
+              const held = TALK_HEALTH.tiiny?.models ?? [], quick = pickQuick(tiiny, held);   // the foreground thinker: someone is waiting
+              const model = ask.home ? homeModel(quick, held) : quick;                        // C-781: kept home, by a name that stays there
+              if (!model) throw new Error("no thinker there stays home");
               // a spoken answer kept to a few sentences: every word is a moment of voice to make (2026-11-03: 220 tokens, 20 s)
               const answer = await tiinyChat(tiiny, model, selfText(ecfg, store, deviceId, "full"), ask.history, said, fetch, 30_000, TALK_TOKENS);
               // its own voice model if one is chosen, else the house board speaks the Tiiny's words -- never silent

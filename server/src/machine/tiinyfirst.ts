@@ -9,12 +9,12 @@ import { hearAs } from "./hotwords.js";
 import { GUIDE_SETUP, guideQuestion } from "../library/guideask.js";
 import type { House, TalkAnswer, TalkAsk } from "./house.js";
 import { persona } from "./house.js";
-import { STOPPED, tiinyChat, tiinyHear, tiinySpeak, type TiinyAt, type WriteJob } from "./tiiny.js";
+import { homeModel, STOPPED, tiinyChat, tiinyHear, tiinySpeak, type TiinyAt, type WriteJob } from "./tiiny.js";
 import { INDEX_VOICE, voiceRecipe } from "../psyche/voices.js";   // C-387: the INDEX's voice is a character, kept with the others
 import { chatOn, type EndpointNow } from "./endpoints.js";   // C-280 (1)
 import { choose, MIND_POWER, order, think, type Mind, HEDGE_QUICK_MS } from "./thoughtroute.js";   // C-360; C-480
 
-export type TiinyNow = () => { at: TiinyAt; model: string; quick?: string } | null;   // null: not set up, or not answering now
+export type TiinyNow = () => { at: TiinyAt; model: string; quick?: string; held?: string[] } | null;   // null: not set up, or not answering now
 // model: the background thinker; quick: the foreground one (tiiny.ts), the background one when not given
 
 // C-280 (1): the player's ENDPOINTS follow the Tiiny, in the order given, before the boards -- each one more mind in the
@@ -32,8 +32,16 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
   const anyWas = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(house), "any")!.get!.bind(house);
   Object.defineProperty(house, "any", { get: () => anyWas() || !!now() || others(false).length > 0 });
 
+  // C-781: the thinker to ask -- for what must stay home, only by a name that does (tiiny.ts homeModel); null, none
+  const thinker = (homeOnly: boolean) => {
+    const t = now();
+    if (!t || !homeOnly) return t;
+    const model = homeModel(t.model, t.held ?? []), quick = homeModel(t.quick || t.model, t.held ?? []);
+    return model || quick ? { ...t, model: model || quick, quick: quick || model } : null;
+  };
+
   house.talk = async (a: TalkAsk, deadlineMs?: number | null): Promise<TalkAnswer> => {
-    const t = now(), eps = others(!!a.home);
+    const t = now(), th = thinker(!!a.home), eps = others(!!a.home);   // t hears and speaks, th thinks
     if (t || eps.length) try {
       const heard = !a.text?.trim() && a.wav ? (t?.at.asr ? await tiinyHear(t.at, a.wav) : null) ?? hearAs(await was.transcribe(a.wav)) : null;   // C-369
       const text = (a.text?.trim() || heard || "").trim();
@@ -44,7 +52,7 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
         const recipe = a.voice || voiceRecipe({ types: a.daemon.types, category: a.daemon.category });
         // the foreground: someone is waiting -- the quick thinker, thinking off; then each endpoint in turn
         const minds: { provider: string; ask: () => Promise<string> }[] = [
-          ...(t ? [{ provider: `tiiny:${t.quick || t.model}`, ask: () => tiinyChat(t.at, t.quick || t.model, system, history, said, fetch, 30_000, most) }] : []),
+          ...(th ? [{ provider: `tiiny:${th.quick || th.model}`, ask: () => tiinyChat(th.at, th.quick || th.model, system, history, said, fetch, 30_000, most) }] : []),
           ...eps.map((n) => ({ provider: `endpoint:${n.e.name}:${n.model}`, ask: () => chatOn(n.e, n.model, system, history, said, fetch, 30_000, most) })),
         ];
         for (const m of minds) {
@@ -117,7 +125,7 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
   };
   // every mind that could take this write now (C-360), each marked home or not and paid or not (C-480)
   function mindsFor(system: string, user: string, maxTokens: number, job?: WriteJob): Mind[] {
-    const t = now(), minds: Mind[] = [];
+    const t = thinker(homeOnly(job)), minds: Mind[] = [];
     // the background: a write-up nobody stands waiting for -- the big thinker, thinking on, minutes allowed;
     // C-338: job.quick -- someone stands waiting (a daemon at its easel): the quick thinker, thinking off, as a talk is
     if (t) minds.push({ name: "the Tiiny", power: MIND_POWER.tiiny, ask: () => job?.quick

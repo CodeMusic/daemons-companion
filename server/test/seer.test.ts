@@ -58,7 +58,8 @@ describe("seer/make.py", () => {
     expect(model("local", { DAEMONS_LLM_MODEL: "seer-talk" })).toBe("seer-home");
     expect(model("local", { DAEMONS_LLM_MODEL: "seer-talk" }, "seer-talk")).toBe("seer-home");
     expect(model("local", {})).toBe("google/gemma-3-4b");                     // LM Studio itself, no local cloud
-    expect(model("local", { DAEMONS_LLM_MODEL: "seer-talk" }, "my-model")).toBe("my-model");
+    expect(model("local", { DAEMONS_LLM_MODEL: "seer-talk" }, "my-model")).toBe("seer-home");   // C-781
+    expect(model("local", {}, "my-model")).toBe("my-model");                  // LM Studio's own name for it
     expect(model("auto", { DAEMONS_LLM_MODEL: "seer-talk" })).toBe("seer-talk");
   });
   it("without one: local models first, then OpenRouter; no voice", () => {

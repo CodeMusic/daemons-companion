@@ -124,3 +124,39 @@ describe("the hub's chain: the Tiiny, the endpoints, the boards", () => {
     expect(preferTiiny(new House(() => []), () => null, undefined, () => []).any).toBe(false);
   });
 });
+
+// C-781: the local cloud's seer-talk and seer-quick are at home by their address, and lead on to OpenRouter
+describe("a home address whose name goes out (C-781)", () => {
+  const e = (model: string) => ({ id: "e", name: "Cloud", url: "http://seer:4000/v1", key: "", model });
+  const now = (model: string, models: string[], homeOnly: boolean) =>
+    endpointsNow([e(model)], [{ id: "e", ok: true, at: "", models }], homeOnly).map((n) => [n.model, n.home]);
+  const ALL = ["seer-talk", "seer-quick", "seer-hear", "seer-home"];
+  it("is asked by its home name for what must stay home, or not at all", () => {
+    expect(now("seer-talk", ALL, true)).toEqual([["seer-home", true]]);
+    expect(now("seer-talk", ["seer-talk"], true)).toEqual([]);
+    expect(now("seer-talk", ALL, false)).toEqual([["seer-talk", false]]);
+    expect(now("tiiny-35b", ALL, true)).toEqual([["tiiny-35b", true]]);
+    expect(endpointsView(() => JSON.stringify([e("seer-quick")]))[0].home).toBe(false);
+  });
+  it("is not picked when none was chosen, if there is another", () => {
+    expect(now("", ALL, false)).toEqual([["seer-home", true]]);
+    expect(now("", ["seer-talk", "seer-hear"], false)).toEqual([["seer-talk", false]]);
+    expect(now("", ["seer-talk", "seer-hear"], true)).toEqual([]);
+  });
+  it("is the same of the Tiiny's own settings: a talk kept home, and a private write", async () => {
+    const sent: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_u: string, init: RequestInit) => { sent.push(JSON.parse(String(init.body)).model); return new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] })); }));
+    const t = { url: "http://seer:4000/v1", key: "", model: "seer-talk", quick: "seer-quick", tts: "", asr: "", voice: "" };
+    const house = (held: string[]) => preferTiiny(new House(() => []), () => ({ at: t, model: "seer-talk", quick: "seer-quick", held }));
+    const ask = { text: "hi", history: [], daemon: { nickname: "PING" }, speak: false };
+    await house(ALL).talk({ ...ask, home: true });
+    await house(ALL).write("s", "a journal", 100, { private: true });
+    await house(ALL).talk(ask);
+    expect(sent).toEqual(["seer-home", "seer-home", "seer-quick"]);
+    sent.length = 0;
+    await house(["seer-talk"]).talk({ ...ask, home: true }).catch(() => {});
+    await house(["seer-talk"]).write("s", "a journal", 100, { private: true }).catch(() => {});
+    expect(sent).toEqual([]);
+    vi.unstubAllGlobals();
+  });
+});

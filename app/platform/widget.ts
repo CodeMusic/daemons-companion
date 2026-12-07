@@ -2,6 +2,7 @@
 // first time it asks the companion it appears under YOUR DEVICES, and the companion gives it a daemon that is away and
 // carried by nothing else (C-80) -- choose another there. The app hands it what it needs to reach the companion on its
 // own -- the address, the key, the way from away -- through the App Group, and sends what it kept while out of reach.
+import { CARE, pressId } from "./press";
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { ExtensionStorage } from "@bacons/apple-targets";
@@ -70,9 +71,7 @@ export function takeOpen(): string | null {
 // is sent oldest first and taken off as it goes, and the first that fails stops it, it and those after staying kept. It
 // waits while the widget is sending (the "sending" lease, Shared.swift claimSending), so no press is sent twice.
 type Kept = { path: string; at?: string; id?: string };
-const CARE = /^\/api\/daemon\/(feed|water|train|sleep|wake)$/;   // C-301: and WAKE
 const readKept = (): Kept[] => { try { return JSON.parse(shared.get("queue") ?? "[]"); } catch { return []; } };
-const pressId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 const same = (a: Kept, b: Kept) => (a.id && b.id ? a.id === b.id : a.path === b.path && a.at === b.at);
 export async function sendWidgetKept(api: <T>(path: string, body?: unknown) => Promise<T>) {
   if (!ON_IOS || !readKept().length) return;
@@ -81,7 +80,7 @@ export async function sendWidgetKept(api: <T>(path: string, body?: unknown) => P
   shared.set("sending", new Date().toISOString().replace(/\.\d{3}Z$/, "Z"));   // as Swift's ISO8601DateFormatter reads it
   try {
     for (let k = readKept()[0]; k; k = readKept()[0]) {
-      if (CARE.test(k.path)) { try { await api(k.path, k.id ? { press: k.id } : {}); } catch { break; } }   // counted once (routes.ts)
+      if (CARE.test(k.path)) { try { await api(k.path, k.id ? { press: k.id, at: k.at } : {}); } catch { break; } }   // counted once (routes.ts)
       shared.set("queue", JSON.stringify(readKept().filter((x) => !same(x, k))));
     }
   } finally { shared.remove("sending"); }

@@ -231,6 +231,7 @@ pool stay RoverByte's, so a song asked of RoverCub is made by the same skills, i
 7. EUDAIMONIA: the HERMES area.
 8. **The write-up of what else a Hermes plugin could do** (the owner asked for it at the end): every hook and register
    point as built here, what each made possible, and a list of further plugins it opens, each a line and a size.
+   **Written 2026-12-07**: `docs/HERMES-PLUGINS.md` (C-751).
 
 Depends on: **C-726** (no paid model — a guest must never cost money) and **C-727** (narrowing Hermes's tools, which
 this does for guests; the owner's own still need deciding there). Replaces C-732 (the switchboard's Hermes side, as TEXTING 4.4 drew it) with PERSPECTIVE.

@@ -206,9 +206,11 @@ class Hub:
             return None, False
         return (f, False) if isinstance(f, int) and not isinstance(f, bool) else (None, False)
 
-    def speak(self, species: int, text: str, timeout: float | None = None) -> dict | None:
-        """C-749: `text` said in a daemon's own voice: {mime: "audio/mp4"|"audio/wav", audioBase64}; None on any failure."""
-        got = self._call("POST", "/api/hermes/speak", {"species": species, "text": text}, timeout=timeout)
+    def speak(self, species: int, text: str, timeout: float | None = None, own: bool = False) -> dict | None:
+        """C-749: `text` said in a daemon's own voice: {mime: "audio/mp4"|"audio/wav", audioBase64}; None on any failure.
+        C-762: the hub answers what is in {braces} first; `own`: for the owner, alone, so it may speak of their days."""
+        body = {"species": species, "text": text, **({"own": True} if own else {})}
+        got = self._call("POST", "/api/hermes/speak", body, timeout=timeout)
         return got if _audio(got) else None
 
     def art(self, species: int, timeout: float | None = None) -> bytes | None:

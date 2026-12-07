@@ -5,6 +5,7 @@ The door matches a text against the hub's command table and, for a sender whose 
 never on the loop and never on Hermes's executor; only the sends are awaited on the loop. What is sent:
 
   speak   the chat's form says the words (at most 300 characters; the hub makes them sayable) -- a voice message
+          (C-762) what is in {braces} is answered as that daemon first, and the answer said
   look    the form's sprite, x4 -- an image
   sing    the form's own song -- a voice message; while not all of it is found, a line after it
   help    what this person can text
@@ -36,6 +37,7 @@ log = logging.getLogger("daemons_levels.replies")
 
 MAX_SPEAK = 300
 MEDIA_TIMEOUT = 90.0                # a voice or a song is made on the hub (TTS, the mixer, ffmpeg): off the loop
+ASK_TIMEOUT = 180.0                 # C-762: a mind answers up to two {asks} first
 WORKERS = 2
 MAX_PENDING = 8                     # answers waiting or running at once; past this a command is dropped unanswered
 EXT = {"audio/mp4": "m4a", "audio/wav": "wav", "image/png": "png"}
@@ -48,6 +50,7 @@ SPEAK_WHAT = "What should I say? Text 'speak' and the words 🐾"               
 # DRAFT, all of them: what `help` says
 HELP_HEAD = "Here's what you can text me 🐾"
 HELP_LINES = (("speak", "• speak hello there: I say it out loud"),
+              ("speak", "• speak {who are you}: I answer out loud"),
               ("sing", "• sing your song"),
               ("look", "• what do you look like: I send a picture"),
               ("which", "• which daemons: who's here to talk with"),
@@ -128,7 +131,11 @@ class Replies:
             text = " ".join(arg.split())[:MAX_SPEAK].strip()
             if not text:
                 return [("text", self._says(species, SPEAK_WHAT))]
-            v = self.hub.speak(species, text, timeout=MEDIA_TIMEOUT)
+            if "{" in text:                 # C-762: the hub answers what is in the braces, then says the answer
+                own = level.get("id") == "owner" and ";-;" in chat      # the door's OWNER_LEVEL has no tools
+                v = self.hub.speak(species, text, timeout=ASK_TIMEOUT, own=own)
+            else:
+                v = self.hub.speak(species, text, timeout=MEDIA_TIMEOUT)
             path = self._keep_audio(chat, species, "speaks", v)
             return [("voice", path)] if path else [("text", DOWN)]
         if cmd == "look":

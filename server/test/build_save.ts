@@ -17,7 +17,7 @@ export function encodeText(s: string, len: number): Uint8Array {
 
 export interface DaemonSpec { personality: number; otId: number; species: number; nickname: string; level: number;
                               friendship?: number; away?: boolean; asked?: boolean; held?: number;
-                              metLevel?: number; exp?: number; hp?: number; maxHP?: number;
+                              metLevel?: number; metPlace?: number; exp?: number; hp?: number; maxHP?: number;
                               metGame?: number; egg?: boolean;   // C-306: the game it was met in; an egg
                               moves?: number[]; ivs?: number }    // C-328: its routines, and its IVs packed as the game packs them
 
@@ -37,6 +37,7 @@ export function buildDaemon(d: DaemonSpec): Uint8Array {
   sv.setUint16(growth + 2, d.held ?? 0, true);
   sv.setUint32(growth + 4, d.exp ?? 0, true);
   const misc = ORDERS[d.personality % 24].indexOf("M") * 12;
+  sv.setUint8(misc + 1, d.metPlace ?? 0);   // C-762: where it was met
   sv.setUint16(misc + 2, ((d.metLevel ?? 0) & 0x7f) | (((d.metGame ?? 0) & 0xf) << 7), true);   // originsInfo: the level it was met at, the game
   if (d.egg) sv.setUint32(misc + 4, (1 << 30) >>> 0, true);    // C-306: isEgg
   if (d.ivs) sv.setUint32(misc + 4, (sv.getUint32(misc + 4, true) | (d.ivs & 0x3fffffff)) >>> 0, true);   // C-328

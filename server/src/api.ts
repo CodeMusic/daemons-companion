@@ -81,6 +81,7 @@ import { keepLoaded, keepOf } from "./machine/tiinykeep.js";   // C-375
 import { pickQuick, pickThinker, standIn, unloaded, tiinyChat, tiinyEnhance, tiinyWhy, tiinyHear, tiinyIn, tiinyModels, tiinySpeak, tiinySpeakStream, tiinyUrl, tiinyView, STOPPED, type WriteJob } from "./machine/tiiny.js";   // C-249
 import { ENTRY_VOICE, INDEX_VOICE, voiceGeneration, voiceRecipe } from "./psyche/voices.js";   // C-251; C-303: the voices' generation; C-387: the INDEX's and the entry's too
 import { speakerNamed, voiceOf } from "./psyche/voiceof.js";   // C-323: a voice by name, from what is known of its speaker
+import { SAY_HOW, metOf, sayLine } from "./damagotchi/hermessay.js";   // C-762
 import { cardOf, dayFacts, personaOf, speciesFacts, systemOf, type PersonaFacts } from "./psyche/personaof.js";   // C-329: a persona from what is known of a daemon
 import { recover as recoverDialogues, setDialogueThinker } from "./damagotchi/dialogue.js";   // C-329: DAEMONS IN DIALOGUE
 import { playerContextOf } from "./psyche/playervoice.js";        // C-323: the player's, from their save
@@ -3864,7 +3865,24 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const here = species === ROVERBYTE || awayNow(ecfg).some((d) => d.species === species), row = SPECIES[String(species)];
         if (!here || !row) return send(res, 404, { error: "that daemon is not sent to the companion" });   // DRAFT
         const recipe = voiceRecipe({ types: row.types, category: row.category, species }, null, store.getSetting(`voice.recipe.${species}`) ?? "");
-        const v = await readAloud(text, recipe).catch(() => ({} as Record<string, unknown>));
+        // C-762: what is in braces is answered, as the common persona has the daemon, and the answer said. {own: true}
+        // (the trainer, alone with it) has its whole card; anyone else, nothing of the trainer's days, goals or dreams
+        let line = text;
+        if (/[{}]/.test(text)) {
+          const d = b.own === true ? awayNow(ecfg).find((x) => x.species === species) : undefined;
+          const facts: PersonaFacts = { ...((d && personaCard(ecfg, store, d.personality >>> 0)) || { ...speciesFacts(species, "", ecfg.edition), day: dayFacts() }),
+                                        met: metOf(hostOf(ecfg).save.read(), species) };
+          const system = systemOf(personaOf(facts, { roomy: true, person: b.own === true ? undefined : "your trainer, who is not the one asking" }), SAY_HOW);
+          const think = async (ask: string) => {
+            const said = await textThink(system, [], ask).catch(() => "");
+            if (said.trim() || !house.any) return said;
+            const r = await house.talk({ text: ask, history: [], daemon: { nickname: facts.nickname }, speak: false, fixed: { setup: system, question: ask } }, null).catch(() => null);
+            return r?.answer ?? "";
+          };
+          line = (await sayLine(text, think)) ?? "";
+          if (!line) return send(res, 502, { error: "no mind answered" });   // DRAFT
+        }
+        const v = await readAloud(line, recipe).catch(() => ({} as Record<string, unknown>));
         if (typeof v.audioBase64 !== "string" || !v.audioBase64) return send(res, 502, { error: "no voice answered" });   // DRAFT
         const raw = new Uint8Array(Buffer.from(v.audioBase64, "base64"));
         const out = await speechAnswer(raw, (a, i, o, w) => MESH.ffmpeg(a, i, o, w));

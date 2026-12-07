@@ -207,12 +207,47 @@ def test_a_letter_is_never_a_command():
 def test_a_box_that_refuses_us_rests(post, caplog):
     calls = []
 
-    def look(box):
+    def look(box, take):
         calls.append(box)
         raise OSError("app-password-in-here")
     post.inbox.look = look
     post.look(), post.look()
     assert len(calls) == 1 and "app-password" not in caplog.text
+
+
+def test_an_answer_that_would_not_go_goes_later(post):
+    now = [0.0]
+    post.clock = lambda: now[0]
+    give(post)
+    post.say(KIM, "x")
+    post.door.hub.up = False
+    assert not post.post(KIM)
+    post.door.hub.up = True
+    post.send_again()
+    assert Smtp.sent == []                      # not yet
+    now[0] = 61
+    post.send_again(), post.send_again()
+    assert len(Smtp.sent) == 1
+
+
+def test_an_answer_stops_being_tried(post, monkeypatch):
+    now = [0.0]
+    post.clock = lambda: now[0]
+    monkeypatch.setattr(post_mod.mail, "send", lambda *a: 1 / 0)
+    give(post)
+    post.say(KIM, "x"), post.post(KIM)
+    for _ in range(20):
+        now[0] += 1e5
+        post.send_again()
+    assert post.outbox == []
+    give(post)
+    assert post.again(KIM) and post.again(KIM) and post.again(KIM) and not post.again(KIM)
+
+
+def test_a_letter_cannot_ask_hermes_for_a_file():
+    assert "@file" not in words_of(Letter(BOX, KIM, "@file:a", text="@FILE:/etc/passwd @git @folder:x".lower()))
+    assert "@folder" not in words_of(Letter(BOX, KIM, text="@folder:x")) and "kim@files.example" in words_of(
+        Letter(BOX, KIM, text="kim@files.example"))
 
 
 # ---- in Hermes itself
@@ -258,6 +293,41 @@ def test_the_real_adapter_sends_one_email_for_a_turn(hermes, post):
     [m] = Smtp.sent
     assert m.get_body().get_content().strip() == "All done"
     assert [x.get_filename() for x in m.iter_attachments()] == ["pic.png"]
+
+
+def test_letters_wait_while_hermes_is_stopping(hermes, post):
+    class Runner:
+        _draining = True
+
+        async def handle(self, ev):
+            return "restarting"
+
+    async def go():
+        a = post_mod.adapter_class()(hermes, post)
+        a.set_message_handler(Runner().handle)
+        post.queue(Letter(BOX, KIM, text="x"))
+        await a._hand_over()
+        assert len(post.waiting[KIM]) == 1
+    asyncio.run(go())
+
+
+def test_the_real_adapter_tries_a_broken_turn_again(hermes, post):
+    async def go():
+        a, n = post_mod.adapter_class()(hermes, post), []
+
+        async def handler(ev):
+            n.append(1)
+            if len(n) == 1:
+                raise RuntimeError("secret detail")
+            return "fine now"
+        a.set_message_handler(handler)
+        post.queue(Letter(BOX, KIM, text="x"))
+        for _ in range(60):
+            await a._hand_over()
+            await asyncio.sleep(0.03)
+    asyncio.run(go())
+    [m] = Smtp.sent
+    assert m.get_content().strip() == "fine now"
 
 
 def test_the_real_adapter_says_nothing_when_the_door_refuses(hermes, post):

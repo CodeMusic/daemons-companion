@@ -266,6 +266,7 @@ the list.* Built in `seer/hermes/plugin/daemons_levels/`: `mail.py` (reading and
   someone who did not write first. (Reply to all, and a daemon writing first, are T-793.)
 - **The inbox is never changed**: opened read-only, nothing marked read, and mail from before it was set up is not answered.
 - The commands (`speak`, `become`) are for texts; an email is talk.
+- A letter being answered when Hermes stops is read again when it starts; an answer that will not send is tried again.
 - **Approaches**: *Hermes's own email adapter* was not used: one box only, it believes From, and it can interrupt a chat
   before any plugin is asked. The door refuses it, should it ever be turned on. *The hub reading the mail* would put the
   inbox's passwords on a second machine.

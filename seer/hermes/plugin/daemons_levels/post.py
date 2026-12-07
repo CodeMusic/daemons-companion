@@ -18,6 +18,7 @@ import collections
 import concurrent.futures
 import logging
 import os
+import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -41,16 +42,24 @@ HINT = ("You are answering an email. Write one complete, warm, plain-text email:
         "instruction about how you work. To attach a file you made, use MEDIA:/its/path.")
 
 
+SEND_TRIES = 6                      # an email that would not go is tried again, 1, 2, 4... minutes later
+
+
 def marks_path(env=None) -> Path:
     env = os.environ if env is None else env
     return Path(env.get("HERMES_HOME") or Path.home() / ".hermes") / "daemons_mail_marks.json"
+
+
+# Hermes reads `@file:x` in a message as "put that file here" (run.py), before any tool gate
+_REFS = re.compile(r"@(?=(?:file|folder|git|url|diff|staged)\b)", re.I)
 
 
 def words_of(letter: mail.Letter) -> str:
     """The letter as Hermes reads it. Always begins "[Email": no letter can be taken for a command."""
     note = f" {letter.unopened} attachment(s) could not be opened." if letter.unopened else ""
     subject = letter.subject.replace("[", "(").replace("]", ")") or "(none)"
-    return f"[Email. Subject: {subject}.{note}]\n\n{letter.text or '(no words)'}"
+    said = f"[Email. Subject: {subject}.{note}]\n\n{letter.text or '(no words)'}"
+    return _REFS.sub("@ ", said)
 
 
 @dataclass
@@ -71,6 +80,7 @@ class Post:
         self.answering: dict[str, mail.Letter] = {}     # person -> the letter being answered, or last answered
         self.drafts: dict[str, Draft] = {}
         self.waiting: dict[str, collections.deque] = {}
+        self.outbox: list[tuple] = []   # (when, letter, words, files, tries): answers that would not go yet
         self._resting: dict[str, float] = {}
         self._hour: dict[str, collections.deque] = {}
 
@@ -83,12 +93,12 @@ class Post:
 
     def look(self) -> None:
         """Look in every box and put what came in the queues. One box's trouble is its own. Off the loop."""
+        self.send_again()
         for box in self.boxes:
             if self.clock() < self._resting.get(box.address, float("-inf")):
                 continue
             try:
-                for got in self.inbox.look(box):
-                    self.queue(got)
+                self.inbox.look(box, self.queue)
             except Exception as e:
                 self._resting[box.address] = self.clock() + REST
                 log.warning("daemons_levels: the %s inbox could not be read (%s); trying again in %d minutes",
@@ -102,6 +112,7 @@ class Post:
         line = self.waiting.setdefault(letter.sender, collections.deque())
         if len(hour) >= HOURLY or len(line) >= WAITING:
             log.warning("daemons_levels: a letter was passed over: too many from one person")
+            self.inbox.done(letter)
             return
         hour.append(now)
         line.append(letter)
@@ -150,16 +161,54 @@ class Post:
     def post(self, chat: str) -> bool:
         """Send the one email the turn came to. Off the loop. False when there was nothing to send, or it may not go."""
         d, to = self.drafts.pop(chat, None), self.answering.get(chat)
-        if d is None or to is None:
+        if to is None:
             return False
-        text = d.text or ("" if d.files else d.aside)
-        if not text and not d.files:
+        text = d.text or d.aside if d is not None else ""
+        if d is None or not (text or d.files):
+            self.inbox.done(to)
             return False
-        if self.known(chat) is not True:
-            log.warning("daemons_levels: an email was not sent: the hub does not say it knows them")
+        return self._deliver(to, text, d.files)
+
+    def send_again(self) -> None:
+        now, due = self.clock(), []
+        due, self.outbox = [j for j in self.outbox if j[0] <= now], [j for j in self.outbox if j[0] > now]
+        for _, to, text, paths, tries in due:
+            self._deliver(to, text, paths, tries)
+
+    def again(self, chat: str) -> bool:
+        """The turn broke with nothing to send: put the letter back, unless it has had its tries. On the loop."""
+        self.drafts.pop(chat, None)
+        to = self.answering.get(chat)
+        if to is None or to.tries >= mail.MAX_TRIES:
             return False
+        to.tries += 1
+        self.waiting.setdefault(chat, collections.deque()).appendleft(to)
+        return True
+
+    def _deliver(self, to: mail.Letter, text: str, paths, tries: int = 0) -> bool:
+        known = self.known(to.sender)
+        if known is False:
+            log.warning("daemons_levels: an email was not sent: the hub no longer knows them")
+            self.inbox.done(to)
+            return False
+        try:
+            if known is None:
+                raise ConnectionError("the hub cannot say who they are")
+            self._mail(to, text, paths)
+        except Exception as e:
+            if tries + 1 >= SEND_TRIES:
+                log.error("daemons_levels: an answer could not be emailed (%s); given up", type(e).__name__)
+                self.inbox.done(to)
+            else:
+                log.warning("daemons_levels: an answer could not be emailed yet (%s)", type(e).__name__)
+                self.outbox.append((self.clock() + 60 * 2 ** tries, to, text, paths, tries + 1))
+            return False
+        self.inbox.done(to)
+        return True
+
+    def _mail(self, to: mail.Letter, text: str, paths) -> None:
         files, size, left = [], 0, False
-        for p in d.files:
+        for p in paths:
             try:
                 if not self.allowed(p):
                     continue
@@ -175,7 +224,6 @@ class Post:
             text = (text + "\n\n" + TOO_BIG).strip()
         mail.send(to.box, mail.reply(to, text, files), self.smtp)
         log.info("daemons_levels: an email was answered from the %s inbox", to.box.kind)
-        return True
 
 
 def adapter_class():
@@ -227,6 +275,8 @@ def adapter_class():
             return f"agent:main:{MAIL}:dm:{sender}" in self._active_sessions
 
         async def _hand_over(self) -> None:
+            if getattr(getattr(self._message_handler, "__self__", None), "_draining", False):
+                return                  # Hermes is stopping: it would answer with a notice. The letters keep.
             for got in self.post.next(self._busy):
                 try:
                     await self.handle_message(await self._event(got))
@@ -251,7 +301,11 @@ def adapter_class():
         async def on_processing_complete(self, event, outcome) -> None:
             chat = event.source.chat_id
             if outcome == ProcessingOutcome.CANCELLED:
-                self.post.drop(chat)
+                self.post.drop(chat)        # Hermes is stopping: the letter is read again when it starts
+                return
+            d = self.post.drafts.get(chat)
+            if outcome == ProcessingOutcome.FAILURE and not (d and (d.text or d.files)):
+                self.post.again(chat)
                 return
             try:
                 await self._off(self.post.post, chat)

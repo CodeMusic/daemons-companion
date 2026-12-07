@@ -157,7 +157,9 @@ def test_old_mail_is_never_answered_and_new_mail_once(tmp_path):
     box = inbox(tmp_path, f)
     assert box.look(GMAIL) == []
     f.letters[3] = raw(body="new", mid="<c@x>")
-    assert [x.text for x in box.look(GMAIL)] == ["new"] and box.look(GMAIL) == []
+    [x] = box.look(GMAIL)
+    assert x.text == "new" and box.look(GMAIL) == []
+    box.done(x)
     f.letters[4] = raw(body="while down", mid="<d@x>")
     assert [x.text for x in inbox(tmp_path, f).look(GMAIL)] == ["while down"]       # Hermes restarted
     f.validity = b"8"
@@ -200,3 +202,58 @@ def test_a_letter_too_big_is_passed_over(tmp_path, monkeypatch):
     box.look(GMAIL)
     f.letters[2] = raw()
     assert box.look(GMAIL) == [] and json.loads((tmp_path / "marks.json").read_text())[GMAIL.address]["last"] == 2
+
+
+@pytest.mark.parametrize("evil", [b"X-A: 1\rFrom: kim@example.net\r\rhi\r\n", b"X-A: 1\nFrom: kim@example.net\n\nhi\r\n",
+                                  b"From: kim@example.net\r\nno colon here\r\n", b"From : kim@example.net\r\n\r\n",
+                                  b"X: 1\r\n \r\n", b"X: \x00\r\n", b"X: 1\x85From: a@b.co\n\r\n"])
+def test_headers_that_split_two_ways_are_nobodys(tmp_path, evil):
+    d = raw("x@example.net")
+    i = d.index(b"From:")
+    assert mail.letter(d[:i] + evil + d[i:], GMAIL, OWN) is None
+    f = FakeImap({1: raw()})
+    box = inbox(tmp_path, f)
+    box.look(GMAIL)
+    f.letters[2] = d[:i] + evil + d[i:]
+    assert box.look(GMAIL) == []
+
+
+def test_trouble_with_a_later_letter_loses_nothing(tmp_path):
+    f, got = FakeImap({1: raw()}), []
+    box = inbox(tmp_path, f)
+    box.look(GMAIL)
+    f.letters.update({2: raw(mid="<2@x>"), 3: None})
+    with pytest.raises(TypeError):
+        box.look(GMAIL, got.append)
+    assert len(got) == 1
+
+
+def test_a_letter_unanswered_when_hermes_stopped_is_read_again(tmp_path):
+    f = FakeImap({1: raw()})
+    inbox(tmp_path, f).look(GMAIL)
+    f.letters[2] = raw(body="please")
+    for n in range(1, mail.MAX_TRIES + 1):
+        box = inbox(tmp_path, f)
+        [x] = box.look(GMAIL)
+        assert x.text == "please" and x.tries == n and box.look(GMAIL) == []
+    assert inbox(tmp_path, f).look(GMAIL) == []
+    f.letters[3] = raw(mid="<3@x>")
+    box = inbox(tmp_path, f)
+    box.done(box.look(GMAIL)[0])
+    assert inbox(tmp_path, f).look(GMAIL) == [] and "Hello" not in (tmp_path / "marks.json").read_text()
+
+
+def test_words_around_a_picture_and_a_forward():
+    b = ("--B\r\nContent-Type: text/plain\r\n\r\nbefore\r\n--B\r\nContent-Type: image/png\r\n\r\nx\r\n"
+         "--B\r\nContent-Type: text/plain\r\n\r\nafter\r\n--B--")
+    got = mail.letter(raw(body=b, extra='Content-Type: multipart/mixed; boundary="B"\r\n'), GMAIL, OWN)
+    assert "before" in got.text and "after" in got.text
+    assert "the news" in mail.new_words("Look\n\nBegin forwarded message:\n> the news")
+
+
+def test_odd_headers_still_make_an_answer():
+    long = "<" + "A" * 90 + "@example.net>"
+    for s in ("=?utf-8?b?a?=", "=?utf-8?b?7aCA?=", "caf\u00e9"):
+        got = mail.letter(raw(subject=s, mid=long), GMAIL, OWN)
+        out = mail.reply(got, "x").as_bytes()
+        assert b"In-Reply-To: " + long.encode() + b"\r\n" in out

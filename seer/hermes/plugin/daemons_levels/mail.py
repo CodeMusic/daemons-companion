@@ -23,6 +23,7 @@ import re
 import smtplib
 import ssl
 import stat
+import threading
 from dataclasses import dataclass, field
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
@@ -35,6 +36,7 @@ KINDS = {       # each service's doors, and the name it signs its DMARC finding 
     "icloud": {"imap": "imap.mail.me.com", "smtp": "smtp.mail.me.com", "authserv": "dmarc.icloud.com"},
 }
 TIMEOUT = 30
+MAX_TRIES = 3                       # times one letter is taken, across restarts
 PER_LOOK = 25                       # letters looked at in one box in one go
 MAX_LETTER = 15_000_000             # bytes; a bigger one is passed over
 MAX_TEXT = 20_000
@@ -68,6 +70,8 @@ class Letter:
     text: str = ""
     images: list = field(default_factory=list)      # (bytes, extension)
     unopened: int = 0                               # attachments that were not opened
+    uid: int = 0
+    tries: int = 0
 
 
 # ---- the boxes
@@ -113,6 +117,20 @@ def write_private(path: Path, data) -> None:
 
 
 # ---- who wrote it
+
+_LINE = re.compile(rb"[!-9;-~]+:")
+
+
+def parse(raw: bytes):
+    """The letter parsed, or None when its headers could be split into lines two ways: Python ends a line at a lone CR or
+    LF and a mail service does not, so one could see a From line the other never checked."""
+    for i, line in enumerate(raw.partition(b"\r\n\r\n")[0].rstrip(b"\r\n").split(b"\r\n")):
+        if b"\r" in line or b"\n" in line or b"\x00" in line or not line.strip():
+            return None
+        if not (_LINE.match(line) or (i and line[:1] in b" \t")):
+            return None
+    return email.message_from_bytes(raw, policy=email.policy.compat32)
+
 
 def sender_of(msg) -> str | None:
     """The one plain address in the one From line; None for anything that could be read two ways."""
@@ -246,9 +264,14 @@ _WROTE = re.compile(r"^On\b[^\n]{4,200}(?:\n[^\n]{0,200})?\bwrote:\s*$", re.M)
 _OLD = re.compile(r"^(?:-{2,}\s*Original Message\s*-{2,}|_{10,})\s*$", re.M | re.I)
 
 
+_FORWARD = re.compile(r"^>?\s*(?:Begin forwarded message:|-{2,}\s*Forwarded message\s*-{2,})", re.M | re.I)
+
+
 def new_words(text: str) -> str:
     """The letter without the older ones quoted under it; all of it when nothing would be left."""
     t = text.replace("\r\n", "\n").replace("\x00", "").strip()
+    if _FORWARD.search(t):
+        return t[:MAX_TEXT]             # what is quoted is what was sent
     cut = t
     for rx in (_WROTE, _OLD):
         m = rx.search(cut)
@@ -262,27 +285,28 @@ def new_words(text: str) -> str:
 def _header(value) -> str:
     try:
         s = str(email.header.make_header(email.header.decode_header(str(value or ""))))
-    except (ValueError, LookupError, UnicodeError):
+    except Exception:                   # a malformed subject is still a letter
         s = str(value or "")
+    s = s.encode("utf-8", "replace").decode("utf-8")
     return re.sub(r"[\x00-\x1f\x7f\s]+", " ", s).strip()[:200]
 
 
 def letter(raw: bytes, box: Box, own) -> Letter | None:
     """The whole letter, read; None when it is not a proved person's after all."""
-    msg = email.message_from_bytes(raw, policy=email.policy.compat32)
-    sender = writer(msg, box, own)
+    msg = parse(raw)
+    sender = writer(msg, box, own) if msg is not None else None
     if sender is None:
         return None
-    plain, marked, images, unopened = None, None, [], 0
+    plain, marked, images, unopened = [], [], [], 0     # Apple Mail splits a letter's words around its pictures
     for part in msg.walk():
         if part.is_multipart():
             continue
         kind = part.get_content_type()
         attached = part.get_content_disposition() == "attachment"
         if kind == "text/plain" and not attached:
-            plain = plain if plain is not None else _decoded(part)
+            plain.append(_decoded(part))
         elif kind == "text/html" and not attached:
-            marked = marked if marked is not None else _decoded(part)
+            marked.append(_decoded(part))
         elif kind in IMAGE_EXTS and len(images) < MAX_IMAGES:
             data = part.get_payload(decode=True) or b""
             if data and len(data) <= MAX_IMAGE:
@@ -291,7 +315,9 @@ def letter(raw: bytes, box: Box, own) -> Letter | None:
                 unopened += 1
         else:
             unopened += 1
-    body = plain if plain is not None and plain.strip() else _of_html(marked or "")
+    body = "\n".join(plain)
+    if not body.strip():
+        body = "\n".join(_of_html(h) for h in marked)
     ids = _MSGID.findall(str(msg.get("References") or ""))[-20:]
     mid = _MSGID.fullmatch(str(msg.get("Message-ID") or "").strip())
     return Letter(box, sender, _header(msg.get("Subject")), mid.group(0) if mid else "", " ".join(ids),
@@ -301,14 +327,17 @@ def letter(raw: bytes, box: Box, own) -> Letter | None:
 # ---- fetching
 
 class Inbox:
-    """Reads the boxes. `known(sender)` answers True, False, or None (the hub cannot say now: the box waits)."""
+    """Reads the boxes. Each letter taken is kept on the marks file (its number only, no words) until `done`, so one that
+    was being answered when Hermes stopped is read again, up to MAX_TRIES times. `known(sender)` answers True, False, or None (the hub cannot say now: the box waits)."""
 
     def __init__(self, boxes, known, marks_path: Path | str, imap=None):
         self.boxes, self.known, self.path = list(boxes), known, Path(marks_path)
         self.own = {b.address for b in self.boxes}
         self.imap = imap or (lambda host: imaplib.IMAP4_SSL(host, 993, timeout=TIMEOUT,
                                                             ssl_context=ssl.create_default_context()))
+        self._lock = threading.Lock()
         self._marks = self._load()
+        self._started: set[str] = set()     # boxes whose unanswered letters have been read again
         self._met: list[str] = []       # message ids taken in, so a letter sent to both boxes is answered once
 
     def _load(self) -> dict:
@@ -318,12 +347,26 @@ class Inbox:
         except (OSError, ValueError, AttributeError):
             return {}
 
-    def _mark(self, box: Box, validity: str, last: int) -> None:
-        self._marks[box.address] = {"validity": validity, "last": last}
-        write_private(self.path, self._marks)       # raises if it cannot be kept: better unread than read twice
+    def _mark(self, box: Box, last: int | None = None, validity: str | None = None, **pending) -> None:
+        """Keep how far a box has been read; `pending`: uid -> times taken, or None once it is answered."""
+        with self._lock:
+            m = {"validity": validity, "last": 0, "pending": {}} if validity else dict(self._marks[box.address])
+            m["last"] = m["last"] if last is None else last
+            waiting = {**(m.get("pending") or {}), **pending}
+            m["pending"] = {u: n for u, n in waiting.items() if n is not None}
+            self._marks[box.address] = m
+            write_private(self.path, self._marks)   # raises if it cannot be kept: better unread than read twice
 
-    def look(self, box: Box):
-        """The new letters in one box, from people the hub knows. Raises what imaplib raises."""
+    def done(self, got: Letter) -> None:
+        if str(got.uid) in ((self._marks.get(got.box.address) or {}).get("pending") or {}):
+            try:
+                self._mark(got.box, **{str(got.uid): None})
+            except OSError:
+                log.warning("daemons_levels: could not note that a letter was answered")
+
+    def look(self, box: Box, take=None):
+        """The new letters in one box, from people the hub knows; each is also given to `take` the moment it is read, so
+        trouble with a later one loses nothing. Raises what imaplib raises."""
         c = self.imap(box.doors["imap"])
         try:
             c.login(box.address, box.password)
@@ -337,16 +380,33 @@ class Inbox:
             mark = self._marks.get(box.address)
             if mark is None or mark.get("validity") != validity:
                 last = int(following) - 1 if following else max(self._uids(c, 1), default=0)
-                self._mark(box, validity, last)
+                self._mark(box, last, validity)
+                self._started.add(box.address)
                 return []
             out = []
+
+            def keep(got, tries):
+                got.tries = tries
+                out.append(got)
+                if take is not None:
+                    take(got)
+
+            if box.address not in self._started:
+                for u, n in sorted((mark.get("pending") or {}).items(), key=lambda p: int(p[0])):
+                    got = self._take(c, box, int(u)) if n < MAX_TRIES else None
+                    if got is False:
+                        return out
+                    self._mark(box, **{u: n + 1 if got is not None else None})
+                    if got is not None:
+                        keep(got, n + 1)
+                self._started.add(box.address)
             for uid in sorted(u for u in self._uids(c, mark["last"] + 1) if u > mark["last"])[:PER_LOOK]:
                 got = self._take(c, box, uid)
                 if got is False:
                     break               # the hub cannot say: this letter and those after it wait
-                self._mark(box, validity, uid)
+                self._mark(box, uid, **({str(uid): 1} if got is not None else {}))
                 if got is not None:
-                    out.append(got)
+                    keep(got, 1)
             return out
         finally:
             try:
@@ -378,8 +438,8 @@ class Inbox:
             return None
         size = re.search(rb"RFC822\.SIZE (\d+)", row[0] if isinstance(row[0], bytes) else b"")
         try:
-            head = email.message_from_bytes(row[1], policy=email.policy.compat32)
-            sender = writer(head, box, self.own)
+            head = parse(row[1])
+            sender = writer(head, box, self.own) if head is not None else None
         except Exception:
             log.exception("daemons_levels: a letter's headers could not be read; it is passed over")
             return None
@@ -404,6 +464,7 @@ class Inbox:
             if got.message_id in self._met:
                 return None
             self._met = (self._met + [got.message_id])[-500:]
+        got.uid = uid
         return got
 
 
@@ -420,7 +481,7 @@ def _number(answer) -> str | None:
 
 def reply(to: Letter, text: str, files=()) -> EmailMessage:
     """The answer to `to`: to its proved sender alone, whatever its Reply-To or Cc said."""
-    m = EmailMessage()
+    m = EmailMessage(policy=email.policy.SMTP.clone(max_line_length=998))     # a long id must not be folded or encoded
     m["From"] = formataddr(("RoverByte", to.box.address))
     m["To"] = to.sender
     subject = to.subject or "hello"                 # DRAFT: the subject of an answer to a letter that had none

@@ -100,7 +100,7 @@ you, and the hub lists the device among its phones. From then on the save is kep
 
 **The companion's screens (C-381)**, along HOME's row and drawn from the hub's device state:
 
-- **CARE:** feed, water, train, sleep or wake.
+- **CARE:** feed, water, teach, sleep or wake.
 - **STEP:** tick the next step; BACKSPACE takes it back.
 - **PARTY:** the party's routines.
 - **SAY:** a word to every daemon nearby, as the one carried.

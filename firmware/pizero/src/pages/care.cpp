@@ -98,6 +98,7 @@ struct Care : Page {
       return;
     }
     for (auto &c : kind) c = (char)tolower((unsigned char)c);
+    if (kind == "teach") kind = "train";   // C-663: the word is TEACH, the event still train
     said = "...";
     sending.send("/api/device/interact", "{\"kind\":\"" + kind + "\",\"detail\":\"\"}");
   }

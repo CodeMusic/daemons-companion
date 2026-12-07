@@ -19,7 +19,7 @@ import { useFresh } from "../platform/useApi";
 import { heardSync } from "../shared/ui/received";              // C-261
 import type { Arrival } from "../../server/src/core";
 import { LifeCard } from "./LifeCard";
-import { TalkCard } from "./TalkCard";
+import { Talking } from "./useTalk";
 import { MeetingsCard, NearbyCard } from "./Nearby";
 
 export function DaemonScreen({ ink, goSettings }: { ink: string; goSettings: () => void }) {
@@ -137,8 +137,9 @@ export function DaemonScreen({ ink, goSettings }: { ink: string; goSettings: () 
       {seg === "creations" ? <CreationsScreen ink={ink} onClose={() => setSeg("yours")} /> : null}{/* C-358 */}
       {seg === "routines" ? <RoutinesCard ink={ink} daemon={away && !ALONE ? { nickname: away.nickname, slot: away.slot ?? null } : null} /> : null}{/* IT SINGS, THE EASEL, SLEEP SOUNDS: its routines */}
       {seg === "yours" ? (<>
-      {away ? <LifeCard ink={ink} name={away.nickname} daemon={away}
-                        talk={ON_PHONE && !ALONE ? <TalkCard ink={ink} name={away.nickname} /> : null} /> : null}
+      {!away ? null : ON_PHONE && !ALONE
+        ? <Talking name={away.nickname}>{(talk) => <LifeCard ink={ink} name={away.nickname} daemon={away} talk={talk} />}</Talking>
+        : <LifeCard ink={ink} name={away.nickname} daemon={away} />}
       {choices && choices.away.length > 1 ? (
         <YStack gap={4}>
           <Small>On this phone and its widget. DRAFT</Small>

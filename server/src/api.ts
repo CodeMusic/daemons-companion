@@ -195,7 +195,7 @@ import { learningView, LESSON_ASK, lessonOf, lessonWriting, lessonWritten, MARK_
 import { actionDone, allHeard, audioGone, endMeeting, forgetMeeting, markSame, meetingForWatch, meetingOf, meetingsOf, beganAt, partHeard, partsOfPcm, setState, startMeeting, writeUp } from "./lifemanagement/meetings.js";   // C-212
 import { isCapture, mediaOfCapture } from "./shared/omi.js";   // C-697: an Omi pendant's capture, as audio ffmpeg reads
 import { readGuide } from "./game/save/guide.js";
-import { Tasks, tasksView, usersOf, TASK_KINDS, type TaskKind } from "./machine/tasks.js";
+import { queuedAs, seen, Tasks, tasksView, usersOf, TASK_KINDS, type TaskKind } from "./machine/tasks.js";
 import { perspectiveOf, perspectiveWrite, twoWays, type PerspectiveTask } from "./machine/perspective.js";   // C-588   // C-319; C-400: the kinds
 import { cadenceOk, cadenceSaid, fallsOn, isDue, keepPlan, nextDue, plans, planTask, weekSpan } from "./machine/schedule.js";   // C-319 later; C-455: cadence
 import { SPAN, SPANS, writeMention, type Span } from "./psyche/mentions.js";   // C-455: MENTIONS FROM YOUR DAEMON
@@ -1045,7 +1045,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       for (const n of endpointsNowAll(false)) try { return fit(await chatOn(n.e, n.model, system, [], ask, fetch, ms, tokens)); } catch { /* the next */ }
       return house.any ? safeAnswer(await house.write(system, ask, tokens).catch(() => null)) : null;
     };
-    return Promise.race([tryAll().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+    return seen(TASKS, { kind: "work", title: "a few words for a picture or a sound" },   // C-319, DRAFT
+                () => Promise.race([tryAll().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]));
   };
   // C-360: the household's phones that lend their thinking (THE MESH), and how many thoughts each mind holds now --
   // the house's minds put in order at each write (ai/thoughtroute.ts). MESH and TASKS are made below; asked only later.
@@ -1263,33 +1264,34 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   setMeetTalker(async (me, other, heard) => {
     if (!house.any) return null;
     const q = meetQuestion(me, other, heard);
-    return (await house.talk({ text: q, history: [], daemon: { nickname: me.nickname }, speak: false, fixed: { setup: MEET_SETUP, question: q } })).answer;
+    return (await seen(TASKS, { kind: "dialogue", title: "two daemons out together" },   // C-319, DRAFT
+      () => house.talk({ text: q, history: [], daemon: { nickname: me.nickname }, speak: false, fixed: { setup: MEET_SETUP, question: q } }), (r) => ({ by: r.provider }))).answer;
   });
   // C-329: DAEMONS IN DIALOGUE -- each line thought by the Tiiny's quick thinker first (someone is watching the dots), then
   // the player's endpoints, then the house's write-up path; INTEGRATE is a write-up (the Tiiny's big thinker first), a
   // task in THE MIND's ledger
   recoverDialogues(store);                                   // C-329: talks a restart cut short, settled
-  setDialogueThinker(async (system, user, most) => {
+  setDialogueThinker((system, user, most) => seen(TASKS, { kind: "dialogue", title: "a line between two daemons" }, async () => {   // C-319, DRAFT
     const t = tiinyNow();
     if (t) try { return { text: await tiinyChat(t.at, t.quick || t.model, system, [], user, fetch, 60_000, most), by: `tiiny:${t.quick || t.model}` }; } catch { /* the next mind */ }
     for (const n of endpointsNowAll(false))
       try { return { text: await chatOn(n.e, n.model, system, [], user, fetch, 60_000, most), by: `endpoint:${n.e.name}` }; } catch { /* the next */ }
     if (!house.any) throw new Error("no mind is answering");
     return { text: await house.write(system, user, most), by: "the house" };
-  }, async (system, user, most) => {
+  }, (r) => ({ by: r.by })), async (system, user, most) => {
     const w = ledgered({ kind: "dialogue", title: "A talk put together" });   // DRAFT
     try { const text = await w.write(system, user, most); w.end(text?.trim() ? "done" : "failed"); return { text, by: writerNow() ?? "the house" }; }
     catch (e) { w.end("failed", { error: (e as Error)?.message?.slice(0, 120) }); throw e; }
   });
   // C-569: THE WIRE's mind -- the Tiiny first, then the player's endpoints, then the house's boards -- and its night
-  const wireThink = async (system: string, user: string, most: number, quick = true): Promise<{ text: string | null; by: string }> => {
+  const wireThink = (system: string, user: string, most: number, quick = true) => seen<{ text: string | null; by: string }>(TASKS, { kind: "chatter", title: "a line for THE WIRE" }, async () => {   // C-319, DRAFT
     const t = tiinyNow(), model = t ? (quick ? t.quick || t.model : t.model) : "";
     if (t) try { return { text: await tiinyChat(t.at, model, system, [], user, fetch, quick ? 30_000 : 120_000, most), by: `tiiny:${model}` }; } catch { /* the next mind */ }
     for (const n of endpointsNowAll(false))
       try { return { text: await chatOn(n.e, n.model, system, [], user, fetch, quick ? 30_000 : 120_000, most), by: `endpoint:${n.e.name}` }; } catch { /* the next */ }
     if (!house.any) throw new Error("no mind is answering");
     return { text: await house.write(system, user, most), by: "the house" };
-  };
+  }, (r) => ({ by: r.by }));
   // the day just past, in shapes, for the kinds the player turned on (game/wire.ts); the night is the local date 12 h ago
   const wireNight = (now = new Date()) => {
     const get = (k: string) => store.getSetting(k), on = wireSettings(get);
@@ -2073,7 +2075,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const textThink = async (system: string, history: { said: string; answer: string }[], said: string) => {
     const at = tiinyIn((k) => store.getSetting(k));
     if (!at) throw new Error("no Tiiny");
-    return fit(await tiinyChat(at, pickQuick(at, TALK_HEALTH.tiiny?.models ?? []), system, history, said, fetch, 45_000, TEXT_TOKENS));   // C-700
+    return seen(TASKS, { kind: "talk", title: "a daemon asked in writing" },   // C-319, DRAFT
+      async () => fit(await tiinyChat(at, pickQuick(at, TALK_HEALTH.tiiny?.models ?? []), system, history, said, fetch, 45_000, TEXT_TOKENS)), () => ({ by: "tiiny" }));   // C-700
   };
   async function answerText(req: IncomingMessage, res: ServerResponse, sub: string, cfg: Config) {
     const { held, rec } = textHeld(cfg);
@@ -4027,7 +4030,11 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       const later = url.searchParams.get("async") === "1";
       const answer = async (priority: number, work0: () => Promise<Record<string, unknown>>) => {
         const work = () => work0().then(phoneAudio);       // 2026-11-05: a WAV voice goes to the phone as MP3 (it plays .mp3 only)
-        if (!later) return send(res, 200, await work());
+        // C-319: what is waited on here is in no queue, and only a phone reports its own talks -- so a watch's command, its
+        // talk (n8n's too) and a site's daemon are kept in the ledger as they are asked
+        if (!later && phone && path !== "/api/ai/say") return send(res, 200, await work());
+        if (!later) return send(res, 200, await seen(TASKS, { ...queuedAs(priority), device: path === "/api/ai/say" ? phone?.name ?? "a site" : who }, work,   // DRAFT
+                                                     (r) => ({ by: r.provider, error: r.error })));
         return send(res, 202, { id: talkJobs.start(who, priority, work), status: "waiting" });
       };
       if (req.method === "GET" && path.startsWith("/api/device/talk/")) {

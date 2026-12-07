@@ -18,6 +18,13 @@ request each; Hermes is not reinstalled live without the user's word.
 5. ~~**C-751 what a Hermes plugin can do**~~ -- the write-up, and what else to build. ***Written***, pull request 18.
 6. ~~**C-756, C-767 talking to the project's daemons**~~ -- the design only (DRAFT), for the user's approval. ***Written***,
    pull request 19; the question is in C-756.
+7. ~~**C-571**~~ and ~~**C-777**~~ -- ***merged***, pull requests 28 and 26.
+8. **Built, waiting in pull request 43** (it takes the place of 22, 24, 32, 35 to 42 and 44): **C-700** one filter on every answer;
+   **C-706** an endpoint tried, and Ollama's window; **C-689** THE MIND's queues; **C-780, C-781** home work stays home;
+   **C-695** a device's action chosen from its own list; **C-763** a patient letter; **C-572** a daemon's learned words;
+   **C-573** REVERIE's renders; **C-660, C-783** THE HOARD's folder moved to another drive; **C-569** THE WIRE's mailbox,
+   not yet tried in the game; **C-543** the night's work on a lent computer; **C-319** every thought in THE MIND AT WORK.
+9. **Beside it**: C-543's other half is daemons-server's pull request 1, and C-763's answerer is in FIELDS' own repository.
 
 ## Today's goals -- 2026-11-30, the phone keeps its own copy (R1C1F)
 

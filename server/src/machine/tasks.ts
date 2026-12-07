@@ -93,7 +93,7 @@ export class Tasks {
       if (patch.size) n.size = { ...t.size, ...patch.size };
       if (patch.tokens) n.tokens = { in: (t.tokens?.in ?? 0) + (patch.tokens.in ?? 0) || undefined,   // a write asked twice counts both
                                      out: (t.tokens?.out ?? 0) + (patch.tokens.out ?? 0) || undefined };
-      if (patch.state === "thinking" && !t.started) n.started = nowIso;
+      if (patch.state === "thinking" && (!t.started || t.state === "waiting")) n.started = nowIso;
       if (patch.state && !LIVE.includes(patch.state)) {
         n.ended = nowIso;
         n.ms = Date.parse(nowIso) - Date.parse(t.started ?? t.at);

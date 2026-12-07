@@ -90,7 +90,7 @@ import { connectome, isAddress } from "./machine/brain/connectome.js";   // C-53
 import { admit, isTheHub, Slots, type Sender } from "./machine/brain/door.js";   // C-533, C-518 night 8: THE BRAIN's door
 import type { Response } from "./machine/brain/signal.js";
 import { cerebellum } from "./machine/thoughtroute.js";   // the router's cerebellum, which the connectome reads
-import { chatOn, checkEndpoints, plainChat, endpointsIn, endpointsNow, endpointsView, forgetEndpoint, keepEndpoint, moveEndpoint, type EndpointHealth } from "./machine/endpoints.js";   // C-280 (1)
+import { chatOn, checkEndpoints, plainChat, endpointsIn, endpointsNow, endpointsView, forgetEndpoint, keepEndpoint, moveEndpoint, tryEndpoints, type EndpointHealth } from "./machine/endpoints.js";   // C-280 (1)
 import { bondTrend, feelingsSaid, keepBondDay, selfOf, SELF_INSTRUCTIONS, type SelfFacts, type SelfLength } from "./damagotchi/self.js";   // C-252
 import { readProfile } from "./game/save/profile.js";
 import { sleepRecipe, sleepSaid, sleepAsk, cleanImage, moodMinor, reverieRecipe, SLEEP_SYSTEM, type SleepContext } from "./psyche/sleepsound.js";   // C-334; C-554
@@ -198,6 +198,8 @@ import { cadenceOk, cadenceSaid, fallsOn, isDue, keepPlan, nextDue, plans, planT
 import { SPAN, SPANS, writeMention, type Span } from "./psyche/mentions.js";   // C-455: MENTIONS FROM YOUR DAEMON
 import { DIGEST_SYSTEM, NOTES, digestAsk, digests, forgetDigest, keepDigest, readDigest, spanOf, type Digest } from "./site/whatsnew.js";   // C-318
 import { readSubtle } from "./game/save/subtle.js";   // C-204
+import { probesIn } from "./machine/endpointprobe.js";   // C-706
+import { fit, fitTalk, safeAnswer } from "./answersafe.js";   // C-700
 import { sayable } from "./machine/say.js";   // C-270
 import { encodeM4a, instrumentFor, renderSong, scalePng, speechAnswer } from "./machine/hermesmedia.js";   // C-749
 import { studyView as studyViewOf, writeAnswer as writeResearchAnswer } from "./lifemanagement/research.js";   // C-454
@@ -1022,9 +1024,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const mindSays = (system: string, ask: string, tokens: number, ms = 25_000): Promise<string | null> => {
     const tryAll = async (): Promise<string | null> => {
       const t = tiinyNow();
-      if (t) try { return await tiinyChat(t.at, t.quick || t.model, system, [], ask, fetch, ms, tokens); } catch { /* the next mind */ }
-      for (const n of endpointsNowAll(false)) try { return await chatOn(n.e, n.model, system, [], ask, fetch, ms, tokens); } catch { /* the next */ }
-      return house.any ? await house.write(system, ask, tokens).catch(() => null) : null;
+      if (t) try { return fit(await tiinyChat(t.at, t.quick || t.model, system, [], ask, fetch, ms, tokens)); } catch { /* the next mind */ }   // C-700: these are said aloud
+      for (const n of endpointsNowAll(false)) try { return fit(await chatOn(n.e, n.model, system, [], ask, fetch, ms, tokens)); } catch { /* the next */ }
+      return house.any ? safeAnswer(await house.write(system, ask, tokens).catch(() => null)) : null;
     };
     return Promise.race([tryAll().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
   };
@@ -1127,6 +1129,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
                             by: (m) => TASKS.hop(task.id, m), fell: (e) => TASKS.fell(task.id, e), quick: o.quick,
                             private: own,   // C-480: the person's own -- home minds only, choosing on or off (C-670)
                             ring: o.ring,
+                            // C-689: a story needs a strong mind -- it waits in a busy one's queue rather than fall to a weak one
+                            strong: o.kind === "story",
+                            waits: (m) => { TASKS.update(task.id, m ? { state: "waiting", mind: m } : { state: "thinking" }); },
                             named: (m) => TASKS.named(task.id, m) };   // C-402   // C-319 later: its hand-offs
     // quick (C-383): this one write by the quick thinker, thinking off, whatever the task's own
     const write = async (system: string, user: string, most?: number, quick?: boolean) => {
@@ -1136,7 +1141,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (t) { sizeOut += t.length; TASKS.update(task.id, { size: { out: sizeOut } }); }
       return t;
     };
-    const live = () => TASKS.find(task.id)?.state === "thinking";
+    const live = () => { const s = TASKS.find(task.id)?.state; return s === "thinking" || s === "waiting"; };
     const end = (state: "done" | "failed", patch: { error?: string; mind?: string } = {}) => {
       RUNNING.delete(task.id);
       if (live()) TASKS.update(task.id, { state, ...patch });
@@ -1281,6 +1286,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // C-220: daemons out together meet on their own, one pair each quarter hour
   setInterval(() => { meetOnTheirOwn(store).catch(() => {}); }, 15 * 60_000).unref();
   discoveryLoop(store);                                        // C-180: the hub's link and the addresses given (ai/discover.ts)
+  const healthOfEndpoints = () => checkEndpoints(endpointsIn((k) => store.getSetting(k)), fetch, undefined, probesIn((k) => store.getSetting(k)));
   const checkTalk = async () => {                              // C-211: each talk source's health, every minute
     const at = new Date().toISOString();
     const n8nOk = cfg.talk.url ? { ok: await reachable(cfg.talk.url), at } : null;
@@ -1295,7 +1301,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         start: (id) => TASKS.open({ kind: "processing", title: `the Tiiny loads ${id.split("/").pop()}`, state: "thinking", mind: "the Tiiny" }).id,   // DRAFT
         end: (task, ok) => { TASKS.update(task, ok ? { state: "done" } : { state: "failed", error: "it would not load" }); },   // DRAFT
       }).catch(() => {});
-    const endpoints = await checkEndpoints(endpointsIn((k) => store.getSetting(k)));   // C-280 (1)
+    const endpoints = await healthOfEndpoints();   // C-280 (1)
+    // C-706: one not tried yet is tried, out of this check's way; what it found is seen at once
+    tryEndpoints((k) => store.getSetting(k), (k, v) => store.setSetting(k, v), endpoints)
+      .then(async (any) => { if (any) TALK_HEALTH = { ...TALK_HEALTH, endpoints: await healthOfEndpoints() }; }).catch(() => {});
     TALK_HEALTH = { n8n: n8nOk, modules, tiiny: t ? { ok: !!held && !!pickThinker(t, held) && !sub, at, models: held ?? [], standIn: sub, why: tiinyWhy(t.url, held) } : null, endpoints };
   };
   checkTalk().catch(() => {});
@@ -1936,7 +1945,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         } catch { /* told whole */ }
         const made = await dreamTwice(dream, day, who, (s, u, most) => w.part(parts[n++] ?? "a telling")(s, u, most), clarity).catch(() => null);
         if (!w.live()) return;                                 // stopped: the written dream stays
-        if (made && keepLenses(store, dream.id, made)) { w.end("done"); return; }
+        if (made && safeAnswer(JSON.stringify(made).replace(/\\n/g, "\n")) && keepLenses(store, dream.id, made)) { w.end("done"); return; }
       }
       let answer: string | undefined;
       const tiiny = tiinyIn((k) => store.getSetting(k));
@@ -1951,6 +1960,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         answer = typeof r.answer === "string" ? r.answer : await viaHouse().catch(() => undefined);
       }
       if (!w.live()) return;
+      answer = safeAnswer(answer) ?? undefined;                  // C-700: the written dream stays
       if (answer?.trim()) rewriteDream(store, dream.id, answer.trim());
       w.end(answer?.trim() ? "done" : "failed", answer?.trim() ? { mind: p } : { error: "no mind told it; the written dream stays" });   // DRAFT
     })().catch((e) => { w.end("failed", { error: (e as Error)?.message?.slice(0, 120) }); }).finally(() => telling.delete(dream.id));
@@ -2038,7 +2048,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const textThink = async (system: string, history: { said: string; answer: string }[], said: string) => {
     const at = tiinyIn((k) => store.getSetting(k));
     if (!at) throw new Error("no Tiiny");
-    return tiinyChat(at, pickQuick(at, TALK_HEALTH.tiiny?.models ?? []), system, history, said, fetch, 45_000, TEXT_TOKENS);
+    return fit(await tiinyChat(at, pickQuick(at, TALK_HEALTH.tiiny?.models ?? []), system, history, said, fetch, 45_000, TEXT_TOKENS));   // C-700
   };
   async function answerText(req: IncomingMessage, res: ServerResponse, sub: string, cfg: Config) {
     const { held, rec } = textHeld(cfg);
@@ -2088,7 +2098,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           daemon: d ? { nickname: d.nickname, name: d.name, types: d.types, category: d.category, entry: d.entry, said: d.said } : { nickname: "your daemon" },
           day: { day: st.day.name, theme: st.day.theme, cue: st.day.virtue },
           goal: st.step ? { goal: st.step.goal, step: st.step.text, milestone: st.step.milestone?.title ?? "" } : null });
-        if (typeof r.answer === "string" && r.answer.trim()) answer = r.answer.trim();
+        if (typeof r.answer === "string") answer = safeAnswer(r.answer) ?? answer;   // C-700
       }
       res.writeHead(200, { "content-type": stream ? "application/x-ndjson" : "application/json" });
       return res.end(chatReply(String(b.model ?? DEFAULT_MODEL), answer, stream));
@@ -3593,7 +3603,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           if (typeof b.forgetEndpoint === "string") forgetEndpoint(get, set, b.forgetEndpoint);
           if (b.moveEndpoint !== undefined && typeof b.moveEndpoint?.id === "string" && (b.moveEndpoint.by === -1 || b.moveEndpoint.by === 1))
             moveEndpoint(get, set, b.moveEndpoint.id, b.moveEndpoint.by);
-          TALK_HEALTH = { ...TALK_HEALTH, endpoints: await checkEndpoints(endpointsIn(get)) };
+          let seen = await healthOfEndpoints();
+          if (b.endpoint !== undefined && await tryEndpoints(get, set, seen, fetch, 25_000)) seen = await healthOfEndpoints();   // C-706
+          TALK_HEALTH = { ...TALK_HEALTH, endpoints: seen };
         }
         if (b.indexVoice !== undefined && !["n8n", "module"].includes(b.indexVoice)) return send(res, 400, { error: "indexVoice is n8n or module" });
         if (b.first !== undefined && !["n8n", "module", "tiiny"].includes(b.first)) return send(res, 400, { error: "first is module, n8n or tiiny" });
@@ -3807,7 +3819,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       };
       // C-180: a talk on the module, answered in n8n's shape; LATE (none free, no first words in time) or a module that
       // fails goes to n8n, and when n8n cannot be reached either (no internet) the module is waited on after all
-      const talkOn = async (p: ReturnType<typeof talkPayload>): Promise<Record<string, unknown>> => {
+      const thought = async (p: ReturnType<typeof talkPayload>): Promise<Record<string, unknown>> => {
         const asked = (p as { guide?: unknown }).guide;           // C-209: the GUIDE is answered on the hub's module only (n8n knows the daemon)
         if (asked && ((p.provider !== "module" && p.provider !== "tiiny") || !house.any)) return { error: "Asking the GUIDE needs the hub." };   // DRAFT
         const ask: TalkAsk = { text: p.text, wav: p.audioBase64 ? Buffer.from(p.audioBase64, "base64") : undefined,
@@ -3828,7 +3840,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
             if (said) {
               const model = pickQuick(tiiny, TALK_HEALTH.tiiny?.models ?? []);   // the foreground thinker: someone is waiting
               // a spoken answer kept to a few sentences: every word is a moment of voice to make (2026-11-03: 220 tokens, 20 s)
-              const answer = await tiinyChat(tiiny, model, selfText(ecfg, store, deviceId, "full"), ask.history, said, fetch, 30_000, TALK_TOKENS);
+              const answer = fit(await tiinyChat(tiiny, model, selfText(ecfg, store, deviceId, "full"), ask.history, said, fetch, 30_000, TALK_TOKENS));   // C-700
               // its own voice model if one is chosen, else the house board speaks the Tiiny's words -- never silent
               const v = !p.speak ? null : (await tiinySpeak(tiiny, answer, voiceFor(ecfg, store, deviceId).recipe))
                 ?? (house.any ? await house.voice(answer).then((x) => x && x.audio.length ? { audio: x.audio, mime: "audio/wav" } : null).catch(() => null) : null);
@@ -3888,6 +3900,12 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const m = await fromModule(text, recipe);
         return m ? { ...m, final: false, generation } : r;
       };
+      // C-700: what any mind answered, as it may be said; n8n's comes here unread, and its voice is made of its own words
+      const talkOn = async (p: ReturnType<typeof talkPayload>) => fitTalk(await thought(p), async (line) => {
+        if (!p.speak) return {};
+        const v = await readAloud(line, voiceFor(ecfg, store, deviceId).recipe);
+        return typeof v.audioBase64 === "string" ? { audioBase64: v.audioBase64, audioMime: v.audioMime ?? "audio/wav" } : {};
+      });
       // C-749: a daemon speaking for Hermes's plugin, in its own voice (the recipe its trainer set, else its type's), as an m4a --
       // here, because readAloud is. Under /api/hermes/*'s gate above (that block lets this one path through to here)
       if (req.method === "POST" && path === "/api/hermes/speak") {
@@ -4078,7 +4096,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
             const system = `You are the INDEX of DAEMONS, speaking for ${what} ${name}. This is what it teaches:\n${words}\n` +
                            "Answer the player's question in two or three plain sentences, from what it teaches and in its spirit. " +
                            "No lists, no headings, nothing about the weather or the day.";
-            const t = await w.write(system, asked, 260).catch(() => null);
+            const t = safeAnswer(await w.write(system, asked, 260).catch(() => null));   // C-700
             w.end(t?.trim() ? "done" : "failed", t?.trim() ? {} : { error: "no answer came" });
             if (t?.trim()) return { heard: asked, answer: t.trim(), provider: writerNow() ?? "the house", error: null };
           }
@@ -4123,7 +4141,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           if (tiiny) {
             try {
               const model = pickQuick(tiiny, TALK_HEALTH.tiiny?.models ?? []);
-              const said = await tiinyChat(tiiny, model, setup, history, ask, fetch, 45_000, tokens);
+              const said = fit(await tiinyChat(tiiny, model, setup, history, ask, fetch, 45_000, tokens));   // C-700
               if (said.trim()) return { answer: said.trim(), provider: `tiiny:${model}` };
             } catch { /* the hub's board, below */ }
           }

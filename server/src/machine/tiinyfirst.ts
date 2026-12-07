@@ -11,7 +11,10 @@ import type { House, TalkAnswer, TalkAsk } from "./house.js";
 import { persona } from "./house.js";
 import { STOPPED, tiinyChat, tiinyHear, tiinySpeak, type TiinyAt, type WriteJob } from "./tiiny.js";
 import { INDEX_VOICE, voiceRecipe } from "../psyche/voices.js";   // C-387: the INDEX's voice is a character, kept with the others
+import { fit } from "../answersafe.js";   // C-700
+import { TIERS } from "./endpointprobe.js";   // C-706
 import { chatOn, type EndpointNow } from "./endpoints.js";   // C-280 (1)
+import { MindQueue } from "./mindqueue.js";   // C-689
 import { choose, MIND_POWER, order, think, type Mind, HEDGE_QUICK_MS } from "./thoughtroute.js";   // C-360; C-480
 
 export type TiinyNow = () => { at: TiinyAt; model: string; quick?: string } | null;   // null: not set up, or not answering now
@@ -45,12 +48,18 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
         // the foreground: someone is waiting -- the quick thinker, thinking off; then each endpoint in turn
         const minds: { provider: string; ask: () => Promise<string> }[] = [
           ...(t ? [{ provider: `tiiny:${t.quick || t.model}`, ask: () => tiinyChat(t.at, t.quick || t.model, system, history, said, fetch, 30_000, most) }] : []),
-          ...eps.map((n) => ({ provider: `endpoint:${n.e.name}:${n.model}`, ask: () => chatOn(n.e, n.model, system, history, said, fetch, 30_000, most) })),
+          ...eps.map((n) => {                                       // C-706: a small one is given a shorter self, less talk, a shorter answer
+            const tier = n.e.probe ? TIERS[n.e.probe.tier] : null, own = !a.fixed && !a.guide;
+            const self = tier && !tier.roomy && own ? persona(a, text, false) : system;
+            const past = tier ? history.slice(-tier.turns) : history;
+            return { provider: `endpoint:${n.e.name}:${n.model}`,
+                     ask: () => chatOn(n.e, n.model, self, past, said, fetch, 30_000, own && tier ? Math.min(most, tier.answer) : most) };
+          }),
         ];
         for (const m of minds) {
           const start = Date.now();
           let answer: string;
-          try { answer = await m.ask(); } catch { continue; }
+          try { answer = fit(await m.ask()); } catch { continue; }   // C-700: unfit to say is a failure too
           // the Tiiny's voice if it has one; an endpoint's words said by the house (the Tiiny's voice first, then a board's)
           const v = !a.speak ? null : m.provider.startsWith("tiiny:") ? (t?.at.tts ? await tiinySpeak(t.at, answer, recipe) : null)
                                     : await house.voice(answer, recipe).catch(() => null);
@@ -80,9 +89,18 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
   // is waiting. C-319: job.by names each mind as it is tried, job.fell each failure; stopped from THE MIND AT WORK, no
   // other mind is asked.
   // C-670 (the user, 2026-12-04: "Yes, always home"): the person's own write-up reaches home minds only, choosing on or off
+  // C-689: every write-up is counted on the mind doing it, so work that needs a strong mind can wait for a busy one
+  const queue = new MindQueue(), machine = (m: Mind) => m.on ?? m.name;
+  const counted = (m: Mind): Mind => ({ ...m, ask: async () => { const done = queue.hold(machine(m)); try { return await m.ask(); } finally { done(); } } });
+  // the strong minds alone, once there is one: those at home first, and one in the world only if they fail
+  const ableTo = (minds: Mind[], job?: WriteJob): Mind[] => {
+    const strong = job?.strong ? minds.filter((m) => m.strong) : [];
+    return strong.length ? strong : minds;
+  };
+  const homeFirst = (minds: Mind[]) => [...minds.filter((m) => m.home !== false), ...minds.filter((m) => m.home === false)];
   const homeOnly = (job?: WriteJob) => !!job?.private || job?.ring === "home";
   house.write = async (system: string, user: string, maxTokens = 400, job?: WriteJob) => {
-    let minds = mindsFor(system, user, maxTokens, job);
+    let minds = ableTo(mindsFor(system, user, maxTokens, job), job);
     const fits = system.length + user.length <= MODULE_WRITE_MOST;
     if (!minds.length && !(choosing() && homeOnly(job))) throw new Error("too long for the house's module, and no other mind answered");   // DRAFT
     // C-480: the daemon chooses -- and, when no mind fits now, the job waits for one (LATER), saying so, then goes on
@@ -97,10 +115,23 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
           const t = setTimeout(ok, WAIT_STEP_MS);
           job?.signal?.addEventListener("abort", () => { clearTimeout(t); ok(); }, { once: true });
         });
-        minds = mindsFor(system, user, maxTokens, job);
+        minds = ableTo(mindsFor(system, user, maxTokens, job), job);
       }
       minds = chosen;
     } else minds = order(homeOnly(job) ? minds.filter((m) => m.home !== false) : minds, holds);   // a second wall
+    let turn: (() => void) | null = null;
+    if (job?.strong && minds[0]?.strong) {                     // C-689: the best that is free, or a place in the best one's queue
+      minds = homeFirst(minds);
+      const near = minds.filter((m) => (m.home !== false) === (minds[0].home !== false));
+      const first = near.find((m) => !queue.busy(machine(m))) ?? near[0], waits = queue.busy(machine(first));
+      if (waits) job.waits?.(machine(first));
+      turn = await queue.turn(machine(first), WAIT_MOST_MS, job.signal);
+      if (job.signal?.aborted) { turn?.(); throw new Error(STOPPED); }
+      if (!turn) throw new Error(`${machine(first)} did not come free within the hour`);   // DRAFT
+      if (waits) job.waits?.(null);
+      const given = turn;
+      minds = [{ ...first, ask: () => first.ask().finally(given) }, ...minds.filter((m) => m !== first)];
+    }
     try {
       return (await think(minds, {
         hedgeMs: job?.quick ? HEDGE_QUICK_MS : undefined,
@@ -110,25 +141,27 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
       })).text;
     } catch (e) {
       if (job?.signal?.aborted) throw new Error(STOPPED);
+      if (job?.strong && minds[0]?.strong) throw new Error("no strong mind answered");   // C-689, DRAFT
       if (!fits) throw new Error("too long for the house's module, and no other mind answered");   // DRAFT
       void e;
       return null;                                             // as before: the module, last, may have nothing to say
-    }
+    } finally { turn?.(); }
   };
   // every mind that could take this write now (C-360), each marked home or not and paid or not (C-480)
   function mindsFor(system: string, user: string, maxTokens: number, job?: WriteJob): Mind[] {
     const t = now(), minds: Mind[] = [];
     // the background: a write-up nobody stands waiting for -- the big thinker, thinking on, minutes allowed;
     // C-338: job.quick -- someone stands waiting (a daemon at its easel): the quick thinker, thinking off, as a talk is
-    if (t) minds.push({ name: "the Tiiny", power: MIND_POWER.tiiny, ask: () => job?.quick
+    if (t) minds.push({ name: "the Tiiny", power: MIND_POWER.tiiny, strong: true, ask: () => job?.quick
       ? tiinyChat(t.at, t.quick || t.model, system, [], user, fetch, 90_000, maxTokens, false, false, job)
       : tiinyChat(t.at, t.model, system, [], user, fetch, 300_000, maxTokens, true, false, job) });
     // C-360: a write-up's big thinker may be away (the Tiiny answered 404 for it, 2026-11-14) -- its quick one is a mind too
     if (t && !job?.quick && t.quick && t.quick !== t.model)
-      minds.push({ name: "the Tiiny (quick)", power: MIND_POWER.tiiny - 5, ask: () => tiinyChat(t.at, t.quick!, system, [], user, fetch, 120_000, maxTokens, false, false, job) });
+      minds.push({ name: "the Tiiny (quick)", on: "the Tiiny", power: MIND_POWER.tiiny - 5, strong: true, ask: () => tiinyChat(t.at, t.quick!, system, [], user, fetch, 120_000, maxTokens, false, false, job) });
     // C-518 night 7, C-670: a write asked for at home, or the person's own, reaches home minds only, the house's choosing on or off
     for (const n of others(homeOnly(job)))             // C-280 (1): no thinking budget asked of a stranger's model
       minds.push({ name: n.e.name, power: MIND_POWER.endpoint, home: n.home, paid: !n.home,
+                   strong: !n.e.probe || n.e.probe.tier === "M" || n.e.probe.tier === "L",   // C-706: one its trial found small is no strong mind
                    ask: () => chatOn(n.e, n.model, system, [], user, fetch, 120_000, maxTokens, false, job) });
     if (system.length + user.length <= PHONE_WRITE_MOST)     // a phone's on-device model holds about this much
       for (const p of phones()) minds.push({ name: p.name, power: MIND_POWER.phone, ask: () => p.ask(system, user, maxTokens, job?.signal) });
@@ -136,7 +169,7 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
     // the maximum length supported by the model", a dream's telling, 2026-11-12)
     const fits = system.length + user.length <= MODULE_WRITE_MOST;
     if (fits) minds.push({ name: "the house's module", power: MIND_POWER.module, ask: async () => (await was.write(system, user, maxTokens, job)) ?? "" });
-    return minds;
+    return minds.map(counted);
   }
   return house;
 }

@@ -79,7 +79,7 @@ export class Store {
       rows.filter((r) => r.at >= s && (own === null || r.daemon === null || r.daemon === own)).map(({ at, kind, detail }) => ({ at, kind, detail }));
     if (this.recent && now - this.recent.made < 2000 && this.recent.from <= s) return cut(this.recent.rows);
     const wide = new Date(Math.min(since.getTime(), now - 35 * 86400000)).toISOString();
-    const rows = this.db.prepare("SELECT at, kind, detail, daemon FROM interactions WHERE at >= ? ORDER BY at, id").all(wide) as LogRow[]   // C-584: by when, since a kept press is logged late;
+    const rows = this.db.prepare("SELECT at, kind, detail, daemon FROM interactions WHERE at >= ? ORDER BY at, id").all(wide) as LogRow[];   // C-584: by when, since a kept press is logged late
     this.recent = { from: wide, made: now, rows };
     return cut(rows);
   }

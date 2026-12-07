@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { hold } from "../../app/platform/press.js";
 import * as core from "../src/core.js";
 import { carriedFor, hostNone } from "../src/damagotchi/carry.js";
 import { Store } from "../src/shared/db.js";
@@ -89,5 +90,24 @@ describe("a device that carries no daemon", () => {
     const { ask, life } = home(1);
     ask(IPAD, "feed", "2026-12-01T08:00:00");
     expect(life(PHONE, "2026-12-01T08:05:00").fed.today).toBe(1);
+  });
+});
+
+describe("the app's own kept queue", () => {
+  it("holds a widget's press once, with its own id and time, however often it is tried out of reach", () => {
+    const k = { press: "w-1", at: "2026-12-06T22:00:00Z" };
+    let q = hold([], "/api/daemon/feed", k);
+    q = hold(q, "/api/daemon/feed", k);
+    expect(q).toEqual([{ path: "/api/daemon/feed", body: k }]);
+  });
+  it("gives the app's own press an id and a time, and two presses two ids", () => {
+    const now = new Date("2026-12-06T22:00:00Z");
+    const q = hold(hold([], "/api/daemon/feed", {}, now), "/api/daemon/feed", {}, now) as { body: { press: string; at: string } }[];
+    expect(q).toHaveLength(2);
+    expect(q[0].body.at).toBe(now.toISOString());
+    expect(q[0].body.press).not.toBe(q[1].body.press);
+  });
+  it("leaves what is not a care as it was", () => {
+    expect(hold([], "/api/goal", { a: 1 })).toEqual([{ path: "/api/goal", body: { a: 1 } }]);
   });
 });

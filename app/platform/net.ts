@@ -1,5 +1,6 @@
 // The app's way to the companion (C-157: out of App.tsx): where it is and the key (paired), the way from away (the relay),
 // what was kept for when it cannot be reached (C-62), and api() -- every request goes through it.
+import { hold } from "./press";
 import { File, Paths } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
@@ -463,10 +464,7 @@ export async function apiTruth<T>(path: string, body?: unknown): Promise<T> {
         KEPT.queue = KEPT.queue.filter((q) => q.path !== path);
         body = { ...was, ...(body as object) };
       }
-      // C-584: a care says when it was pressed, so sent late it counts for then -- and once (routes.ts pressedAt)
-      if (/^\/api\/daemon\/(feed|water|train|sleep|wake)$/.test(path))
-        body = { ...(body as object), press: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`, at: new Date().toISOString() };
-      KEPT.queue.push({ path, body }); saveKept(); setOffline(KEPT.at);
+      KEPT.queue = hold(KEPT.queue, path, body); saveKept();   // C-584: a care says when it was pressed, and is counted once setOffline(KEPT.at);
       throw new Error("Kept on this phone. It goes to the companion the next time it answers.");
     }
     throw e;

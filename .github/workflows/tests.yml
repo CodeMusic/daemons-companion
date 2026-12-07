@@ -1,0 +1,49 @@
+# C-741: the tests, at every push to main and every pull request: the server's (typecheck and vitest) and the Hermes
+# plugins' (pytest). Reads the code and nothing else: no secret, and no write to the repository.
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: "tests-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            app/package-lock.json
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      # generated.test.ts runs firmware/common/casino_art.py, whose pictures are drawn by Pillow 11 (DRAWN_WITH)
+      - run: pip install -q "pillow==11.*"
+      - run: npm ci --no-audit --no-fund
+        working-directory: server
+      # some of the server's tests read the app's own code (app/platform/handheld.ts), and its tsconfig extends Expo's
+      - run: npm ci --no-audit --no-fund
+        working-directory: app
+      - run: npm run typecheck
+        working-directory: server
+      - name: npm test
+        if: ${{ !cancelled() }}          # a type error does not hide a failing test
+        run: npm test
+        working-directory: server
+  hermes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }        # Hermes's own
+      - run: pip install -q pytest
+      - run: python -m pytest -q -W error
+        working-directory: seer/hermes/plugin

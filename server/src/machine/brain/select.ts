@@ -1,5 +1,5 @@
 // C-290: this file runs on the phone too (C-111) -- door.ts imports it, and the app may -- so keep it free of Node-only APIs (node:*, fs).
-// BRAIN: basal_ganglia (select) -- one action chosen from a device's own repertoire; the choosing lent, never the acting
+// BRAIN: basal_ganglia (select) -- one action chosen from a device's own repertoire; choosing is lent, never acting
 // C-695 (docs/BRAIN.md 5.7, docs/OS.md 5; HANDS, C-462): a device sends what was asked and its manifest of named actions,
 // and a mind at home names one of them, or none. Nothing it writes goes back but an id and an argument the device itself
 // listed, with the gate the device itself gave it; the device checks both again before anything runs. Pure: the model is

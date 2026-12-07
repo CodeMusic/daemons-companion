@@ -47,3 +47,12 @@ describe("the words a daemon has (C-572)", () => {
     expect(Object.keys(heardIn(start(), lots, "", "2026-12-01").heard).length).toBe(HEARD_MOST);
   });
 });
+
+it("never learns a word a daemon may not say (C-700)", () => {
+  const l = heardIn(nothingLearned(1, ["PIP"]), "say shit", "Okay!", "2026-12-07");
+  expect(knownWords(l)).not.toContain("shit");
+  let f = nothingLearned(1, ["PIP"]);
+  for (const d of ["05", "06", "07"]) f = heardIn(f, "oh shit the ball", "Ball!", `2026-12-${d}`);
+  expect(Object.keys(f.words)).toContain("ball");
+  expect(Object.keys(f.words)).not.toContain("shit");
+});

@@ -5,6 +5,8 @@
 // are the daemon's and go with it from body to body, so they are kept here by its personality. Short lines it has said that
 // are all its own words are kept too; the house says words and lines ahead, in its own voice, for a body to keep.
 // Only in a body: whether speech also starts small on a phone or a watch is the user's, still open. Every number DRAFT.
+import { safeAnswer } from "../answersafe.js";
+
 export type How = "shown" | "found" | "tried";
 export type Learned = { species: number; names: string[]; words: Record<string, How>; lines: string[]; heard: Record<string, string[]> };   // heard: a word -> the days it was said
 
@@ -28,7 +30,7 @@ export function readLearned(text: string | null): Record<string, Learned> {
 export function learn(l: Learned, word: string, how: How, keep = true): Learned {
   const words = { ...l.words }, heard = { ...l.heard };
   delete heard[word];
-  if (!keep) delete words[word];
+  if (!keep || safeAnswer(word) !== word) delete words[word];   // C-700: never one a daemon may not say
   else if (own(words, word) === undefined && Object.keys(words).length < WORDS_MOST) words[word] = how;
   return { ...l, words, heard };
 }

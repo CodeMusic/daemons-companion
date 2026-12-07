@@ -285,10 +285,12 @@ export class Hoard {
     const device = statSync(offer.dir).dev;
     const present = () => { try { return statSync(offer.dir).dev === device; } catch { return false; } };
     const good = new Set<string>(), copied = new Set<string>();
+    let line: string[] = [], held: string[] = [], told = 0;
     try {
       for (;;) {
         // a file that came in while the others were copied is copied too; one removed is not waited for
-        const held = this.hubHolds(), next = held.find((x) => !good.has(x));
+        if (!line.length) { held = this.hubHolds(); line = held.filter((x) => !good.has(x)); }
+        const next = line.shift();
         if (m.state !== "copying") break;
         if (!present()) throw new Error("the new drive is no longer there");
         if (next === undefined) {                  // nothing is awaited between this and the switch
@@ -303,7 +305,7 @@ export class Hoard {
           this.openHere();
           for (const x of copied) if (!keep.has(x)) to.remove(x);
           this.replan();
-          for (const x of good) if (keep.has(x)) from.remove(x);
+          for (const x of good) if (keep.has(x)) try { from.remove(x); } catch { /* moved all the same: an old copy left behind */ }
           this.tidy(from.root);
           Object.assign(m, { state: "done", files: held.length, filesDone: held.length, bytes: size, bytesDone: size });
           return m;
@@ -321,6 +323,8 @@ export class Hoard {
         }
         await onDisk(to.path(next));               // on the drive itself, not only in memory, before any original goes
         good.add(next);
+        if (line.length && Date.now() - told < 500) continue;
+        told = Date.now();
         const now = this.hubHolds(), size = (x: string) => Math.max(0, from.size(x));
         Object.assign(m, { files: now.length, bytes: now.reduce((s, x) => s + size(x), 0),
                            filesDone: now.filter((x) => good.has(x)).length, bytesDone: now.filter((x) => good.has(x)).reduce((s, x) => s + size(x), 0) });

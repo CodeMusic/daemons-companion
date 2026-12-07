@@ -242,7 +242,7 @@
  },
  "41": {
   "name": "CLEAR TONE",
-  "description": "A tone that cuts through a binding made without asking.",
+  "description": "A tone that cuts through a pairing made without asking.",
   "pocket": "POCKET_ITEMS",
   "importance": 0
  },
@@ -530,7 +530,7 @@
  },
  "111": {
   "name": "HEART SCALE",
-  "description": "A pale, heart-shaped scale with growth lines. It glows faintly in every color. PAIRING DAY gives it.",
+  "description": "A pale, heart-shaped scale with growth lines. It glows faintly in all colours. PAIRING DAY gives it.",
   "pocket": "POCKET_ITEMS",
   "importance": 0
  },
@@ -896,13 +896,13 @@
  },
  "184": {
   "name": "AFFINITY",
-  "description": "Affinity binds a process to one host. The holder grows attached faster.",
+  "description": "Affinity pins a process to one host. The holder grows attached faster.",
   "pocket": "POCKET_ITEMS",
   "importance": 0
  },
  "185": {
   "name": "UNPAIR",
-  "description": "Drops a binding that was formed without being asked for. Works once.",
+  "description": "Drops a pairing that was formed without being asked for. Works once.",
   "pocket": "POCKET_ITEMS",
   "importance": 0
  },
@@ -1664,13 +1664,13 @@
  },
  "312": {
   "name": "PLUGIN24",
-  "description": "Lets the whole stored charge go at once. It may leave them throttled.",
+  "description": "Lets the whole stored charge go at once. It may leave them THROTTLED.",
   "pocket": "POCKET_TM_CASE",
   "importance": 0
  },
  "313": {
   "name": "PLUGIN25",
-  "description": "A spike too sudden to plan for. Often misses. May leave them throttled.",
+  "description": "A spike too sudden to plan for. Often misses. May leave them THROTTLED.",
   "pocket": "POCKET_TM_CASE",
   "importance": 0
  },
@@ -1688,7 +1688,7 @@
  },
  "316": {
   "name": "PLUGIN28",
-  "description": "Goes under, and is up again next turn. Outside, it digs a cave.",
+  "description": "Goes under, and is up again next turn. In a cave, it digs out.",
   "pocket": "POCKET_TM_CASE",
   "importance": 0
  },
@@ -1730,7 +1730,7 @@
  },
  "323": {
   "name": "PLUGIN35",
-  "description": "Gives off heat in every direction. It may leave them overheating.",
+  "description": "Gives off heat in every direction. It may leave them OVERHEATED.",
   "pocket": "POCKET_TM_CASE",
   "importance": 0
  },
@@ -1748,7 +1748,7 @@
  },
  "326": {
   "name": "PLUGIN38",
-  "description": "Everything in reach ignites at once. It may leave them overheating.",
+  "description": "Everything in reach ignites at once. It may leave them OVERHEATED.",
   "pocket": "POCKET_TM_CASE",
   "importance": 0
  },
@@ -1772,7 +1772,7 @@
  },
  "330": {
   "name": "PLUGIN42",
-  "description": "Running degraded, it hits twice as hard: overheating, leaking, throttled.",
+  "description": "Running degraded, it hits twice as hard: OVERHEATED, LEAKING, THROTTLED.",
   "pocket": "POCKET_TM_CASE",
   "importance": 0
  },
@@ -1886,7 +1886,7 @@
  },
  "351": {
   "name": "SECRET KEY",
-  "description": "The key to the BENCHMARK on QUICKSILVER ISLAND. It is colored red and decorated.",
+  "description": "The key to the BENCHMARK on QUICKSILVER ISLAND. It is coloured red and decorated.",
   "pocket": "POCKET_KEY_ITEMS",
   "importance": 1
  },
@@ -1904,7 +1904,7 @@
  },
  "354": {
   "name": "OLD CORE",
-  "description": "A core recovered whole. It holds a daemon that stopped a very long time ago.",
+  "description": "A CORE recovered whole. It holds a daemon that stopped a very long time ago.",
   "pocket": "POCKET_KEY_ITEMS",
   "importance": 1
  },
@@ -1922,13 +1922,13 @@
  },
  "357": {
   "name": "HELIX CORE",
-  "description": "A core found at Deadstack. Wound in a spiral. Nothing has read its contents.",
+  "description": "A CORE found at DEADSTACK. Wound in a spiral. Nothing has read its contents.",
   "pocket": "POCKET_KEY_ITEMS",
   "importance": 1
  },
  "358": {
   "name": "DRUM CORE",
-  "description": "A core found at Deadstack. A drum, sealed at both ends. Nothing has read its contents.",
+  "description": "A CORE found at DEADSTACK. A drum, sealed at both ends. Nothing has read its contents.",
   "pocket": "POCKET_KEY_ITEMS",
   "importance": 1
  },

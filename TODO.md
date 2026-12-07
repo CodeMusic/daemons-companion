@@ -10,12 +10,14 @@ permanent, a closed ticket is struck through with its commit, never deleted. Que
 D-Mail skip went in first (ecf3fc5a, live, email still off until an inbox is saved). Worked top down: build, test, a pull
 request each; Hermes is not reinstalled live without the user's word.
 
-1. **C-741 CI** -- the server's tests and typecheck, and the Hermes plugins', on every push and pull request.
-2. **C-770 a guest's `@file:`** -- taken out at Hermes's door before Hermes could ever expand it.
-3. **C-730 the Hermes bridge's small fixes** -- one meeting fetch, a clean copy for tickets, a daily ticket cap.
-4. **C-766 a narrower hub key** -- one that can only think and speak.
-5. **C-751 what a Hermes plugin can do** -- the write-up, and what else to build.
-6. **C-756, C-767 talking to the project's daemons** -- the design only (DRAFT), for the user's approval.
+1. ~~**C-741 CI**~~ -- the server's tests and typecheck, and the Hermes plugins', on every push and pull request. ***Built***, pull request 12.
+2. ~~**C-770 a guest's `@file:`**~~ -- taken out at Hermes's door before Hermes could ever expand it. ***Built***, pull request 13.
+3. ~~**C-730 the Hermes bridge's small fixes**~~ -- one meeting fetch, a clean copy for tickets, a daily ticket cap. ***Built***,
+   pull request 15.
+4. ~~**C-766 a narrower hub key**~~ -- one that can only think and speak. ***Built***, pull request 16.
+5. ~~**C-751 what a Hermes plugin can do**~~ -- the write-up, and what else to build. ***Written***, pull request 18.
+6. ~~**C-756, C-767 talking to the project's daemons**~~ -- the design only (DRAFT), for the user's approval. ***Written***,
+   pull request 19; the question is in C-756.
 
 ## Today's goals -- 2026-11-30, the phone keeps its own copy (R1C1F)
 

@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal, Pressable } from "react-native";
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioRecorder, useAudioRecorderState } from "expo-audio";
-import { File } from "expo-file-system";
+import { fileBase64 } from "../../platform/files";
 import { Text, XStack, YStack } from "tamagui";
 import { command } from "../../../server/src/shared/voicecommands";
 import { SPOKEN_PLACES } from "../../state/places";
@@ -69,7 +69,7 @@ function Wave({ setTab }: { setTab: (t: (typeof TABS)[number]) => void }) {
     turn.current.empty = 0;
     setStage("hearing"); setSaid(""); setWhy("");
     try {
-      const words = await meshHear(uri, () => new File(uri).base64());
+      const words = await meshHear(uri, () => fileBase64(uri));
       if (!words) { setWhy("Nothing was heard."); return listen(); }
       return answer(words);
     } catch (e) {

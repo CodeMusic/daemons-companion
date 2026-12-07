@@ -5,7 +5,7 @@
 // And TODAY'S QUESTION: one a day, set in the day's centre, word and note, the answer kept in a journal "with the day and
 // the centre" (TRUE OR NOT). Answered by the companion (server/src/library/subtleask.ts), on a phone alone too. Every word DRAFT.
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from "expo-audio";
-import { File } from "expo-file-system";
+import { fileBase64 } from "../../platform/files";
 import { useState } from "react";
 import { Button, Text, XStack, YStack } from "tamagui";
 import { api, apiLater, ON_PHONE } from "../../platform/net";
@@ -49,7 +49,7 @@ export function AskSubtle() {
     await recorder.stop();
     await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
     if (!recorder.uri) { setState(""); return; }
-    ask({ audioBase64: await new File(recorder.uri).base64(), audioMime: "audio/mp4" });
+    ask({ audioBase64: await fileBase64(recorder.uri), audioMime: "audio/mp4" });
   };
   const choose = (m: "ask" | "voices") => { setMode(m); setThread([]); };
   return (

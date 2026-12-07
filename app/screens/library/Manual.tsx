@@ -4,7 +4,7 @@
 // pinched as any PDF is, with SHARE to keep it in Books or Files; on the site, in the page. DRAFT. Its companion book,
 // PLAYING TOGETHER (2026-10-31), is read the same way. Each one recorded is heard here too, LISTEN above the page
 // (DAEMONS T-543: every book on the shelf has its own voice).
-import * as Sharing from "expo-sharing";
+import { sharePdf } from "../../platform/files";
 import { createElement, useEffect, useState } from "react";
 import { Platform, useWindowDimensions } from "react-native";
 import { WebView } from "react-native-webview";
@@ -36,7 +36,7 @@ export function ManualBook({ which = "player" }: { which?: Which }) {
     freshManual(which).then((f) => { setM(f); setError(""); setNewer(!!had && f.etag !== had.etag); })
       .catch((e) => setError((e as Error).message));
   }, [which]);
-  const share = () => Sharing.shareAsync(m!.uri, { UTI: "com.adobe.pdf", mimeType: "application/pdf", dialogTitle: B.title });
+  const share = () => sharePdf(m!.uri, B.title);
   const tab = () => { window.open(m!.uri, "_blank"); };
   const viewer = Platform.OS === "ios" || Platform.OS === "web";   // Android's WebView draws no PDF: SHARE opens it there
   return (

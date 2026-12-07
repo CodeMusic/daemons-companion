@@ -1123,6 +1123,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
                             by: (m) => TASKS.hop(task.id, m), fell: (e) => TASKS.fell(task.id, e), quick: o.quick,
                             private: own,   // C-480: the person's own -- home minds only, choosing on or off (C-670)
                             ring: o.ring,
+                            // C-689: a story needs a strong mind -- it waits in a busy one's queue rather than fall to a weak one
+                            strong: o.kind === "story",
+                            waits: (m) => { TASKS.update(task.id, m ? { state: "waiting", mind: m } : { state: "thinking" }); },
                             named: (m) => TASKS.named(task.id, m) };   // C-402   // C-319 later: its hand-offs
     // quick (C-383): this one write by the quick thinker, thinking off, whatever the task's own
     const write = async (system: string, user: string, most?: number, quick?: boolean) => {
@@ -1132,7 +1135,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (t) { sizeOut += t.length; TASKS.update(task.id, { size: { out: sizeOut } }); }
       return t;
     };
-    const live = () => TASKS.find(task.id)?.state === "thinking";
+    const live = () => { const s = TASKS.find(task.id)?.state; return s === "thinking" || s === "waiting"; };
     const end = (state: "done" | "failed", patch: { error?: string; mind?: string } = {}) => {
       RUNNING.delete(task.id);
       if (live()) TASKS.update(task.id, { state, ...patch });

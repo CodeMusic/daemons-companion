@@ -69,8 +69,14 @@ export async function tiinyModels(at: TiinyAt, f: typeof fetch = fetch, ms = 500
 }
 
 // The thinker to ask: the one chosen, else the first that is not for hearing, speaking or pictures
-const SIDE = /asr|tts|whisper|speech|voice|image|flux|embed|rerank|ocr|music|3d/i;
-export const pickThinker = (at: TiinyAt, held: string[]) => at.model || held.find((m) => !SIDE.test(m)) || "";
+const SIDE = /asr|hear|diarize|tts|whisper|speech|voice|image|flux|embed|rerank|ocr|music|3d|dall-e|moderation/i;
+// C-781: the local cloud's names that lead on to OpenRouter when nothing at home answers (seer/make.py), though its address
+// is at home -- never picked when none was chosen, if there is another
+const GOES_OUT = /^seer-(talk|quick)(-here|-away)?$/;
+export const firstThinker = (held: string[]) => held.find((m) => !SIDE.test(m) && !GOES_OUT.test(m)) ?? held.find((m) => !SIDE.test(m)) ?? "";
+export const pickThinker = (at: TiinyAt, held: string[]) => at.model || firstThinker(held);
+/** the model to ask there for what must stay home: the one given, the local cloud's home name in its place, or "" for none */
+export const homeModel = (model: string, held: string[]) => !GOES_OUT.test(model) ? model : held.includes("seer-home") ? "seer-home" : "";
 // The foreground thinker: the quick one if chosen, else the background one (with its thinking off, in tiinyChat)
 export const pickQuick = (at: TiinyAt, held: string[]) => at.quick || pickThinker(at, held);
 

@@ -46,5 +46,4 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }        # Hermes's own
       - run: pip install -q pytest
-      - run: python -m pytest -q -W error
-        working-directory: seer/hermes/plugin
+      - run: python -m pytest -q -W error seer/hermes

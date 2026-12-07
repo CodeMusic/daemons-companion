@@ -15,7 +15,7 @@ DAEMONS: an MCP server over stdio, with no dependencies beyond Python 3.9.
 | `daemons_lane_tickets` | a lane's open tickets | no |
 | `daemons_waiting_on_you` | the questions the lanes have put to you in Redmine, still unanswered | no |
 | `daemons_action` | a meeting's action item ticked done, or open again | **on the hub** |
-| `daemons_ticket_new` | a new ticket, as lane `hermes` | **in Redmine**, and only with its own lane key |
+| `daemons_ticket_new` | a new ticket, as lane `hermes` | **in Redmine**, only with its own lane key, ten a day at most |
 
 **Never**: a paid model (this server calls no model at all), a device, driver or motor (DAEMONS EMBODIED's gate),
 or a message sent on your behalf. Nothing personal goes into a ticket.
@@ -38,7 +38,7 @@ or a message sent on your behalf. Nothing personal goes into a ticket.
 4. Check what it can reach: `python3 seer/hermes/daemons_mcp.py check`.
 
 Settings, from the environment: `DAEMONS_HUB` (default `http://daemons-hearth:4730`), `DAEMONS_REPO` (default
-`~/Projects/DAEMONS`, for `tools/tickets.py`), `DAEMONS_HERMES_KEYFILE`. Its log is `~/.hermes/logs/daemons-mcp.log`.
+`~/Projects/DAEMONS`, for `tools/tickets.py` as its `origin/main` has it, copied to `~/.hermes/daemons-tools`), `DAEMONS_HERMES_KEYFILE`. Its log is `~/.hermes/logs/daemons-mcp.log`.
 
 ## Hermes by level (C-743 to C-747; `docs/HERMES.md`)
 

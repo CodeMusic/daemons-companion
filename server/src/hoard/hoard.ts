@@ -190,20 +190,28 @@ export class Hoard {
   private openHere() {
     const o = this.hereOffer(), was = this.nodes.get(HUB);
     if (!o) {
-      this.here = was ? this.here : null;
-      if (was) { was.state = "retiring"; was.offer = 0; }      // its files move off before the folder is let go
+      // its files move off before the folder is let go -- and C-783: a hub restarted meanwhile still knows where they are
+      const leaving = this.get("here.leaving");
+      if (was) { was.state = "retiring"; was.offer = 0; }
+      else if (leaving) { this.here = new DiskStore(leaving); this.hubNode({ kind: "extend", bytes: 0 }, "retiring"); }
+      else this.here = null;
       return;
     }
+    this.set("here.leaving", null);
     this.here = new DiskStore(o.dir).ready();
     this.here.sweep();
+    this.hubNode(o, "on");
+  }
+  private hubNode(o: { kind: OfferKind; bytes: number }, state: StoreNode["state"]) {
+    const was = this.nodes.get(HUB), here = this.here!;
     this.nodes.set(HUB, { id: HUB, name: "the hub", caps: ["store"], seen: this.now(), holds: 0, history: was?.history ?? [], here: true,
-      kind: o.kind, offer: o.bytes, used: this.here.used(), diskFree: this.here.diskFree(), doors: [], link: was?.link ?? (linkKind() as Link), up: was?.up ?? null,
-      traffic: 0, rests: "", ping: 0, learned: was?.learned ?? json(this.get("hub.learned"), {}), state: "on", secret: this.secret(), owner: "here", added: was?.added ?? this.now() });
+      kind: o.kind, offer: o.bytes, used: here.used(), diskFree: here.diskFree(), doors: [], link: was?.link ?? (linkKind() as Link), up: was?.up ?? null,
+      traffic: 0, rests: "", ping: 0, learned: was?.learned ?? json(this.get("hub.learned"), {}), state, secret: this.secret(), owner: "here", added: was?.added ?? this.now() });
   }
   /** a drive or folder of the hub's own, and the most it will share; null takes the offer back (its files move off first) */
   setHere(o: { dir?: unknown; bytes?: unknown; kind?: unknown } | null) {
     if (this.moveOn) throw new HoardError(409, "the hub's files are being moved to another folder: wait, or stop the move first");
-    if (!o) { this.set("here", null); this.openHere(); this.replan(); return; }
+    if (!o) { const was = this.hereOffer(); if (was) this.set("here.leaving", was.dir); this.set("here", null); this.openHere(); this.replan(); return; }
     const { dir, bytes, kind } = this.offered(o);
     // an offer being taken back still holds its files in the old folder: `here` says where, not the offer
     if (this.here && this.here.root !== new DiskStore(dir).root && this.hubHolds().length)
@@ -388,7 +396,7 @@ export class Hoard {
       if (!known.has(b.sha) || copies.some((c) => c.sha === b.sha && c.state === "have")) this.stage.remove(b.sha);
     const hub = this.nodes.get(HUB);
     if (hub && this.here) { hub.used = this.here.used(); hub.diskFree = this.here.diskFree(); }
-    if (hub && hub.state === "retiring" && !this.copies().some((c) => c.node === HUB)) { this.nodes.delete(HUB); this.here = null; }
+    if (hub && hub.state === "retiring" && !this.copies().some((c) => c.node === HUB)) { this.nodes.delete(HUB); this.here = null; this.set("here.leaving", null); }
     if (this.here && this.copies().some((c) => c.node === HUB && c.state === "want")) void this.fillHere();
   }
   private filling = false;

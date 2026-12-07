@@ -104,4 +104,19 @@ describe("C-660: MOVE IT THERE", () => {
     expect((await H.moveHere({ dir: b, bytes: 4 * MB })).state).toBe("done");
     expect(H.view()).toMatchObject({ safe: 3, capacity: 4 * MB });
   });
+  it("C-783: a hub restarted while its offer is being taken back still has the files", async () => {
+    H.setHere(null);
+    const again = new Hoard(store, stage);
+    again.replan();
+    expect(again.view()).toMatchObject({ capacity: 0, blobs: 3, safe: 3 });
+    expect(again.find(shaOf(files[0]))).toContain(a);
+    expect(again.view().nodes[0]).toMatchObject({ here: true, state: "retiring", has: 3 });
+    again.setHere({ dir: a, bytes: 2 * MB });                             // offered again after all
+    expect(new Hoard(store, stage).view()).toMatchObject({ capacity: 2 * MB, safe: 3 });
+    // and once its files are gone the folder is let go for good
+    again.setHere(null);
+    store.db.prepare("DELETE FROM hoard_files").run();
+    again.replan();
+    expect(new Hoard(store, stage).view().nodes).toEqual([]);
+  });
 });

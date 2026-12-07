@@ -341,3 +341,72 @@ ordinary household key no longer reads anyone's memories. The owner's own page a
    hub is down.
 3. The default audience, and the owner's ACCEPT.
 4. Keys bound to a person, and YOUR PROFILE in the app.
+
+## 13. Talking to the project's daemons (C-756, C-767; proposed, DRAFT 2026-12-07; nothing built, not yet approved)
+
+*The owner, 2026-12-06: talk to the project's daemons over Hermes, starting with one, RoverByte; ask about THE SCORE or a
+Quest; "let me speak with {daemon}" opens a text 1:1 about what it is working on and its capacity; text first; one engine
+for Hermes and FIELDS. Each lane (game, art, hub...) has a daemon, shown on EUDAIMONIA. FIELDS is the chat app where the
+owner already talks to them in a browser.*
+
+### 13.1 What it is like
+
+```
+ you    let me speak with RoverByte
+ Rover  You're with RoverByte, who looks after the hub. Text "go home" to leave.
+ you    what are you on?
+ Rover  RoverByte (hub): I have 28 in hand. The newest is C-751, the plugin write-up.
+ you    go home
+ Rover  RoverByte again.
+```
+
+- **Starts it**: "let me speak with RoverByte", "1:1 with RoverByte", "talk to the hub lane". A daemon's name or its lane's.
+- **Ends it**: "go home", "back to RoverByte" (as section 7), or 30 minutes without a text.
+- **Why not "talk to" or "become"**: those are PERSPECTIVE, where Rover puts on a daemon's manner and keeps his own skills. A
+  1:1 is the lane's daemon answering from its tickets, and it can make and do nothing. So the words differ, and every
+  answer begins with the lane: `RoverByte (hub):`. Starting a 1:1 ends any form.
+- **Only the owner, only in their own one-to-one chat.** From anyone else the words are ordinary talk.
+- **Words only.** A photo or file gets one line saying so. Nothing said here drafts or sends an email.
+- **The same talk in both places**: a 1:1 by text is that daemon's chat in FIELDS, so either can carry on the other.
+
+**THE SCORE and Quests**, at any time, answered with no model:
+- "how is the companion Quest?" gives its tickets open, in hand and closed, and the few most recently in hand.
+- "what's THE SCORE?" says it is not set yet, until T-772 gives it somewhere to be read from.
+
+### 13.2 How it works
+
+```
+ the owner's text ─▶ door.py ─▶ in a 1:1? ─▶ FIELDS /api/turn ─▶ the one 1:1 engine ─▶ the hub thinks
+                                                (roverbyteseer)    + the lane's tickets, from EUDAIMONIA
+        the answer, word for word  ◀───────────────────┘
+```
+
+- **The engine is FIELDS' own** (`src/engine.ts`), unchanged. FIELDS gains `POST /api/turn {lane, text}`, which waits for
+  the answer and returns it. Hermes's model is never asked.
+- **That is also the guard.** Ticket notes are other agents' words. They never enter a Hermes chat, so they never reach
+  an agent that has the terminal.
+- **How Hermes signs in**: one random key made on roverbyteseer, in a file only that account can read, known to FIELDS and
+  Hermes. It opens `/api/turn` alone, from that machine alone, and speaks as the owner's account. No password and no
+  EUDAIMONIA sign-in is kept.
+- **What the daemon knows by text** is what EUDAIMONIA shows anyone: its tickets, notes and presence. The lane's private
+  working memory is left out, though the browser has it. *(My call: reading it needs a kept sign-in.)*
+- **If FIELDS is down**: one line says so, and the chat is RoverByte's again. A restart of Hermes also ends a 1:1.
+
+### 13.3 Approaches considered
+
+- **FIELDS answers, Hermes carries the words** (chosen): one engine, as the owner asked, and no tools in reach.
+- **Hermes's model answers, given the lane's tickets**: no change to FIELDS, but a second engine, and other agents' words in
+  a chat that has the terminal.
+- **The hub answers**: the hub already thinks for FIELDS, but it would have to learn to read tickets and keep the chats.
+
+### 13.4 Order of work, once approved
+
+1. FIELDS: `/api/turn` and its key (a small day).
+2. The plugin: start, end and carry a 1:1, with RoverByte alone (a day).
+3. The plugin: Quests and THE SCORE (half a day).
+4. Every other lane: one setting.
+
+### 13.5 For the owner
+
+1. **Is this right to build?**
+2. **RoverByte first?** Your words said RoverByte; FIELDS' design guessed the game lane's daemon (Bootrom). *I'd take RoverByte.*

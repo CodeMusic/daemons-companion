@@ -263,6 +263,10 @@ export async function hoardEngine(H: Hoard, req: IncomingMessage, res: ServerRes
     if (method !== "POST") { send(res, 404, { error: "not found" }); return true; }
     const b = await c.body(req);
     if (name === "/offer") { H.setHere(b.off === true ? null : { dir: b.dir, bytes: Math.round(Number(b.gb) * 1e9), kind: b.kind }); send(res, 200, H.view()); return true; }
+    if (name === "/move") {                                            // C-660: answered at once; the page watches `moving`
+      if (b.stop === true) H.stopMove(); else void H.startMove({ dir: b.dir, bytes: Math.round(Number(b.gb) * 1e9), kind: b.kind });
+      send(res, 200, H.view()); return true;
+    }
     if (name === "/policy") { H.setPolicy(b.full); send(res, 200, H.view()); return true; }
     if (name === "/protect") { send(res, 200, H.change(String(b.id ?? ""), { protected: b.on === true }, keeper)); return true; }
     if (name === "/delete") {

@@ -35,6 +35,8 @@ export function hoard({ api, esc, ago, note, stale, page, ui }) {
     const here = h.here, vols = h.volumes ?? [];
     const dir = typed("dir", here?.dir ?? vols[0]?.path ?? ""), gb = typed("gb", here ? String(Math.round(here.bytes / 1e6) / 1000) : "");
     const kind = u.kind ?? here?.kind ?? "extend";
+    const hub = h.nodes.find((n) => n.here), mv = h.moving, moving = mv?.state === "copying";
+    const elsewhere = here && hub?.has > 0 && dir.trim() && dir.trim() !== here.dir;   // C-660: another folder, and files to take there
     const chip = (act, val, on, label) => `<button class="btn ${on ? "" : "quiet"}" data-act="${act}" data-v="${esc(val)}">${esc(label)}</button>`;
     const persons = h.keys.filter((k) => k.person === k.key);
 
@@ -66,8 +68,13 @@ export function hoard({ api, esc, ago, note, stale, page, ui }) {
         </div>
         <div class="row" style="margin-top:8px">${chip("hkind", "extend", kind === "extend", "EXTEND")}${chip("hkind", "replica", kind === "replica", "REPLICA")}
           <span class="small grow">${kind === "replica" ? "REPLICA adds no room: the hub keeps a copy of everything, so a file is still reachable when another node is away." : "EXTEND adds this room to THE HOARD's: 1 TB and a new 1 TB offer make 2 TB."}</span></div>
-        <div class="row" style="margin-top:10px"><button class="btn" data-act="hoffer">${here ? "CHANGE THE OFFER" : "OFFER IT"}</button>
-          ${here ? `<button class="btn quiet" data-act="hofferoff">TAKE THE OFFER BACK</button><span class="small">Its files move to the other nodes first; nothing is deleted from the folder until they are held elsewhere.</span>` : ""}</div>
+        <div class="row" style="margin-top:10px">${moving ? `<button class="btn quiet" data-act="hmovestop">STOP THE MOVE</button>` : elsewhere ? `<button class="btn" data-act="hmove">MOVE IT THERE</button>
+            <span class="small grow">Copies the hub's ${hub.has} file${hub.has === 1 ? "" : "s"} to <b>${esc(dir)}</b>, checks each one, then removes them from <b>${esc(here.dir)}</b>. Nothing is removed until every file is checked.</span>`
+            : `<button class="btn" data-act="hoffer">${here ? "CHANGE THE OFFER" : "OFFER IT"}</button>`}
+          ${here && !moving && !elsewhere ? `<button class="btn quiet" data-act="hofferoff">TAKE THE OFFER BACK</button><span class="small">Its files move to the other nodes first; nothing is deleted from the folder until they are held elsewhere.</span>` : ""}</div>
+        ${!mv || mv.state === "stopped" ? "" : `<p class="small" style="margin-top:10px">${moving ? `Moving to <b>${esc(mv.dir)}</b>: ${mv.filesDone} of ${mv.files} files, ${size(mv.bytesDone)} of ${size(mv.bytes)}. Leave the drive plugged in.`
+          : mv.state === "done" ? `Moved: ${mv.files} file${mv.files === 1 ? "" : "s"} (${size(mv.bytes)}) are in <b>${esc(mv.dir)}</b> now.`
+          : `<b class="warm">The move to ${esc(mv.dir)} did not finish:</b> ${esc(mv.why)}. The files are still where they were; pick the folder and move again to carry on.`}</p>`}
       </div>
 
       <h2>WHEN IT IS FULL</h2>
@@ -150,6 +157,15 @@ export function hoard({ api, esc, ago, note, stale, page, ui }) {
       await api("/api/engine/hoard/offer", { dir, gb, kind: u.kind ?? "extend" });
       u.note = "Offered."; u.typed = {};
     },
+    // C-660: the hub's own folder to another drive
+    hmove: async () => {
+      const u = ui(), gb = num(u.typed?.gb ?? page.querySelector('[data-keep="gb"]')?.value), dir = (u.typed?.dir ?? "").trim();
+      if (!(gb > 0)) throw new Error("Say how many gigabytes the hub may share.");
+      if (!confirm(`Move the hub's files to ${dir}? They are removed from the old folder once every one is copied and checked.`)) return;
+      await api("/api/engine/hoard/move", { dir, gb, kind: u.kind ?? (await api("/api/engine/hoard")).here?.kind ?? "extend" });
+      u.note = "Moving."; u.typed = {};
+    },
+    hmovestop: async () => { await api("/api/engine/hoard/move", { stop: true }); ui().note = "Stopped: the files stay where they were."; },
     hofferoff: async () => { await api("/api/engine/hoard/offer", { off: true }); ui().note = "Taken back: its files move to the other nodes first."; ui().typed = {}; },
     hpolicy: async (d) => { await api("/api/engine/hoard/policy", { full: d.v }); },
     hroom: async () => {

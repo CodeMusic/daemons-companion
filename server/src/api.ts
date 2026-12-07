@@ -88,6 +88,7 @@ import { playerContextOf } from "./psyche/playervoice.js";        // C-323: the 
 import { preferTiiny } from "./machine/tiinyfirst.js";   // C-249: the Tiiny first, for all the house's AI
 import { connectome, isAddress } from "./machine/brain/connectome.js";   // C-533, C-518 night 7
 import { admit, isTheHub, Slots, type Sender } from "./machine/brain/door.js";   // C-533, C-518 night 8: THE BRAIN's door
+import { readChoice, selectAsk, SELECT_TOKENS } from "./machine/brain/select.js";   // C-695
 import type { Response } from "./machine/brain/signal.js";
 import { cerebellum } from "./machine/thoughtroute.js";   // the router's cerebellum, which the connectome reads
 import { chatOn, checkEndpoints, plainChat, endpointsIn, endpointsNow, endpointsView, forgetEndpoint, keepEndpoint, moveEndpoint, tryEndpoints, type EndpointHealth } from "./machine/endpoints.js";   // C-280 (1)
@@ -2252,6 +2253,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           if (a.speak) {
             const t = await l.write(a.speak.system ?? "", a.speak.said, a.speak.most);
             if (t?.trim()) out = { said: t.trim() };
+          } else if (a.select) {                                // C-695: one of the device's own actions, or none
+            const q = selectAsk(a.select), t = a.select.actions.length ? await l.write(q.system, q.user, SELECT_TOKENS) : '{"action": null}';
+            out = t ? readChoice(t, a.select) : null;           // unreadable: no answer, and the device's own match takes it
           } else if (a.hear) {
             const t = await house.transcribe(new Uint8Array(Buffer.from(a.hear.wav, "base64")), l.signal);
             if (t?.trim()) out = { heard: t.trim() };

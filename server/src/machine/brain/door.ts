@@ -5,6 +5,7 @@
 // relay has a finite capacity: who may send, how far a signal may go, and how many are carried at once are this gate's.
 // The systems side is a typed RPC door: the request checked before any work, the sender known by its credential and
 // never by what it says, a few calls a client at once (429 beyond), and a deadline the server keeps.
+import { readSelect, type Select } from "./select.js";   // C-695
 import { checkSignal, type Region, type Response, type Ring, type Signal } from "./signal.js";
 
 // who sent it -- named by the key it came with (a paired phone's name, a board's id) or "the hub", never by the signal
@@ -21,7 +22,7 @@ export const MOST_ID = 64, MOST_AT = 40;
 export type Speak = { system?: string; said: string; most: number };
 export type Hear = { wav: string };                          // base64; the route decodes it
 export type Admitted =
-  | { ok: true; signal: Signal; deadlineMs: number; speak?: Speak; hear?: Hear }
+  | { ok: true; signal: Signal; deadlineMs: number; speak?: Speak; hear?: Hear; select?: Select }
   | { ok: false; status: 400 | 429 | 501; response: Response };
 
 const no = (status: 400 | 429 | 501, id: string, error: string): Admitted =>
@@ -34,7 +35,7 @@ export function base64Size(s: string): number | null {
   return Math.floor(s.length * 3 / 4) - pad;
 }
 
-const SERVED: Partial<Record<Region, string[]>> = { "cortex.language": ["speak"], "cortex.auditory": ["hear"] };
+const SERVED: Partial<Record<Region, string[]>> = { "cortex.language": ["speak"], "cortex.auditory": ["hear"], basal_ganglia: ["select"] };
 
 export function admit(raw: unknown, who: Sender, live: Live): Admitted {
   const id = typeof (raw as any)?.id === "string" ? String((raw as any).id).slice(0, MOST_ID) : "";
@@ -46,13 +47,17 @@ export function admit(raw: unknown, who: Sender, live: Live): Admitted {
   const s: Signal = { ...checked, id, ring, from: who.name, at: String(checked.at).slice(0, MOST_AT) };
   if (!SERVED[s.region]?.includes(s.verb)) return no(501, id, `the hub does not serve ${s.region} ${s.verb} yet`);   // DRAFT
   const b = s.body as any;
-  let speak: Speak | undefined, hear: Hear | undefined;
+  let speak: Speak | undefined, hear: Hear | undefined, select: Select | undefined;
   if (s.verb === "speak") {
     if (!b || typeof b.said !== "string" || !b.said.trim()) return no(400, id, "speak needs words in `said`");   // DRAFT
     if (b.system != null && typeof b.system !== "string") return no(400, id, "`system` is words");   // DRAFT
     if (b.said.length > MOST_SAID || (b.system?.length ?? 0) > MOST_SAID) return no(400, id, `at most ${MOST_SAID} characters each`);   // DRAFT
     if (b.most != null && !(Number.isInteger(b.most) && b.most > 0 && b.most <= MOST_TOKENS)) return no(400, id, `most is 1..${MOST_TOKENS}`);
     speak = { system: b.system || undefined, said: b.said, most: b.most ?? 200 };
+  } else if (s.verb === "select") {
+    const r = readSelect(b);
+    if (typeof r === "string") return no(400, id, r);
+    select = r;
   } else {
     const n = b && typeof b.wav === "string" ? base64Size(b.wav) : null;
     if (n == null || n === 0) return no(400, id, "hear needs a recording, base64, in `wav`");   // DRAFT
@@ -63,7 +68,7 @@ export function admit(raw: unknown, who: Sender, live: Live): Admitted {
   if (live.of(who) >= MOST_LIVE_EACH) return no(429, id, "this one already has signals running -- ask again soon");   // DRAFT
   if (who.kind !== "hub" && live.devices() >= MOST_LIVE_HOUSE) return no(429, id, "the house is busy -- ask again soon");   // DRAFT
   const deadlineMs = Math.min(s.deadlineMs ?? MOST_DEADLINE_MS, MOST_DEADLINE_MS);
-  return { ok: true, signal: { ...s, deadlineMs }, deadlineMs, speak, hear };
+  return { ok: true, signal: { ...s, deadlineMs }, deadlineMs, speak, hear, select };
 }
 
 // the hub itself: this machine by its own address -- never the empty one a closed socket leaves -- with nothing saying

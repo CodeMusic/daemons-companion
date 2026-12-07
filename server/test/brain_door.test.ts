@@ -42,7 +42,7 @@ describe("the door's rules (door.ts)", () => {
     expect(a.ok && a.signal.id.length).toBe(64);
     expect(a.ok && a.signal.at.length).toBe(40);
   });
-  it("serves speak and hear, and nothing else yet", () => {
+  it("serves speak, hear and select, and nothing else yet", () => {
     const a = admit(sig({ region: "hippocampus", verb: "recall" }), phone, none);
     expect(!a.ok && a.status).toBe(501);
     expect(!a.ok && a.response.error).toBe("the hub does not serve hippocampus recall yet");

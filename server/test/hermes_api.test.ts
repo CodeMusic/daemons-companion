@@ -13,7 +13,7 @@ import { buildSave } from "./build_save.js";
 const dir = mkdtempSync(join(tmpdir(), "hermes-api-"));
 const savePath = join(dir, "copy.sav"), database = join(dir, "c.db");
 writeFileSync(savePath, buildSave({ player: "ROVER", trainerId: 7,
-  slots: [{ counter: 1, party: [{ personality: 99, otId: 7, species: 1, nickname: "PIP", level: 5, away: true },
+  slots: [{ counter: 1, party: [{ personality: 99, otId: 7, species: 1, nickname: "PIP", level: 5, away: true, metPlace: 88 },
                                 { personality: 98, otId: 7, species: 4, nickname: "EMB", level: 5 }] }, { counter: 0, party: [] }] }));
 const server = makeServer({ ...DEFAULTS, database, savePath, edition: "CONTEXT" as const });
 let base = "";
@@ -31,7 +31,8 @@ const OWNER = "+1 555 0100", STRANGER = "+1 555 0123";
 // C-749: a daemon's card, sprite, voice and own song. The voice is a fake Tiiny that records what it was asked to read.
 describe("/api/hermes daemons, card, art, speak and song (C-749)", () => {
   let tiiny: import("node:http").Server;
-  const asked: { input: string }[] = [];
+  const asked: { input: string }[] = [], thought: any[] = [];
+  let mind = "I am Rovercub. A daemon, found in the grass.";
   const wav = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(40), Buffer.from([1, 2, 3])]);
   beforeAll(async () => {
     const { createServer } = await import("node:http");
@@ -40,6 +41,10 @@ describe("/api/hermes daemons, card, art, speak and song (C-749)", () => {
       if (req.url === "/v1/audio/speech") {
         let raw = ""; req.on("data", (c) => { raw += c; });
         return req.on("end", () => { try { asked.push(JSON.parse(raw)); } catch { /* not ours */ } res.setHeader("content-type", "audio/wav"); res.end(wav); });
+      }
+      if (req.url === "/v1/chat/completions") {
+        let raw = ""; req.on("data", (c) => { raw += c; });
+        return req.on("end", () => { thought.push(JSON.parse(raw)); res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ choices: [{ message: { content: mind } }] })); });
       }
       res.statusCode = 404; res.end();
     });
@@ -87,6 +92,23 @@ describe("/api/hermes daemons, card, art, speak and song (C-749)", () => {
     expect(asked.at(-1)!.input).not.toMatch(/daemon/i);
     expect(asked.at(-1)!.input).toMatch(/daymon/i);
   });
+  it("answers what is in braces as the persona, then says the answer (C-762)", async () => {
+    asked.length = thought.length = 0;
+    const r = await post("/api/hermes/speak", { species: 1, text: "Hello Mom! {who are you}" });
+    expect(r.status).toBe(200);
+    expect(thought.length).toBe(1);
+    const told = JSON.stringify(thought[0].messages);
+    expect(told).toContain("ROVER found you at Blanche Town");
+    expect(told).toContain("the mainland");
+    expect(told).not.toContain("Your person is working on");
+    expect(asked.at(-1)!.input).toMatch(/^Hello Mom! I am Rovercub\. A daymon/i);
+    await post("/api/hermes/speak", { species: 1, text: "just words" });
+    expect(thought.length).toBe(1);
+    mind = "";
+    asked.length = 0;
+    expect((await post("/api/hermes/speak", { species: 1, text: "{who are you}" })).status).toBe(502);
+    expect(asked.length).toBe(0);
+  });
   it("sings RoverByte whole, and a sent daemon at its share", async () => {
     const r = await get(`/api/hermes/song?species=${ROVERBYTE}`).then((x) => x.json());
     expect(r.share).toBe(1);
@@ -127,6 +149,10 @@ describe("/api/hermes", () => {
     expect(w).toMatchObject({ known: true, level: { id: "friend" } });
     expect((await post(`/api/hermes/people/${p.id}`, { type: "family" })).status).toBe(200);
     expect((await post(`/api/hermes/people/${p.id}`, { type: "nope" })).status).toBe(400);
+    expect((await post(`/api/hermes/people/${p.id}`, { join: "nope" })).status).toBe(400);
+    const q = await post("/api/hermes/people", { name: "Pat 2", type: "family", hash: "b".repeat(16) }).then((x) => x.json());
+    expect(await post(`/api/hermes/people/${p.id}`, { join: q.id, name: "Pat" }).then((x) => x.json())).toEqual({ ok: true });
+    expect((await get("/api/hermes/state").then((x) => x.json())).people).toMatchObject([{ id: p.id, name: "Pat" }]);
     expect((await fetch(`${base}/api/hermes/people/${p.id}`, { method: "DELETE" })).status).toBe(200);
     const gone = await get(`/api/hermes/who?handle=${encodeURIComponent(STRANGER)}&chat=c1`).then((x) => x.json());
     expect(gone.known).toBe(false);

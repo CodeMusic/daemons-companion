@@ -11,6 +11,7 @@ answers each session from one pool:
     and, for a group, the door's cache of its members. The hub decides; this file never works a pool out from levels.
     It only refuses an answer that breaks the rules the hub keeps (docs/HERMES.md 4.3): the owner's pool outside an
     Owner-level chat, the household pool in one, a personal pool in a group or not the sender's own;
+  - an email (C-769): the same, but never the owner's pool, whoever wrote;
   - anything else -- an unknown, stale or unreachable answer, a group whose members are not known, a malformed pool
     name, any other platform (a webhook), an error: no pool. The block is empty and both tools refuse.
 
@@ -53,6 +54,7 @@ except ImportError:                                              # pragma: no co
 log = logging.getLogger("daemons_pools")
 
 NAME = "daemons_pools"
+MAIL = "daemons_mail"               # C-769: our email (daemons_levels/post.py)
 PLATFORM = "bluebubbles"            # gateway/config.py Platform.BLUEBUBBLES.value
 MEMORY_CHARS = 2200                 # tools/memory_tool.py memory_char_limit: MEMORY.md, the agent's notes
 USER_CHARS = 1375                   # tools/memory_tool.py user_char_limit: USER.md, the user's profile
@@ -102,7 +104,10 @@ def owner_handles(env=None) -> set[str]:
     """BLUEBUBBLES_ALLOWED_USERS read as daemons_levels.door.owner_handles reads it, for when no door is loaded."""
     env = os.environ if env is None else env
     raw = env.get("BLUEBUBBLES_ALLOWED_USERS", "") or ""
-    return {u.strip() for u in raw.split(",") if u.strip() and u.strip() != "*"}
+    named = {u.strip() for u in raw.split(",") if u.strip() and u.strip() != "*"}
+    digits = {u: re.sub(r"[^0-9]", "", u) for u in named if re.fullmatch(r"\+?[0-9 ().-]+", u)}
+    return (named | {"+" + d for d in digits.values() if len(d) == 11 and d[0] == "1"}
+            | {"+1" + d for u, d in digits.items() if len(d) == 10 and not u.startswith("+")})
 
 
 def default_home(env=None) -> Path:
@@ -220,7 +225,9 @@ class PoolsProvider(_Base):
             self._who = {"platform": kw.get("platform"), "user": kw.get("user_id") or "",
                          "chat": kw.get("chat_id") or "", "chat_type": kw.get("chat_type"),
                          "key": kw.get("gateway_session_key") or ""}
-            self._group = (self._who["platform"] or "cli") == PLATFORM and self._is_group(self._who)
+            # an email chat's pool is per turn too, as a group's is: the door ends no email session on a change of type
+            self._group = self._who["platform"] == MAIL or (
+                (self._who["platform"] or "cli") == PLATFORM and self._is_group(self._who))
             self.pool = self._resolve(self._who)
             self._writes = (kw.get("agent_context") or "primary") == "primary"
         except Exception:
@@ -250,14 +257,15 @@ class PoolsProvider(_Base):
         platform = who.get("platform") or "cli"
         if platform == "cli":
             return "owner"                          # the owner at the keyboard
-        if platform != PLATFORM:
+        if platform not in (PLATFORM, MAIL):
             return None
         sender, chat = who["user"], who["chat"]
         if not sender or not chat:
             return None
         door = self._door_now()
-        group = self._is_group(who)
-        if not group and sender in self._owner_set(door):
+        mail = platform == MAIL
+        group = not mail and self._is_group(who)
+        if not group and not mail and sender in self._owner_set(door):
             return "owner"                          # the owner's own DM: never the hub's to take away
         if door is None:
             return None
@@ -273,7 +281,7 @@ class PoolsProvider(_Base):
         if not valid_pool(pool):
             return None
         tools = level.get("tools")
-        if pool == "owner" and tools != "owner":
+        if pool == "owner" and (mail or tools != "owner"):
             return None                             # the owner's memory only where the chat runs at Owner level
         if pool == "household" and tools == "owner":
             return None                             # nothing a guest wrote reaches a chat with the terminal (4.3)

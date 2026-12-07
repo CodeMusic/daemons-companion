@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 INSTALL = Path(__file__).resolve().parent.parent / "install.sh"
-STATE = ("seen.json", "daily.json", "notify.json")
+STATE = ("seen.json", "daily.json", "notify.json", "takes.json")
 
 
 @pytest.mark.skipif(shutil.which("rsync") is None, reason="install.sh needs rsync")

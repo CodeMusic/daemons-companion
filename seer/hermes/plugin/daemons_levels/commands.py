@@ -16,6 +16,21 @@ _TOKEN = re.compile(r"[^\W_]+(?:'[^\W_]+)*")
 _AT_NAME = re.compile(r"^\s*@(\w[\w .-]*?)\s*:\s*(.*)$", re.DOTALL)
 
 
+# C-760: these are the plugin's own, so they answer with no hub. Each is the WHOLE text, never part of one: "help" is a
+# command, "help me write a letter" is not.
+HELP = {"help", "commands", "command list", "list commands", "menu", "what can you do", "what can i do",
+        "what can i say", "what can i text", "what can i ask", "what can i ask you", "what do you do",
+        "what can you do for me", "show me what you can do"}
+HOME = {"end", "quit", "exit", "go home", "back", "bring back rover", "bring back roverbyte", "bring rover back",
+        "bring roverbyte back", "come back rover", "come back roverbyte", "rover come back", "roverbyte come back",
+        "back to rover", "rover", "roverbyte", "call rover", "call roverbyte", "end chat", "leave", "goodbye", "bye"}
+WHO = {"who can i call", "who can you call", "who can we call", "who can i talk with", "who can i bring in",
+       "who can i summon", "whos here", "who's here", "who is here", "who else is here", "who's there"}
+_POLITE = re.compile(r"^(?:(?:hey|hi|ok|okay|please) )+|(?: please)+$")
+_HEY = re.compile(r"^(?:hey |hi )?(?:rover|roverbyte) (?=what|help|commands|who)|(?<=do|lp|ll) (?:rover|roverbyte)$")
+_CALL = re.compile(r"^\s*(?:please\s+)?(?:call(?:\s+in)?|bring\s+in|summon|talk\s+to)\s+(.+?)[\s.!?]*$", re.I | re.S)
+
+
 def _tokens(text: str) -> list[str]:
     return _TOKEN.findall(text.lower())
 
@@ -84,3 +99,18 @@ def at_name(text: str) -> tuple[str, str] | None:
     """(name, rest) for `@name: rest`; an address like email@x.y is not one"""
     m = _AT_NAME.match(text)
     return (m.group(1).strip(), m.group(2).strip()) if m else None
+
+
+def whole(text: str) -> str | None:
+    """"help", "home" or "which" when the whole text is one of those commands, else None"""
+    t = _POLITE.sub("", normalise(text.replace("\u2019", "'")))   # an iPhone types a curly apostrophe
+    if t in HOME:
+        return "home"
+    t = _HEY.sub("", t)
+    return "help" if t in HELP else "which" if t in WHO else None
+
+
+def called(text: str) -> str | None:
+    """the name in `call Packet`, `bring in Packet`; the caller checks that it is a daemon's"""
+    m = _CALL.match(text)
+    return m.group(1) if m and len(m.group(1)) <= 40 else None

@@ -11,8 +11,8 @@ one (or the sync thread finding the hub down) opens a 30 s breaker in which gues
 refused without a call, and holding a stranger runs on a worker thread.
 
 Hermes's allow-list follows the hub: `sync_allowlist` puts on it every handle the door has seen that the hub knows and
-takes off every one it no longer knows. Only handles in `seen` are touched -- never an owner handle, never one approved
-by hand. After `down_after` seconds (10 minutes) without the hub every seen guest is taken off, and put back when it
+takes off every one it no longer knows. It takes off only what it put on (MANAGED_NAME) -- never an owner handle, never
+one approved by hand, whoever has texted. After `down_after` seconds (10 minutes) without the hub every seen guest is taken off, and put back when it
 returns. When a person's level (their type, its settings, or their pool) changes, their sessions are ended, because
 Hermes freezes a session's system prompt at its first turn.
 
@@ -35,15 +35,18 @@ import concurrent.futures
 import json
 import logging
 import os
+import re
 import threading
 import time
 from pathlib import Path
 
-from .commands import at_name, match
+from .commands import at_name, called, match, whole
 
 log = logging.getLogger("daemons_levels.door")
 
 PLATFORM = "bluebubbles"            # gateway/config.py Platform.BLUEBUBBLES.value
+MAIL = "daemons_mail"               # C-769: our own email adapter (post.py)
+HERMES_MAIL = "email"               # Hermes's own, which nothing here guards: always refused
 MANAGED_NAME = "daemons_levels"     # the user_name written beside a handle this plugin put on the pairing list
 # DRAFT (docs/HERMES.md 5): the one line a stranger may get, when the Acquaintance type's unknownReply is "line"
 UNKNOWN_LINE = "I only chat with people I know — I've let my human know you said hi 🐾"
@@ -93,11 +96,33 @@ def default_seen_path(env=None) -> Path:
 
 
 def owner_handles(env=None) -> set[str]:
+    """The owner's handles, each also as BlueBubbles would send it: a North American number written without its +1
+    counts with it (a sender always arrives as +1 and ten digits)."""
+    named = _named_owners(env)
+    return named | {e for e in map(e164, named) if e}
+
+
+def widened_owners(env=None) -> set[str]:
+    """The owner handles Hermes itself would not recognise: it compares BLUEBUBBLES_ALLOWED_USERS exactly."""
+    return owner_handles(env) - _named_owners(env)
+
+
+def _named_owners(env=None) -> set[str]:
     """BLUEBUBBLES_ALLOWED_USERS as gateway/run.py `_is_user_authorized` reads it: split on commas, each stripped,
     blanks dropped. "*" (allow everyone) names nobody, so it is left out."""
     env = os.environ if env is None else env
     raw = env.get("BLUEBUBBLES_ALLOWED_USERS", "") or ""
     return {u.strip() for u in raw.split(",") if u.strip() and u.strip() != "*"}
+
+
+def e164(handle: str) -> str | None:
+    """A ten-digit North American number, however punctuated, with or without its 1, as +1 and the ten; else None."""
+    if not re.fullmatch(r"\+?[0-9 ().-]+", handle):
+        return None
+    digits = re.sub(r"[^0-9]", "", handle)
+    if len(digits) == 11 and digits[0] == "1":
+        return "+" + digits
+    return "+1" + digits if len(digits) == 10 and not handle.startswith("+") else None
 
 
 def end_sessions_of(handles, session_store, gateway=None) -> int:
@@ -121,11 +146,11 @@ def end_sessions_of(handles, session_store, gateway=None) -> int:
     return n
 
 
-def _approve(pairing, raw: str) -> bool:
-    if pairing.is_approved(PLATFORM, raw):
+def _approve(pairing, raw: str, platform: str = PLATFORM) -> bool:
+    if pairing.is_approved(platform, raw):
         return False
     with pairing._lock:                 # gateway/pairing.py: _approve_user "must be called under self._lock"
-        pairing._approve_user(PLATFORM, raw, MANAGED_NAME)
+        pairing._approve_user(platform, raw, MANAGED_NAME)
     return True
 
 
@@ -143,6 +168,7 @@ def sync_allowlist(hub, pairing, seen: dict, *, owners=frozenset(), levels: dict
     if version is not None and st.get("version") != version and hasattr(hub, "forget"):
         hub.forget()                    # the book moved: ask afresh rather than from a minute-old answer
     levels = {} if levels is None else levels
+    managed = set(managed_approvals(pairing))
     open_requests = {r.get("hash") for r in st.get("requests") or [] if isinstance(r, dict)}
     for h, raw in sorted(seen.items()):
         if raw in owners:
@@ -153,7 +179,7 @@ def sync_allowlist(hub, pairing, seen: dict, *, owners=frozenset(), levels: dict
         ok = _ok(w)
         if ok and approve and _approve(pairing, raw):
             out["approved"].append(raw)
-        elif not ok and pairing.is_approved(PLATFORM, raw):
+        elif not ok and raw in managed:     # only what this plugin put on: a hand approval is the owner's
             pairing.revoke(PLATFORM, raw)
             out["revoked"].append(raw)
         sig = _sig(w) if ok else None
@@ -241,16 +267,20 @@ class _NoHub:
     def set_notify(self, *a, **k):
         return False
 
+    def add_person(self, *a, **k):
+        return False
+
     def notify_list(self, *a, **k):
         return None
 
 
 class Door:
     def __init__(self, hub, seen_path: Path | str | None = None, owners=None, clock=time.monotonic, pairing=None,
-                 down_after: float = DOWN_AFTER, members_ttl: float = MEMBERS_TTL):
+                 down_after: float = DOWN_AFTER, members_ttl: float = MEMBERS_TTL, widened=frozenset()):
         self.hub = hub if hub is not None else _NoHub()
         self.seen_path = Path(seen_path) if seen_path is not None else default_seen_path()
         self.owners = set(owner_handles() if owners is None else owners)
+        self.widened = set(widened)         # owner handles Hermes's exact allow-list lacks
         self.clock, self.down_after, self.members_ttl = clock, down_after, members_ttl
         self.pairing, self.gateway, self.session_store = pairing, None, None
         self._lock = threading.Lock()
@@ -346,6 +376,8 @@ class Door:
         except Exception:
             log.exception("daemons_levels: the door failed; failing closed for guests")
             src = getattr(event, "source", None)
+            if src is not None and _plat(getattr(src, "platform", None)) in (MAIL, HERMES_MAIL):
+                return _skip("error")
             if src is None or _plat(getattr(src, "platform", None)) != PLATFORM:
                 return None
             if getattr(src, "chat_type", "dm") == "dm" and getattr(src, "user_id", None) in self.owners:
@@ -354,7 +386,10 @@ class Door:
 
     def _door(self, event, gateway, session_store):
         src = getattr(event, "source", None)
-        if src is None or _plat(src.platform) != PLATFORM:
+        plat = _plat(src.platform) if src is not None else None
+        if plat == HERMES_MAIL:
+            return _skip("Hermes's own email is not guarded")
+        if plat not in (PLATFORM, MAIL):
             return None
         if gateway is not None:
             self.gateway = gateway
@@ -367,11 +402,15 @@ class Door:
             self._loop = asyncio.get_running_loop()
         except RuntimeError:
             pass
+        if plat == MAIL:
+            return self._letter(event, src)
         sender = src.user_id
         if not sender:
             return None                 # Hermes drops a text with no sender itself
         is_group = src.chat_type != "dm"
         if not is_group and sender in self.owners:
+            if sender in self.widened and self.pairing is not None:
+                _approve(self.pairing, sender)      # Hermes's own check would not match this form of the handle
             # the owner always reaches Hermes, hub or no hub; only a command (or /new, /reset) is answered here
             return self._commands(event, gateway, sender, OWNER_LEVEL, None, owner_dm=True)
         if (getattr(event, "text", None) or "").startswith("/"):
@@ -403,6 +442,25 @@ class Door:
         self._hold_off_loop(event, gateway, sender, members, is_group)
         return HELD
 
+    def _letter(self, event, src):
+        """C-769: an email, which post.py has already proved and asked the hub about; asked again here, where Hermes's
+        own check is decided. Everyone takes the hub's answer, the owner too; nobody's letter is a command."""
+        sender = src.user_id
+        if not sender or src.chat_type != "dm" or src.chat_id != sender:
+            return _skip("not one person's email")
+        if (getattr(event, "text", None) or "").lstrip().startswith("/"):
+            return COMMAND
+        w = self.answer(sender, sender)
+        if w is None:
+            return _skip("hub unreachable")
+        if self.pairing is None:
+            return _skip("no allow-list")
+        if not _ok(w) or self.guests_refused:
+            self.pairing.revoke(MAIL, sender)
+            return _skip("not someone who may email")
+        _approve(self.pairing, sender, MAIL)
+        return None
+
     # ---- C-748: commands, for a sender already let in
     def _commands(self, event, gateway, sender, level, w, owner_dm=False):
         """None to pass the text on to Hermes as before; COMMANDED when it was answered here; a rewrite for
@@ -410,7 +468,7 @@ class Door:
         forms = self.forms
         if forms is None or not isinstance(level, dict):
             return None
-        from .perspective import NOT_HERE, REFUSED   # perspective imports this module: not at the top
+        from .perspective import NOT_HERE, REFUSED, ROVERBYTE   # perspective imports this module: not at the top
         src, text = event.source, event.text or ""
         chat = src.chat_id
         if w is not None:
@@ -422,7 +480,9 @@ class Door:
                 forms.back(chat, level, breaker=self)
             return None
         if self.replies is not None:
-            hit = match(text, self._command_table())
+            admin = getattr(self.replies, "admin", None) if owner_dm else None      # C-765: the owner's own DM only
+            hit = (admin.read(chat, text) if admin is not None else None)
+            hit = hit or self._whole(forms, chat, text, ROVERBYTE) or match(text, self._command_table())
             if hit is not None:
                 adapter = getattr(gateway, "adapters", {}).get(src.platform) if gateway is not None else None
                 if adapter is not None:
@@ -443,6 +503,21 @@ class Door:
                     self._send(gateway, src, NOT_HERE.format(name=name.upper()))
                 return None
             return {"action": "rewrite", "text": rest}
+        return None
+
+    def _whole(self, forms, chat, text, rover):
+        """C-760: the commands that are the whole text -- help, home (only from another form: RoverByte's own chat may
+        say "bye"), and `call <name>` (only the full name of a daemon that is here: "call me later" is talk)."""
+        cmd = whole(text)
+        if cmd in ("help", "which"):
+            return cmd, ""
+        if cmd == "home" and forms.form(chat) != rover:
+            return "back", ""
+        name = called(text)
+        if name:
+            d = forms._resolve(name, breaker=self)[0]
+            if d is not None and d["name"].lower() == name.strip().lower():
+                return ("back", "") if d["species"] == rover else ("become", d["name"])
         return None
 
     def _command_table(self) -> list:
@@ -646,8 +721,8 @@ class Door:
         self._hub_down = not out["reachable"]
         if not out["reachable"]:
             if not self.parked and self.clock() - self.last_ok >= self.down_after:
-                for raw in dict.fromkeys([*seen.values(), *managed_approvals(pairing)]):
-                    if raw not in self.owners and pairing.is_approved(PLATFORM, raw):
+                for raw in managed_approvals(pairing):      # only what this plugin put on
+                    if raw not in self.owners:
                         pairing.revoke(PLATFORM, raw)
                 self.parked = True
                 log.warning("daemons_levels: no hub for %ds: guests taken off the allow-list", self.down_after)
@@ -709,6 +784,13 @@ class Door:
             asyncio.run_coroutine_threadsafe(n.run(adapter, chats), loop).result(timeout=120)
         except Exception:
             log.exception("daemons_levels: the new-daemon poll did not finish")
+
+    def let_in(self, raw: str | None) -> None:
+        """C-765: the owner has just let someone in: their next text is asked about afresh, and the sync runs now."""
+        forget = getattr(self.hub, "forget_handle", None)
+        if raw and forget is not None:
+            forget(raw)
+        self.kick()
 
     def kick(self) -> None:
         self._wake.set()

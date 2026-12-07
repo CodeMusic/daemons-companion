@@ -73,3 +73,11 @@ describe("C-739: words for its own song", () => {
     expect((await post("/api/sing/words", { about: "the sea" })).status).toBe(400);
   });
 });
+
+// C-740: the same, sung -- refused without what to sing about, and without a daemon whose song it is
+describe("C-740: its own song sung about something", () => {
+  it("needs what to sing about, and a daemon", async () => {
+    expect((await post("/api/sing/own", {})).status).toBe(400);
+    expect((await post("/api/sing/own", { about: "the sea" })).status).toBe(404);
+  });
+});

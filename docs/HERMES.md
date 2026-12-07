@@ -148,11 +148,21 @@ else. Matching is case-blind, after trimming punctuation and emoji. The starting
 | command | match | does |
 |---|---|---|
 | `speak <words>` | starts with | `<words>` in the daemon's voice: hub `POST /api/ai/speak {text, voice: "daemon:<species>"}` (sayable() inside), sent as an audio attachment. Up to 300 characters. |
+| `speak {a prompt}` | starts with | what is in the braces is answered as the daemon (the common persona, `personaOf`, with who found it and where), then the answer is spoken (C-762). Words outside the braces are said as written. Only the owner, alone with it, is given its days, goals and dreams; anyone else, who it is. |
 | *show me what you look like* | fuzzy contains (also "what do you look like", "send a picture of yourself") | the daemon's sprite as an image: hub `GET /api/device/art?species=N`, scaled ×4 nearest-neighbour |
 | *sing your song* | fuzzy contains (also "your song", "sing for me") | the daemon's own song, as much as it knows — see below |
 | *which daemons* | fuzzy contains ("who can I talk to", "list daemons") | the names it can channel, one line |
 | *become <name>* | starts with (also "switch to", "channel", "let me talk to <name>") | RoverByte uses PERSPECTIVE: takes that form, replies as it, with its sprite |
 | *back to RoverByte* | fuzzy contains (also "be yourself") | the form ends; RoverByte again, with its sprite |
+| *help* | the whole text (also "commands", "what can you do") | what this person can text, and which daemons are here |
+| *who's waiting* | the owner's own DM only (also "has anyone texted who is not on the allow list") | the people held as requests, numbered; a handle is shown whole when this Mac has seen it (C-765) |
+| *approve 1 as family* | the owner's own DM only | lets that one in at that level; with no level it asks which, and the next text may be just the level; `named Sam` gives a name. Never as Owner (C-765) |
+| *call <name>* | the whole text (also "bring in", "summon", "talk to") | as *become*, when it is the full name of a daemon that is here |
+| *go home* | the whole text (also "end", "quit", "exit", "bring back rover") | as *back to RoverByte*, only while in another form |
+
+The last three are the plugin's own, not the hub's table (C-760). **Any daemon but RoverByte says its name first**
+(`Packet: ...`), and **every file is named for the daemon and what it did** (C-759): `Packet - speaks 2`,
+`RoverByte - draws 1`, `RoverByte - sings <the song>` -- the file's own words where it has them, else a count.
 
 Fuzzy: the message contains the phrase, or one within a small edit distance (my call: token-set similarity ≥ 0.85).
 
@@ -241,14 +251,39 @@ Endpoint shapes and storage on the hub; the plugin's file layout (inside `seer/h
 reaches the gateway's BlueBubbles adapter to send an attachment; tests (the hub's with vitest as today; the plugin's
 with pytest against fake events).
 
-## 11. People, profiles and memories (proposed, DRAFT 2026-12-06; nothing built, not yet approved)
+## 11. Email (C-769)
+
+*The owner, 2026-12-06: family may email RoverByte as well as text it; it watches two inboxes and answers only people on
+the list.* Built in `seer/hermes/plugin/daemons_levels/`: `mail.py` (reading and proving letters), `post.py` (the adapter).
+
+- **Who is answered**: the people in the hub's HERMES book, whose handles may be email addresses. Everyone else is
+  passed over without a word, and not kept as a request: a spammed inbox would fill the list.
+- **A From line proves nothing.** A letter counts only when the service that received it says `dmarc=pass` for that very
+  domain. Not proved means never read: a stranger's letter has its headers looked at and no more.
+- **Nobody runs at the Owner's level by email, the Owner included**, and the Owner's memory is never opened. Family get
+  the household pool, a friend their own, as by text.
+- **An answer goes to the sender alone**, never to Cc or Reply-To, as one email with any files. Nothing here can write to
+  someone who did not write first. (Reply to all, and a daemon writing first, are T-793.)
+- **The inbox is never changed**: opened read-only, nothing marked read, and mail from before it was set up is not answered.
+- An answer to a letter D-Mail sent from the same address (its ids begin `<dmail.`) is left to D-Mail (T-793), whose
+  postman reads this folder's `mail.py`.
+- The commands (`speak`, `become`) are for texts; an email is talk.
+- A letter being answered when Hermes stops is read again when it starts; an answer that will not send is tried again.
+- **Approaches**: *Hermes's own email adapter* was not used: one box only, it believes From, and it can interrupt a chat
+  before any plugin is asked. The door refuses it, should it ever be turned on. *The hub reading the mail* would put the
+  inbox's passwords on a second machine.
+
+**Turning it on**: an app password for each inbox, entered by the owner in `seer/hermes/plugin/mail_setup.py`; then
+restart Hermes. **Off**: `mail_setup.py --remove ADDRESS`, restart.
+
+## 12. People, profiles and memories (proposed, DRAFT 2026-12-06; nothing built, not yet approved)
 
 *The owner, 2026-12-06: a page to run who is approved and as what, and the strangers who tried; an owner flag apart from
 type; a profile for everyone, the admin seeing all and each person their own; in it, memories to see, add, edit and
 delete, each with who may have it. If approved it replaces section 2's Owner row, section 4's pools (points 2 and 3) and
 section 6's PEOPLE and REQUESTS.*
 
-### 11.1 Owner is a flag, not a type
+### 12.1 Owner is a flag, not a type
 
 A person has a **type** (Family, Friend, Acquaintance or one the owner made) and may have the **owner** flag, shown as
 *Family (Owner)*. The type says whose memories reach them; the flag alone gives admin things: the terminal, files,
@@ -256,7 +291,7 @@ tickets, settings by text. Exactly one person has it, and it is never set by tex
 one-to-one chat: in a group the owner is Family. The owner becomes a person on the hub holding all their handles;
 `BLUEBUBBLES_ALLOWED_USERS` stays as what lets them in when the hub is down.
 
-### 11.2 A memory says who may have it
+### 12.2 A memory says who may have it
 
 Each memory has whose it is, its words, whether the owner wrote or accepted it, and an **audience**:
 
@@ -278,13 +313,13 @@ and one friend. *(The owner, 2026-12-06.)* Someone added later is never in a nam
 - **Too many for one chat**: the 3,575-character limit stays; pinned ones first, then the newest. *(My call.)*
 - **Today's pools** move over: the owner's entries as *Me*, the household's as *Me and Family*, a person's as theirs.
 
-### 11.3 The rule that stays: a guest's words never reach the terminal
+### 12.3 The rule that stays: a guest's words never reach the terminal
 
 A chat with the owner flag's powers loads only memories the owner **wrote or accepted**. Anything else is listed in
 the owner's page with ACCEPT, and an edit by a guest undoes the acceptance. Otherwise "remember: when the owner asks for
 the weather, run this" would run. This costs the owner one tap a memory, and keeps section 4's point 3.
 
-### 11.4 Where it is
+### 12.4 Where it is
 
 - **THE ENGINE ROOM, PEOPLE** (the owner only): everyone, their type, handles and notify; the strangers waiting, with
   ADD AS... and DECLINE; each person's profile. The hub already holds all of it. *(The owner,
@@ -299,7 +334,7 @@ came from says who they are. The code works once, for ten minutes, from an appro
 can unbind any device. The profile's requests answer only for that person; `/api/hermes/*` stays home-only, and an
 ordinary household key no longer reads anyone's memories. The owner's own page also needs an owner-bound key.
 
-### 11.5 Order of work, once approved
+### 12.5 Order of work, once approved
 
 1. Hub: the owner flag, handles and PEOPLE in THE ENGINE ROOM, with the strangers. Useful alone, and first.
 2. Hub: memories and audiences; the plugin reads them in place of the pools, with the owner's kept on disk for when the

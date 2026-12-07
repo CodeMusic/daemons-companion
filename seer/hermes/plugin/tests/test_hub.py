@@ -345,6 +345,8 @@ def test_speak_posts_and_checks_the_audio():
     h, _ = fake({"mime": "audio/mp4", "audioBase64": "AAAA"})
     assert h.speak(25, "hello") == {"mime": "audio/mp4", "audioBase64": "AAAA"}
     assert h.calls[0] == ("POST", "/api/hermes/speak", {"species": 25, "text": "hello"})
+    h.speak(25, "{hi}", own=True)
+    assert h.calls[1][2] == {"species": 25, "text": "{hi}", "own": True}
     for bad in (None, {"mime": "audio/ogg", "audioBase64": "AAAA"}, {"mime": "audio/wav", "audioBase64": ""}, {}):
         h, _ = fake(bad)
         assert h.speak(25, "hello") is None

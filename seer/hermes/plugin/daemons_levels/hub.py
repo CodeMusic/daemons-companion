@@ -206,9 +206,11 @@ class Hub:
             return None, False
         return (f, False) if isinstance(f, int) and not isinstance(f, bool) else (None, False)
 
-    def speak(self, species: int, text: str, timeout: float | None = None) -> dict | None:
-        """C-749: `text` said in a daemon's own voice: {mime: "audio/mp4"|"audio/wav", audioBase64}; None on any failure."""
-        got = self._call("POST", "/api/hermes/speak", {"species": species, "text": text}, timeout=timeout)
+    def speak(self, species: int, text: str, timeout: float | None = None, own: bool = False) -> dict | None:
+        """C-749: `text` said in a daemon's own voice: {mime: "audio/mp4"|"audio/wav", audioBase64}; None on any failure.
+        C-762: the hub answers what is in {braces} first; `own`: for the owner, alone, so it may speak of their days."""
+        body = {"species": species, "text": text, **({"own": True} if own else {})}
+        got = self._call("POST", "/api/hermes/speak", body, timeout=timeout)
         return got if _audio(got) else None
 
     def art(self, species: int, timeout: float | None = None) -> bytes | None:
@@ -224,6 +226,11 @@ class Hub:
         if not _audio(got) or isinstance(got.get("share"), bool) or not isinstance(got.get("share"), (int, float)):
             return None
         return got
+
+    def add_person(self, name: str, type_id: str, hash_: str, timeout: float | None = None) -> bool:
+        """C-765: let a held request in, at a level. True when the hub took it."""
+        got = self._call("POST", "/api/hermes/people", {"name": name, "type": type_id, "hash": hash_}, timeout=timeout)
+        return bool(got and got.get("id"))
 
     def set_notify(self, handle: str, on: bool, timeout: float | None = None) -> bool:
         """C-748: whether this person hears of new daemons. True when the hub took it."""

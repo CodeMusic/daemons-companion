@@ -13,10 +13,13 @@ import threading
 import time
 
 from .door import PLATFORM
+from .media import LOOSE_MEDIA_RE
+from .names import shown_name
 
 log = logging.getLogger("daemons_levels")
 
 ROVERBYTE = 3
+SILENT = ("[SILENT]", "(empty)")   # what Hermes does not deliver
 QUIET = 1800.0                      # seconds without a text before a form returns to RoverByte
 
 REFUSED = "I can't change form in this chat 🐾"                                          # DRAFT
@@ -39,6 +42,13 @@ def _hermes_session_env():
         return lambda name, default="": os.environ.get(name, default)
 
 
+def labelled(name: str, text: str) -> str:
+    """`Packet: ` before what a daemon other than RoverByte says, unless it says its name so itself."""
+    if text.lower().lstrip("*_ ").startswith(name.lower()) and text.lstrip("*_ ")[len(name):].lstrip("*_ ").startswith(":"):
+        return text
+    return f"{name}: {text}"
+
+
 class Forms:
     def __init__(self, hub, clock=time.monotonic, session_env=None, timeout: float | None = None):
         """`timeout`: each hub call's, when set (the door's hook calls seen and back on the gateway's loop)."""
@@ -47,6 +57,7 @@ class Forms:
         self._form: dict[str, int] = {}
         self._last: dict[str, float] = {}
         self._oneoff: dict[str, int] = {}
+        self._turn: dict[str, int] = {}     # the one-off form of the turn in progress, until the chat's next turn
         self._lock = threading.Lock()
 
     def note_form(self, chat: str, species: int | None, seed: bool = False) -> None:
@@ -80,6 +91,28 @@ class Forms:
     def form(self, chat: str) -> int:
         with self._lock:
             return self._form.get(chat, ROVERBYTE)
+
+    def speaking(self, chat: str) -> int:
+        """Who is answering in this chat now: a one-off's daemon for its own turn, else the chat's form."""
+        with self._lock:
+            return self._turn.get(chat, self._form.get(chat, ROVERBYTE))
+
+    def label(self, text: str, platform: str = "") -> str:
+        """A reply by any daemon but RoverByte, with its name first (C-760). Any failure leaves the reply alone."""
+        try:
+            plat = (platform or self._env("HERMES_SESSION_PLATFORM", "") or "")
+            chat = self._env("HERMES_SESSION_CHAT_ID", "") or ""
+            if str(getattr(plat, "value", plat)).lower() != PLATFORM or not chat:
+                return text
+            species = self.speaking(chat)
+            said = LOOSE_MEDIA_RE.sub("", text).strip()
+            if species == ROVERBYTE or not said or said in SILENT:
+                return text                 # nothing but a file: its own name says whose it is
+            card = self.hub.card(species)
+            return labelled(shown_name(card.get("name")), text) if card else text
+        except Exception:
+            log.exception("daemons_levels: could not put the daemon's name on its reply")
+            return text
 
     def seen(self, chat: str, breaker=None) -> bool:
         """A text arrived in `chat` now. True when the chat had been quiet for 30 minutes in a form that was not
@@ -168,7 +201,10 @@ class Forms:
     def card_context(self, chat: str) -> str | None:
         with self._lock:
             species = self._oneoff.pop(chat, None)
-            if species is None:
+            self._turn.pop(chat, None)
+            if species is not None:
+                self._turn[chat] = species
+            else:
                 species = self._form.get(chat, ROVERBYTE)
         if species == ROVERBYTE:
             return None

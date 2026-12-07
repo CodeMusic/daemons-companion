@@ -17,6 +17,7 @@ import os
 import time
 from pathlib import Path
 
+from .names import shown_name
 from .replies import Replies, default_home
 
 log = logging.getLogger(__name__)
@@ -93,7 +94,8 @@ class Notifier:
             name = now[species]
             if chats:
                 png = await asyncio.to_thread(self.hub.art, species, TIMEOUT)
-                path = self._files._keep("image_cache", "art", "image/png", png) if png else None
+                path = self._files._keep("image_cache", "art", "image/png", png,
+                                         f"{shown_name(name)} - arrives") if png else None
                 for chat in chats:
                     try:
                         if path:

@@ -5,14 +5,17 @@ The door matches a text against the hub's command table and, for a sender whose 
 never on the loop and never on Hermes's executor; only the sends are awaited on the loop. What is sent:
 
   speak   the chat's form says the words (at most 300 characters; the hub makes them sayable) -- a voice message
+          (C-762) what is in {braces} is answered as that daemon first, and the answer said
   look    the form's sprite, x4 -- an image
   sing    the form's own song -- a voice message; while not all of it is found, a line after it
+  help    what this person can text
   which   the daemons a chat can talk to
   become, back  Task 5's lines (Forms checks canSwitchDaemon with the level passed)
   stopNew the sender hears of no more new daemons
 
 Each file is written under `$HERMES_HOME/audio_cache/` or `image_cache/` (media.py's roots, which the attachment guard
-allows) as `daemons-<kind>-<sha1 of the bytes>.<ext>`, and sent by path through the adapter, so it still passes the
+allows), in a folder named by its bytes, under the name iMessage
+shows it (names.py: `RoverByte - speaks 2.m4a`), and sent by path through the adapter, so it still passes the
 guard (attach.py). Any failure of the hub sends the one line DOWN and stops.
 """
 from __future__ import annotations
@@ -27,12 +30,15 @@ import os
 import tempfile
 from pathlib import Path
 
-from .perspective import DOWN
+from .admin import COMMANDS as ADMIN
+from .names import Names, shown_name
+from .perspective import DOWN, ROVERBYTE, labelled
 
 log = logging.getLogger("daemons_levels.replies")
 
 MAX_SPEAK = 300
 MEDIA_TIMEOUT = 90.0                # a voice or a song is made on the hub (TTS, the mixer, ffmpeg): off the loop
+ASK_TIMEOUT = 180.0                 # C-762: a mind answers up to two {asks} first
 WORKERS = 2
 MAX_PENDING = 8                     # answers waiting or running at once; past this a command is dropped unanswered
 EXT = {"audio/mp4": "m4a", "audio/wav": "wav", "image/png": "png"}
@@ -41,6 +47,23 @@ SING_LATER = "I'm still finding my song 🎶"                                   
 WHICH = "I can be: {names}"                                                           # DRAFT
 STOPPED = "OK — no more new-daemon texts"                                             # DRAFT
 SPEAK_WHAT = "What should I say? Text 'speak' and the words 🐾"                        # DRAFT
+
+# DRAFT, all of them: what `help` says
+HELP_HEAD = "Here's what you can text me 🐾"
+HELP_LINES = (("speak", "• speak hello there: I say it out loud"),
+              ("speak", "• speak {who are you}: I answer out loud"),
+              ("sing", "• sing your song"),
+              ("look", "• what do you look like: I send a picture"),
+              ("which", "• which daemons: who's here to talk with"),
+              ("stopNew", "• stop new daemons: no more texts when one arrives"))
+HELP_OTHERS = ("• call {name}: talk with {name} instead of me",
+               "• @{name}: hello: ask {name} just one thing",
+               "• go home (or end, exit, quit): brings RoverByte back")
+HELP_ADMIN = "• who's waiting: people not on your list, for you to approve"
+HELP_HERE = "Here now: {names}"
+HELP_ALONE = "No other daemons are here yet. Send one over from your game and you can talk with it."
+HELP_MAKE = "Or just talk to me. I can make pictures, songs and music videos too."
+HELP_TALK = "Or just talk to me."
 
 
 def default_home(env=None) -> Path:
@@ -52,6 +75,9 @@ class Replies:
     def __init__(self, hub, forms, home: Path | str):
         self.hub, self.forms, self.home = hub, forms, Path(home)
         self._pool: concurrent.futures.ThreadPoolExecutor | None = None
+        self.names = Names(hub, self.home)
+        self.table = lambda: None           # register(): the hub's command table, for `help`; None: not known
+        self.admin = None                   # register(): C-765
         self._busy: set[str] = set()        # chats with an answer waiting or running: touched only on the loop
 
     def _executor(self):
@@ -103,24 +129,33 @@ class Replies:
     # ---- on a worker thread
     def _work(self, chat: str, sender: str, cmd: str, arg: str, level: dict) -> list[tuple[str, str]]:
         """What to send, in order: [("voice"|"image"|"text", a path or a line)]."""
+        if cmd in ADMIN:                    # C-765: the door sends these only from an owner's own DM
+            return [("text", self.admin.answer(chat, cmd, arg))] if self.admin is not None else []
         species = self.forms.form(chat)
         if cmd == "speak":
             text = " ".join(arg.split())[:MAX_SPEAK].strip()
             if not text:
-                return [("text", SPEAK_WHAT)]
-            v = self.hub.speak(species, text, timeout=MEDIA_TIMEOUT)
-            path = self._keep_b64("audio_cache", "voice", v)
+                return [("text", self._says(species, SPEAK_WHAT))]
+            if "{" in text:                 # C-762: the hub answers what is in the braces, then says the answer
+                own = level.get("id") == "owner" and ";-;" in chat      # the door's OWNER_LEVEL has no tools
+                v = self.hub.speak(species, text, timeout=ASK_TIMEOUT, own=own)
+            else:
+                v = self.hub.speak(species, text, timeout=MEDIA_TIMEOUT)
+            path = self._keep_audio(chat, species, "speaks", v)
             return [("voice", path)] if path else [("text", DOWN)]
         if cmd == "look":
             png = self.hub.art(species, timeout=MEDIA_TIMEOUT)
-            path = self._keep("image_cache", "art", "image/png", png) if png else None
+            path = self._keep("image_cache", "art", "image/png", png,
+                              self.names.action(chat, species, "poses")) if png else None
             return [("image", path)] if path else [("text", DOWN)]
         if cmd == "sing":
             s = self.hub.song(species, timeout=MEDIA_TIMEOUT)
-            path = self._keep_b64("audio_cache", "song", s)
+            path = self._keep_audio(chat, species, "sings", s, (s or {}).get("title"))
             if not path:
                 return [("text", DOWN)]
-            return [("voice", path)] + ([("text", SING_LATER)] if s["share"] < 1 else [])
+            return [("voice", path)] + ([("text", self._says(species, SING_LATER))] if s["share"] < 1 else [])
+        if cmd == "help":
+            return [("text", self._help(level))]
         if cmd == "which":
             rows = self.hub.daemons()
             if rows is None:
@@ -135,23 +170,49 @@ class Replies:
         log.warning("daemons_levels: no answer for the command %r", cmd)
         return []
 
-    def _keep_b64(self, folder: str, kind: str, got: dict | None) -> str | None:
+    def _keep_audio(self, chat: str, species: int, verb: str, got: dict | None, title=None) -> str | None:
         if not got:
             return None
         try:
             data = base64.b64decode(got["audioBase64"], validate=True)
         except (binascii.Error, ValueError, KeyError, TypeError):
             return None
-        return self._keep(folder, kind, got.get("mime"), data)
+        if got.get("mime") not in EXT or not data:
+            return None
+        return self._keep("audio_cache", "audio", got["mime"], data, self.names.action(chat, species, verb, title))
 
-    def _keep(self, folder: str, kind: str, mime, data: bytes) -> str | None:
-        """Write `data` as <home>/<folder>/daemons-<kind>-<sha1>.<ext> (once: the name is its content) and give its
-        path; None when the mime is not one we send or nothing could be written."""
+    def _says(self, species: int, line: str) -> str:
+        return line if species == ROVERBYTE else labelled(self.names.of(species), line)
+
+    def _help(self, level: dict) -> str:
+        """What this person can text, in one bubble: a command the hub has turned off is left out."""
+        table = self.table()
+        on = None if table is None else {c.get("id") for c in table if c.get("on", True)}
+        rows = self.hub.daemons() or []
+        others = [shown_name(d["name"]) for d in rows if d["species"] != ROVERBYTE]
+        out = [HELP_HEAD]
+        out += [line for cmd, line in HELP_LINES if on is None or cmd in on]
+        if level.get("canSwitchDaemon"):
+            if others:
+                out += [line.format(name=others[0]) for line in HELP_OTHERS] + [HELP_HERE.format(names=", ".join(others))]
+            else:
+                out.append(HELP_ALONE)
+        if level.get("id") == "owner" and self.admin is not None:
+            out.append(HELP_ADMIN)
+        out.append(HELP_MAKE if level.get("tools", "owner") != "chat" else HELP_TALK)
+        return "\n".join(out)
+
+    def _keep(self, folder: str, kind: str, mime, data: bytes, name: str | None = None) -> str | None:
+        """Write `data` as <home>/<folder>/daemons-<kind>-<sha1>.<ext> (once: the name is its content), or with a
+        `name` as <home>/<folder>/daemons-<kind>-<sha1>/<name>.<ext>, and give its path; None when the mime is not one we send or nothing could be written."""
         ext = EXT.get(mime)
         if not ext or not data:
             return None
         d = self.home / folder
-        p = d / f"daemons-{kind}-{hashlib.sha1(data).hexdigest()}.{ext}"
+        stem = f"daemons-{kind}-{hashlib.sha1(data).hexdigest()}"
+        if name:
+            d, stem = d / stem, name
+        p = d / f"{stem}.{ext}"
         try:
             if not p.is_file():
                 d.mkdir(parents=True, exist_ok=True)

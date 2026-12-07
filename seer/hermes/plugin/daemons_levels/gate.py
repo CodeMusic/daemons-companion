@@ -7,8 +7,9 @@ pictures over iMessage but never reach a terminal, a file or a ticket.
 
 Who is texting comes from the gateway's per-turn context (gateway/session_context.py get_session_env), never from the
 hook's session_id (passed empty):
-  - no platform (the CLI, cron, the owner at the keyboard) and any platform but BlueBubbles: untouched -- the levels
-    govern iMessage only, as the door does;
+  - no platform (the CLI, cron, the owner at the keyboard) and any platform but BlueBubbles and our email: untouched --
+    the levels govern those two only, as the door does;
+  - our email (C-769, post.py): the hub's answer, the owner's own letters included, and never the Owner's level;
   - an owner handle (BLUEBUBBLES_ALLOWED_USERS) in a one-to-one chat: untouched, with no hub call;
   - anyone else, the owner in a group included, takes the hub's answer for that chat -- a group's is the lowest of its
     members, read from the door's members cache; members not known means the level is not known;
@@ -33,7 +34,7 @@ import os
 import threading
 from pathlib import Path
 
-from .door import PLATFORM, _ok
+from .door import MAIL, PLATFORM, _ok
 from .levels import CREATIVE_MCP, allowed
 from .media import path_inside
 
@@ -214,6 +215,13 @@ class DailyCount:
             return True
 
 
+def capped(level):
+    """C-769: an email is proved only as far as its domain, so nobody's runs at the Owner's level, the Owner included."""
+    if isinstance(level, dict) and level.get("tools") not in ("creative", "chat"):
+        return dict(level, tools="creative", web=False)
+    return level
+
+
 class Gate:
     def __init__(self, door, session_env=None, counts: DailyCount | None = None, vision_roots=None):
         self.door = door
@@ -252,10 +260,13 @@ class Gate:
                           "refusing every guest tool and stripping every guest attachment")
             return "", "", False, False
         env = self.session_env
-        if (env("HERMES_SESSION_PLATFORM", "") or "") != PLATFORM:
+        plat = env("HERMES_SESSION_PLATFORM", "") or ""
+        if plat not in (PLATFORM, MAIL):
             return None
         sender = env("HERMES_SESSION_USER_ID", "") or ""
         chat = env("HERMES_SESSION_CHAT_ID", "") or ""
+        if plat == MAIL:
+            return sender, chat, False, False                               # one person, never the owner's own DM
         key = env("HERMES_SESSION_KEY", "") or ""
         if key:
             is_group = not key.startswith(f"agent:main:{PLATFORM}:dm")      # gateway/session.py build_session_key
@@ -282,6 +293,8 @@ class Gate:
         if not isinstance(w, dict) or not _ok(w):
             return _block(NOT_OVER_TEXT)
         level = w["level"]
+        if (self.session_env("HERMES_SESSION_PLATFORM", "") or "") != PLATFORM:
+            level = capped(level)
         if not allowed(level, tool):
             return _block(NOT_OVER_TEXT)
         if level.get("tools") != "owner" and _args_refused(tool, args, self.vision_roots):

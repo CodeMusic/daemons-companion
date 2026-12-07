@@ -81,6 +81,7 @@ import { keepLoaded, keepOf } from "./machine/tiinykeep.js";   // C-375
 import { pickQuick, pickThinker, standIn, unloaded, tiinyChat, tiinyEnhance, tiinyWhy, tiinyHear, tiinyIn, tiinyModels, tiinySpeak, tiinySpeakStream, tiinyUrl, tiinyView, STOPPED, type WriteJob } from "./machine/tiiny.js";   // C-249
 import { ENTRY_VOICE, INDEX_VOICE, voiceGeneration, voiceRecipe } from "./psyche/voices.js";   // C-251; C-303: the voices' generation; C-387: the INDEX's and the entry's too
 import { speakerNamed, voiceOf } from "./psyche/voiceof.js";   // C-323: a voice by name, from what is known of its speaker
+import { SAY_HOW, metOf, sayLine } from "./damagotchi/hermessay.js";   // C-762
 import { cardOf, dayFacts, personaOf, speciesFacts, systemOf, type PersonaFacts } from "./psyche/personaof.js";   // C-329: a persona from what is known of a daemon
 import { recover as recoverDialogues, setDialogueThinker } from "./damagotchi/dialogue.js";   // C-329: DAEMONS IN DIALOGUE
 import { playerContextOf } from "./psyche/playervoice.js";        // C-323: the player's, from their save
@@ -151,7 +152,8 @@ import { accountsRelay } from "./commons/accountslink.js";   // C-226
 import { BATTLE_PATHS, battleRoute } from "./game/battleroute.js";   // C-328
 import { fileURLToPath } from "node:url";
 import * as core from "./core.js";
-import { boardSong, songOf } from "./damagotchi/ownsong.js";   // C-479: a board's TRAIN, sung on the board
+import { boardSong, SONGS, songOf } from "./damagotchi/ownsong.js";   // C-479: a board's TRAIN, sung on the board
+import { phrasesOf, setLines, THIN, thinness } from "./damagotchi/singabout.js";   // C-740
 import { gameDream, mindNow } from "./damagotchi/mind.js";   // C-254: the mind portal
 import { isLineKind, writtenLine, type LineKind, saying } from "./damagotchi/lines.js";
 import { appNight, handles, route, takeFix, takeNight, takeSubtle, type Reply } from "./routes.js";
@@ -1780,6 +1782,23 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     const row = SPECIES[String(species)];
     return row ? voiceRecipe({ types: row.types, category: row.category, species }, null, store.getSetting(`voice.recipe.${species}`) ?? "") : null;
   };
+  /** C-739: a line of words for each phrase of a daemon's own song, `counts` syllables long, about what was asked. */
+  const wordsFor = async (who: string, about: string, counts: number[]): Promise<string[]> => {
+    const w = ledgered({ kind: "work", title: `words for ${who}'s own song`, quick: true });   // DRAFT
+    const system = `You are ${who}, a small creature who lives with the player. You are putting words to your own song's melody. ` +
+                   `Write exactly ${counts.length} short lines, one per line, no numbering, no title, about what the player asks. ` +
+                   `Line lengths in syllables, in order: ${counts.join(", ")}. Fill each line: whole phrases, never one or two words. ` +
+                   `Plain words, warm, a little playful.`;
+    const ask = async () => ((await w.write(system, about, 300).catch(() => null)) ?? "").split("\n")
+      .map((l) => l.replace(/^[\s\d.)*-]+/, "").trim()).filter(Boolean).slice(0, counts.length);
+    let out = await ask();
+    if (out.length && thinness(out, counts) > THIN) {          // C-740: "yes", "go on" -- once more, and the fuller is kept
+      const again = await ask();
+      if (again.length && thinness(again, counts) < thinness(out, counts)) out = again;
+    }
+    w.end(out.length ? "done" : "failed", out.length ? {} : { error: "no words came" });
+    return out;
+  };
   const sungOut = (x: Sung | undefined) => x ? { id: x.id, state: x.state, seconds: x.seconds ?? null, ...(x.error ? { error: x.error } : {}),
                                                  file: x.state === "ready" ? `/api/sung/${x.id}.m4a` : null } : null;
   /** A species' song, part by part, sung or being sung; `ask`: what is missing is asked for now (one at a time). */
@@ -2966,7 +2985,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         }
         const pm = path.match(/^\/api\/hermes\/people\/([A-Za-z0-9_-]{1,64})$/);
         if (pm && m === "POST") {
-          const type = str((await body(req)).type);
+          const b = await body(req), type = str(b.type), join = str(b.join);
+          if (join) return tried(() => { hermes.joinPerson(pm[1], join, str(b.name) ?? undefined); });
           return type ? tried(() => hermes.setType(pm[1], type)) : bad("a type is needed");
         }
         if (pm && m === "DELETE") return tried(() => hermes.removePerson(pm[1]));
@@ -3253,15 +3273,27 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (!about || !lines.length) return send(res, 400, { error: "What to sing about, and its song's phrases." });   // DRAFT
         if (!house.any) return send(res, 503, { error: "Nothing in the house can write words just now." });            // DRAFT
         const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
-        const who = carriedDaemon(ecfg, store, deviceId)?.nickname ?? "a daemon";
-        const w = ledgered({ kind: "work", title: `words for ${who}'s own song`, quick: true });   // DRAFT
-        const system = `You are ${who}, a small creature who lives with the player. You are putting words to your own song's melody. ` +
-                       `Write exactly ${lines.length} short lines, one per line, no numbering, no title, about what the player asks. ` +
-                       `Line lengths in syllables, in order: ${lines.join(", ")}. Plain words, warm, a little playful.`;
-        const t = await w.write(system, about, 300).catch(() => null);
-        const out = (t ?? "").split("\n").map((l) => l.replace(/^[\s\d.)*-]+/, "").trim()).filter(Boolean).slice(0, lines.length);
-        w.end(out.length ? "done" : "failed", out.length ? {} : { error: "no words came" });
+        const out = await wordsFor(carriedDaemon(ecfg, store, deviceId)?.nickname ?? "a daemon", about, lines);
         return out.length ? send(res, 200, { lines: out }) : send(res, 503, { error: "No words came." });   // DRAFT
+      }
+      // C-740: the same, SUNG -- POST /api/sing/own {about}: the carried daemon's own part and share, its new words, and
+      // their voice on the part's own notes (singabout.ts), asked of the singing door; GET /api/sung/<id> says when it is
+      // ready. `sung` is null with no singer, or a long line of parts before it (the night's): the phone speaks them instead.
+      if (req.method === "POST" && path === "/api/sing/own") {
+        const b = await body(req);
+        const about = typeof b.about === "string" ? b.about.replace(/\s+/g, " ").trim().slice(0, 200) : "";
+        if (!about) return send(res, 400, { error: "What to sing about." });   // DRAFT
+        const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
+        const song = core.songNow(hostOf(ecfg), store, deviceId, new Date()), part = song && songOf(song.species, song.shiny).at(-1);
+        if (!song || !part) return send(res, 404, { error: "It has no song of its own to sing yet." });   // DRAFT
+        if (!house.any) return send(res, 503, { error: "Nothing in the house can write words just now." });            // DRAFT
+        const lines = await wordsFor(carriedDaemon(ecfg, store, deviceId)?.nickname ?? "a daemon", about, phrasesOf(part).map((p) => p.notes).slice(0, 16));
+        if (!lines.length) return send(res, 503, { error: "No words came." });   // DRAFT
+        const set = setLines(part, song.share, lines), recipe = singRecipe(song.species);
+        const free = !!singDoor((k) => store.getSetting(k)) && sungVerses().list().filter((x) => x.state === "making").length < 4;
+        const x = set && recipe && free
+          ? sungVerses().ask({ name: "about", bpm: part.bpm, ring: SONGS.ring ?? 2.5, notes: set.notes, sung: set.sung }, recipe, song.species) : undefined;
+        return send(res, 200, { lines: x ? set!.lines : lines, part, share: song.share, sung: sungOut(x) });
       }
       if (req.method === "GET" && path === "/api/songs") return send(res, 200, { songs: songs().list() });
       // C-413: a song's small cover (256px JPEG), for a page that shows many -- the painting itself when none can be made
@@ -3468,6 +3500,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (sp == null || !Number.isInteger(sp) || !SPECIES[String(sp)]) return send(res, 404, { error: "no such daemon" });   // DRAFT
         const shiny = url.searchParams.get("shiny") === "1";
         return send(res, 200, { species: sp, singer: !!singDoor((k) => store.getSetting(k)), parts: singSong(sp, shiny, true) });
+      }
+      if (req.method === "GET" && /^\/api\/sung\/[0-9a-f]{32}$/.test(path)) {   // C-740: one part, made or being made
+        const x = sungVerses().byId(path.slice("/api/sung/".length));
+        return x ? send(res, 200, { sung: sungOut(x) }) : send(res, 404, { error: "no such part" });   // DRAFT
       }
       if (req.method === "GET" && /^\/api\/sung\/[0-9a-f]{32}\.m4a$/.test(path)) {
         const f = sungVerses().file(path.slice("/api/sung/".length, -4));
@@ -3835,7 +3871,24 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const here = species === ROVERBYTE || awayNow(ecfg).some((d) => d.species === species), row = SPECIES[String(species)];
         if (!here || !row) return send(res, 404, { error: "that daemon is not sent to the companion" });   // DRAFT
         const recipe = voiceRecipe({ types: row.types, category: row.category, species }, null, store.getSetting(`voice.recipe.${species}`) ?? "");
-        const v = await readAloud(text, recipe).catch(() => ({} as Record<string, unknown>));
+        // C-762: what is in braces is answered, as the common persona has the daemon, and the answer said. {own: true}
+        // (the trainer, alone with it) has its whole card; anyone else, nothing of the trainer's days, goals or dreams
+        let line = text;
+        if (/[{}]/.test(text)) {
+          const d = b.own === true ? awayNow(ecfg).find((x) => x.species === species) : undefined;
+          const facts: PersonaFacts = { ...((d && personaCard(ecfg, store, d.personality >>> 0)) || { ...speciesFacts(species, "", ecfg.edition), day: dayFacts() }),
+                                        met: metOf(hostOf(ecfg).save.read(), species) };
+          const system = systemOf(personaOf(facts, { roomy: true, person: b.own === true ? undefined : "your trainer, who is not the one asking" }), SAY_HOW);
+          const think = async (ask: string) => {
+            const said = await textThink(system, [], ask).catch(() => "");
+            if (said.trim() || !house.any) return said;
+            const r = await house.talk({ text: ask, history: [], daemon: { nickname: facts.nickname }, speak: false, fixed: { setup: system, question: ask } }, null).catch(() => null);
+            return r?.answer ?? "";
+          };
+          line = (await sayLine(text, think)) ?? "";
+          if (!line) return send(res, 502, { error: "no mind answered" });   // DRAFT
+        }
+        const v = await readAloud(line, recipe).catch(() => ({} as Record<string, unknown>));
         if (typeof v.audioBase64 !== "string" || !v.audioBase64) return send(res, 502, { error: "no voice answered" });   // DRAFT
         const raw = new Uint8Array(Buffer.from(v.audioBase64, "base64"));
         const out = await speechAnswer(raw, (a, i, o, w) => MESH.ffmpeg(a, i, o, w));

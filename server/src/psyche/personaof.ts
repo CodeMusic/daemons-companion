@@ -20,6 +20,8 @@ const SPECIES = speciesJson as unknown as Record<string, { name: string; types?:
 
 export type CareFacts = { rest?: number; hunger?: number; thirst?: number; companionship?: number };
 export type DayFacts = { day: string; virtue: string; shadow: string; chakra: string; theme?: string };
+/** C-762: who found it, and where, in the game -- never in a card that travels */
+export type Met = { by: string; place?: string; region?: string };
 export type PersonaFacts = {
   species: number;
   nickname: string;
@@ -36,6 +38,7 @@ export type PersonaFacts = {
   dream?: string;             // last night's
   day?: DayFacts | null;      // the Xenith day: the virtue over its shadow, the chakra (C-73)
   voice?: string;             // the recipe it speaks in, made by its own companion (a trainer's own kept there)
+  met?: Met | null;           // C-762
   inMind?: { words: string; from: string | null }[];   // C-469's WORKING MEMORY, the most lately rehearsed first -- "talk" from
                                                        // what its person said, "goal", "day" (what it noticed)
 };
@@ -60,7 +63,8 @@ export function speciesFacts(species: number, nickname: string, edition = "CONTE
 // A card for another player's hub: the facts, with the goals cut to their titles and next steps (the user's choice)
 // -- and what it has in mind without anything its person said in a talk (their words never leave the home)
 export function cardOf(f: PersonaFacts): PersonaFacts {
-  return { ...f, goals: (f.goals ?? []).slice(0, 4).map((g) => ({ goal: clip(g.goal, 60), ...(g.step ? { step: clip(g.step, 80) } : {}) })),
+  const { met: _met, ...rest } = f;
+  return { ...rest, goals: (f.goals ?? []).slice(0, 4).map((g) => ({ goal: clip(g.goal, 60), ...(g.step ? { step: clip(g.step, 80) } : {}) })),
            ...(f.inMind ? { inMind: mindOf(f.inMind).filter((m) => m.from !== "talk") } : {}) };
 }
 // what it has in mind, checked and cut to size: about seven things (C-469)
@@ -114,6 +118,7 @@ export function personaOf(f: PersonaFacts, o: { roomy?: boolean; person?: string
     pronounLine(f.gender),
     f.said ? `You say of yourself, in your own words: "${f.said}"` : "",
     f.entry && (o.roomy || !f.said) ? `Your INDEX entry says of you: ${f.entry}` : "",
+    f.met?.by ? `${f.met.by} found you${f.met.place ? ` at ${f.met.place}` : ""}; from there you were brought out of ${f.met.region ?? "the game"} into this world, the people's own.` : "",
     f.mood || care ? `Today you feel ${[f.mood, care].filter(Boolean).join("; ")}.` : "",
     f.dream ? `Last night you dreamt: ${f.dream}` : "",
     f.day ? `Today is ${f.day.day}${f.day.theme ? `, a day of ${f.day.theme}` : ""}: its virtue is ${f.day.virtue}, held over its shadow, ${f.day.shadow}; its centre is the ${f.day.chakra}.` : "",

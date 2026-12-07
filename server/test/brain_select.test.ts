@@ -43,6 +43,13 @@ describe("what a mind answers", () => {
     expect(readChoice('<think>{"action": "volume.up"}</think>```json\n{"action": "depart", "gate": "go"}\n```', sel)).toEqual({ action: "depart", gate: "ask" });
     expect(readChoice('{"action": "room.open", "room": "maps"}', sel)).toEqual({ action: "room.open", args: { room: "Maps" }, gate: "go" });
   });
+  it("is the last choice said, and a long list of rooms is cut, not refused", () => {
+    expect(readChoice('Not {"action":"volume.up"}. So: {"action":null}', sel)).toEqual({ action: null, gate: "nogo" });
+    expect(readChoice('{"action":"volume.up"} hmm</think>{"action":"depart"}', sel)).toEqual({ action: "depart", gate: "ask" });
+    const many = readSelect(body({ actions: [actions[0], { ...actions[1], arg: { room: ["x".repeat(99), ...Array.from({ length: 60 }, (_, i) => `r${i}`)] } }] })) as Select;
+    expect(many.actions[1].rooms).toHaveLength(40);
+    expect(typeof readSelect(body({ actions: Array.from({ length: 60 }, (_, i) => ({ ...actions[1], id: `a${i}`, arg: { room: Array.from({ length: 40 }, (_, k) => `${k}`.padEnd(60, "y")) } })) }))).toBe("string");
+  });
   it("is no-go for none, for one not listed, and for a room not listed", () => {
     for (const t of ['{"action": null}', '{"action": "shell.run"}', '{"action": "reboot"}', '{"action": "room.open"}', '{"action": "room.open", "room": "/bin/sh"}'])
       expect(readChoice(t, sel)).toEqual({ action: null, gate: "nogo" });

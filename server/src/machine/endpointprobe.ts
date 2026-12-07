@@ -20,8 +20,8 @@ export const TIERS: Record<Tier, { roomy: boolean; turns: number; answer: number
 };
 /** billions of weights, as a model's name says it ("qwen3:8b", "Llama-3.2-1B", "8x7b"), else null */
 export function sizeOf(model: string): number | null {
-  const m = /(?:^|[^a-z0-9.])(?:(\d+)x)?(\d+(?:\.\d+)?)b(?![a-z0-9])/i.exec(model);
-  return m ? Number(m[1] ?? 1) * Number(m[2]) : null;
+  const m = /(?:^|[^a-z0-9.])(?:(\d+)x)?(\d+(?:\.\d+)?)([bm])(?![a-z0-9])/i.exec(model);
+  return m ? Number(m[1] ?? 1) * Number(m[2]) / (/m/i.test(m[3]) ? 1000 : 1) : null;
 }
 export function tierOf(size: number | null, context?: number): Tier {
   const s = size ?? Infinity, c = context ?? Infinity;
@@ -105,7 +105,7 @@ export function keepProbe(get: (k: string) => string | null, set: (k: string, v:
   if (p) all[id] = p; else delete all[id];
   set(KEY, Object.keys(all).length ? JSON.stringify(all) : null);
 }
-// A failed trial is tried again: soon for one at home, hourly for one that may cost money
+// A failed trial at home is tried again soon; one that may cost money is not tried again by itself, and is trusted after an hour
 export const AGAIN_HOME_MS = 10 * 60_000, AGAIN_AWAY_MS = 60 * 60_000;
-export const due = (p: Probe | undefined, of: string, home: boolean, now = Date.now()) =>
-  !p || p.of !== of || (!p.ok && now - Date.parse(p.at) >= (home ? AGAIN_HOME_MS : AGAIN_AWAY_MS));
+export const due = (p: Probe | undefined, of: string, now = Date.now()) =>
+  !p || p.of !== of || (!p.ok && now - Date.parse(p.at) >= AGAIN_HOME_MS);

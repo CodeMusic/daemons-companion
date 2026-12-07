@@ -3,22 +3,30 @@
 // falling to a weak one): how many write-ups each mind is doing now, and who waits for it, first come first served. Only
 // work that needs a strong mind waits; a talk, or a write any mind can do, never does. Kept while the hub runs. No node:
 // imports.
+// The first in line goes when the work that was going on when it joined has ended: work that begins later (a quick line,
+// another write-up) does not hold it back, or a busy house would never reach it.
+type Waiter = { before: Set<symbol>; go: () => void };
 export class MindQueue {
-  private doing = new Map<string, number>();
-  private lines = new Map<string, (() => void)[]>();
+  private doing = new Map<string, Set<symbol>>();
+  private lines = new Map<string, Waiter[]>();
 
-  busy(mind: string): boolean { return (this.doing.get(mind) ?? 0) > 0 || (this.lines.get(mind)?.length ?? 0) > 0; }
+  busy(mind: string): boolean { return !!this.doing.get(mind)?.size || !!this.lines.get(mind)?.length; }
 
   /** a write-up this mind is doing; call what comes back when it ends (more than once is harmless) */
   hold(mind: string): () => void {
-    this.doing.set(mind, (this.doing.get(mind) ?? 0) + 1);
-    let held = true;
+    const me = Symbol(), now = this.doing.get(mind) ?? new Set();
+    this.doing.set(mind, now.add(me));
     return () => {
-      if (!held) return;
-      held = false;
-      this.doing.set(mind, (this.doing.get(mind) ?? 1) - 1);
-      if (!this.doing.get(mind)) this.lines.get(mind)?.shift()?.();
+      if (!now.delete(me)) return;
+      for (const w of this.lines.get(mind) ?? []) w.before.delete(me);
+      this.next(mind);
     };
+  }
+
+  private next(mind: string) {
+    const line = this.lines.get(mind);
+    if (!line?.length || line[0].before.size) return;
+    line.shift()!.go();
   }
 
   /** this mind's turn, held: at once when it is free, else after those before. null: stopped, or not come within `mostMs` */
@@ -29,11 +37,15 @@ export class MindQueue {
       const line = this.lines.get(mind) ?? [];
       this.lines.set(mind, line);
       const settle = (r: (() => void) | null) => { clearTimeout(timer); signal?.removeEventListener("abort", leave); ok(r); };
-      const mine = () => settle(this.hold(mind));
-      const leave = () => { const i = line.indexOf(mine); if (i >= 0) line.splice(i, 1); settle(null); };
+      const me: Waiter = { before: new Set(this.doing.get(mind)), go: () => {
+        const others = new Set(this.doing.get(mind)), done = this.hold(mind);
+        for (const t of this.doing.get(mind)!) if (!others.has(t)) for (const w of line) w.before.add(t);   // one turn at a time
+        settle(done);
+      } };
+      const leave = () => { const i = line.indexOf(me); if (i >= 0) line.splice(i, 1); settle(null); this.next(mind); };
       const timer = setTimeout(leave, mostMs);
       signal?.addEventListener("abort", leave, { once: true });
-      line.push(mine);
+      line.push(me);
     });
   }
 }

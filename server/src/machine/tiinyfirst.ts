@@ -13,7 +13,7 @@ import { homeModel, STOPPED, tiinyChat, tiinyHear, tiinySpeak, type TiinyAt, typ
 import { INDEX_VOICE, voiceRecipe } from "../psyche/voices.js";   // C-387: the INDEX's voice is a character, kept with the others
 import { fit } from "../answersafe.js";   // C-700
 import { TIERS } from "./endpointprobe.js";   // C-706
-import { chatOn, type EndpointNow } from "./endpoints.js";   // C-280 (1)
+import { atHome, chatOn, type EndpointNow } from "./endpoints.js";   // C-280 (1)
 import { MindQueue } from "./mindqueue.js";   // C-689
 import { choose, MIND_POWER, order, think, type Mind, HEDGE_QUICK_MS } from "./thoughtroute.js";   // C-360; C-480
 
@@ -40,6 +40,7 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
   const thinker = (homeOnly: boolean) => {
     const t = now();
     if (!t || !homeOnly) return t;
+    if (t.at.url && !atHome(t.at.url)) return null;            // a Tiiny's address may be given anywhere
     const model = homeModel(t.model, t.held ?? []), quick = homeModel(t.quick || t.model, t.held ?? []);
     return model || quick ? { ...t, model: model || quick, quick: quick || model } : null;
   };
@@ -131,14 +132,26 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
     let turn: (() => void) | null = null;
     if (job?.strong && minds[0]?.strong) {                     // C-689: the best that is free, or a place in the best one's queue
       minds = homeFirst(minds);
-      const near = minds.filter((m) => (m.home !== false) === (minds[0].home !== false));
-      const first = near.find((m) => !queue.busy(machine(m))) ?? near[0], waits = queue.busy(machine(first));
-      if (waits) job.waits?.(machine(first));
-      turn = await queue.turn(machine(first), WAIT_MOST_MS, job.signal);
-      if (job.signal?.aborted) { turn?.(); throw new Error(STOPPED); }
-      if (!turn) throw new Error(`${machine(first)} did not come free within the hour`);   // DRAFT
-      if (waits) job.waits?.(null);
-      const given = turn;
+      let first = minds[0];
+      for (const until = Date.now() + WAIT_MOST_MS; ;) {
+        const near = minds.filter((m) => (m.home !== false) === (minds[0].home !== false));
+        first = near.find((m) => !queue.busy(machine(m))) ?? near[0];
+        const waits = queue.busy(machine(first));
+        if (waits) job.waits?.(machine(first));
+        turn = await queue.turn(machine(first), Math.max(0, until - Date.now()), job.signal);
+        if (job.signal?.aborted) { turn?.(); throw new Error(STOPPED); }
+        if (!turn) throw new Error(`${machine(first)} did not come free within the hour`);   // DRAFT
+        if (!waits) break;
+        job.waits?.(null);
+        // the house may have changed while it waited (a mind marked GOES OUT, forgotten, given another model): each is read again
+        const fresh = mindsFor(system, user, maxTokens, job).filter((m) => m.strong && (!homeOnly(job) || m.home !== false));
+        minds = homeFirst(minds.flatMap((m) => fresh.find((x) => x.name === m.name) ?? []));
+        const still = minds.find((m) => m.name === first.name);
+        if (still) { first = still; break; }
+        turn(); turn = null;
+        if (!minds.length) throw new Error("no strong mind answered");   // DRAFT
+      }
+      const given = turn!;
       minds = [{ ...first, ask: () => first.ask().finally(given) }, ...minds.filter((m) => m !== first)];
     }
     try {

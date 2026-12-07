@@ -25,6 +25,14 @@ describe("a mind's queue (C-689)", () => {
     one(); await tick(); expect(got).not.toHaveBeenCalled();
     two(); await tick(); expect(got).toHaveBeenCalled();
   });
+  it("is not held back by work that began after it joined", async () => {
+    const q = new MindQueue(), one = q.hold("m"), got: string[] = [];
+    const a = q.turn("m", 1000).then((r) => { got.push("a"); return r!; }), b = q.turn("m", 1000).then((r) => { got.push("b"); return r!; });
+    const later = q.hold("m");
+    one(); await tick(); expect(got).toEqual(["a"]);                   // and still one turn at a time
+    (await a)(); await tick(); expect(got).toEqual(["a", "b"]);
+    (await b)(); later(); expect(q.busy("m")).toBe(false);
+  });
   it("is left when it is stopped or too long, and the next moves up", async () => {
     const q = new MindQueue(), a = q.hold("m"), ctl = new AbortController();
     const stopped = q.turn("m", 1000, ctl.signal), late = q.turn("m", 5), last = q.turn("m", 1000);
@@ -71,6 +79,16 @@ describe("a write that needs a strong mind (C-689)", () => {
     const waits = vi.fn(), b = h.write("s", "again", 300, { strong: true, waits }); await tick();
     t.answer("told"); expect(await b).toBe("told");
     expect(waits).not.toHaveBeenCalled();
+  });
+  it("is never sent to a mind that came to send words out of the house while it waited", async () => {
+    let home = true;
+    const desk = { e: { id: "d", name: "Desk", url: "http://10.0.0.5/v1", key: "", model: "m" }, model: "m", home: true };
+    const t = tiiny(), h = preferTiiny(boards(), () => null, undefined, (homeOnly) => homeOnly && !home ? [] : [{ ...desk, home }]);
+    void h.write("s", "one", 300); await tick();
+    const b = h.write("s", "my own story", 300, { strong: true, private: true }); b.catch(() => {}); await tick();
+    home = false; t.answer("done"); await tick();
+    await expect(b).rejects.toThrow("no strong mind");
+    expect(t.asked).toEqual(["one"]);
   });
   it("leaves the queue at once when stopped", async () => {
     const t = tiiny(), h = preferTiiny(boards(), () => ({ at, model: "m" })), ctl = new AbortController();

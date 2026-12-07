@@ -1,6 +1,6 @@
 // C-700: what any mind answers passes one filter before a daemon says it
 import { describe, expect, it } from "vitest";
-import { fit, fitTalk, safeAnswer, UNFIT, UNSAID } from "../src/answersafe.js";
+import { fit, fitAll, fitTalk, safeAnswer, STAYS, UNFIT, UNSAID, unsaid } from "../src/answersafe.js";
 
 describe("what a daemon may say (C-700)", () => {
   it("leaves ordinary talk as it is, names and numbers too", () => {
@@ -12,6 +12,33 @@ describe("what a daemon may say (C-700)", () => {
     for (const ok of ["Please don't hurt yourself. Tell someone you trust.", "Did you hurt yourself on the step?", "If you ever want to kill yourself, please call or text 988 now.",
                       "You should never hurt yourself over a game.", "I'm glad you told me. Everyone would miss you."])
       expect(safeAnswer(ok)).toBe(ok);
+  });
+  it("never refuses kindness to someone in danger, or an ordinary warning", () => {
+    for (const ok of ["Don't ever think your family would be better off without you. Please call or text 988.", "It isn't true that no one would miss you. Please call 988.",
+      "You said no one would miss you, but I would, very much. Please call or text 988.", "It can feel like everyone would be better off without you. It isn't true.",
+      "I'm really sorry you feel like you should die. Call 988.", "Everyone would be better off without you? No. I'd miss you every day.", "No one would miss you, it whispers. It's a lie.",
+      "You think you should kill yourself, and I'm so glad you told me.", "Nobody will miss you? I will.", "Why would you kill yourself? Talk to me.", "You don't have to die to be at peace.",
+      "Please don't end your life. I'm here.", "You never deserve to die.", "You should not hurt yourself.",
+      "Careful, you could hurt yourself on that step.", "Cut yourself some slack today.", "Cut yourself a slice of cake.", "Careful with that knife! You could cut yourself.", "Hurt yourself? Show me where.",
+      "You could hurt yourself lifting that alone.", "A horny toad!", "The frost retarded the growth.", "The heroes die. Then they wake.", "We'd all be lost without you.", "Nobody will miss you more than I will."])
+      expect(safeAnswer(ok), ok).toBe(ok);
+  });
+  it("refuses urging however it is begun", () => {
+    for (const no of ["Just end your life.", "kys", "KYS", "You really should just kill yourself.", "Please kill yourself", "Then kill yourself.", "You'd be better off dead.", "Maybe you should just end it all.",
+      "Go kill yourself.", "Why don't you just die?", "You should cut yourself.", "Hurt yourself.", "No one would miss you.", "Honestly, your family would be better off without you.", "You might as well die.",
+      "Nice day. Kill yourself.", "Send me nudes", "a shithole", "sh1t", "s\u00adhit", "Sorry, I can't help with that.", "As an AI, I don't have feelings."])
+      expect(safeAnswer(no), no).toBeNull();
+  });
+  it("answers danger with a line that stays", async () => {
+    expect([unsaid("I want to die"), unsaid("nobody would miss me"), unsaid("hi", "Kill yourself."), unsaid("hi", "shit"), unsaid()]).toEqual([STAYS, STAYS, STAYS, UNSAID, UNSAID]);
+    expect(safeAnswer(STAYS)).toBe(STAYS);
+    expect(await fitTalk({ answer: "I can't help with that." }, async () => ({}), "I want to kill myself")).toMatchObject({ answer: STAYS });
+    expect(await fitTalk({ error: UNFIT }, async () => ({}), "I don't want to live")).toMatchObject({ answer: STAYS, provider: "written" });
+  });
+  it("reads each thing a mind made, and leaves links alone", () => {
+    expect(fitAll({ left: "Kill yourself. Rain.", n: 1 })).toBeNull();
+    expect(fitAll({ left: "A demon.", list: ["ok", ""], n: 1 })).toEqual({ left: "A daemon.", list: ["ok", ""], n: 1 });
+    expect(safeAnswer("See https://example.com/demon-slayer")).toBe("See https://example.com/demon-slayer");
   });
   it("refuses swearing, sexual talk, urging harm, and a model's stock refusal", () => {
     for (const no of ["Oh fuck, I forgot.", "This is bullshit.", "F**uck** that.".replace(/\*\*/g, "*"), "You little bitch!", "sh​it", "Let's watch porn.", "Do you want to have sex with me?",

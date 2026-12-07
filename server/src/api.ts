@@ -92,7 +92,7 @@ import { admit, isTheHub, Slots, type Sender } from "./machine/brain/door.js";  
 import { readChoice, selectAsk, SELECT_TOKENS } from "./machine/brain/select.js";   // C-695
 import type { Response } from "./machine/brain/signal.js";
 import { cerebellum } from "./machine/thoughtroute.js";   // the router's cerebellum, which the connectome reads
-import { chatOn, checkEndpoints, plainChat, endpointsIn, endpointsNow, endpointsView, forgetEndpoint, keepEndpoint, moveEndpoint, tryEndpoints, type EndpointHealth } from "./machine/endpoints.js";   // C-280 (1)
+import { atHome, chatOn, checkEndpoints, plainChat, endpointsIn, endpointsNow, endpointsView, forgetEndpoint, keepEndpoint, moveEndpoint, tryEndpoints, type EndpointHealth } from "./machine/endpoints.js";   // C-280 (1)
 import { bondTrend, feelingsSaid, keepBondDay, selfOf, SELF_INSTRUCTIONS, type SelfFacts, type SelfLength } from "./damagotchi/self.js";   // C-252
 import { readProfile } from "./game/save/profile.js";
 import { sleepRecipe, sleepSaid, sleepAsk, cleanImage, moodMinor, reverieRecipe, SLEEP_SYSTEM, type SleepContext } from "./psyche/sleepsound.js";   // C-334; C-554
@@ -202,7 +202,7 @@ import { SPAN, SPANS, writeMention, type Span } from "./psyche/mentions.js";   /
 import { DIGEST_SYSTEM, NOTES, digestAsk, digests, forgetDigest, keepDigest, readDigest, spanOf, type Digest } from "./site/whatsnew.js";   // C-318
 import { readSubtle } from "./game/save/subtle.js";   // C-204
 import { probesIn } from "./machine/endpointprobe.js";   // C-706
-import { fit, fitTalk, safeAnswer } from "./answersafe.js";   // C-700
+import { fitAll, unsaid, fit, fitTalk, safeAnswer } from "./answersafe.js";   // C-700
 import { sayable } from "./machine/say.js";   // C-270
 import { encodeM4a, instrumentFor, renderSong, scalePng, speechAnswer } from "./machine/hermesmedia.js";   // C-749
 import { studyView as studyViewOf, writeAnswer as writeResearchAnswer } from "./lifemanagement/research.js";   // C-454
@@ -1971,11 +1971,12 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         } catch { /* told whole */ }
         const made = await dreamTwice(dream, day, who, (s, u, most) => w.part(parts[n++] ?? "a telling")(s, u, most), clarity).catch(() => null);
         if (!w.live()) return;                                 // stopped: the written dream stays
-        if (made && safeAnswer(JSON.stringify(made).replace(/\\n/g, "\n")) && keepLenses(store, dream.id, made)) { w.end("done"); return; }
+        const told = made && fitAll(made);                     // C-700: each part of it
+        if (told && keepLenses(store, dream.id, told)) { w.end("done"); return; }
       }
       let answer: string | undefined;
       const tiiny = tiinyIn((k) => store.getSetting(k));
-      const held = TALK_HEALTH.tiiny?.models ?? [], dreamer = tiiny ? homeModel(pickQuick(tiiny, held), held) : "";   // C-781: a dream is told at home
+      const held = TALK_HEALTH.tiiny?.models ?? [], dreamer = tiiny && atHome(tiiny.url) ? homeModel(pickQuick(tiiny, held), held) : "";   // C-781: a dream is told at home
       if (p === "tiiny" && tiiny && dreamer) {
         try { answer = await tiinyChat(tiiny, dreamer, `${self}\n${store.getSetting("self.instructions") || SELF_INSTRUCTIONS}`, [], ask); } catch { /* the next */ }
       }
@@ -2076,7 +2077,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     const at = tiinyIn((k) => store.getSetting(k));
     if (!at) throw new Error("no Tiiny");
     return seen(TASKS, { kind: "talk", title: "a daemon asked in writing" },   // C-319, DRAFT
-      async () => fit(await tiinyChat(at, pickQuick(at, TALK_HEALTH.tiiny?.models ?? []), system, history, said, fetch, 45_000, TEXT_TOKENS)), () => ({ by: "tiiny" }));   // C-700
+      async () => {                                          // C-700: a text waits for no other mind, so unfit is the written line, never silence
+        const raw = await tiinyChat(at, pickQuick(at, TALK_HEALTH.tiiny?.models ?? []), system, history, said, fetch, 45_000, TEXT_TOKENS);
+        return safeAnswer(raw) ?? unsaid(said, raw);
+      }, () => ({ by: "tiiny" }));
   };
   async function answerText(req: IncomingMessage, res: ServerResponse, sub: string, cfg: Config) {
     const { held, rec } = textHeld(cfg);
@@ -2277,7 +2281,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         try {
           let out: unknown = null;
           if (a.speak) {
-            const t = await l.write(a.speak.system ?? "", a.speak.said, a.speak.most);
+            const t = safeAnswer(await l.write(a.speak.system ?? "", a.speak.said, a.speak.most));   // C-700
             if (t?.trim()) out = { said: t.trim() };
           } else if (a.select) {                                // C-695: one of the device's own actions, or none
             const q = selectAsk(a.select), t = a.select.actions.length ? await l.write(q.system, q.user, SELECT_TOKENS) : '{"action": null}';
@@ -3652,13 +3656,16 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         // {moveEndpoint: {id, by: -1|1}}; each checked at once, so its dot is true before the minute's check
         if (b.endpoint !== undefined || typeof b.forgetEndpoint === "string" || b.moveEndpoint !== undefined) {
           const get = (k: string) => store.getSetting(k), set = (k: string, v: string | null) => store.setSetting(k, v);
+          const before = new Set(endpointsIn(get).map((e) => e.id));
           if (b.endpoint !== undefined) { const r = keepEndpoint(get, set, b.endpoint); if (typeof r === "string") return send(res, 400, { error: r }); }
           if (typeof b.forgetEndpoint === "string") forgetEndpoint(get, set, b.forgetEndpoint);
           if (b.moveEndpoint !== undefined && typeof b.moveEndpoint?.id === "string" && (b.moveEndpoint.by === -1 || b.moveEndpoint.by === 1))
             moveEndpoint(get, set, b.moveEndpoint.id, b.moveEndpoint.by);
-          let seen = await healthOfEndpoints();
-          if (b.endpoint !== undefined && await tryEndpoints(get, set, seen, fetch, 25_000)) seen = await healthOfEndpoints();   // C-706
+          const seen = await healthOfEndpoints();
           TALK_HEALTH = { ...TALK_HEALTH, endpoints: seen };
+          // C-706: tried once as it is given, wherever it is -- behind this answer, for a phone waits eight seconds and asks again
+          if (b.endpoint !== undefined) tryEndpoints(get, set, seen, fetch, 90_000, b.endpoint.id ?? endpointsIn(get).find((e) => !before.has(e.id))?.id)
+            .then(async (any) => { if (any) TALK_HEALTH = { ...TALK_HEALTH, endpoints: await healthOfEndpoints() }; }).catch(() => {});
         }
         if (b.indexVoice !== undefined && !["n8n", "module"].includes(b.indexVoice)) return send(res, 400, { error: "indexVoice is n8n or module" });
         if (b.first !== undefined && !["n8n", "module", "tiiny"].includes(b.first)) return send(res, 400, { error: "first is module, n8n or tiiny" });
@@ -3853,7 +3860,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           text: typeof b.text === "string" ? b.text.slice(0, 1000) : undefined,
           audioBase64: typeof b.audioBase64 === "string" ? b.audioBase64 : undefined, audioMime: b.audioMime,
           history: Array.isArray(b.history) ? b.history.slice(-6) : talks.history(who),
-          provider: ringed(b.provider ?? talkProvider(), b.ring), speak: b.speak !== false, voice: "index",
+          provider: ringed((robot ? undefined : b.provider) ?? talkProvider(), b.ring), speak: b.speak !== false, voice: "index",
           ...(b.ring === "home" ? { home: true } : {}),                                                         // C-280 (1): no endpoint off the house's networks
           localModel: ecfg.talk.localModel,
           ...talkWho(ecfg, store, deviceId),
@@ -3884,6 +3891,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           voice: voiceFor(ecfg, store, deviceId).recipe };                         // its own voice, wherever it is answered
         const shaped = (r: Awaited<ReturnType<House["talk"]>>) => ({ answer: r.answer, heard: r.heard, provider: r.provider,
           ...(r.audio ? { audioBase64: Buffer.from(r.audio).toString("base64"), audioMime: "audio/wav" } : {}) });
+        const away = ask.home ? "local" : "auto";               // C-781: kept home, n8n's own model and never the cloud's
         const tiiny = tiinyIn((k) => store.getSetting(k));
         if (p.provider === "tiiny" && tiiny && !asked) {          // C-249: the Tiiny, with the daemon's whole self; else as before
           try {
@@ -3893,7 +3901,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
                                                           : (await onBoard(ask.wav)) ?? await tiinyHear(tiiny, ask.wav));
             if (said) {
               const held = TALK_HEALTH.tiiny?.models ?? [], quick = pickQuick(tiiny, held);   // the foreground thinker: someone is waiting
-              const model = ask.home ? homeModel(quick, held) : quick;                        // C-781: kept home, by a name that stays there
+              const model = !ask.home ? quick : atHome(tiiny.url) ? homeModel(quick, held) : "";                        // C-781: kept home, by a name that stays there
               if (!model) throw new Error("no thinker there stays home");
               // a spoken answer kept to a few sentences: every word is a moment of voice to make (2026-11-03: 220 tokens, 20 s)
               const answer = fit(await tiinyChat(tiiny, model, selfText(ecfg, store, deviceId, "full") + (speech ? `\n${speech}` : ""), ask.history, said, fetch, 30_000, TALK_TOKENS));   // C-700
@@ -3907,15 +3915,15 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         }
         // the Tiiny chosen: what it did not answer above (a book asked, or it failed) goes through the House -- the Tiiny
         // first there too (preferTiiny), then the boards -- and n8n after
-        if (p.provider === "tiiny") p = { ...p, provider: house.any ? "module" : "auto" };
+        if (p.provider === "tiiny") p = { ...p, provider: house.any ? "module" : away };
         if (p.provider !== "module" || !house.any) {              // n8n first -- and, C-211, the module when n8n cannot answer
-          const r = await n8n(ecfg, "daemon/talk", p.provider === "module" ? { ...p, provider: "auto" } : p);
+          const r = await n8n(ecfg, "daemon/talk", p.provider === "module" ? { ...p, provider: away } : p);
           if (!r.error || !house.any || asked) return r;
           try { return shaped(await house.talk(ask, null)); } catch { return r; }
         }
         try { return shaped(await house.talk(ask)); }
         catch (e) {
-          const other = await n8n(ecfg, "daemon/talk", { ...p, provider: "auto" });
+          const other = await n8n(ecfg, "daemon/talk", { ...p, provider: away });
           if (!other.error) return other;
           // the module waited on: its own failure said, not n8n's (out of reach) -- unless the module was never there
           try { return shaped(await house.talk(ask, null)); }
@@ -3961,7 +3969,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (!p.speak) return {};
         const v = await readAloud(line, voiceFor(ecfg, store, deviceId).recipe);
         return typeof v.audioBase64 === "string" ? { audioBase64: v.audioBase64, audioMime: v.audioMime ?? "audio/wav" } : {};
-      });
+      }, p.text);
       // C-749: a daemon speaking for Hermes's plugin, in its own voice (the recipe its trainer set, else its type's), as an m4a --
       // here, because readAloud is. Under /api/hermes/*'s gate above (that block lets this one path through to here)
       if (req.method === "POST" && path === "/api/hermes/speak") {
@@ -3999,7 +4007,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       const who = validDeviceId(deviceId) ? deviceId : phone ? "phone" : "here";
       const remember = (b: Record<string, any>, r: Record<string, unknown>) => {
         const said = typeof r.heard === "string" && r.heard ? r.heard : typeof b.text === "string" ? b.text : "";
-        if (typeof r.answer === "string") talks.add(who, said, r.answer);
+        if (typeof r.answer === "string" && r.provider !== "written") talks.add(who, said, r.answer);   // C-700: the written line is not its own words
         if (typeof r.answer === "string" && said) try { workingMind(ecfg, store, deviceId)?.fromTalk(said); } catch { /* not held */ }   // C-469
         if (robot && typeof r.answer === "string" && said) {                                     // C-572: in a body, it learns from what is said to it
           const w = learnedFor(ecfg, store, deviceId);
@@ -4027,7 +4035,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       };
       // C-180: ?async=1 -- answered at once, {id}, and the answer fetched from GET /api/device/talk/<id> when it is ready;
       // without it the one request waits, as every board still does until the hardware lane moves it
-      const later = url.searchParams.get("async") === "1";
+      const later = !robot && url.searchParams.get("async") === "1";   // C-571: a body may not fetch one later, nor choose its mind (talkPayload)
       const answer = async (priority: number, work0: () => Promise<Record<string, unknown>>) => {
         const work = () => work0().then(phoneAudio);       // 2026-11-05: a WAV voice goes to the phone as MP3 (it plays .mp3 only)
         // C-319: what is waited on here is in no queue, and only a phone reports its own talks -- so a watch's command, its
@@ -4205,14 +4213,14 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const tiiny = tiinyIn((k) => store.getSetting(k));
           if (tiiny) {
             try {
-              const held = TALK_HEALTH.tiiny?.models ?? [], model = homeModel((patient ? pickThinker : pickQuick)(tiiny, held), held);   // C-781
+              const held = TALK_HEALTH.tiiny?.models ?? [], model = atHome(tiiny.url) ? homeModel((patient ? pickThinker : pickQuick)(tiiny, held), held) : "";   // C-781
               if (!model) throw new Error("no thinker there stays home");
               const said = fit(await tiinyChat(tiiny, model, setup, history, ask, fetch, patient ? 240_000 : 45_000, tokens));   // C-700
               if (said.trim()) return { answer: said.trim(), provider: `tiiny:${model}` };
             } catch { /* the hub's board, below */ }
           }
           if (house.any) {
-            const r = await house.talk({ text: ask, history, daemon: { nickname: me.nickname }, speak: false,
+            const r = await house.talk({ text: ask, history, daemon: { nickname: me.nickname }, speak: false, home: true,   // a public page asks: never a paid endpoint
                                          fixed: { setup, question: ask } }, null).catch(() => null);
             if (r?.answer?.trim()) return { answer: r.answer.trim(), provider: r.provider };
           }

@@ -118,7 +118,7 @@ const named = local ? (v.localModel || $env.DAEMONS_LLM_MODEL || 'google/gemma-3
                     : ($env.DAEMONS_OPENROUTER_MODEL || 'meta-llama/llama-3.1-8b-instruct');
 // 'local' asked for: the local cloud's name that never falls back to OpenRouter (C-778) -- refused where there is none
 // -- and, where the local cloud answers, whatever name the hub sends: any other there may lead out (C-781)
-const model = v.want === 'local' && /^seer-/.test($env.DAEMONS_LLM_MODEL || named) ? 'seer-home' : named;
+const model = v.want === 'local' && [named, $env.DAEMONS_LLM_MODEL].some((n) => /^seer-/.test(n || '')) ? 'seer-home' : named;
 return [{ json: { ...v,
   url: local ? (($env.DAEMONS_LLM_URL || $env.DEX_LLM_URL || 'http://host.docker.internal:1234') + '/v1/chat/completions')
              : 'https://openrouter.ai/api/v1/chat/completions',

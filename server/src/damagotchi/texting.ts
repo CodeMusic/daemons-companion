@@ -94,16 +94,19 @@ const textNameOf = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").re
 // Each daemon asked in turn, never at once -- the one hot model holds one thinker -- and each told who answered before it
 async function answer(c: Context, m: TextIn, chat: string, guest: boolean, to: Textable[], others: Textable[], said: string): Promise<Answer[]> {
   const answers: Answer[] = [];
+  let failed: unknown;
   for (const d of to) {
     const system = textSelf(c.factsOf(d, guest), d.kind, {
       guest, instructions: c.instructions,
       others: m.group ? [...others, ...to.filter((x) => x !== d)].map((x) => x.nickname) : [],
       spoke: answers.map((a) => a.nickname) });
     const history = c.texts.window(d.personality, m.from, chat).map(({ said, answer }) => ({ said, answer }));
-    const a = (await c.think(system, history, said)).trim();
+    let a = "";
+    try { a = (await c.think(system, history, said)).trim(); } catch (e) { failed = e; }   // one daemon's silence never loses another's answer
     if (!a) continue;
     c.texts.keep(d.personality, m.from, chat, said, a, guest, m.at);
     answers.push({ daemon: d.name, nickname: d.nickname, kind: d.kind, answer: a });
   }
+  if (failed && !answers.length) throw failed;
   return answers;
 }

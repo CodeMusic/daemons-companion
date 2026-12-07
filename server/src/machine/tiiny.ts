@@ -73,7 +73,7 @@ export async function tiinyModels(at: TiinyAt, f: typeof fetch = fetch, ms = 500
 const SIDE = /asr|hear|diarize|tts|whisper|speech|voice|image|flux|embed|rerank|ocr|music|3d|dall-e|moderation/i;
 // C-781: the local cloud's names that lead on to OpenRouter when nothing at home answers (seer/make.py), though its address
 // is at home -- never picked when none was chosen, if there is another
-const GOES_OUT = /^seer-(talk|quick)(-here|-away)?$/;
+const GOES_OUT = /^seer-(talk|quick)(-here|-away)?$|^or-|^openrouter\//;   // and the AI-play harness's own OpenRouter names
 export const firstThinker = (held: string[]) => held.find((m) => !SIDE.test(m) && !GOES_OUT.test(m)) ?? held.find((m) => !SIDE.test(m)) ?? "";
 export const pickThinker = (at: TiinyAt, held: string[]) => at.model || firstThinker(held);
 /** the model to ask there for what must stay home: the one given, the local cloud's home name in its place, or "" for none */

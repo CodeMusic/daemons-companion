@@ -9,7 +9,7 @@ export type Act = { id: string; about: string; gate: "go" | "ask"; rooms?: strin
 export type Select = { asked: string; actions: Act[] };
 export type Chosen = { action: string | null; args?: { room: string }; gate: "go" | "ask" | "nogo" };
 
-export const MOST_ASKED = 400, MOST_ACTIONS = 64, MOST_ABOUT = 160, MOST_ROOMS = 40, MOST_ROOM = 60, SELECT_TOKENS = 80;
+export const MOST_ASKED = 400, MOST_ACTIONS = 64, MOST_ABOUT = 160, MOST_ROOMS = 40, MOST_ROOM = 60, SELECT_TOKENS = 80, MOST_SYSTEM = 16_000;
 const ID = /^[a-z][a-z0-9._-]{0,39}$/;
 const line = (s: string) => s.replace(/\s+/g, " ").trim();
 
@@ -25,11 +25,12 @@ export function readSelect(b: any): Select | string {
     if (typeof a.about !== "string" || a.about.length > MOST_ABOUT) return `${a.id}: one line about it`;   // DRAFT
     if (!["go", "ask", "no-go"].includes(a.gate)) return `${a.id}: its gate is go, ask or no-go`;   // DRAFT
     const rooms = a.arg?.room;
-    if (a.arg !== undefined && !(Array.isArray(rooms) && rooms.length <= MOST_ROOMS && rooms.every((r: unknown) => typeof r === "string" && r.length <= MOST_ROOM)))
+    if (a.arg !== undefined && !(Array.isArray(rooms) && rooms.every((r: unknown) => typeof r === "string")))
       return `${a.id}: its argument is a room, from a list`;   // DRAFT
-    if (a.gate !== "no-go") actions.push({ id: a.id, about: line(a.about), gate: a.gate, ...(rooms ? { rooms } : {}) });   // never offered
+    if (a.gate !== "no-go") actions.push({ id: a.id, about: line(a.about), gate: a.gate, ...(rooms ? { rooms: rooms.filter((r: string) => r.length <= MOST_ROOM).slice(0, MOST_ROOMS) } : {}) });   // never offered
   }
-  return { asked: line(b.asked), actions };
+  const s = { asked: line(b.asked), actions };
+  return selectAsk(s).system.length > MOST_SYSTEM ? "its actions are too long to read through" : s;   // DRAFT
 }
 
 /** what a mind is asked (DRAFT: the companion's words to a model, never shown) */
@@ -44,10 +45,10 @@ export function selectAsk(s: Select): { system: string; user: string } {
 const NONE: Chosen = { action: null, gate: "nogo" };
 /** what it answered: one of the device's own actions, or none; null, no choice could be read in it */
 export function readChoice(text: string, s: Select): Chosen | null {
-  const m = /\{[^{}]*\}/.exec(text.replace(/<think>[\s\S]*?(<\/think>|$)/g, ""));
-  let j: any;
-  try { j = m && JSON.parse(m[0]); } catch { return null; }
-  if (!j || !("action" in j)) return null;
+  let j: any;                                                 // the last it says, after any thinking: what came before was weighed
+  for (const m of text.slice(text.lastIndexOf("</think>") + 1).replace(/<think>[\s\S]*$/, "").matchAll(/\{[^{}]*\}/g))
+    try { const x = JSON.parse(m[0]); if ("action" in x) j = x; } catch { /* not one */ }
+  if (!j) return null;
   if (j.action === null) return NONE;
   const a = s.actions.find((x) => x.id === j.action);
   if (!a) return NONE;                                        // not in the repertoire: no-go

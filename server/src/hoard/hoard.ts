@@ -18,8 +18,9 @@
 // keeps the ledger and a STAGE, where a new file waits until a node has it. Every word a person reads is DRAFT.
 import { SPELLS, spellsOf, type Spell, type SpellChange } from "./spells.js";
 import { createHash, randomBytes } from "node:crypto";
-import { createReadStream, existsSync, readdirSync, realpathSync, rmdirSync, statfsSync, statSync } from "node:fs";
-import { join, sep } from "node:path";
+import { createReadStream, existsSync, readdirSync, realpathSync, rmdirSync, rmSync, statfsSync, statSync, writeFileSync } from "node:fs";
+import { open } from "node:fs/promises";
+import { join, dirname } from "node:path";
 import { Readable } from "node:stream";
 import type { Store } from "../shared/store.js";
 import { Nodes, marked, reliability, type NetNode } from "../shared/nodes.js";
@@ -54,6 +55,25 @@ const TEXT_MOST = 400 * 1024;
 const STAGE_KEEP_FREE = 512 * 1024 * 1024;     // the hub's own disk is never filled by what is waiting on it (DRAFT)
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 const HUB = "hub";
+
+// C-660: whether two paths are one folder, or one file -- by the disk's own numbers, and for a folder by a mark written in
+// one and looked for in the other (a share mounted twice has two sets of numbers)
+const idOf = (p: string) => { const s = statSync(p, { bigint: true }); return `${s.dev}:${s.ino}`; };
+function sameFolder(a: string, b: string): boolean {
+  if (idOf(a) === idOf(b)) return true;
+  const mark = `.daemons-move-${randomBytes(8).toString("hex")}`;
+  writeFileSync(join(b, mark), "");
+  try { return existsSync(join(a, mark)); } finally { rmSync(join(b, mark), { force: true }); }
+}
+function inside(a: string, b: string): boolean {               // a is b, or somewhere in it
+  const top = idOf(b);
+  for (let p = realpathSync(a); ; p = dirname(p)) { if (idOf(p) === top) return true; if (p === dirname(p)) return false; }
+}
+async function onDisk(p: string): Promise<void> {
+  const f = await open(p, "r+");
+  try { await f.sync(); } finally { await f.close(); }
+  try { const d = await open(dirname(p), "r"); try { await d.sync(); } finally { await d.close(); } } catch { /* some drives cannot sync a folder */ }
+}
 
 export class Hoard {
   nodes: Nodes<StoreNode>;
@@ -245,9 +265,10 @@ export class Hoard {
     const offer = this.offered(o), to = new DiskStore(offer.dir);
     if (!existsSync(from.root)) throw new HoardError(409, "the folder the files are in now cannot be reached");
     to.ready();
-    const a = realpathSync(from.root), b = realpathSync(to.root);
-    if (a === b) throw new HoardError(400, "that is the folder it is in now");
-    if ((a + sep).startsWith(b + sep) || (b + sep).startsWith(a + sep)) throw new HoardError(400, "pick a folder that is not inside the other");
+    // by what the folders are, never by how they are spelled: one folder has many names (another case, a drive mounted
+    // twice, macOS's own /System/Volumes/Data), and moving it onto itself would delete every file
+    if (sameFolder(from.root, to.root)) throw new HoardError(400, "that is the folder it is in now");
+    if (inside(from.root, to.root) || inside(to.root, from.root)) throw new HoardError(400, "pick a folder that is not inside the other");
     const sizes = new Map(this.blobs().map((x) => [x.sha, x.size]));
     const held = this.hubHolds(), total = held.reduce((s, x) => s + (sizes.get(x) ?? 0), 0);
     if (total > offer.bytes) throw new HoardError(400, "offer at least as much room as the files take");
@@ -271,6 +292,8 @@ export class Hoard {
         if (m.state !== "copying") break;
         if (!present()) throw new Error("the new drive is no longer there");
         if (next === undefined) {                  // nothing is awaited between this and the switch
+          if (sameFolder(from.root, to.root) || held.some((x) => from.has(x) && to.has(x) && idOf(from.path(x)) === idOf(to.path(x))))
+            throw new Error("the new folder is the old one by another name");   // DRAFT
           if (held.some((x) => !to.has(x))) throw new Error("a file copied to the new folder is no longer there");
           const size = held.reduce((s, x) => s + to.size(x), 0);
           if (size > offer.bytes) throw new Error("more came in than the new folder offers: offer more and move again");
@@ -296,6 +319,7 @@ export class Hoard {
           copied.add(next);
           if ((await hashOf(to.path(next))) !== next) { to.remove(next); throw new Error("the new drive did not keep a file whole"); }
         }
+        await onDisk(to.path(next));               // on the drive itself, not only in memory, before any original goes
         good.add(next);
         const now = this.hubHolds(), size = (x: string) => Math.max(0, from.size(x));
         Object.assign(m, { files: now.length, bytes: now.reduce((s, x) => s + size(x), 0),

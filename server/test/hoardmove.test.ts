@@ -1,6 +1,6 @@
 // C-660: MOVE IT THERE -- the hub's own HOARD folder to another drive, when the hub is the only node
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
@@ -45,6 +45,14 @@ describe("C-660: MOVE IT THERE", () => {
     const again = new Hoard(store, stage);                                // and after a restart
     expect(again.view()).toMatchObject({ safe: 3, capacity: 4 * MB });
     expect(again.find(shaOf(files[0]))).toContain(b);
+  });
+  it("never moves a folder onto itself, however it is spelled", async () => {
+    const link = join(a, "..", "by-another-name"); symlinkSync(a, link);
+    const names = [link, join(a, "..", "CARD"), join("/System/Volumes/Data", realpathSync(a))].filter((d) => existsSync(d));
+    for (const dir of names) expect(() => H.startMove({ dir, bytes: 4 * MB }), dir).toThrow(/folder it is in now/);
+    const within = join(a, FOLDER, "deeper"); mkdirSync(within);
+    expect(() => H.startMove({ dir: within, bytes: 4 * MB })).toThrow(/not inside/);
+    expect(inFolder(a)).toEqual(all());
   });
   it("takes a file that came in meanwhile, and not one that was removed for good", async () => {
     const late = bytesOf(40_000, "late"), { done } = H.startMove({ dir: b, bytes: 4 * MB });

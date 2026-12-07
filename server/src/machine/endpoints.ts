@@ -6,7 +6,7 @@
 // hub's store and never shown again. Whether an endpoint is AT HOME (a private, local or tailnet address) decides
 // whether THE MIND's "only at home" ring may use it (C-307). No node: imports -- the phone reads atHome from here too.
 import { firstThinker, homeModel, STOPPED, tiinyChat, tiinyModels, tiinyUrl, type TiinyAt, type Turn, type WriteJob } from "./tiiny.js";
-import { due, keepProbe, ollamaChat, probe, probeOf, probesIn, type Probe } from "./endpointprobe.js";   // C-706
+import { AGAIN_AWAY_MS, due, keepProbe, ollamaChat, probe, probeOf, probesIn, type Probe } from "./endpointprobe.js";   // C-706
 
 // world (C-669): the player says this one sends what it is asked out of the house, though its address is at home (a LiteLLM
 // proxy that passes to a cloud model)
@@ -52,9 +52,11 @@ export const endpointsView = (get: (k: string) => string | null): EndpointView[]
 // One given or changed: {id?, name, url, key?, model, world?}. A key left out (or empty) keeps the one held. An error said, or the list.
 export function keepEndpoint(get: (k: string) => string | null, set: (k: string, v: string | null) => void, b: any,
                              newId = () => Math.random().toString(36).slice(2, 10)): Endpoint[] | string {
-  const list = endpointsIn(get), was = typeof b?.id === "string" ? list.find((e) => e.id === b.id) : undefined;
-  if (b?.id && !was) return "no endpoint has that id";
-  const url = tiinyUrl(String(b?.url ?? was?.url ?? ""));
+  const list = endpointsIn(get), known = typeof b?.id === "string" ? list.find((e) => e.id === b.id) : undefined;
+  if (b?.id && !known) return "no endpoint has that id";
+  const url = tiinyUrl(String(b?.url ?? known?.url ?? ""));
+  // the same one given twice (a phone that asked again by another road) is the one it was
+  const was = known ?? (url ? list.find((e) => e.url === url && e.model === String(b?.model ?? "").trim() && e.name === (String(b?.name ?? "").trim().slice(0, 40) || new URL(url).hostname)) : undefined);
   if (!url) return "an endpoint's address ends in /v1: https://openrouter.ai/api/v1, or http://<a machine at home>:11434/v1";   // DRAFT
   if (!was && list.length >= MOST_ENDPOINTS) return `at most ${MOST_ENDPOINTS} endpoints`;   // DRAFT
   const e: Endpoint = { id: was?.id ?? newId(), url,
@@ -64,7 +66,7 @@ export function keepEndpoint(get: (k: string) => string | null, set: (k: string,
     ...((typeof b?.world === "boolean" ? b.world : was?.world) ? { world: true as const } : {}) };
   const next = was ? list.map((x) => (x.id === e.id ? e : x)) : [...list, e];
   keep(set, next);
-  keepProbe(get, set, e.id, null);                               // C-706: changed, so tried again
+  if (!was || was.url !== e.url || was.key !== e.key || was.model !== e.model) keepProbe(get, set, e.id, null);   // C-706: changed, so tried again
   return next;
 }
 export function forgetEndpoint(get: (k: string) => string | null, set: (k: string, v: string | null) => void, id: string): Endpoint[] {
@@ -104,25 +106,27 @@ export async function checkEndpoints(list: Endpoint[], f: typeof fetch = fetch, 
   return Promise.all(list.map(async (e) => {
     const held = await modelsOn(e, f);
     const model = held ? modelOf(e, held) : "", p = probes?.[e.id], mine = p?.of === probeOf(e.url, model) ? p : undefined;
-    return { id: e.id, ok: !!held && !!model && (!probes || !!mine?.ok), at: now(), models: held ?? [],
-             ...(mine ? { probe: mine } : {}), ...(probes && model && !mine ? { trying: true as const } : {}) };
+    // one that may cost money is tried only as it is given, so an untried one is taken at its word, and a failure an hour old is forgotten
+    const home = staysHome(e), away = !home && (!mine || Date.parse(now()) - Date.parse(mine.at) >= AGAIN_AWAY_MS);
+    return { id: e.id, ok: !!held && !!model && (!probes || !!mine?.ok || away), at: now(), models: held ?? [],
+             ...(mine ? { probe: mine } : {}), ...(probes && model && !mine && home ? { trying: true as const } : {}) };
   }));
 }
 
-// C-706: try every endpoint that is due a trial, and keep what was found. One at a time per endpoint; true if any was tried.
+// C-706: try every endpoint at home that is due a trial (and `given`, just now, wherever it is), and keep what was found. One at a time per endpoint; true if any was tried.
 const trying = new Set<string>();
 export async function tryEndpoints(get: (k: string) => string | null, set: (k: string, v: string | null) => void, health: EndpointHealth[],
-                                   f: typeof fetch = fetch, ms = 90_000): Promise<boolean> {
+                                   f: typeof fetch = fetch, ms = 90_000, given?: string): Promise<boolean> {
   const todo = endpointsIn(get).flatMap((e) => {
     const h = health.find((x) => x.id === e.id), model = h && (h.models.length || h.trying || h.probe) ? modelOf(e, h.models) : "";
-    return model && !trying.has(e.id) && due(probesIn(get)[e.id], probeOf(e.url, model), staysHome(e)) ? [{ e, model }] : [];
+    return model && !trying.has(e.id) && (e.id === given ? !probesIn(get)[e.id]?.ok : staysHome(e) && due(probesIn(get)[e.id], probeOf(e.url, model))) ? [{ e, model }] : [];
   });
   await Promise.all(todo.map(async ({ e, model }) => {
     trying.add(e.id);
     try {
       // room for a model that thinks first; it is asked for five words
       const p = await probe(e, model, (what) => chatOn({ ...e, probe: what.kind === "ollama" ? { ...what } as Probe : undefined }, model,
-                                                       "Answer in five words or fewer.", [], "Say hello.", f, ms, 200), f);
+                                                       "Answer in five words or fewer.", [], "Say hello.", f, ms, 600), f);
       const now = endpointsIn(get).find((x) => x.id === e.id);     // changed or forgotten while it was tried: not this one's
       if (now && now.url === e.url && now.key === e.key && now.model === e.model) keepProbe(get, set, e.id, p);
     } finally { trying.delete(e.id); }

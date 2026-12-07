@@ -62,13 +62,26 @@ describe("an endpoint's trial", () => {
     await going;
     expect(probesIn(s.get).e1).toBeUndefined();
   });
-  it("waits longer before asking one that may cost money again", () => {
+  it("one at home is tried again by itself; one that may cost money never is, only as it is given", async () => {
     const p = { of: "x", ok: false, at: new Date(0).toISOString() } as Probe;
-    expect(due(p, "x", true, AGAIN_HOME_MS)).toBe(true);
-    expect(due(p, "x", false, AGAIN_HOME_MS)).toBe(false);
-    expect(due(p, "x", false, AGAIN_AWAY_MS)).toBe(true);
-    expect(due({ ...p, ok: true }, "x", true, AGAIN_AWAY_MS * 99)).toBe(false);
-    expect(due({ ...p, ok: true }, "y", true, 0)).toBe(true);
+    expect([due(p, "x", AGAIN_HOME_MS), due(p, "x", AGAIN_HOME_MS - 1), due({ ...p, ok: true }, "x", AGAIN_HOME_MS * 99), due({ ...p, ok: true }, "y", 0)]).toEqual([true, false, false, true]);
+    const d = doors({ chat: 429 }), s = store();
+    keepEndpoint(s.get, s.set, { name: "Away", url: "https://example.com/v1", key: "k" }, () => "w1");
+    const look = (at?: number) => checkEndpoints(endpointsIn(s.get), d.f, at ? () => new Date(at).toISOString() : undefined, probesIn(s.get));
+    expect((await look())[0].ok).toBe(true);                          // linked before there were trials: as it always was
+    expect(await tryEndpoints(s.get, s.set, await look(), d.f)).toBe(false);
+    expect(await tryEndpoints(s.get, s.set, await look(), d.f, 1000, "w1")).toBe(true);
+    expect((await look())[0].ok).toBe(false);
+    expect((await look(Date.now() + AGAIN_AWAY_MS + 1000))[0].ok).toBe(true);   // a 429 does not take it away for good
+    expect(d.sent.filter((x) => x.u.endsWith("/chat/completions"))).toHaveLength(1);
+  });
+  it("given twice, by a phone that asked again, is one endpoint; a new name is no new trial", async () => {
+    const d = doors({}), { s, look } = await linked(d);
+    await tryEndpoints(s.get, s.set, await look(), d.f);
+    keepEndpoint(s.get, s.set, { name: "Desk", url: "http://10.0.0.5:11434/v1", key: "k", model: "" }, () => "e2");
+    keepEndpoint(s.get, s.set, { id: "e1", name: "Study" });
+    expect(endpointsIn(s.get).map((e) => e.name)).toEqual(["Study"]);
+    expect((await look())[0].ok).toBe(true);
   });
   it("keeps no key with what it found", async () => {
     const d = doors({}), s = store();
@@ -112,7 +125,7 @@ describe("Ollama", () => {
 
 describe("a model's size", () => {
   it("is read from its name", () => {
-    expect(["qwen3:8b", "Llama-3.2-1B-Instruct", "mixtral:8x7b", "qwen2.5-0.5b-p256", "gpt-4o", "phi3:mini", "gemma3n:e4b"].map(sizeOf)).toEqual([8, 1, 56, 0.5, null, null, null]);
+    expect(["qwen3:8b", "Llama-3.2-1B-Instruct", "mixtral:8x7b", "qwen2.5-0.5b-p256", "gpt-4o", "phi3:mini", "gemma3n:e4b", "smollm2:135m"].map(sizeOf)).toEqual([8, 1, 56, 0.5, null, null, null, 0.135]);
   });
   it("and its window make its tier", () => {
     expect([tierOf(0.5), tierOf(1), tierOf(8), tierOf(70), tierOf(null), tierOf(70, 4096), tierOf(70, 512)]).toEqual(["XS", "S", "M", "L", "L", "S", "XS"]);

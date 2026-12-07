@@ -227,6 +227,11 @@ class Hub:
             return None
         return got
 
+    def add_person(self, name: str, type_id: str, hash_: str, timeout: float | None = None) -> bool:
+        """C-765: let a held request in, at a level. True when the hub took it."""
+        got = self._call("POST", "/api/hermes/people", {"name": name, "type": type_id, "hash": hash_}, timeout=timeout)
+        return bool(got and got.get("id"))
+
     def set_notify(self, handle: str, on: bool, timeout: float | None = None) -> bool:
         """C-748: whether this person hears of new daemons. True when the hub took it."""
         got = self._call("POST", "/api/hermes/notify", {"handle": handle, "on": bool(on)}, timeout=timeout)

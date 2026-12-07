@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 
 from . import attach, once, redact
+from .admin import Admin
 from .notify import Notifier, default_notify_path
 from .door import DISPATCH_TIMEOUT, Door, _NoHub, default_seen_path, owner_handles, widened_owners
 from .gate import DailyCount, Gate, default_counts_path
@@ -154,6 +155,7 @@ def register(ctx) -> None:
         _DOOR.replies = Replies(_DOOR.hub, _FORMS, default_home())
         door = _DOOR
         _DOOR.replies.table = lambda: door._table[1] if door._table else None
+        _DOOR.replies.admin = Admin(_DOOR.hub, seen=lambda: dict(door.seen), owners=lambda: set(door.owners), after=door.let_in)
     _NAMES = _DOOR.replies.names                                # one count of files, for commands and for replies
     ctx.register_hook("pre_llm_call", _FORMS.on_pre_llm_call)         # C-748: the form's card, each turn
     ctx.register_hook("pre_gateway_dispatch", _DOOR.on_dispatch)

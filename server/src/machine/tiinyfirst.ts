@@ -11,6 +11,7 @@ import type { House, TalkAnswer, TalkAsk } from "./house.js";
 import { persona } from "./house.js";
 import { STOPPED, tiinyChat, tiinyHear, tiinySpeak, type TiinyAt, type WriteJob } from "./tiiny.js";
 import { INDEX_VOICE, voiceRecipe } from "../psyche/voices.js";   // C-387: the INDEX's voice is a character, kept with the others
+import { fit } from "../answersafe.js";   // C-700
 import { chatOn, type EndpointNow } from "./endpoints.js";   // C-280 (1)
 import { choose, MIND_POWER, order, think, type Mind, HEDGE_QUICK_MS } from "./thoughtroute.js";   // C-360; C-480
 
@@ -50,7 +51,7 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
         for (const m of minds) {
           const start = Date.now();
           let answer: string;
-          try { answer = await m.ask(); } catch { continue; }
+          try { answer = fit(await m.ask()); } catch { continue; }   // C-700: unfit to say is a failure too
           // the Tiiny's voice if it has one; an endpoint's words said by the house (the Tiiny's voice first, then a board's)
           const v = !a.speak ? null : m.provider.startsWith("tiiny:") ? (t?.at.tts ? await tiinySpeak(t.at, answer, recipe) : null)
                                     : await house.voice(answer, recipe).catch(() => null);

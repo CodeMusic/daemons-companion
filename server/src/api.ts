@@ -198,6 +198,7 @@ import { cadenceOk, cadenceSaid, fallsOn, isDue, keepPlan, nextDue, plans, planT
 import { SPAN, SPANS, writeMention, type Span } from "./psyche/mentions.js";   // C-455: MENTIONS FROM YOUR DAEMON
 import { DIGEST_SYSTEM, NOTES, digestAsk, digests, forgetDigest, keepDigest, readDigest, spanOf, type Digest } from "./site/whatsnew.js";   // C-318
 import { readSubtle } from "./game/save/subtle.js";   // C-204
+import { fit, fitTalk, safeAnswer } from "./answersafe.js";   // C-700
 import { sayable } from "./machine/say.js";   // C-270
 import { encodeM4a, instrumentFor, renderSong, scalePng, speechAnswer } from "./machine/hermesmedia.js";   // C-749
 import { studyView as studyViewOf, writeAnswer as writeResearchAnswer } from "./lifemanagement/research.js";   // C-454
@@ -1011,9 +1012,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const mindSays = (system: string, ask: string, tokens: number, ms = 25_000): Promise<string | null> => {
     const tryAll = async (): Promise<string | null> => {
       const t = tiinyNow();
-      if (t) try { return await tiinyChat(t.at, t.quick || t.model, system, [], ask, fetch, ms, tokens); } catch { /* the next mind */ }
-      for (const n of endpointsNowAll(false)) try { return await chatOn(n.e, n.model, system, [], ask, fetch, ms, tokens); } catch { /* the next */ }
-      return house.any ? await house.write(system, ask, tokens).catch(() => null) : null;
+      if (t) try { return fit(await tiinyChat(t.at, t.quick || t.model, system, [], ask, fetch, ms, tokens)); } catch { /* the next mind */ }   // C-700: these are said aloud
+      for (const n of endpointsNowAll(false)) try { return fit(await chatOn(n.e, n.model, system, [], ask, fetch, ms, tokens)); } catch { /* the next */ }
+      return house.any ? safeAnswer(await house.write(system, ask, tokens).catch(() => null)) : null;
     };
     return Promise.race([tryAll().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
   };
@@ -1925,7 +1926,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         } catch { /* told whole */ }
         const made = await dreamTwice(dream, day, who, (s, u, most) => w.part(parts[n++] ?? "a telling")(s, u, most), clarity).catch(() => null);
         if (!w.live()) return;                                 // stopped: the written dream stays
-        if (made && keepLenses(store, dream.id, made)) { w.end("done"); return; }
+        if (made && safeAnswer(JSON.stringify(made).replace(/\\n/g, "\n")) && keepLenses(store, dream.id, made)) { w.end("done"); return; }
       }
       let answer: string | undefined;
       const tiiny = tiinyIn((k) => store.getSetting(k));
@@ -1939,6 +1940,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         answer = typeof r.answer === "string" ? r.answer : await viaHouse().catch(() => undefined);
       }
       if (!w.live()) return;
+      answer = safeAnswer(answer) ?? undefined;                  // C-700: the written dream stays
       if (answer?.trim()) rewriteDream(store, dream.id, answer.trim());
       w.end(answer?.trim() ? "done" : "failed", answer?.trim() ? { mind: p } : { error: "no mind told it; the written dream stays" });   // DRAFT
     })().catch((e) => { w.end("failed", { error: (e as Error)?.message?.slice(0, 120) }); }).finally(() => telling.delete(dream.id));
@@ -2026,7 +2028,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const textThink = async (system: string, history: { said: string; answer: string }[], said: string) => {
     const at = tiinyIn((k) => store.getSetting(k));
     if (!at) throw new Error("no Tiiny");
-    return tiinyChat(at, pickQuick(at, TALK_HEALTH.tiiny?.models ?? []), system, history, said, fetch, 45_000, TEXT_TOKENS);
+    return fit(await tiinyChat(at, pickQuick(at, TALK_HEALTH.tiiny?.models ?? []), system, history, said, fetch, 45_000, TEXT_TOKENS));   // C-700
   };
   async function answerText(req: IncomingMessage, res: ServerResponse, sub: string, cfg: Config) {
     const { held, rec } = textHeld(cfg);
@@ -2076,7 +2078,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           daemon: d ? { nickname: d.nickname, name: d.name, types: d.types, category: d.category, entry: d.entry, said: d.said } : { nickname: "your daemon" },
           day: { day: st.day.name, theme: st.day.theme, cue: st.day.virtue },
           goal: st.step ? { goal: st.step.goal, step: st.step.text, milestone: st.step.milestone?.title ?? "" } : null });
-        if (typeof r.answer === "string" && r.answer.trim()) answer = r.answer.trim();
+        if (typeof r.answer === "string") answer = safeAnswer(r.answer) ?? answer;   // C-700
       }
       res.writeHead(200, { "content-type": stream ? "application/x-ndjson" : "application/json" });
       return res.end(chatReply(String(b.model ?? DEFAULT_MODEL), answer, stream));
@@ -3781,7 +3783,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       };
       // C-180: a talk on the module, answered in n8n's shape; LATE (none free, no first words in time) or a module that
       // fails goes to n8n, and when n8n cannot be reached either (no internet) the module is waited on after all
-      const talkOn = async (p: ReturnType<typeof talkPayload>): Promise<Record<string, unknown>> => {
+      const thought = async (p: ReturnType<typeof talkPayload>): Promise<Record<string, unknown>> => {
         const asked = (p as { guide?: unknown }).guide;           // C-209: the GUIDE is answered on the hub's module only (n8n knows the daemon)
         if (asked && ((p.provider !== "module" && p.provider !== "tiiny") || !house.any)) return { error: "Asking the GUIDE needs the hub." };   // DRAFT
         const ask: TalkAsk = { text: p.text, wav: p.audioBase64 ? Buffer.from(p.audioBase64, "base64") : undefined,
@@ -3802,7 +3804,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
             if (said) {
               const model = pickQuick(tiiny, TALK_HEALTH.tiiny?.models ?? []);   // the foreground thinker: someone is waiting
               // a spoken answer kept to a few sentences: every word is a moment of voice to make (2026-11-03: 220 tokens, 20 s)
-              const answer = await tiinyChat(tiiny, model, selfText(ecfg, store, deviceId, "full"), ask.history, said, fetch, 30_000, TALK_TOKENS);
+              const answer = fit(await tiinyChat(tiiny, model, selfText(ecfg, store, deviceId, "full"), ask.history, said, fetch, 30_000, TALK_TOKENS));   // C-700
               // its own voice model if one is chosen, else the house board speaks the Tiiny's words -- never silent
               const v = !p.speak ? null : (await tiinySpeak(tiiny, answer, voiceFor(ecfg, store, deviceId).recipe))
                 ?? (house.any ? await house.voice(answer).then((x) => x && x.audio.length ? { audio: x.audio, mime: "audio/wav" } : null).catch(() => null) : null);
@@ -3862,6 +3864,12 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const m = await fromModule(text, recipe);
         return m ? { ...m, final: false, generation } : r;
       };
+      // C-700: what any mind answered, as it may be said; n8n's comes here unread, and its voice is made of its own words
+      const talkOn = async (p: ReturnType<typeof talkPayload>) => fitTalk(await thought(p), async (line) => {
+        if (!p.speak) return {};
+        const v = await readAloud(line, voiceFor(ecfg, store, deviceId).recipe);
+        return typeof v.audioBase64 === "string" ? { audioBase64: v.audioBase64, audioMime: v.audioMime ?? "audio/wav" } : {};
+      });
       // C-749: a daemon speaking for Hermes's plugin, in its own voice (the recipe its trainer set, else its type's), as an m4a --
       // here, because readAloud is. Under /api/hermes/*'s gate above (that block lets this one path through to here)
       if (req.method === "POST" && path === "/api/hermes/speak") {
@@ -4052,7 +4060,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
             const system = `You are the INDEX of DAEMONS, speaking for ${what} ${name}. This is what it teaches:\n${words}\n` +
                            "Answer the player's question in two or three plain sentences, from what it teaches and in its spirit. " +
                            "No lists, no headings, nothing about the weather or the day.";
-            const t = await w.write(system, asked, 260).catch(() => null);
+            const t = safeAnswer(await w.write(system, asked, 260).catch(() => null));   // C-700
             w.end(t?.trim() ? "done" : "failed", t?.trim() ? {} : { error: "no answer came" });
             if (t?.trim()) return { heard: asked, answer: t.trim(), provider: writerNow() ?? "the house", error: null };
           }
@@ -4097,7 +4105,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           if (tiiny) {
             try {
               const model = pickQuick(tiiny, TALK_HEALTH.tiiny?.models ?? []);
-              const said = await tiinyChat(tiiny, model, setup, history, ask, fetch, 45_000, tokens);
+              const said = fit(await tiinyChat(tiiny, model, setup, history, ask, fetch, 45_000, tokens));   // C-700
               if (said.trim()) return { answer: said.trim(), provider: `tiiny:${model}` };
             } catch { /* the hub's board, below */ }
           }

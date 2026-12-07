@@ -265,6 +265,8 @@ the list.* Built in `seer/hermes/plugin/daemons_levels/`: `mail.py` (reading and
 - **An answer goes to the sender alone**, never to Cc or Reply-To, as one email with any files. Nothing here can write to
   someone who did not write first. (Reply to all, and a daemon writing first, are T-793.)
 - **The inbox is never changed**: opened read-only, nothing marked read, and mail from before it was set up is not answered.
+- An answer to a letter D-Mail sent from the same address (its ids begin `<dmail.`) is left to D-Mail (T-793), whose
+  postman reads this folder's `mail.py`.
 - The commands (`speak`, `become`) are for texts; an email is talk.
 - A letter being answered when Hermes stops is read again when it starts; an answer that will not send is tried again.
 - **Approaches**: *Hermes's own email adapter* was not used: one box only, it believes From, and it can interrupt a chat

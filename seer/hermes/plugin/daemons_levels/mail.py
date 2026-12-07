@@ -215,6 +215,12 @@ def automatic(msg, sender: str) -> bool:
     return str(msg.get("Return-Path") or "").strip() == "<>"
 
 
+def answers_dmail(msg) -> bool:
+    """Does it answer a letter D-Mail sent from this same address (T-793)? D-Mail's own postman answers those. Asked by
+    Inbox alone: the postman uses this module's `writer` and `letter`, which must still see them."""
+    return any(re.search(r"<dmail\.", str(v), re.I) for h in ("In-Reply-To", "References") for v in msg.get_all(h) or [])
+
+
 def writer(msg, box: Box, own) -> str | None:
     """Whose letter this is, if it is a person's and it is proved to be theirs."""
     s = sender_of(msg)
@@ -443,7 +449,7 @@ class Inbox:
         except Exception:
             log.exception("daemons_levels: a letter's headers could not be read; it is passed over")
             return None
-        if sender is None:
+        if sender is None or answers_dmail(head):
             return None
         known = self.known(sender)
         if known is None:

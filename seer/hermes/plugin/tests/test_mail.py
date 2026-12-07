@@ -257,3 +257,13 @@ def test_odd_headers_still_make_an_answer():
         got = mail.letter(raw(subject=s, mid=long), GMAIL, OWN)
         out = mail.reply(got, "x").as_bytes()
         assert b"In-Reply-To: " + long.encode() + b"\r\n" in out
+
+
+@pytest.mark.parametrize("extra", ["In-Reply-To: <dmail.12.ab@dmail.local>\r\n", "In-Reply-To: <x@y>\r\nReferences: <x@y>\r\n <DMAIL.3.c@dmail.local>\r\n"])
+def test_an_answer_to_a_dmail_is_left_for_dmail(tmp_path, extra):
+    f = FakeImap({1: raw()})
+    box = inbox(tmp_path, f)
+    box.look(GMAIL)
+    f.letters.update({2: raw(extra=extra, mid="<2@x>"), 3: raw(extra="In-Reply-To: <rover@x>\r\n", body="dmail.", mid="<3@x>")})
+    assert [x.uid for x in box.look(GMAIL)] == [3]
+    assert mail.letter(f.letters[2], GMAIL, OWN).sender == KIM      # D-Mail's postman still reads it

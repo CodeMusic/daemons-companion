@@ -4105,7 +4105,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // its own persona -- personaOf from its species (its telling and its record), the HOW and what it knows said by the
       // caller -- so a lane's daemon on the dashboard is the same daemon the companion talks with. Thought by the house's
       // own thinkers only, the Tiiny and then the hub's board, never n8n's: a public page asks it. Its voice is
-      // /api/ai/speak's {voice: "daemon:<species>"}. Never kept in a talk. {species, nickname?, how, about, ask?, tokens?,
+      // /api/ai/speak's {voice: "daemon:<species>"}. Never kept in a talk. {species, nickname?, how, about, ask?, tokens?, patient?,
       // history?: [{said, answer}] (T-662: a conversation the caller keeps)}
       if (req.method === "POST" && path === "/api/ai/say") {
         const b = await body(req), species = Number(b.species);
@@ -4116,18 +4116,19 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const setup = systemOf(personaOf(me, { roomy: true, person: "the people who read the site's dashboard" }),
                                about ? `${how}\n\nWhat you know just now:\n${about}` : how);
         const ask = typeof b.ask === "string" && b.ask.trim() ? b.ask.trim().slice(0, 600) : "Say it now.";
-        const tokens = Math.max(40, Math.min(600, Math.round(Number(b.tokens) || 160)));
+        const patient = b.patient === true;   // C-763: nobody is waiting on it (a letter), so the thinker and not the quick one, and time to think
+        const tokens = Math.max(40, Math.min(patient ? 1200 : 600, Math.round(Number(b.tokens) || 160)));
         // T-662 (DAEMONS' COPILOT in Redmine): a conversation so far, its last six turns, so the daemon answers in one
         const history = (Array.isArray(b.history) ? b.history : []).slice(-6)
           .filter((t: unknown) => t && typeof (t as { said?: unknown }).said === "string" && typeof (t as { answer?: unknown }).answer === "string")
           .map((t: { said: string; answer: string }) => ({ said: t.said.slice(0, 2000), answer: t.answer.slice(0, 2000) }));
-        return answer(PRIORITY.inHand, async () => {
+        return answer(patient ? PRIORITY.chatter : PRIORITY.inHand, async () => {
           const tiiny = tiinyIn((k) => store.getSetting(k));
           if (tiiny) {
             try {
-              const held = TALK_HEALTH.tiiny?.models ?? [], model = homeModel(pickQuick(tiiny, held), held);   // C-781
+              const held = TALK_HEALTH.tiiny?.models ?? [], model = homeModel((patient ? pickThinker : pickQuick)(tiiny, held), held);   // C-781
               if (!model) throw new Error("no thinker there stays home");
-              const said = await tiinyChat(tiiny, model, setup, history, ask, fetch, 45_000, tokens);
+              const said = await tiinyChat(tiiny, model, setup, history, ask, fetch, patient ? 240_000 : 45_000, tokens);
               if (said.trim()) return { answer: said.trim(), provider: `tiiny:${model}` };
             } catch { /* the hub's board, below */ }
           }

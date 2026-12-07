@@ -55,6 +55,10 @@ describe("E-29: a daemon's words in its own persona", () => {
       await set({ url: `http://127.0.0.1:${(cloud.address() as AddressInfo).port}/v1`, model: "big", quick: "seer-talk" });
       expect((await (await post("/api/ai/say", say)).json()).answer).toBe("Hi.");
       expect(asked.map((a) => a.model)).toEqual(["seer-home"]);
+      // C-763: a letter's answer, which nobody waits for, is the thinker's and not the quick one's, and may be longer
+      await post("/api/ai/say", { ...say, tokens: 900, patient: true });
+      await post("/api/ai/say", { ...say, tokens: 900 });
+      expect(asked.slice(1).map((a) => [a.model, a.max_tokens])).toEqual([["big", 900], ["seer-home", 600]]);
     } finally { await set({ url: "", model: "", quick: "" }); cloud.close(); }
   }, 20_000);
 });

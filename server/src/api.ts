@@ -107,7 +107,7 @@ import { chooseDrift, chosenDrift, driftFile, driftList, keepMadeDrift, madeDrif
 import { folderBytes, Renders, RENDER_LIMIT } from "./machine/reverierenders.js";   // C-508: REVERIE's renders
 import { LONG_FALL } from "./psyche/drift.js";
 import { carrierOf, exportImedx, exportMp3, exportsMade, makeExports, stagesOf, useMesh, type ExportName } from "./machine/sleepexport.js";   // C-358
-import { ProcMesh } from "./machine/procmesh.js";   // C-360: THE MESH for processing
+import { NIGHT_MOST_MS, ProcMesh } from "./machine/procmesh.js";   // C-360: THE MESH for processing
 import { Hoard, HoardError } from "./hoard/hoard.js";            // C-596: THE HOARD, the household's own storage
 import { Readable } from "node:stream";
 import { noteFile, notesOf, setHoardFile } from "./lifemanagement/notes.js";   // C-631: a note kept in THE HOARD
@@ -1050,7 +1050,11 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // C-360: the household's phones that lend their thinking (THE MESH), and how many thoughts each mind holds now --
   // the house's minds put in order at each write (ai/thoughtroute.ts). MESH and TASKS are made below; asked only later.
   preferTiiny(house, tiinyNow, () => store.getSetting("voice.recipe.index") || INDEX_VOICE, endpointsNowAll,
-              () => MESH.thinkers().map((p) => ({ name: p.name, ask: (system, user, most, signal) => MESH.thinkOn(p.id, system, user, most, "a thought", signal) })),
+              (night) => {                                        // C-543: a night's write goes to those that lend MEMORY too, each once
+                const by = night ? MESH.nighters() : [], ids = new Set(by.map((p) => p.id));
+                return [...by.map((p) => ({ name: p.name, reads: p.reads, night: true, ask: (system: string, user: string, most: number, signal?: AbortSignal) => MESH.thinkOn(p.id, system, user, most, "the night's work", signal, NIGHT_MOST_MS) })),
+                        ...MESH.thinkers().filter((p) => !ids.has(p.id)).map((p) => ({ name: p.name, reads: p.reads, ask: (system: string, user: string, most: number, signal?: AbortSignal) => MESH.thinkOn(p.id, system, user, most, "a thought", signal) }))];
+              },
               (mind) => TASKS.all().filter((t) => t.state === "thinking" && t.mind === mind).length,
               () => store.getSetting("mind.choose") === "1");
   // C-319: THE MIND's ledger of work (ai/tasks.ts), and which mind a write-up goes to first -- as house.write tries them
@@ -1145,7 +1149,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     const job: WriteJob = { signal: ctl.signal, spent: (t) => { TASKS.update(task.id, { tokens: t }); },
                             by: (m) => TASKS.hop(task.id, m), fell: (e) => TASKS.fell(task.id, e), quick: o.quick,
                             private: own,   // C-480: the person's own -- home minds only, choosing on or off (C-670)
-                            ring: o.ring,
+                            ring: o.ring, night: o.kind === "memory" || o.kind === "dream",   // C-543
                             // C-689: a story needs a strong mind -- it waits in a busy one's queue rather than fall to a weak one
                             strong: o.kind === "story",
                             waits: (m) => { TASKS.update(task.id, m ? { state: "waiting", mind: m } : { state: "thinking" }); },
@@ -3431,7 +3435,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           if (b.phone === true && bearer) Object.assign(b, { id: `phone-${createHash("sha256").update(bearer).digest("hex").slice(0, 10)}`, name: phone.name });
           const n = MESH.heard(b as { id: string });
           const th = MESH.takeThought(n.id);                     // C-360: a phone's thought, before any processing
-          if (th) return send(res, 200, { job: { id: th.id, kind: "think", title: th.title, system: th.system, user: th.user, most: th.most } });
+          if (th) return send(res, 200, { job: { id: th.id, kind: "think", title: th.title, system: th.system, user: th.user, most: th.most, ms: th.ms } });
           const j = MESH.take(n.id);
           return send(res, 200, { job: j ? { id: j.id, kind: j.kind, title: j.title, args: j.args,
                                              inputs: Object.fromEntries(Object.keys(j.inputs).map((k) => [k, true])),

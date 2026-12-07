@@ -43,6 +43,7 @@ export type WriteJob = { signal?: AbortSignal; spent?: (t: { in?: number; out?: 
                          named?: (mind: string) => void;   // C-402: the mind just tried, by its own name (which module of the house)
                          quick?: boolean;                   // C-338: someone is waiting -- the quick thinker, thinking off
                          private?: boolean;                 // C-480: the person's own (a journal, a meeting): home minds only, choosing on or off (C-670)
+                         night?: boolean;                   // C-543: a memory or a dream: the computers that lend MEMORY may write it
                          strong?: boolean;                  // C-689: needs a strong mind: waits for one that is busy, never falls to a weak one
                          waits?: (mind: string | null) => void;   // C-689: waiting in that mind's queue; null, its turn has come
                          ring?: "home" | "world" };         // C-518 night 7: THE BRAIN's ring -- "home": home minds only, choosing on or off

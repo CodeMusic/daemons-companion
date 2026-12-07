@@ -14,7 +14,7 @@
 
 import { candidates, Cerebellum, relayThrough, type Host, type Ring, type Signal } from "./brain/signal.js";
 
-export const MIND_POWER = { tiiny: 40, endpoint: 30, phone: 8, module: 2 } as const;
+export const MIND_POWER = { tiiny: 40, endpoint: 30, host: 16, phone: 8, module: 2 } as const;
 export const HEDGE_QUICK_MS = 25_000;
 export type Mind = { name: string; power: number; ask: () => Promise<string>;
                      home?: boolean;    // C-480: on the house's own networks (false: an endpoint out in the world)

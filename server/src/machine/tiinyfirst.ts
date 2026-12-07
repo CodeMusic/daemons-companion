@@ -26,7 +26,8 @@ export type EndpointsNow = (homeOnly: boolean) => EndpointNow[];
 
 // C-360: the household's phones that lend their thinking (THE MESH), each asked through the hub; and how many thoughts a
 // mind holds now (THE MIND AT WORK's ledger), so a busy mind is passed for a freer one
-export type PhonesNow = () => { name: string; ask: (system: string, user: string, most: number, signal?: AbortSignal) => Promise<string> }[];
+// C-543: `reads`, the longest writing it can be given (a phone's model: PHONE_WRITE_MOST); `night`, those that lend MEMORY
+export type PhonesNow = (night: boolean) => { name: string; reads?: number; night?: boolean; ask: (system: string, user: string, most: number, signal?: AbortSignal) => Promise<string> }[];
 export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => string = () => INDEX_VOICE,
                             others: EndpointsNow = () => [], phones: PhonesNow = () => [], holds: (mind: string) => number = () => 0,
                             choosing: () => boolean = () => false): House {   // C-480: THE MIND's "let the daemon choose its mind"
@@ -171,8 +172,8 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
       minds.push({ name: n.e.name, power: MIND_POWER.endpoint, home: n.home, paid: !n.home,
                    strong: !n.e.probe || n.e.probe.tier === "M" || n.e.probe.tier === "L",   // C-706: one its trial found small is no strong mind
                    ask: () => chatOn(n.e, n.model, system, [], user, fetch, 120_000, maxTokens, false, job) });
-    if (system.length + user.length <= PHONE_WRITE_MOST)     // a phone's on-device model holds about this much
-      for (const p of phones()) minds.push({ name: p.name, power: MIND_POWER.phone, ask: () => p.ask(system, user, maxTokens, job?.signal) });
+    for (const p of phones(!!job?.night)) if (system.length + user.length <= (p.reads ?? PHONE_WRITE_MOST))   // a phone's on-device model holds about this much
+      minds.push({ name: p.name, power: p.night ? MIND_POWER.host : MIND_POWER.phone, ask: () => p.ask(system, user, maxTokens, job?.signal) });
     // the module's window is small: a write longer than it holds is never sent to fail there ("The input content exceeds
     // the maximum length supported by the model", a dream's telling, 2026-11-12)
     const fits = system.length + user.length <= MODULE_WRITE_MOST;

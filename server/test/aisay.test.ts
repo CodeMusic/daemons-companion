@@ -2,6 +2,7 @@
 // house's own thinkers only -- never n8n's, since a public page asks it. Here no thinker is in the house, so it says so,
 // and n8n (set to an address nothing answers at) is never tried.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { makeServer } from "../src/api.js";
 import { DEFAULTS } from "../src/shared/config.js";
@@ -37,5 +38,23 @@ describe("E-29: a daemon's words in its own persona", () => {
                                           history: [{ said: "Hi", answer: "Hello." }, { said: 3 }, "nonsense", null] });
     expect(r.status).toBe(200);
     expect((await r.json()).error).toMatch(/No thinker in the house/);
+  }, 20_000);
+
+  it("C-781: never asks the local cloud by a name that leads out of the house", async () => {
+    const asked: { model: string; max_tokens: number }[] = [];
+    const cloud = createServer((req, res) => {
+      let b = ""; req.on("data", (d) => (b += d)); req.on("end", () => {
+        if (req.url?.endsWith("/chat/completions")) asked.push(JSON.parse(b));
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify(req.url?.endsWith("/models") ? { data: ["seer-talk", "seer-home", "big"].map((id) => ({ id })) } : { choices: [{ message: { content: "Hi." } }] }));
+      });
+    });
+    await new Promise<void>((r) => cloud.listen(0, "127.0.0.1", () => r()));
+    const set = (tiiny: object) => post("/api/talk/settings", { tiiny }), say = { species: 1, how: "One sentence." };
+    try {
+      await set({ url: `http://127.0.0.1:${(cloud.address() as AddressInfo).port}/v1`, model: "big", quick: "seer-talk" });
+      expect((await (await post("/api/ai/say", say)).json()).answer).toBe("Hi.");
+      expect(asked.map((a) => a.model)).toEqual(["seer-home"]);
+    } finally { await set({ url: "", model: "", quick: "" }); cloud.close(); }
   }, 20_000);
 });

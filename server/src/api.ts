@@ -4125,7 +4125,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const tiiny = tiinyIn((k) => store.getSetting(k));
           if (tiiny) {
             try {
-              const model = pickQuick(tiiny, TALK_HEALTH.tiiny?.models ?? []);
+              const held = TALK_HEALTH.tiiny?.models ?? [], model = homeModel(pickQuick(tiiny, held), held);   // C-781
+              if (!model) throw new Error("no thinker there stays home");
               const said = await tiinyChat(tiiny, model, setup, history, ask, fetch, 45_000, tokens);
               if (said.trim()) return { answer: said.trim(), provider: `tiiny:${model}` };
             } catch { /* the hub's board, below */ }

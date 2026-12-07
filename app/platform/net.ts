@@ -1,5 +1,6 @@
 // The app's way to the companion (C-157: out of App.tsx): where it is and the key (paired), the way from away (the relay),
 // what was kept for when it cannot be reached (C-62), and api() -- every request goes through it.
+import { hold } from "./press";
 import { File, Paths } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
@@ -463,7 +464,7 @@ export async function apiTruth<T>(path: string, body?: unknown): Promise<T> {
         KEPT.queue = KEPT.queue.filter((q) => q.path !== path);
         body = { ...was, ...(body as object) };
       }
-      KEPT.queue.push({ path, body }); saveKept(); setOffline(KEPT.at);
+      KEPT.queue = hold(KEPT.queue, path, body); saveKept(); setOffline(KEPT.at);   // C-584: a care says when it was pressed, and is counted once
       throw new Error("Kept on this phone. It goes to the companion the next time it answers.");
     }
     throw e;
@@ -589,6 +590,12 @@ export function setConnection(c: { server?: string; token?: string | null; away?
   if (c.server !== undefined) SERVER = c.server;
   if (c.token !== undefined) TOKEN = c.token;
   if (c.away !== undefined) AWAY = c.away;
+}
+// what pairing gave a phone, kept with its keys: the companion's address, this phone's key, and the way from away (C-56)
+export async function keepConnection(server: string, token: string, away?: string | null) {
+  await SecureStore.setItemAsync("server", server, KEEP);
+  await SecureStore.setItemAsync("token", token, KEEP);
+  if (away) { await SecureStore.setItemAsync("away", away, KEEP); setConnection({ away }); }
 }
 export function onUnpaired(f: () => void) { unpaired = f; }
 

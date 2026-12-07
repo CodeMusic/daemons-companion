@@ -41,6 +41,7 @@ import time
 from pathlib import Path
 
 from .commands import at_name, called, match, whole
+from .refs import plain
 
 log = logging.getLogger("daemons_levels.door")
 
@@ -372,7 +373,7 @@ class Door:
     # ---- the hook
     def on_dispatch(self, event=None, gateway=None, session_store=None, **_):
         try:
-            return self._door(event, gateway, session_store)
+            return self._plain(event, self._door(event, gateway, session_store))
         except Exception:
             log.exception("daemons_levels: the door failed; failing closed for guests")
             src = getattr(event, "source", None)
@@ -383,6 +384,17 @@ class Door:
             if getattr(src, "chat_type", "dm") == "dm" and getattr(src, "user_id", None) in self.owners:
                 return None
             return _skip("error")
+
+    def _plain(self, event, out):
+        """C-770: what the door lets through, with any `@file:` taken out (refs.py), unless it is the owner's own DM."""
+        src = getattr(event, "source", None)
+        if src is None or _plat(src.platform) not in (PLATFORM, MAIL) or (out is not None and out.get("action") != "rewrite"):
+            return out
+        if _plat(src.platform) == PLATFORM and src.chat_type == "dm" and src.user_id in self.owners:
+            return out
+        text = out["text"] if out is not None else getattr(event, "text", None) or ""
+        safe = plain(text)
+        return out if safe == text else {"action": "rewrite", "text": safe}
 
     def _door(self, event, gateway, session_store):
         src = getattr(event, "source", None)

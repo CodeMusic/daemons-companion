@@ -4,7 +4,7 @@
 // one tried when that fails, and how each went told to the hub. A once-only file that is someone else's is fetched
 // whole, the one time, and looked at from this device's own copy. Every word DRAFT.
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
-import { File } from "expo-file-system";
+import { pageBeside } from "../../platform/files";   // this device's own copy of a video
 import { createElement, useEffect, useRef, useState } from "react";
 import { Image, Platform, ScrollView } from "react-native";
 import { WebView } from "react-native-webview";
@@ -110,17 +110,8 @@ const videoPage = (src: string) => `<!doctype html><html><head><meta charset="ut
 <body><video controls playsinline webkit-playsinline preload="metadata" src="${esc(src)}"></video>
 <script>(function(){var v=document.querySelector("video"),say=function(m){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(m)};
 v.addEventListener("error",function(){say("failed")});v.addEventListener("loadeddata",function(){say("loaded")});})();</script></body></html>`;
-// this device's own copy: a web view opens a file only from a page that is a file beside it
-function pageBeside(local: string): { uri: string; dir: string } | null {
-  try {
-    const v = new File(local), page = new File(v.parentDirectory, `${v.name}.html`);
-    if (page.exists) page.delete();
-    page.create(); page.write(videoPage(encodeURIComponent(v.name)));
-    return { uri: page.uri, dir: v.parentDirectory.uri };
-  } catch { return null; }
-}
 export function VideoLook({ url, onFailed, onLoaded }: { url: string; onFailed?: () => void; onLoaded?: () => void }) {
-  const [beside] = useState(() => (Platform.OS !== "web" && url.startsWith("file://") ? pageBeside(url) : null));
+  const [beside] = useState(() => (Platform.OS !== "web" && url.startsWith("file://") ? pageBeside(url, videoPage) : null));
   const heard = (m: string) => { if (m === "failed") onFailed?.(); else if (m === "loaded") onLoaded?.(); };
   return (
     <YStack aspectRatio={16 / 9} backgroundColor="#000" borderRadius={6} overflow="hidden">

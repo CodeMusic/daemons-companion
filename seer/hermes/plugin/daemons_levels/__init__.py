@@ -3,12 +3,12 @@ requests, Hermes's allow-list following the hub, sessions ended on a change of t
 (pre_tool_call: every tool a texter's level does not allow refused, and a type's dailyLimit of creative jobs kept), and
 the media guard (transform_llm_output, transform_tool_result: a guest's reply sends only the creative skills' files),
 and the attachment chokepoint (C-754: BlueBubblesAdapter._send_attachment, which every file sent over iMessage passes:
-anything but the owner's own DM gets only those files)."""
+anything but the owner's own DM gets only those files), and Hermes's @file: expansion off in the gateway (C-770)."""
 from __future__ import annotations
 
 import logging
 
-from . import attach, once, post, redact
+from . import attach, once, post, redact, refs
 from .admin import Admin
 from .notify import Notifier, default_notify_path
 from .door import DISPATCH_TIMEOUT, Door, _NoHub, default_seen_path, owner_handles, widened_owners
@@ -119,6 +119,24 @@ def install_once() -> bool:
     return True
 
 
+def _references_module():
+    """Hermes's agent/context_references.py, or None outside Hermes."""
+    try:
+        from agent import context_references
+        return context_references
+    except Exception:
+        return None
+
+
+def install_refs() -> bool:
+    """C-770: the gateway expands no `@file:` (refs.py)."""
+    module = _references_module()
+    if module is None or not refs.install(module):
+        log.warning("daemons_levels: Hermes's @file: expansion is not where it was; only the door takes it out of a guest's text")
+        return False
+    return True
+
+
 def register(ctx) -> None:
     """Put the door on pre_gateway_dispatch, the gate on pre_tool_call and the media guard on transform_llm_output
     and transform_tool_result, and wrap BlueBubblesAdapter._send_attachment (C-754). One Door (and one Hub) per process, which
@@ -165,6 +183,7 @@ def register(ctx) -> None:
     post.register(ctx, lambda: _DOOR, _allowed)         # C-769: email, where mail_setup.py has been run
     install_attachment_guard()
     install_once()
+    install_refs()
     redact.install()                    # the webhook's password stays out of Hermes's logs
     preload_pools()
 

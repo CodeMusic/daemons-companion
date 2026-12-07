@@ -13,18 +13,36 @@ import WidgetKit
 enum CareKind: String {
   case feed, water, train, sleep, wake   // C-301: WAKE, in TRAIN's place while it sleeps
   var said: String { switch self { case .feed: "Eaten."; case .water: "Drank."; case .train: "Trained."; case .sleep: "Asleep."; case .wake: "Awake." } }   // DRAFT
+  // C-682: pressed past the day's own -- it still counts as time together, and says the day's are had
+  var again: String { switch self { case .feed: "Eaten. It is full for today."; case .water: "Drank. That is plenty for today."; case .train: "Trained again."; default: said } }   // DRAFT
 }
 
+// When it would wake by itself -- server/src/damagotchi/life.ts wakesBy: noon after a night's sleep, an hour and a half after a nap
+func wakesBy(_ slept: Date) -> Date {
+  let cal = Calendar.current, h = cal.component(.hour, from: slept)
+  guard h >= 18 || h < 6 else { return slept.addingTimeInterval(90 * 60) }
+  let day = h >= 6 ? cal.date(byAdding: .day, value: 1, to: slept) ?? slept : slept
+  return cal.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? slept
+}
+// C-682: up, or lying down, in all the widget draws -- its word and its face too. The expression it last had is let go (it
+// kept its eyes shut and a Z over it after WAKE) until the companion's answer brings the new one.
+func rouse(_ s: inout Snapshot, to tired: String = "awake") {
+  guard s.tired == "asleep" else { return }
+  s.tired = tired; s.word = tired == "drowsy" ? "sleepy" : "awake"; s.wakesAt = nil; s.expr = nil   // DRAFT
+}
+func lieDown(_ s: inout Snapshot, at: Date) { s.tired = "asleep"; s.word = "asleep"; s.wakesAt = wakesBy(at); s.expr = nil }
+
 // What the press does to the day, assumed before anyone answers -- the same rule the phone alone has always used (C-111)
-func presume(_ kind: CareKind, _ s: inout Snapshot) {
+func presume(_ kind: CareKind, _ s: inout Snapshot, at: Date = Date()) {
+  let full = kind == .feed ? s.fed >= 3 : kind == .water ? s.watered >= 3 : kind == .train && s.trained   // C-682
   switch kind {
-  case .feed: s.fed = min(3, s.fed + 1); s.tired = s.tired == "asleep" ? "awake" : s.tired   // tended, it wakes (C-114)
-  case .water: s.watered = min(3, s.watered + 1); s.tired = s.tired == "asleep" ? "awake" : s.tired
-  case .train: s.trained = true; s.tired = s.tired == "asleep" ? "awake" : s.tired
-  case .sleep: s.tired = "asleep"; s.wakesAt = nil
-  case .wake: s.tired = isNight(Date()) ? "drowsy" : "awake"; s.wakesAt = nil
+  case .feed: s.fed = min(3, s.fed + 1); rouse(&s)   // tended, it wakes (C-114)
+  case .water: s.watered = min(3, s.watered + 1); rouse(&s)
+  case .train: s.trained = true; rouse(&s)
+  case .sleep: lieDown(&s, at: at)
+  case .wake: rouse(&s, to: isNight(at) ? "drowsy" : "awake")
   }
-  s.said = kind.said; s.did = kind.rawValue; s.at = Date()
+  s.said = full ? kind.again : kind.said; s.did = kind.rawValue; s.at = Date()
 }
 
 // C-738 (the user, 2026-12-04: "mom likes to use it and u hit it and... sometimes it doesnt respond"): the press answers at
@@ -36,7 +54,7 @@ func presume(_ kind: CareKind, _ s: inout Snapshot) {
 func care(_ kind: CareKind) async {
   guard Shared.paired else { return }
   Shared.keep(kind.rawValue)                         // C-87: kept first, sent after -- nothing lost
-  if var s = Shared.snapshot, s.carries { presume(kind, &s); Shared.snapshot = s }
+  if var s = Shared.snapshot.map({ Shared.aged($0) }), s.carries { presume(kind, &s); Shared.snapshot = s }
   WidgetCenter.shared.reloadAllTimelines()          // drawn now, not after the companion answers
   CareSound.play(kind)
   if !Shared.alone { Companion.sendSoon() }          // C-111: alone, the app tends it with the kept presses when it opens

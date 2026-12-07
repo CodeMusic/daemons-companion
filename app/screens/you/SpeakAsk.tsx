@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Modal, Pressable, View } from "react-native";
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioRecorder } from "expo-audio";
-import { File } from "expo-file-system";
+import { fileBase64 } from "../../platform/files";
 import { Input, Text, XStack, YStack } from "tamagui";
 import { apiLater, ON_PHONE } from "../../platform/net";
 import { readingVoice } from "../../platform/voiceFile";
@@ -120,7 +120,7 @@ export function SpeakAsk({ kind, i, title, words }: { kind: "mark" | "root"; i: 
     await recorder.stop();
     await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
     if (!recorder.uri) return;
-    void ask({ audioBase64: await new File(recorder.uri).base64() });
+    void ask({ audioBase64: await fileBase64(recorder.uri) });
   };
   const close = () => { answering.stop(); setOpen(false); };
 

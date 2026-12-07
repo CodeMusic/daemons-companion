@@ -1,7 +1,7 @@
 // C-740: "sing your song about ..." -- new words set to a daemon's own notes
 import { describe, expect, it } from "vitest";
 import { SONGS, songOf } from "../src/damagotchi/ownsong.js";
-import { phrasesOf, setLines, syllables, THIN, thinness } from "../src/damagotchi/singabout.js";
+import { misfit, OFF, phrasesOf, setLines, syllables, tooLongOrShort } from "../src/damagotchi/singabout.js";
 
 const part = songOf(3).at(-1)!;
 const beats = (n: readonly (readonly number[])[]) => n.reduce((t, x) => t + x[1], 0);
@@ -13,11 +13,18 @@ describe("syllables", () => {
   });
 });
 
-describe("thinness", () => {
-  it("tells a full line from a thin or missing one", () => {
-    expect(thinness(["I skip in the puddles"], [6])).toBe(0);
-    expect(thinness([line(11), "Pitter"], [11, 6])).toBeGreaterThan(THIN);
-    expect(thinness([line(11)], [11, 6])).toBe(1);
+describe("misfit", () => {
+  it("tells a line that fits from a thin, missing or overlong one", () => {
+    expect(misfit(["I skip in the puddles"], [6])).toBe(0);
+    expect(misfit([line(11), "Pitter"], [11, 6])).toBeGreaterThan(OFF);
+    expect(misfit([line(11)], [11, 6])).toBe(1);
+    expect(misfit(["Such lovely whispers asking for much more"], [6])).toBeGreaterThan(OFF);
+  });
+  it("says what was wrong with each line", () => {
+    const told = tooLongOrShort("the rain", [line(8), "Pitter"], [6, 6, 5]);
+    expect(told).toContain("(8 syllables; it must be 6, so cut words)");
+    expect(told).toContain("Pitter (2 syllables; it must be 6, so add words)");
+    expect(told).toContain(" (0 syllables; it must be 5, so add words)");
   });
 });
 

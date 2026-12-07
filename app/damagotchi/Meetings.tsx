@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Text, XStack, YStack } from "tamagui";
 import { requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from "expo-audio";
-import * as DocumentPicker from "expo-document-picker";
+import { pickFiles } from "../platform/files";
 import { api, ALONE, ON_PHONE } from "../platform/net";
 import { forgetWaiting, MEETING_RECORDING, sendOrKeep, sendWaiting, waiting, type Waiting } from "../platform/meetings";
 import type { OmiNow } from "../platform/omi";
@@ -205,9 +205,8 @@ function NewMeeting({ ink, sent }: { ink?: string; sent: () => void }) {
   };
   const memo = async () => {
     try {
-      const r = await DocumentPicker.getDocumentAsync({ type: ["audio/*"], copyToCacheDirectory: true, multiple: false });
-      if (r.canceled || !r.assets?.[0]) return;
-      const a = r.assets[0];
+      const [a] = await pickFiles(["audio/*"]);
+      if (!a) return;
       setBusy(true); setSaid(`Sending ${a.name} to the companion…`);
       after(await sendOrKeep({ uri: a.uri, from: "memo", name: a.name, at: 0, ...(a.lastModified ? { ended: a.lastModified } : {}) }));
     } catch (e) { setSaid((e as Error).message); } finally { setBusy(false); }

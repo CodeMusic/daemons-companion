@@ -9,7 +9,7 @@ DOT** (DAEMONS `docs/DAEMONS-kodedot-manual.pdf`, C-442).
 ## What runs today
 
 **The den** (C-426), where the app opens: the Dot's daemon, drawn from the companion, with the day, its care and the
-next step, and DRINK, FEED, TRAIN and SLEEP (WAKE while it sleeps) under it. A care is drawn at once and kept until the
+next step, and DRINK, FEED, TEACH and SLEEP (WAKE while it sleeps) under it. A care is drawn at once and kept until the
 companion takes it, so going home to kodeOS (a reset) loses none. The Dot asks the companion again every 30 seconds.
 
 The Dot finds the companion at the address it is given once, over its cable, at its console (`idf.py -p PORT

@@ -94,7 +94,7 @@ function CaresCard({ ink }: { ink: string }) {
   return (
     <Card>
       <Eyebrow>CARES</Eyebrow>
-      <Small>Each daemon is fed, watered, trained and put to bed on its own, by the device that carries it. Or one set of cares for all of them. DRAFT</Small>
+      <Small>Each daemon is fed, watered, taught and put to bed on its own, by the device that carries it. Or one set of cares for all of them. DRAFT</Small>
       <Choice value={cares} options={[["daemon", "Each its own"], ["shared", "Shared"]]} ink={ink}
               onPick={(c) => api<{ cares: "daemon" | "shared" }>("/api/cares", { cares: c }).then((r) => { setGot(r); redrawWidgetNow(); }).catch(() => {})} />
     </Card>

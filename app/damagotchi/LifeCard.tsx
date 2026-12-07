@@ -195,7 +195,7 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
             fontFamily="$mono" fontSize={11} letterSpacing={1.5} color="$color10"
             onPress={() => { jingle(shownMore ? "hide" : "show"); setShownMore((m) => !m); }}>{shownMore ? "HIDE ▴" : "SHOW ▾"}</Text>
       {shownMore ? (<YStack gap={2}>
-      <Small>{`fed ${l.fed.today} of 3 · water ${l.watered.today} of 3${l.trained ? " · trained" : ""}${l.rested ? " · slept" : ""}`}</Small>
+      <Small>{`fed ${l.fed.today} of 3 · water ${l.watered.today} of 3${l.trained ? " · taught" : ""}${l.rested ? " · slept" : ""}`}</Small>
       {l.song ? <Small color={l.song.ready ? "$color12" : "$color10"}>{songLine(l.song)}</Small> : null}{/* C-418: its own song, as it knows it */}
       {shown.care ? <CareStats mood={shown.mood} care={shown.care} measures={l.measures} /> : null}
       {l.grown && l.grown.exp > 0 ? <Small>{l.grown.level > (l.level ?? 0)
@@ -211,7 +211,7 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
         <XStack gap={8} marginTop={6}>
           <CareKey label="Feed" onPress={() => care("feed", "Eaten.")} onLongPress={() => setMenu("feed")} ink={ink} />{/* C-279: feed, drink, train, sleep; THE MEALS: hold */}
           <CareKey label="Drink" onPress={() => care("water", "Drank.")} onLongPress={() => setMenu("water")} ink={ink} />
-          <CareKey label="Train" onPress={() => care("train", "Trained.")} ink={ink} />
+          <CareKey label="Teach" onPress={() => care("train", "Taught.")} ink={ink} />
           <CareKey label="Sleep" lit={l.tired === "drowsy"} onPress={() => care("sleep", "Asleep.")} ink={ink} />
         </XStack>
       )}

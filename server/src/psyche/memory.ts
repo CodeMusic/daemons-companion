@@ -13,7 +13,7 @@ export const KEPT_MOST = 40;
 export const RETRY_MIN = 60;
 
 export const DAY_WORDS: [string[], string, string][] = [   // C-455: MENTIONS counts by these too
-  [["feed"], "a meal", "meals"], [["water"], "a drink", "drinks"], [["train"], "a training", "trainings"],
+  [["feed"], "a meal", "meals"], [["water"], "a drink", "drinks"], [["train"], "a lesson", "lessons"],
   [["sleep"], "a bedtime", "bedtimes"], [["wake"], "a waking", "wakings"],
   [["walk"], "a walk", "walks"], [["routine"], "a routine kept", "routines kept"], [["talk", "talkfirst"], "a talk", "talks"],
   [["music", "song"], "a song played", "songs played"], [["casino", "table"], "a game at the CASINO", "games at the CASINO"],

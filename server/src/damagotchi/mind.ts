@@ -26,7 +26,7 @@ export const ORDINARY = "an ordinary sky";              // nothing felt strongly
 
 // what each kind of time together was, as the tap says it
 const CAUSES: Record<string, string> = {
-  feed: "it ate", water: "it drank", train: "you trained together", step: "a step of your goal, done together",
+  feed: "it ate", water: "it drank", train: "you taught it", step: "a step of your goal, done together",
   walk: "the day's walk, reached", routine: "a routine on a board", met: "it met another daemon", sleep: "it was put to bed",
   "missed-meal": "a meal time passed with nothing to eat", woken: "it was woken while it slept",
   "alone-at-night": "it stayed up late, alone",

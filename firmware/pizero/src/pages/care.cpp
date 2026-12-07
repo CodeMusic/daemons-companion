@@ -66,8 +66,8 @@ struct Care : Page {
   void rebuild(const HubView &v) {
     if (menuOf >= 0) return;             // the menu stays while it is open
     std::string was = choices.items.empty() ? "FEED" : choices.chosen();
-    if (v.tired == "asleep") choices.items = { "FEED", "WATER", "TRAIN", "WAKE", "BACK" };
-    else choices.items = { "FEED", "WATER", "TRAIN", "SLEEP", "A MEAL", "A DRINK", "BACK" };   // C-635, DRAFT
+    if (v.tired == "asleep") choices.items = { "FEED", "WATER", "TEACH", "WAKE", "BACK" };
+    else choices.items = { "FEED", "WATER", "TEACH", "SLEEP", "A MEAL", "A DRINK", "BACK" };   // C-635, DRAFT
     choices.sel = 0;
     for (size_t i = 0; i < choices.items.size(); i++) if (choices.items[i] == was) choices.sel = (int)i;
   }
@@ -149,7 +149,7 @@ struct Care : Page {
       drawPips(cx + 42, cy, v.fedToday, v.fedDue, day, DIM);
       canvas.setCursor(cx, cy + 12);  canvas.print("WATER");
       drawPips(cx + 42, cy + 12, v.wateredToday, v.wateredDue, day, DIM);
-      canvas.setCursor(cx, cy + 24);  canvas.print("TRAINED");
+      canvas.setCursor(cx, cy + 24);  canvas.print("TAUGHT");
       canvas.setTextColor(v.trained ? day : DIM);
       canvas.setCursor(cx + 54, cy + 24);
       canvas.print(v.trained ? "TODAY" : "NOT YET");

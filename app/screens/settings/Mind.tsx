@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { Input, Text, XStack, YStack } from "tamagui";
 import { meshTalk, RINGS, ringOf, sense, setRing, trailSaid, type Kind, type Ring, type Sense } from "../../platform/mesh";
-import { endpoint, endpointModels, endpointThink, forgetEndpoint, keepEndpoint } from "../../platform/endpoint";
+import { atHome, endpoint, endpointModels, endpointThink, forgetEndpoint, keepEndpoint } from "../../platform/endpoint";
 import { api, ON_PHONE } from "../../platform/net";
 import { Action, Card, Choice, Entry, Eyebrow, Pending, Small } from "../../shared/ui/ui";
 import { useVoice } from "../../shared/ui/useVoice";
@@ -60,7 +60,7 @@ export function MindCard({ ink }: { ink: string }) {
   const [chooses, setChooses] = useState(false);   // C-480
   const [rings, setRings] = useState<Record<Kind, Ring> | null>(null);
   const [dream, setDream] = useState<"anywhere" | "home" | null | undefined>(undefined);   // C-344: undefined, not asked yet
-  const [e, setE] = useState<{ url: string; model: string; name: string; key: string; keySet: boolean } | null>(null);
+  const [e, setE] = useState<{ url: string; model: string; name: string; key: string; keySet: boolean; world?: boolean } | null>(null);
   const [models, setModels] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [traces, setTraces] = useState<Trace[]>([]);
@@ -85,7 +85,7 @@ export function MindCard({ ink }: { ink: string }) {
   const look = async (fresh = false) => {
     setS(await sense(fresh)); readTraces();
     const got = await endpoint();
-    setE(got ? { url: got.url, model: got.model, name: got.name, key: "", keySet: got.keySet } : { url: "", model: "", name: "", key: "", keySet: false });
+    setE(got ? { url: got.url, model: got.model, name: got.name, key: "", keySet: got.keySet, world: got.world } : { url: "", model: "", name: "", key: "", keySet: false });
   };
   useEffect(() => {
     look();
@@ -127,7 +127,7 @@ export function MindCard({ ink }: { ink: string }) {
       <YStack gap={6} paddingVertical={4}>
         {ON_PHONE ? <Arm name="THIS PHONE" ok={s.phone.mind} note={s.phone.mind ? "thinks, hears and speaks here" : s.phone.hear ? `hears here; cannot think: ${s.phone.why ?? "needs Apple Intelligence"}` : "not in this build"} /> : null}
         <Arm name="THE HUB" ok={s.hub.there} note={hubNote} />
-        {ON_PHONE ? <Arm name="ENDPOINT" ok={s.endpoint.set ? true : null} note={s.endpoint.set ? `${s.endpoint.name} · ${s.endpoint.model || "no model"} · ${s.endpoint.home ? "at home" : "on the internet"}` : "none set"} /> : null}
+        {ON_PHONE ? <Arm name="ENDPOINT" ok={s.endpoint.set ? true : null} note={s.endpoint.set ? `${s.endpoint.name} · ${s.endpoint.model || "no model"} · ${s.endpoint.home ? "at home" : "leaves home"}` : "none set"} /> : null}
       </YStack>
       <Action label="LOOK AGAIN" ink={ink} onPress={() => look(true)} />
 
@@ -187,6 +187,12 @@ export function MindCard({ ink }: { ink: string }) {
                backgroundColor="$color1" borderColor="$color6" color="$color12" fontSize={14} />
       </XStack>
       <Input value={e.name} onChangeText={(name) => setE({ ...e, name })} placeholder="a name for it" backgroundColor="$color1" borderColor="$color6" color="$color12" fontSize={14} />
+      {atHome(e.url) ? (
+        <YStack gap={4}>
+          <Choice value={e.world ? "world" : "home"} ink={ink} options={[["home", "STAYS HOME"], ["world", "GOES OUT"]]} onPick={(v) => setE({ ...e, world: v === "world" })} />
+          <Small color="$color10">GOES OUT: it is at home, but passes what it is asked to a model on the internet. It is kept out of the AT HOME ring.</Small>
+        </YStack>
+      ) : null}{/* C-669, DRAFT */}
       {models.length ? <Choice value={e.model} ink={ink} options={models.slice(0, 12).map((m) => [m, m] as [string, string])} onPick={(model) => setE({ ...e, model })} /> : null}
       <XStack gap={8} flexWrap="wrap">
         <Action label="KEEP" ink={ink} onPress={keep} />

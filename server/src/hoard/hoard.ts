@@ -18,8 +18,8 @@
 // keeps the ledger and a STAGE, where a new file waits until a node has it. Every word a person reads is DRAFT.
 import { SPELLS, spellsOf, type Spell, type SpellChange } from "./spells.js";
 import { createHash, randomBytes } from "node:crypto";
-import { createReadStream, existsSync, readdirSync, realpathSync, statfsSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { createReadStream, existsSync, readdirSync, realpathSync, rmdirSync, statfsSync, statSync } from "node:fs";
+import { join, sep } from "node:path";
 import { Readable } from "node:stream";
 import type { Store } from "../shared/store.js";
 import { Nodes, marked, reliability, type NetNode } from "../shared/nodes.js";
@@ -45,6 +45,11 @@ export type Scope = "mine" | "shared" | "household" | "all";
 export type Ask = { opens?: unknown; place?: unknown; friends?: unknown; name?: unknown; mime?: unknown; share?: unknown; friend?: unknown; minutes?: unknown; once?: unknown; how?: unknown;
                     kind?: unknown; of?: unknown; meta?: unknown; protected?: unknown; sha?: unknown; size?: unknown };
 export class HoardError extends Error { status: number; constructor(status: number, message: string) { super(message); this.status = status; } }
+/** C-660: the hub's own folder being moved to another drive, or how that ended */
+export type Moving = { dir: string; state: "copying" | "done" | "stopped" | "failed"; files: number; bytes: number; filesDone: number; bytesDone: number; why: string };
+/** what a move leaves free on the new drive */
+const MOVE_KEEP_FREE = 64 * 1024 * 1024;
+async function hashOf(file: string): Promise<string> { const h = createHash("sha256"); for await (const c of createReadStream(file)) h.update(c as Buffer); return h.digest("hex"); }
 const TEXT_MOST = 400 * 1024;
 const STAGE_KEEP_FREE = 512 * 1024 * 1024;     // the hub's own disk is never filled by what is waiting on it (DRAFT)
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -197,17 +202,110 @@ export class Hoard {
   }
   /** a drive or folder of the hub's own, and the most it will share; null takes the offer back (its files move off first) */
   setHere(o: { dir?: unknown; bytes?: unknown; kind?: unknown } | null) {
+    if (this.moveOn) throw new HoardError(409, "the hub's files are being moved to another folder: wait, or stop the move first");
     if (!o) { this.set("here", null); this.openHere(); this.replan(); return; }
+    const { dir, bytes, kind } = this.offered(o);
+    // an offer being taken back still holds its files in the old folder: `here` says where, not the offer
+    if (this.here && this.here.root !== new DiskStore(dir).root && this.hubHolds().length)
+      throw new HoardError(409, "the hub's folder still holds files: MOVE IT THERE takes them to the new one, or take the offer back and let the other nodes have them");
+    this.set("here", JSON.stringify({ dir, bytes, kind }));
+    this.openHere(); this.replan();
+  }
+  private offered(o: { dir?: unknown; bytes?: unknown; kind?: unknown }): { dir: string; bytes: number; kind: OfferKind } {
     const dir = String(o.dir ?? "").trim(), bytes = Math.floor(Number(o.bytes));
     if (!dir.startsWith("/") || dir.includes("\0")) throw new HoardError(400, "name a folder by its whole path");
     if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new HoardError(400, "there is no such folder on the hub");
     if (!(bytes >= 1024 * 1024)) throw new HoardError(400, "offer at least a megabyte");
-    const kind: OfferKind = OFFER_KINDS.includes(o.kind as OfferKind) ? (o.kind as OfferKind) : "extend";
-    const was = this.hereOffer();
-    if (was && was.dir !== dir && this.copies().some((c) => c.node === HUB && c.state !== "drop"))
-      throw new HoardError(409, "the hub's folder still holds files: take the offer back first and let them move, then offer the new folder");
-    this.set("here", JSON.stringify({ dir, bytes, kind }));
-    this.openHere(); this.replan();
+    return { dir, bytes, kind: OFFER_KINDS.includes(o.kind as OfferKind) ? (o.kind as OfferKind) : "extend" };
+  }
+  /** the blobs the hub's own folder holds, or is keeping until another node has them */
+  private hubHolds(): string[] { return this.copies().filter((c) => c.node === HUB && c.state !== "drop" && (c.state === "have" || this.here?.has(c.sha))).map((c) => c.sha); }
+
+  // ---- C-660: MOVE IT THERE, the hub's own folder to another drive ----
+  /** the move under way, or how the last one ended. Kept in memory only: until the switch the old folder is the offer, so a
+   *  hub that restarts mid-move has lost nothing, and moving again takes up where it left off */
+  moving: Moving | null = null;
+  /** a move is still running, one told to stop too: until it has cleared up after itself no other may start */
+  private moveOn = false;
+  /** Copy every blob the hub's folder holds to another folder, read each back and check it by its hash, make that folder
+   *  the offer, then let go of the old one's copies. Anything that goes wrong leaves the old folder as it was */
+  async moveHere(o: { dir?: unknown; bytes?: unknown; kind?: unknown }): Promise<Moving> { return this.startMove(o).done; }
+  startMove(o: { dir?: unknown; bytes?: unknown; kind?: unknown }): { done: Promise<Moving> } {
+    if (this.moveOn) throw new HoardError(409, this.moving?.state === "stopped" ? "the last move is still stopping: try again in a moment" : "the hub's files are already being moved");
+    const from = this.here;
+    if (!from) throw new HoardError(409, "the hub offers no folder yet: there is nothing to move");
+    const offer = this.offered(o), to = new DiskStore(offer.dir);
+    if (!existsSync(from.root)) throw new HoardError(409, "the folder the files are in now cannot be reached");
+    to.ready();
+    const a = realpathSync(from.root), b = realpathSync(to.root);
+    if (a === b) throw new HoardError(400, "that is the folder it is in now");
+    if ((a + sep).startsWith(b + sep) || (b + sep).startsWith(a + sep)) throw new HoardError(400, "pick a folder that is not inside the other");
+    const sizes = new Map(this.blobs().map((x) => [x.sha, x.size]));
+    const held = this.hubHolds(), total = held.reduce((s, x) => s + (sizes.get(x) ?? 0), 0);
+    if (total > offer.bytes) throw new HoardError(400, "offer at least as much room as the files take");
+    const need = held.reduce((s, x) => s + (to.has(x) ? 0 : sizes.get(x) ?? 0), 0);
+    if (need + MOVE_KEEP_FREE > to.diskFree()) throw new HoardError(507, "that drive has not enough room free for the files");
+    const m: Moving = this.moving = { dir: offer.dir, state: "copying", files: held.length, bytes: total, filesDone: 0, bytesDone: 0, why: "" };
+    this.moveOn = true;
+    return { done: this.runMove(m, from, to, offer).finally(() => { this.moveOn = false; }) };
+  }
+  /** stop a move: what it copied is removed, and the old folder is still the offer */
+  stopMove() { if (this.moving?.state === "copying") this.moving.state = "stopped"; }
+  private async runMove(m: Moving, from: DiskStore, to: DiskStore, offer: { dir: string; bytes: number; kind: OfferKind }): Promise<Moving> {
+    // a drive pulled out leaves its mount point's path behind, or none: writing on would quietly fill the hub's own disk
+    const device = statSync(offer.dir).dev;
+    const present = () => { try { return statSync(offer.dir).dev === device; } catch { return false; } };
+    const good = new Set<string>(), copied = new Set<string>();
+    try {
+      for (;;) {
+        // a file that came in while the others were copied is copied too; one removed is not waited for
+        const held = this.hubHolds(), next = held.find((x) => !good.has(x));
+        if (m.state !== "copying") break;
+        if (!present()) throw new Error("the new drive is no longer there");
+        if (next === undefined) {                  // nothing is awaited between this and the switch
+          if (held.some((x) => !to.has(x))) throw new Error("a file copied to the new folder is no longer there");
+          const size = held.reduce((s, x) => s + to.size(x), 0);
+          if (size > offer.bytes) throw new Error("more came in than the new folder offers: offer more and move again");
+          this.set("here", JSON.stringify(offer));
+          const keep = new Set(held);
+          this.here = null;
+          this.openHere();
+          for (const x of copied) if (!keep.has(x)) to.remove(x);
+          this.replan();
+          for (const x of good) if (keep.has(x)) from.remove(x);
+          this.tidy(from.root);
+          Object.assign(m, { state: "done", files: held.length, filesDone: held.length, bytes: size, bytesDone: size });
+          return m;
+        }
+        if (!from.has(next)) {
+          if (this.hubHolds().includes(next)) throw new Error("a file could not be found in the old folder");
+          continue;
+        }
+        if (to.has(next) && (await hashOf(to.path(next))) !== next) to.remove(next);
+        if (!to.has(next)) {
+          try { await to.put(createReadStream(from.path(next)), { sha: next }); }
+          catch (e) { if (!this.hubHolds().includes(next)) continue; throw e; }      // removed while it was being read
+          copied.add(next);
+          if ((await hashOf(to.path(next))) !== next) { to.remove(next); throw new Error("the new drive did not keep a file whole"); }
+        }
+        good.add(next);
+        const now = this.hubHolds(), size = (x: string) => Math.max(0, from.size(x));
+        Object.assign(m, { files: now.length, bytes: now.reduce((s, x) => s + size(x), 0),
+                           filesDone: now.filter((x) => good.has(x)).length, bytesDone: now.filter((x) => good.has(x)).reduce((s, x) => s + size(x), 0) });
+      }
+      // stopped
+      if (present()) { for (const x of copied) to.remove(x); this.tidy(to.root); }
+    } catch (e) {
+      m.state = "failed"; m.why = (e as Error).message;
+    }
+    return m;
+  }
+  /** let go of a store's own folder, where nothing is left in it */
+  private tidy(root: string) {
+    try {
+      for (const d of readdirSync(root)) if (/^[0-9a-f]{2}$/.test(d)) { try { rmdirSync(join(root, d)); } catch { /* not empty */ } }
+      rmdirSync(root);
+    } catch { /* not empty, or not there */ }
   }
   /** the drives and folders the hub could offer: where a drive is mounted, and beside its own database */
   volumes(): { path: string; free: number; total: number }[] {
@@ -863,7 +961,7 @@ export class Hoard {
     const twice = blobs.filter((b) => copies.filter((c) => c.sha === b.sha && c.state === "have").length >= 2).length;
     return {
       capacity: cap, used, free: Math.max(0, cap - used), files: this.rows().length, blobs: blobs.length, safe, twice, waiting: this.stage.list().length,
-      policy: this.policy(), here: this.hereOffer(),
+      policy: this.policy(), here: this.hereOffer(), moving: this.moving,
       nodes: [...this.nodes.values()].map((n) => ({ id: n.id, name: n.name, kind: n.kind, offer: n.offer, used: n.used, diskFree: n.diskFree, state: n.state,
         fresh: this.nodes.fresh(n), seen: n.seen, link: n.link, up: n.up, traffic: n.traffic, rests: n.rests, ping: n.ping, learned: n.learned,
         doors: n.doors.length, reliability: Math.round(reliability(n) * 100) / 100, has: haveOn(n.id), behind: wantOn(n.id), here: !!n.here })),

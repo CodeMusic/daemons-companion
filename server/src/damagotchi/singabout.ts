@@ -9,7 +9,10 @@ import { heardAt, SONGS, type SongPart, type SungAt } from "./ownsong.js";
 
 export type Phrase = { at: number; notes: number };       // when it begins (ms), and how many notes it has
 
-/** The phrases of a part: one ends after a held note (two beats or more), or at eight beats. */
+const SHORT = 5;                                           // fewer notes than this hold no line worth writing ("yes", "go on")
+
+/** The phrases of a part: one ends after a held note (two beats or more), or at eight beats; one too short for a line of
+ *  its own is sung with the shorter of its neighbours. */
 export function phrasesOf(part: SongPart): Phrase[] {
   const beat = 60000 / part.bpm, out: Phrase[] = [];
   let t = 0, start = 0, n = 0, beats = 0;
@@ -18,6 +21,10 @@ export function phrasesOf(part: SongPart): Phrase[] {
     if (b >= 2 || beats >= 8) { out.push({ at: start, notes: n }); start = t; n = 0; beats = 0; }
   }
   if (n) out.push({ at: start, notes: n });
+  for (let i; out.length > 1 && (i = out.findIndex((p) => p.notes < SHORT)) >= 0;) {
+    const back = i === out.length - 1 || (i > 0 && out[i - 1].notes <= out[i + 1].notes), a = back ? i - 1 : i;
+    out.splice(a, 2, { at: out[a].at, notes: out[a].notes + out[a + 1].notes });
+  }
   return out;
 }
 
@@ -28,6 +35,11 @@ export function syllables(word: string): number {
   const silent = /[^aeiouy]e$/.test(w) && !/[^aeiouy]le$/.test(w) ? 1 : 0;
   return Math.max(1, (w.match(/[aeiouy]+/g) ?? []).length - silent);
 }
+
+/** How far lines fall short of their syllables: 0 none, 1 a line missing. Past THIN they are written once more. */
+export const THIN = 0.35;
+export const thinness = (lines: string[], counts: number[]): number =>
+  Math.max(0, ...counts.map((n, i) => 1 - (lines[i] ?? "").split(/\s+/).filter(Boolean).reduce((t, w) => t + syllables(w), 0) / n));
 
 const SHORTEST = 1;                                        // a note of fewer beats than this is never sung twice
 const MOST_WORDS = 48, MOST_NOTES = 64;                    // the singing door's own limits

@@ -1,7 +1,7 @@
 // C-740: "sing your song about ..." -- new words set to a daemon's own notes
 import { describe, expect, it } from "vitest";
 import { SONGS, songOf } from "../src/damagotchi/ownsong.js";
-import { phrasesOf, setLines, syllables } from "../src/damagotchi/singabout.js";
+import { phrasesOf, setLines, syllables, THIN, thinness } from "../src/damagotchi/singabout.js";
 
 const part = songOf(3).at(-1)!;
 const beats = (n: readonly (readonly number[])[]) => n.reduce((t, x) => t + x[1], 0);
@@ -10,6 +10,33 @@ const line = (n: number) => Array(n).fill("la").join(" ");
 describe("syllables", () => {
   it("counts near enough to sing", () => {
     expect(["sea", "outside", "make", "little", "wandering", "I'm", "the"].map(syllables)).toEqual([1, 2, 1, 2, 3, 1, 1]);
+  });
+});
+
+describe("thinness", () => {
+  it("tells a full line from a thin or missing one", () => {
+    expect(thinness(["I skip in the puddles"], [6])).toBe(0);
+    expect(thinness([line(11), "Pitter"], [11, 6])).toBeGreaterThan(THIN);
+    expect(thinness([line(11)], [11, 6])).toBe(1);
+  });
+});
+
+describe("phrasesOf", () => {
+  it("never asks for a line too short to say anything, and covers every note of every song", () => {
+    for (const p of Object.values(SONGS.parts)) {
+      const ph = phrasesOf(p);
+      expect(ph.reduce((t, x) => t + x.notes, 0)).toBe(p.notes.length);
+      expect(ph[0].at).toBe(0);
+      let i = 0;
+      for (const x of ph) {
+        if (ph.length > 1) expect(x.notes).toBeGreaterThanOrEqual(5);
+        expect(x.at).toBeCloseTo((beats(p.notes.slice(0, i)) * 60000) / p.bpm, 3);
+        i += x.notes;
+      }
+    }
+  });
+  it("joins SEEKMUSAI's two short ends, which were sung as 'yes' and 'go on'", () => {
+    expect(phrasesOf(Object.values(SONGS.parts).find((p) => p.name === "SEEKMUSAI")!).map((x) => x.notes)).toEqual([11, 6]);
   });
 });
 

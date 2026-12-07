@@ -153,7 +153,7 @@ import { BATTLE_PATHS, battleRoute } from "./game/battleroute.js";   // C-328
 import { fileURLToPath } from "node:url";
 import * as core from "./core.js";
 import { boardSong, SONGS, songOf } from "./damagotchi/ownsong.js";   // C-479: a board's TRAIN, sung on the board
-import { phrasesOf, setLines } from "./damagotchi/singabout.js";   // C-740
+import { phrasesOf, setLines, THIN, thinness } from "./damagotchi/singabout.js";   // C-740
 import { gameDream, mindNow } from "./damagotchi/mind.js";   // C-254: the mind portal
 import { isLineKind, writtenLine, type LineKind, saying } from "./damagotchi/lines.js";
 import { appNight, handles, route, takeFix, takeNight, takeSubtle, type Reply } from "./routes.js";
@@ -1787,9 +1787,15 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     const w = ledgered({ kind: "work", title: `words for ${who}'s own song`, quick: true });   // DRAFT
     const system = `You are ${who}, a small creature who lives with the player. You are putting words to your own song's melody. ` +
                    `Write exactly ${counts.length} short lines, one per line, no numbering, no title, about what the player asks. ` +
-                   `Line lengths in syllables, in order: ${counts.join(", ")}. Plain words, warm, a little playful.`;
-    const t = await w.write(system, about, 300).catch(() => null);
-    const out = (t ?? "").split("\n").map((l) => l.replace(/^[\s\d.)*-]+/, "").trim()).filter(Boolean).slice(0, counts.length);
+                   `Line lengths in syllables, in order: ${counts.join(", ")}. Fill each line: whole phrases, never one or two words. ` +
+                   `Plain words, warm, a little playful.`;
+    const ask = async () => ((await w.write(system, about, 300).catch(() => null)) ?? "").split("\n")
+      .map((l) => l.replace(/^[\s\d.)*-]+/, "").trim()).filter(Boolean).slice(0, counts.length);
+    let out = await ask();
+    if (out.length && thinness(out, counts) > THIN) {          // C-740: "yes", "go on" -- once more, and the fuller is kept
+      const again = await ask();
+      if (again.length && thinness(again, counts) < thinness(out, counts)) out = again;
+    }
     w.end(out.length ? "done" : "failed", out.length ? {} : { error: "no words came" });
     return out;
   };

@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from daemons_levels.perspective import BACK, BECAME, DOWN, REFUSED, Forms
+from daemons_levels.door import OWNER_LEVEL
 from daemons_levels.names import shown_name
 from daemons_levels.replies import SING_LATER, STOPPED, Replies
 
@@ -113,9 +114,9 @@ def test_speak_takes_at_most_300_characters(tmp_path):
 
 def test_speak_in_braces_is_the_owners_own_only_alone_with_it(tmp_path):
     r, hub, _, a = make(tmp_path)
-    for tools, chat, own in (("owner", "iMessage;-;+15550100", True), ("owner", "iMessage;+;chat1", False),
-                             ("creative", "iMessage;-;+15550101", False)):
-        calls = run(r, a, "speak", "{who are you}", chat=chat, level={"tools": tools})
+    for lid, chat, own in (("owner", "iMessage;-;+15550100", True), ("owner", "iMessage;+;chat1", False),
+                             ("family", "iMessage;-;+15550101", False)):
+        calls = run(r, a, "speak", "{who are you}", chat=chat, level=dict(OWNER_LEVEL) if lid == "owner" else {"id": lid})
         assert hub.spoken[-1] == (3, "{who are you}") and hub.own is own and calls[-1][0] == "voice"
 
 

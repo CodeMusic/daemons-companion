@@ -132,7 +132,7 @@ class Replies:
             if not text:
                 return [("text", self._says(species, SPEAK_WHAT))]
             if "{" in text:                 # C-762: the hub answers what is in the braces, then says the answer
-                own = level.get("tools") == "owner" and ";-;" in chat
+                own = level.get("id") == "owner" and ";-;" in chat      # the door's OWNER_LEVEL has no tools
                 v = self.hub.speak(species, text, timeout=ASK_TIMEOUT, own=own)
             else:
                 v = self.hub.speak(species, text, timeout=MEDIA_TIMEOUT)

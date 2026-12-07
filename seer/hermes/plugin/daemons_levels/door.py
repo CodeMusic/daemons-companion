@@ -45,6 +45,8 @@ from .commands import at_name, called, match, whole
 log = logging.getLogger("daemons_levels.door")
 
 PLATFORM = "bluebubbles"            # gateway/config.py Platform.BLUEBUBBLES.value
+MAIL = "daemons_mail"               # C-769: our own email adapter (post.py)
+HERMES_MAIL = "email"               # Hermes's own, which nothing here guards: always refused
 MANAGED_NAME = "daemons_levels"     # the user_name written beside a handle this plugin put on the pairing list
 # DRAFT (docs/HERMES.md 5): the one line a stranger may get, when the Acquaintance type's unknownReply is "line"
 UNKNOWN_LINE = "I only chat with people I know — I've let my human know you said hi 🐾"
@@ -144,11 +146,11 @@ def end_sessions_of(handles, session_store, gateway=None) -> int:
     return n
 
 
-def _approve(pairing, raw: str) -> bool:
-    if pairing.is_approved(PLATFORM, raw):
+def _approve(pairing, raw: str, platform: str = PLATFORM) -> bool:
+    if pairing.is_approved(platform, raw):
         return False
     with pairing._lock:                 # gateway/pairing.py: _approve_user "must be called under self._lock"
-        pairing._approve_user(PLATFORM, raw, MANAGED_NAME)
+        pairing._approve_user(platform, raw, MANAGED_NAME)
     return True
 
 
@@ -374,6 +376,8 @@ class Door:
         except Exception:
             log.exception("daemons_levels: the door failed; failing closed for guests")
             src = getattr(event, "source", None)
+            if src is not None and _plat(getattr(src, "platform", None)) in (MAIL, HERMES_MAIL):
+                return _skip("error")
             if src is None or _plat(getattr(src, "platform", None)) != PLATFORM:
                 return None
             if getattr(src, "chat_type", "dm") == "dm" and getattr(src, "user_id", None) in self.owners:
@@ -382,7 +386,10 @@ class Door:
 
     def _door(self, event, gateway, session_store):
         src = getattr(event, "source", None)
-        if src is None or _plat(src.platform) != PLATFORM:
+        plat = _plat(src.platform) if src is not None else None
+        if plat == HERMES_MAIL:
+            return _skip("Hermes's own email is not guarded")
+        if plat not in (PLATFORM, MAIL):
             return None
         if gateway is not None:
             self.gateway = gateway
@@ -395,6 +402,8 @@ class Door:
             self._loop = asyncio.get_running_loop()
         except RuntimeError:
             pass
+        if plat == MAIL:
+            return self._letter(event, src)
         sender = src.user_id
         if not sender:
             return None                 # Hermes drops a text with no sender itself
@@ -432,6 +441,25 @@ class Door:
             return HELD                 # the cache says stranger, but the hub cannot take a request now
         self._hold_off_loop(event, gateway, sender, members, is_group)
         return HELD
+
+    def _letter(self, event, src):
+        """C-769: an email, which post.py has already proved and asked the hub about; asked again here, where Hermes's
+        own check is decided. Everyone takes the hub's answer, the owner too; nobody's letter is a command."""
+        sender = src.user_id
+        if not sender or src.chat_type != "dm" or src.chat_id != sender:
+            return _skip("not one person's email")
+        if (getattr(event, "text", None) or "").lstrip().startswith("/"):
+            return COMMAND
+        w = self.answer(sender, sender)
+        if w is None:
+            return _skip("hub unreachable")
+        if self.pairing is None:
+            return _skip("no allow-list")
+        if not _ok(w) or self.guests_refused:
+            self.pairing.revoke(MAIL, sender)
+            return _skip("not someone who may email")
+        _approve(self.pairing, sender, MAIL)
+        return None
 
     # ---- C-748: commands, for a sender already let in
     def _commands(self, event, gateway, sender, level, w, owner_dm=False):

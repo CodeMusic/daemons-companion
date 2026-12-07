@@ -1107,14 +1107,14 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const ledgered = (o: { kind: TaskKind; title: string; user?: string; device?: string; retry?: boolean; mind?: string; parent?: string; plan?: string;
                          quick?: boolean;   // C-338: quick -- someone stands waiting: the quick thinker, thinking off
                          ring?: "home" | "world" }) => {   // C-518 night 8: THE BRAIN's ring -- "home": home minds only, choosing on or off
-    const ctl = new AbortController();
-    const task = TASKS.open({ kind: o.kind, title: o.title, user: o.user, device: o.device, mind: o.mind ?? writerNow(o.ring === "home") ?? undefined,
+    const ctl = new AbortController(), own = PRIVATE_KINDS.has(o.kind) || o.ring === "home";
+    const task = TASKS.open({ kind: o.kind, title: o.title, user: o.user, device: o.device, mind: o.mind ?? writerNow(own) ?? undefined,
                               state: "thinking", can: { stop: true, retry: !!o.retry }, parent: o.parent, plan: o.plan });
     RUNNING.set(task.id, ctl);
     let sizeIn = 0, sizeOut = 0;
     const job: WriteJob = { signal: ctl.signal, spent: (t) => { TASKS.update(task.id, { tokens: t }); },
                             by: (m) => TASKS.hop(task.id, m), fell: (e) => TASKS.fell(task.id, e), quick: o.quick,
-                            private: PRIVATE_KINDS.has(o.kind) || o.ring === "home",   // C-480: the person's own -- home minds only, when the daemon chooses
+                            private: own,   // C-480: the person's own -- home minds only, choosing on or off (C-670)
                             ring: o.ring,
                             named: (m) => TASKS.named(task.id, m) };   // C-402   // C-319 later: its hand-offs
     // quick (C-383): this one write by the quick thinker, thinking off, whatever the task's own
@@ -1370,7 +1370,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const rememberDay = () => {
     try {
       const now = new Date(), win = memoryDue(null, now);
-      if (!win || remembering || !writerNow() || now.getTime() - memoryFailedAt < RETRY_MIN * 60_000) return;
+      if (!win || remembering || !writerNow(true) || now.getTime() - memoryFailedAt < RETRY_MIN * 60_000) return;
       const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
       adoptOnce(ecfg, store);
       const yours = carriedDaemon(ecfg, store, ""), away = awayNow(ecfg), seen = new Set<number>();
@@ -1858,7 +1858,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     if (signing.has(id)) return;
     signing.add(id);
     if (!house.any) { writeSigns(store, id, null).catch(() => {}).finally(() => signing.delete(id)); return; }
-    const w = ledgered({ kind: "signs", title: "the signs in a journal read", quick: true });   // DRAFT
+    const w = ledgered({ kind: "signs", title: "the signs in a journal read", quick: true, ring: "home" });   // DRAFT; C-670: it reads the entry itself
     writeSigns(store, id, persp(w, "symbolism"))   // C-588
       .then(() => w.end("done"), (e) => w.end("failed", { error: (e as Error)?.message?.slice(0, 120) }))
       .finally(() => signing.delete(id));
@@ -1872,7 +1872,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     answeringResearch.add(key);
     if (!house.any) { writeResearchAnswer(store, study, ask, null).catch(() => {}).finally(() => answeringResearch.delete(key)); return; }
     const w = ledgered({ kind: "research", title: "a study's expert answering" });   // DRAFT
-    writeResearchAnswer(store, study, ask, w.write, writerNow() ?? "the house's mind")
+    writeResearchAnswer(store, study, ask, w.write, writerNow(true) ?? "the house's mind")
       .then(() => w.end("done"), (e) => w.end("failed", { error: (e as Error)?.message?.slice(0, 120) }))
       .finally(() => answeringResearch.delete(key));
   };
@@ -1903,12 +1903,12 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     const toldPlan = plans((k) => store.getSetting(k)).find((x) => x.id === "dreams.told");
     if (toldPlan && !fallsOn(toldPlan, new Date(dream.to))) return;
     telling.add(dream.id);
-    const day = dayBefore(store, dream.from), who = dreamerOf(ecfg, deviceId), p = ringed(talkProvider(), store.getSetting("mind.ring.dream"));   // C-307
+    const day = dayBefore(store, dream.from), who = dreamerOf(ecfg, deviceId), p = ringed(talkProvider(), "home");   // C-307; C-670: a dream is always told at home
     const self = dreamerSaid(who), ask = dreamAsk(dream, day, who), text = `${self}\n${ask}`;
     const viaHouse = async () => (house.any ? (await house.talk({ text: `${dreamerSaid({ nickname: who.nickname, name: who.name, types: who.types, feelings: who.feelings })} ${dreamAsk(dream, day, who, "short")}`,
-                                                                   history: [], daemon: { nickname: d.nickname, name: d.name }, speak: false }, null)).answer : undefined);
+                                                                   history: [], daemon: { nickname: d.nickname, name: d.name }, speak: false, home: true }, null)).answer : undefined);
     const w = ledgered({ kind: "dream", title: `a night's dream told (${who.nickname || who.name || "the daemon"})`,   // C-319, DRAFT
-                         device: "the hub", mind: house.any ? writerNow() ?? "the house's mind" : p });
+                         device: "the hub", mind: house.any ? writerNow(true) ?? "the house's mind" : p });
     (async () => {
       // C-308: with a thinker in the house, the night told twice at once and made whole, with its title -- the old single
       // telling below only when that does not come
@@ -1934,7 +1934,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       if (!answer && p === "module") answer = await viaHouse().catch(() => undefined);
       if (!answer) {
-        const r = await n8n(ecfg, "daemon/talk", { text, history: [], provider: p === "module" || p === "tiiny" ? "auto" : p, speak: false,
+        const r = await n8n(ecfg, "daemon/talk", { text, history: [], provider: "local", speak: false,   // C-670: n8n's own model, never the cloud
+                                                 
                                                   voice: "index", localModel: ecfg.talk.localModel, ...talkWho(ecfg, store, deviceId) });
         answer = typeof r.answer === "string" ? r.answer : await viaHouse().catch(() => undefined);
       }
@@ -2794,7 +2795,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
                                       modules: await house.view(), moduleAddresses: store.getSetting("ai.moduleAddresses") ?? "",
                                       tiiny: tiinyView((k) => store.getSetting(k)), voices: voiceGeneration((k) => store.getSetting(k)),
                                       endpoints: endpointsView((k) => store.getSetting(k)),   // C-280 (1): never a key, only keySet
-                                      rings: { dream: store.getSetting("mind.ring.dream") === "home" ? "home" : "anywhere" },   // C-307
+                                      rings: { dream: "home" },   // C-307; C-670: always (an older app still asks)
                                       chooseMind: store.getSetting("mind.choose") === "1" });   // C-480
       if (req.method === "GET" && path === "/api/talk/settings") return send(res, 200, await talkView());
       // C-569: THE WIRE -- a wired person's line for any host (the playground, a Pi, mGBA), one persona table and one
@@ -3572,7 +3573,6 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (b.first !== undefined && !["n8n", "module", "tiiny"].includes(b.first)) return send(res, 400, { error: "first is module, n8n or tiiny" });
         if (b.first === "tiiny" && !tiinyIn((k) => store.getSetting(k))) return send(res, 400, { error: "Give the Tiiny's address first." });   // DRAFT
         if (b.rings?.dream !== undefined && !["anywhere", "home"].includes(b.rings.dream)) return send(res, 400, { error: "rings.dream is anywhere or home" });
-        if (b.rings?.dream !== undefined) store.setSetting("mind.ring.dream", b.rings.dream === "home" ? "home" : null);   // C-307
         if (typeof b.chooseMind === "boolean") store.setSetting("mind.choose", b.chooseMind ? "1" : null);   // C-480
         if (b.provider !== undefined) store.setSetting("talk.provider", b.provider);
         if (b.first !== undefined) setTalkFirst(store, b.first);   // C-211

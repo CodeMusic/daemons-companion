@@ -12,6 +12,7 @@ import { deflateSync } from "node:zlib";
 import { decodeIndexedPng } from "../art.js";
 import { crc32 } from "../paint.js";
 import { EXPRESSIONS, SHADED, eyePatch, mouthPatch, shade, type Expression, type Eyes, type Face, type Mark } from "./expressions.js";
+import { HEARD_MARKS, THINKING_MARKS } from "./talkmarks.js";
 import { carePatch, type Worn } from "./care.js";   // C-266
 
 export const SCREEN = { w: 320, h: 240 };
@@ -27,14 +28,7 @@ const HEADROOM = 8 * MARK_PX + 10;
 // The phases' marks, 8x8 as expressions.ts draws them ('#' the mark's colour, 'o' white), a frame each
 const mark = (rgb: [number, number, number], ...rows: string[]): Mark => ({ rgb, rows });
 const PHASE_MARKS: Partial<Record<Phase, (Mark | null)[]>> = {
-  listening: [                                       // sound arriving: one ring, then two
-    mark([120, 200, 255], "........", "..##....", "....#...", ".....#..", ".....#..", "....#...", "..##....", "........"),
-    mark([120, 200, 255], "##......", "..##....", "#...#...", ".#...#..", ".#...#..", "#...#...", "..##....", "##......"),
-  ],
-  thinking: [                                        // a thought rising: two dots, then the bubble
-    mark([235, 235, 245], "........", "........", "........", "........", "...##...", "...##...", "........", "#......."),
-    mark([235, 235, 245], "..####..", ".#oooo#.", ".#oooo#.", "..####..", "...##...", "...##...", "........", "#......."),
-  ],
+  listening: HEARD_MARKS, thinking: THINKING_MARKS,
   error: [
     mark([255, 220, 60], "...##...", "...##...", "...##...", "...##...", "...##...", "........", "...##...", "...##..."),
     null,

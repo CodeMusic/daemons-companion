@@ -1,7 +1,7 @@
 // How it is today, and its care keys (C-13): FEED, DRINK, TRAIN, SLEEP and WAKE. (C-753: out of Daemon.tsx.)
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
 import { creatorNow } from "../../server/src/psyche/witching";   // C-314: only the real hour keeps a dawn
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable } from "react-native";
 import { Text, XStack, YStack } from "tamagui";
 import { playerId } from "../state/data";
@@ -30,6 +30,10 @@ import { WidgetSettings } from "./WidgetSettings";   // C-739
 import { jingle } from "../sound/jingles";   // C-739
 import NIGHT from "../modules/daemons-night/index";                       // C-284: the phone's own night   // C-269: as </> sets its mood and care (C-275: in the </> tab)
 import { CareStats } from "./CareStats";
+import { TalkCard } from "./TalkCard";
+import type { Talk } from "./useTalk";
+import { HEARD_MARKS, THINKING_MARKS } from "../../server/src/damagotchi/talkmarks";
+import type { Drawn } from "../../server/src/damagotchi/expressions";
 
 // C-327: the household space, as /api/device/state carries it (server/src/devices/household.ts)
 type TogetherState = { device: string; side: "left" | "right"; since: string; until: string;
@@ -49,7 +53,7 @@ export function presumed(l: Life, what: "feed" | "water" | "train" | "sleep" | "
   }
 }
 
-export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: string; daemon: Daemon; talk?: ReactNode }) {
+export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: string; daemon: Daemon; talk?: Talk }) {
   const [l, setL] = useState<Life | null>(null);
   const [said, setSaid] = useState("");
   const [under, setUnder] = useState("");                   // C-204: words under words, once the book is held
@@ -116,7 +120,8 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
     const t = setInterval(look, 5000);
     return () => { on = false; clearInterval(t); };
   }, []);
-  if (!l) return talk ? <>{talk}</> : null;            // TALK still there while its day loads, or if it never does
+  const talkMark = useTalkMark(talk?.state ?? "");        // C-684: its listening and thinking faces
+  if (!l) return talk ? <TalkCard ink={ink} talk={talk} /> : null;            // TALK still there while its day loads, or if it never does
   const shown = pretendLife(l);                             // C-269: as </> sets it, or as it is
   const care = async (what: "feed" | "water" | "train" | "sleep" | "wake", word: string, meal?: string) => {   // THE MEALS: the meal chosen, if one was
     setSaid(word); setUnder(""); if (what !== "sleep") setHop((n) => n + 1);   // C-118: seen at once; the life it brings back follows
@@ -173,9 +178,12 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
       </XStack>
       {gear ? <WidgetSettings onClose={() => setGear(false)} /> : null}
       <YStack position="relative">
-      <Pressable disabled={!witching && !halloween.on} onPress={() => witching ? setAbove(true) : setUnmasked((u) => !u)}
+      {/* C-684 (the user, 2026-11-30): the daemon itself held to talk, as TALK's key below it */}
+      <Pressable disabled={!witching && !halloween.on && !talk} onPress={() => witching ? setAbove(true) : halloween.on ? setUnmasked((u) => !u) : undefined}
+                 onLongPress={talk?.start} delayLongPress={350} onPressOut={talk?.stop} pressRetentionOffset={80}
+                 accessibilityHint={talk ? "Hold to talk" : undefined}
                  accessibilityLabel={witching ? "as above, so below" : halloween.on ? "the mask" : undefined}>{/* C-237: in the hour, a touch; C-240: the mask */}
-      <DenStage species={daemon.species} asleep={l.tired === "asleep"} hop={hop} serving={serving} singing={singing} expression={masked ? null : shown.expression} thrive={l.thrive} witching={witching || halloween.on} shimmer={witching ? shimmer : 1} dawn={dawn.level} aurora={aurora ? sky.edition : null} both={sky.both} veiled={l.mask && !masked ? (l.maskEyes ?? []) : null} spiral={reverie.playing ? { eyes: l.eyes ?? null, colour: KIND_COLOUR[reverie.kind as keyof typeof KIND_COLOUR] ?? KIND_COLOUR.sleep, trend: reverie.trend, beat: reverie.beat ?? 6 } as Spiral : null}   // C-113, C-119; C-240: Halloween shimmers all day; C-357: THE MASK
+      <DenStage species={daemon.species} asleep={l.tired === "asleep"} hop={hop} serving={serving} singing={singing} expression={talkMark ? { ...(masked ? null : shown.expression), mark: talkMark } as Drawn : masked ? null : shown.expression} thrive={l.thrive} witching={witching || halloween.on} shimmer={witching ? shimmer : 1} dawn={dawn.level} aurora={aurora ? sky.edition : null} both={sky.both} veiled={l.mask && !masked ? (l.maskEyes ?? []) : null} spiral={reverie.playing ? { eyes: l.eyes ?? null, colour: KIND_COLOUR[reverie.kind as keyof typeof KIND_COLOUR] ?? KIND_COLOUR.sleep, trend: reverie.trend, beat: reverie.beat ?? 6 } as Spiral : null}   // C-113, C-119; C-240: Halloween shimmers all day; C-357: THE MASK
                 art={<Art key={`${l.expression?.name ?? "awake"}${mouth ? "-open" : ""}`}   // C-213: the mouth, open on the beat
                           path={masked ? `/art/species/${halloween.costume!.species}.png` : `/art/party/${daemon.slot}.png${artQuery(l.expression?.name, mouth)}`} size={together?.daemon ? 108 : 144} />} height={180}
                 together={together?.daemon ? { mine: together.side, art: <Art key={together.daemon.artKey} path={together.daemon.art} size={108} /> } : null} />
@@ -227,9 +235,20 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
       {witching ? <WitchingHour nickname={name} species={daemon.species} note={note} /> : null}
       <HalloweenNote h={halloween} masked={masked} name={name} />
     </Card>
-    {talk}{/* the user, 2026-11-29: HOLD TO TALK right under the daemon, not a scroll away below ITS SONG */}
+    {talk ? <TalkCard ink={ink} talk={talk} /> : null}{/* the user, 2026-11-29: HOLD TO TALK right under the daemon, not a scroll away below ITS SONG */}
     <SongCard song={l.song} ink={ink} />{/* C-419: ITS SONG, every part so far */}
   </>);
+}
+
+// C-684: while it is held to talk, the mark over its head -- sound arriving, then a thought rising -- two frames, turn about
+function useTalkMark(state: Talk["state"]) {
+  const [f, setF] = useState(0);
+  useEffect(() => {
+    if (!state) return;
+    const t = setInterval(() => setF((n) => 1 - n), 600);
+    return () => clearInterval(t);
+  }, [state]);
+  return state ? (state === "listening" ? HEARD_MARKS : THINKING_MARKS)[f] : null;
 }
 
 // C-119, C-213: the picture's query -- its expression's shade, and the mouth open while it speaks

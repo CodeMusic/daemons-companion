@@ -4,6 +4,19 @@ Work that has been **decided and not done**, kept the way DAEMONS keeps its own 
 permanent, a closed ticket is struck through with its commit, never deleted. Questions live in `docs/PLAN.md` as
 **OPEN** until the user answers them; a ticket waits on one by naming it.
 
+## Today's goals -- 2026-12-07, HERMES and the hub (R1C2F)
+
+*The user, 2026-12-07: "run a 8h days worth of goal loop for this session".* The HERMES session's, on the hub lane; C-769's
+D-Mail skip went in first (ecf3fc5a, live, email still off until an inbox is saved). Worked top down: build, test, a pull
+request each; Hermes is not reinstalled live without the user's word.
+
+1. **C-741 CI** -- the server's tests and typecheck, and the Hermes plugins', on every push and pull request.
+2. **C-770 a guest's `@file:`** -- taken out at Hermes's door before Hermes could ever expand it.
+3. **C-730 the Hermes bridge's small fixes** -- one meeting fetch, a clean copy for tickets, a daily ticket cap.
+4. **C-766 a narrower hub key** -- one that can only think and speak.
+5. **C-751 what a Hermes plugin can do** -- the write-up, and what else to build.
+6. **C-756, C-767 talking to the project's daemons** -- the design only (DRAFT), for the user's approval.
+
 ## Today's goals -- 2026-11-30, the phone keeps its own copy (R1C1F)
 
 *The user, 2026-11-30: "run goal loop", and by multiple choice: C-485 first -- taken two minutes earlier by the SONG

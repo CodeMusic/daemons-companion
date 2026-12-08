@@ -50,6 +50,7 @@ const WHOLE_MOST = 8000;   // a whole piece's voice: about ten minutes of it, at
 import type { Config } from "./shared/config.js";
 import { Store } from "./shared/db.js";
 import { readAway, readBoxes, readSave, type PartyDaemon } from "./game/save/reader.js";
+import { ownFacts } from "./damagotchi/ownself.js";   // C-795
 import { textables, type Textable } from "./damagotchi/textself.js";   // TEXTING (docs/TEXTING.md)
 import { switchboard } from "./damagotchi/texting.js";
 import { Texts } from "./shared/texts.js";
@@ -63,7 +64,7 @@ import { wireFlags } from "./game/save/mailbox.js";
 import { denyOf, keepWireSettings, lineAsk, lineFor, runNight, wireQueue, wireSettings, type DayShapes } from "./game/wire.js";   // C-569: THE WIRE
 import { aim, DeviceHub, type Via } from "./devices/device.js";
 import { Devices, validDeviceId } from "./devices/devices.js";
-import { assign, carrying, carryView, setYours, yoursOf } from "./damagotchi/carry.js";
+import { assign, carryView, setYours, yoursOf } from "./damagotchi/carry.js";
 import { SharedNetworks } from "./devices/networks.js";
 import { SharedRemotes } from "./devices/remotes.js";
 import { hostname, networkInterfaces } from "node:os";
@@ -173,6 +174,7 @@ import { createSocket } from "node:dgram";
 import { DEFAULT_MODEL, OLLAMA_VERSION, QUIET, chatReply, heard, modelOf, ollamaKey, pick, show, tags, type AgentDaemon } from "./machine/ollama.js";
 import { kindOf } from "./devices/deviceid.js";
 import { casinoAdmin, casinoForCable, houseTake } from "./game/casino.js";          // C-158, C-167
+import { genderOf } from "./psyche/gender.js";
 import { weatherNow, weatherToday } from "./psyche/context.js";
 import { adoptMemory, ADOPTED, consolidate, dayMaterial, forgetRemembered, gameDay, gameNow, heldDayMaterial, keepRemembered, memoryDue, memoryKey, quietDay, readGame, rememberedOf, RETRY_MIN, type GameNow, type Remembered } from "./psyche/memory.js";   // C-253
 import { buildPersona, personaFresh, readPersona, signatureOf, skyLine, todayOf, TODAY_SYSTEM, withToday, type DayPersonaFacts, type Persona } from "./psyche/persona.js";   // C-338
@@ -378,7 +380,7 @@ function talkWho(ecfg: Config, store: Store, deviceId: string) {
 }
 // C-252: who the daemon carried is, as self.ts says it -- the save's friendship and its week's trend (one snapshot a day,
 // kept in the store), its life and feelings, last night's dream, and the trainer and the box from this machine's settings
-function selfFacts(ecfg: Config, store: Store, deviceId: string, now = new Date()): SelfFacts {
+export function selfFacts(ecfg: Config, store: Store, deviceId: string, now = new Date()): SelfFacts {
   const st = deviceState(ecfg, store, now, deviceId), d = st.daemon as Record<string, any> | null, w = talkWho(ecfg, store, deviceId);
   let trend: SelfFacts["bondTrend"] = null;
   if (d && typeof d.friendship === "number") {
@@ -392,12 +394,16 @@ function selfFacts(ecfg: Config, store: Store, deviceId: string, now = new Date(
   // C-338: the persona of the day, as it stands -- what it wrote at wake of meeting today, and the forecast (read, never built here)
   const carried = d ? carriedDaemon(ecfg, store, deviceId) : null;
   const today = carried ? todayOf(readPersona(store.getSetting(`persona.${carried.personality >>> 0}`)), now) : null;
+  // C-795: the night's dream (freshDream, the newest) unless another daemon dreamt it -- then its own, or none
+  const dreamer = dreamsOf(store)[0]?.personality;
+  const dream = (carried && dreamer != null && dreamer >>> 0 !== carried.personality >>> 0 ? core.ownLife(store, carried.personality, now)?.dream
+                                                                                          : (w.daemon as { dream?: string }).dream) ?? null;
   return { ...w.daemon, nickname: w.daemon.nickname, box: store.getSetting("self.box") || undefined,
            device: kind ? (store.getSetting(`self.device.${kind}`) || kind.toUpperCase()) : undefined,
            trainer: store.getSetting("self.trainer") || undefined,
            friendship: d && typeof d.friendship === "number" ? d.friendship : null, bondTrend: trend,
-           life: d?.life ?? null, feelings: d ? core.daemonFeelings(store, now) : null,
-           dream: (w.daemon as { dream?: string }).dream ?? null,
+           life: d?.life ?? null, feelings: d ? core.daemonFeelings(store, now, null, core.caresFor(store, carried?.personality)) : null,   // C-795: its own
+           dream,
            ...(carried ? (({ yesterday, month, kept }) => ({ yesterday, month, kept }))(memoryOf(ecfg, store, carried.personality)) : {}),   // its own
            day: w.day, season: w.season, goal: w.goal, sky: skyLine(weatherToday(store, now)) || null, today,
            spirits: d ? spiritsSaid(carried?.spirits?.class ?? null, spiritTotalsNow(store, now)) : null };
@@ -412,6 +418,33 @@ function adoptOnce(ecfg: Config, store: Store) {
 function memoryOf(ecfg: Config, store: Store, daemon: number): Remembered {
   adoptOnce(ecfg, store);
   return rememberedOf((k) => store.getSetting(k), daemon);
+}
+// C-795: what is the household's and no one daemon's -- whose home it is, the day, the season, the sky and the goal
+function householdFacts(ecfg: Config, store: Store, now = new Date()) {
+  const { day, season, goal } = talkWho(ecfg, store, "");
+  return { trainer: store.getSetting("self.trainer") || undefined, box: store.getSetting("self.box") || undefined,
+           day, season, goal, sky: skyLine(weatherToday(store, now)) || null };
+}
+// who a daemon held in the game is, from the save and the INDEX
+function heldWho(ecfg: Config, d: Textable, rec: PartyDaemon | undefined): SelfFacts {
+  const row = SPECIES[String(d.species)];
+  return { nickname: d.nickname, name: rec?.name, types: (row?.types ?? []).join("/"), category: row?.category,
+           entry: row?.entry?.[ecfg.edition] ?? undefined, said: row?.said || undefined, level: d.level };
+}
+// C-795: the whole self of any daemon out. Carried -- by a device, or the trainer's own -- it is selfFacts as it stands
+// there; carried by none, its own care, feelings, dream, day and memory, by its personality (ownself.ts), over who it is
+// and the household's day. No trend of the bond: that week is kept for the household (self.bondDays), not for each.
+export function factsOfDaemon(cfg: Config, store: Store, d: Textable, rec: PartyDaemon | undefined, now = new Date()): SelfFacts {
+  const p = d.personality >>> 0, away = awayNow(cfg);
+  const dev = Object.entries(carryView(store, away).byDevice).find(([id, x]) => validDeviceId(id) && x.personality >>> 0 === p)?.[0];
+  if (dev !== undefined) return selfFacts(cfg, store, dev, now);
+  const yours = yoursOf(store, away)?.daemon;
+  if (yours && yours.personality >>> 0 === p) return selfFacts(cfg, store, "", now);
+  const who = core.caresFor(store, p), { yesterday, month, kept } = memoryOf(cfg, store, p);
+  return ownFacts({ ...heldWho(cfg, d, rec), gender: genderOf(d.species, p), ...householdFacts(cfg, store, now),
+                    today: todayOf(readPersona(store.getSetting(`persona.${p}`)), now) },
+                  { life: core.daemonLife(store, now, who), feelings: core.daemonFeelings(store, now, null, who),
+                    dream: core.ownLife(store, p, now)?.dream ?? null, friendship: rec?.friendship ?? null, yesterday, month, kept });
 }
 const NO_MEMORY: Remembered = { yesterday: null, month: null, kept: [], day: null };
 // C-296: the four running totals, from four weeks of the companion's own log
@@ -2058,19 +2091,12 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     try { boxed = readBoxes(bytes); } catch { /* no boxes read */ }
     return { held: textables(party, boxed), rec: new Map([...party, ...boxed].map((d) => [d.personality >>> 0, d])) };
   };
-  // the facts a daemon is given for a text: AWAY, its whole self as the device carrying it has it (the trainer's own
-  // daemon when no device does); otherwise who it is from the save and the INDEX, on the day as it is (textself.ts)
+  // the facts a daemon is given for a text: AWAY, its whole self, carried or not (C-795, factsOfDaemon); otherwise who it
+  // is from the save and the INDEX, on the day as it is (textself.ts)
   const textFacts = (cfg: Config, d: Textable, rec: PartyDaemon | undefined): SelfFacts => {
-    if (d.kind === "away") {
-      const dev = Object.entries(carrying(store)).find(([, p]) => (p >>> 0) === d.personality)?.[0];
-      const f = selfFacts(cfg, store, dev ?? "");
-      if (dev || carriedDaemon(cfg, store, "")?.personality === d.personality) return f;
-    }
-    const row = SPECIES[String(d.species)], base = selfFacts(cfg, store, "");
-    return { nickname: d.nickname, name: rec?.name, types: (row?.types ?? []).join("/"), category: row?.category,
-             entry: row?.entry?.[cfg.edition] ?? undefined, said: row?.said || undefined, level: d.level,
-             friendship: rec?.friendship ?? null, trainer: base.trainer, box: base.box, day: base.day, season: base.season,
-             ...(({ yesterday, month, kept }) => ({ yesterday, month, kept }))(memoryOf(cfg, store, d.personality)) };   // its own memory: its texts
+    if (d.kind === "away") return factsOfDaemon(cfg, store, d, rec);
+    const { trainer, box, day, season } = householdFacts(cfg, store), { yesterday, month, kept } = memoryOf(cfg, store, d.personality);
+    return { ...heldWho(cfg, d, rec), friendship: rec?.friendship ?? null, trainer, box, day, season, yesterday, month, kept };   // its own memory: its texts
   };
   // the one hot model: the Tiiny's quick thinker, through LiteLLM or straight -- a text waits for no other
   const textThink = async (system: string, history: { said: string; answer: string }[], said: string) => {

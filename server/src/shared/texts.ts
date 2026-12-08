@@ -116,6 +116,10 @@ export class Texts {
     return Number(r.changes);
   }
 
+  /** C-795: the daemons with a conversation with this sender in this chat */
+  daemons(sender: string, chat: string): number[] {
+    return (this.store.db.prepare(`SELECT DISTINCT daemon FROM texts WHERE sender = ? AND chat = ?`).all(this.hash(sender), this.hash(chat)) as { daemon: string }[]).map((r) => Number(r.daemon));
+  }
   /** C-795: forget one conversation */
   forgetChat(daemon: number, sender: string, chat: string): number {
     return Number(this.store.db.prepare(`DELETE FROM texts WHERE daemon = ? AND sender = ? AND chat = ?`).run(String(daemon >>> 0), this.hash(sender), this.hash(chat)).changes);

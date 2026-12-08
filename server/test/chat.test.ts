@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { AddressInfo } from "node:net";
 import { createServer, type Server } from "node:http";
 import { randomUUID } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeServer } from "../src/api.js";
@@ -78,6 +78,7 @@ const post = async (p: string, b: unknown, headers: Record<string, string> = {})
 const say = (text: string, o: { turn?: string; daemon?: number; q?: string } = {}) =>
   post(`/api/chat/say${o.q ?? ""}`, { daemon: o.daemon ?? PIP, text, turn: o.turn ?? randomUUID() });
 const chat = (d = PIP, more = "") => get(`/api/chat?daemon=${d}${more}`);
+const keep = (o: object = {}) => post("/api/chat/keep", { daemon: PIP, turn: randomUUID(), said: "hi", answer: "hello", at: new Date(Date.now() - 3600_000).toISOString(), ...o });
 const rows = () => Number((store.db.prepare("SELECT COUNT(*) AS n FROM texts").get() as { n: number }).n);
 const job = async (id: string) => {
   for (let i = 0; i < 200; i++) { const j = await get(`/api/device/talk/${id}`); if (j.status !== "waiting" && j.status !== "thinking") return j; await new Promise((r) => setTimeout(r, 25)); }
@@ -249,6 +250,42 @@ describe("CHAT on the hub (C-795)", () => {
     says = null;                                             // only the board had words, and they were unfit
     expect(await say("I want to die")).toMatchObject({ status: 200, answer: STAYS });
   });
+  it("a home endpoint's unfit words count: the written line, though no board is there", async () => {
+    store.setSetting("tiiny.url", null);
+    store.setSetting("mind.endpoints", JSON.stringify([{ id: "e1", name: "at home", url: `${tiinyAt}/v1`, key: "", model: "fake" }]));
+    await post("/api/talk/check", {});
+    try {
+      let r = await say("hi");                               // an endpoint is tried first (C-706), out of the check's way
+      for (let i = 0; i < 100 && r.status !== 200; i++) { await new Promise((x) => setTimeout(x, 50)); r = await say("hi"); }
+      expect(r).toMatchObject({ status: 200, answer: "hello from the lake", by: "endpoint:at home:fake" });
+      says = "oh shit";
+      expect(await say("I want to die")).toMatchObject({ status: 200, answer: STAYS, by: "written" });
+      says = null;
+      expect(await say("I want to die")).toMatchObject({ status: 503, code: "quiet" });   // no words at all
+    } finally { store.setSetting("mind.endpoints", null); await post("/api/talk/check", {}); }
+  });
+  it("a save that cannot be read is never gone: quiet, and the conversations kept still read", async () => {
+    const unread: [string, () => void][] = [["no save", () => {}], ["half a save", () => writeFileSync(savePath, new Uint8Array(5000))],
+      ["a save of nothing", () => writeFileSync(savePath, new Uint8Array(0x20000))], ["one that will not open", () => mkdirSync(savePath)]];
+    for (const [why, make] of unread) {
+      save(); store.db.exec("DELETE FROM texts");
+      const turn = randomUUID(), one = await say("hi", { turn });
+      rmSync(savePath); make();
+      try {
+        for (const daemon of [PIP, 12345]) {
+          expect(await say("hi", { daemon }), why).toMatchObject({ status: 503, code: "quiet" });
+          expect(await say("hi", { daemon, q: "?async=1" }), why).toMatchObject({ status: 503, code: "quiet" });   // at once
+          expect(await keep({ daemon }), why).toMatchObject({ status: 503, code: "quiet" });
+        }
+        expect(await say("hi", { turn }), why).toMatchObject({ status: 200, answer: one.answer });
+        expect(await chat(), why).toMatchObject({ status: 200, nickname: "PIP", species: 1, out: false, more: false, turns: [{ turn, said: "hi" }] });
+        expect((await get("/api/chats")).chats, why).toEqual([{ daemon: PIP, nickname: "PIP", species: 1, level: 5, out: false, last: { said: "hi", answer: one.answer, at: one.at } }]);
+        expect(rows(), why).toBe(1);
+        expect(await post("/api/chat/forget", { daemon: PIP }), why).toMatchObject({ status: 200, forgot: 1 });
+        expect((await get("/api/chats")).chats, why).toEqual([]);
+      } finally { rmSync(savePath, { recursive: true, force: true }); }
+    }
+  });
   it("what was said is held in the daemon's own working memory", async () => {
     await say("my exam is tomorrow morning at the college", { daemon: EMB });
     const inPip = store.workingMemory(PIP).held().filter((h) => /exam/.test(h.words)), probe = new Store(":memory:").workingMemory(EMB);
@@ -258,7 +295,6 @@ describe("CHAT on the hub (C-795)", () => {
     expect(inPip).toEqual([]);
   });
 
-  const keep = (o: object = {}) => post("/api/chat/keep", { daemon: PIP, turn: randomUUID(), said: "hi", answer: "hello", at: new Date(Date.now() - 3600_000).toISOString(), ...o });
   it("a kept turn keeps its date", async () => {
     const at = new Date(Date.now() - 3 * DAY).toISOString(), turn = randomUUID();
     expect(await keep({ turn, at })).toMatchObject({ status: 200, kept: true });

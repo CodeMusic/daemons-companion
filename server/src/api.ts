@@ -1447,7 +1447,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // that was texted, from its texts and the game's day; each keeps its own memory (memory.ts memoryKey). An away daemon
   // with nothing of its own in the day has a quiet day, written without a model.
   const texts = new Texts(store);   // TEXTING: the texts kept (shared/texts.ts) -- the door's, and the night's to read
-  const chats = new Chats(texts);   // C-795: the app's CHAT, kept with the texts
+  const chats = new Chats(texts, (k) => store.getSetting(k), (k, v) => store.setSetting(k, v));   // C-795: the app's CHAT, kept with the texts
   const hermes = new HermesBook(store, texts);   // C-744: who may text the Hermes agent, and at what level
   let remembering = false, memoryFailedAt = 0;
   const get = (k: string) => store.getSetting(k), put = (k: string, v: string | null) => store.setSetting(k, v);
@@ -2095,12 +2095,13 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   };
   // who can be texted -- the party and the boxes, from the save copy -- each with the save's own record of it
   const textHeld = (cfg: Config) => {
-    const bytes = hostOf(cfg).save.read();
-    if (!bytes) return { held: [] as Textable[], rec: new Map<number, PartyDaemon>() };
+    let bytes: Uint8Array | null = null, read = true;         // C-795: read, the whole of it: a daemon not here is gone
+    try { bytes = hostOf(cfg).save.read(); } catch { /* not opened */ }
+    if (!bytes) return { held: [] as Textable[], rec: new Map<number, PartyDaemon>(), read: false };
     let party: PartyDaemon[] = [], boxed: (PartyDaemon & { box: number })[] = [];
-    try { party = readSave(bytes).party; } catch { /* no party read */ }
-    try { boxed = readBoxes(bytes); } catch { /* no boxes read */ }
-    return { held: textables(party, boxed), rec: new Map([...party, ...boxed].map((d) => [d.personality >>> 0, d])) };
+    try { party = readSave(bytes).party; } catch { read = false; /* no party read */ }
+    try { boxed = readBoxes(bytes); } catch { read = false; /* no boxes read */ }
+    return { held: textables(party, boxed), rec: new Map([...party, ...boxed].map((d) => [d.personality >>> 0, d])), read };
   };
   // the facts a daemon is given for a text: AWAY, its whole self, carried or not (C-795, factsOfDaemon); otherwise who it
   // is from the save and the INDEX, on the day as it is (textself.ts)
@@ -4286,15 +4287,17 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // C-795: CHAT (damagotchi/chat.ts) -- a written conversation with each daemon out. A paired phone's or the site's
       if (path === "/api/chats" || path === "/api/chat" || path.startsWith("/api/chat/")) {
         if (board) return send(res, 403, { error: "a chat is the paired phone's and the site's" });   // DRAFT
-        const { held, rec } = textHeld(ecfg), of = (p: number) => held.find((d) => d.personality === p);
-        const gone = () => send(res, 404, { error: "that daemon is not with you", code: "gone" });    // DRAFT
-        if (req.method === "GET" && path === "/api/chats") return send(res, 200, { chats: chats.list(held) });
+        const { held, rec, read } = textHeld(ecfg), of = (p: number) => held.find((d) => d.personality === p);
+        const quiet = { error: "no mind is answering right now", code: "quiet" };                    // DRAFT
+        const gone = () => read ? send(res, 404, { error: "that daemon is not with you", code: "gone" })   // DRAFT
+          : send(res, 503, { ...quiet, error: "the save could not be read just now" });               // DRAFT: only a save that was read says who is gone
+        if (req.method === "GET" && path === "/api/chats") return send(res, 200, { chats: chats.list(held, read) });
         if (req.method === "GET" && path === "/api/chat") {
           const num = (k: string) => { const v = url.searchParams.get(k); return v !== null && /^\d{1,15}$/.test(v) ? Number(v) : null; };
           const p = daemonId(num("daemon")), before = num("before");
           if (p === null || (before === null && url.searchParams.has("before"))) return send(res, 400, { error: "a chat is read by {daemon, before?}" });
-          const d = of(p);
-          return d ? send(res, 200, chats.page(d, before ?? undefined)) : gone();
+          const d = of(p) ?? (read ? null : p);
+          return d !== null ? send(res, 200, chats.page(d, before ?? undefined)) : gone();
         }
         if (req.method === "POST" && path === "/api/chat/forget") {
           const p = daemonId((await body(req)).daemon);
@@ -4303,7 +4306,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (req.method === "POST" && path === "/api/chat/keep") {
           const b = await body(req), p = daemonId(b.daemon), turn = turnId(b.turn), said = saidOf(b.said);
           if (p === null || !turn || !said || typeof b.answer !== "string" || !b.answer.trim()) return send(res, 400, { error: "keep takes {daemon, turn, said, answer, at}" });
-          return of(p) ? send(res, 200, { kept: chats.keep(p, turn, said, b.answer, b.at) }) : gone();
+          const d = of(p);
+          if (!d) return gone();
+          chats.meet(d);
+          return send(res, 200, { kept: chats.keep(p, turn, said, b.answer, b.at) });
         }
         if (req.method === "POST" && path === "/api/chat/say") {
           const b = await body(req), p = daemonId(b.daemon), turn = turnId(b.turn), text = saidOf(b.text);
@@ -4313,10 +4319,11 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           if (kept) return send(res, 200, kept);
           if (whose === null && !d) return gone();
           if (whose === null && !isOut(d!)) return send(res, 409, { error: "it is home, in the game", code: "home" });   // DRAFT
+          if (d) chats.meet(d);
           const work = async (): Promise<Record<string, unknown>> =>
             await chats.say(p, turn, text, async () => d ? thinkChat(chatMinds(ecfg, d, rec.get(p), text), text) : null,
                             () => store.workingMemory(p).fromTalk(text))
-              ?? { error: "no mind is answering right now", code: "quiet" };                         // DRAFT
+              ?? quiet;
           if (later) return send(res, 202, { id: talkJobs.start(who, PRIORITY.inHand, work), status: "waiting" });
           const r = await seen(TASKS, { kind: "talk", title: "a daemon asked in writing", device: phone?.name ?? "a site" }, work, (x) => ({ by: x.by, error: x.error }));   // DRAFT
           return send(res, r.code === "quiet" ? 503 : 200, r);

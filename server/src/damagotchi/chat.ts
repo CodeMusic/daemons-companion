@@ -44,33 +44,50 @@ export async function thinkChat(minds: ChatMind[], said: string): Promise<{ answ
       const answer = safeAnswer(r.words);
       if (answer) return { answer: answer.slice(0, ANSWER_MOST), by: r.by };
       refused ||= r.words;
-    } catch (e) { if ((e as Error)?.message === UNFIT) refused ??= ""; }   // a board's, refused before it came here
+    } catch (e) {                                              // refused before it came here: a board's, or one's behind it (tiinyfirst.ts)
+      if ((e as Error)?.message === UNFIT || (e as { unfit?: boolean } | null)?.unfit) refused ??= "";
+    }
   }
   return refused === null ? null : { answer: unsaid(said, refused), by: "written" };
 }
 
 export type Said = { answer: string; at: string; by: string };
-type Last = TextTurn | null;
+/** a daemon as a chat shows it */
+export type Chatter = { daemon: number; nickname: string; species: number; level: number; out: boolean };
+const shown = (d: Textable): Chatter => ({ daemon: d.personality, nickname: d.nickname, species: d.species, level: d.level, out: isOut(d) });
+const MET = "chat.met";               // who has been talked to, as they were then: for when the save cannot be read
 
 export class Chats {
   private thinking = new Map<string, { daemon: number; done: Promise<Said | null> }>();
-  constructor(private texts: Texts) {}
+  constructor(private texts: Texts, private get: (k: string) => string | null, private put: (k: string, v: string | null) => void) {}
 
   history(daemon: number): TextTurn[] { return this.texts.window(daemon, APP, APP); }
 
-  /** every daemon out, and any other held with a conversation; the newest said first */
-  list(held: Textable[]): { daemon: number; nickname: string; species: number; level: number; out: boolean; last: Last }[] {
-    return held.map((d) => {
-      const t = this.texts.page(d.personality, APP, APP, undefined, 1)[0];
-      return { daemon: d.personality, nickname: d.nickname, species: d.species, level: d.level, out: isOut(d),
-               last: t ? { said: t.said, answer: t.answer, at: t.at } : null };
+  private met(): Record<string, Omit<Chatter, "daemon" | "out">> { try { return JSON.parse(this.get(MET) ?? "{}") ?? {}; } catch { return {}; } }
+  /** a daemon talked to, remembered as it is */
+  meet(d: Textable) {
+    const all = this.met(), me = { nickname: d.nickname, species: d.species, level: d.level };
+    if (JSON.stringify(all[d.personality]) !== JSON.stringify(me)) this.put(MET, JSON.stringify({ ...all, [d.personality]: me }));
+  }
+  /** a daemon the save cannot be asked about now, as it was last talked to */
+  unseen(daemon: number): Chatter { return { daemon, ...(this.met()[daemon] ?? { nickname: "DAEMON", species: 0, level: 0 }), out: false }; }   // DRAFT
+
+  /** every daemon out, and any other held with a conversation; the newest said first. `read` false, the save could not be
+   *  read: and every other conversation kept, since no one can be said to be gone */
+  list(held: Textable[], read: boolean): (Chatter & { last: TextTurn | null })[] {
+    const seen = held.map(shown);
+    const lost = read ? [] : this.texts.daemons(APP, APP).filter((p) => !seen.some((c) => c.daemon === p)).map((p) => this.unseen(p));
+    return [...seen, ...lost].map((c) => {
+      const t = this.texts.page(c.daemon, APP, APP, undefined, 1)[0];
+      return { ...c, last: t ? { said: t.said, answer: t.answer, at: t.at } : null };
     }).filter((c) => c.out || c.last).sort((a, b) => (b.last?.at ?? "").localeCompare(a.last?.at ?? ""));
   }
 
   /** a page of one conversation, oldest first; `before`, the row above which to read */
-  page(d: Textable, before?: number): { daemon: number; nickname: string; species: number; out: boolean; turns: ChatTurn[]; more: boolean } {
-    const turns = this.texts.page(d.personality, APP, APP, before, PAGE + 1), more = turns.length > PAGE;
-    return { daemon: d.personality, nickname: d.nickname, species: d.species, out: isOut(d), turns: more ? turns.slice(1) : turns, more };
+  page(d: Textable | number, before?: number): Omit<Chatter, "level"> & { turns: ChatTurn[]; more: boolean } {
+    const { level: _l, ...c } = typeof d === "number" ? this.unseen(d) : shown(d);
+    const turns = this.texts.page(c.daemon, APP, APP, before, PAGE + 1), more = turns.length > PAGE;
+    return { ...c, turns: more ? turns.slice(1) : turns, more };
   }
 
   /** whose a turn is, if it is kept or being thought about */
@@ -106,5 +123,9 @@ export class Chats {
     return this.texts.keep(daemon, APP, APP, said, (safeAnswer(answer) ?? unsaid(said, answer)).slice(0, ANSWER_MOST), false, own, turn, now);
   }
 
-  forget(daemon: number): number { return this.texts.forgetChat(daemon, APP, APP); }
+  forget(daemon: number): number {
+    const { [daemon]: was, ...rest } = this.met();
+    if (was) this.put(MET, JSON.stringify(rest));
+    return this.texts.forgetChat(daemon, APP, APP);
+  }
 }

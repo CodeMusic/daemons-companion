@@ -11,7 +11,7 @@ import type { House, TalkAnswer, TalkAsk } from "./house.js";
 import { persona } from "./house.js";
 import { homeModel, STOPPED, tiinyChat, tiinyHear, tiinySpeak, type TiinyAt, type WriteJob } from "./tiiny.js";
 import { INDEX_VOICE, voiceRecipe } from "../psyche/voices.js";   // C-387: the INDEX's voice is a character, kept with the others
-import { fit } from "../answersafe.js";   // C-700
+import { fit, UNFIT } from "../answersafe.js";   // C-700
 import { TIERS } from "./endpointprobe.js";   // C-706
 import { atHome, chatOn, type EndpointNow } from "./endpoints.js";   // C-280 (1)
 import { MindQueue } from "./mindqueue.js";   // C-689
@@ -46,6 +46,7 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
   };
 
   house.talk = async (a: TalkAsk, deadlineMs?: number | null): Promise<TalkAnswer> => {
+    let unfit = false;                                          // C-795: words came, and were not fit to say
     const t = now(), th = thinker(!!a.home), eps = others(!!a.home);   // t hears and speaks, th thinks
     if (t || eps.length) try {
       const heard = !a.text?.trim() && a.wav ? (t?.at.asr ? await tiinyHear(t.at, a.wav) : null) ?? hearAs(await was.transcribe(a.wav)) : null;   // C-369
@@ -69,7 +70,7 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
         for (const m of minds) {
           const start = Date.now();
           let answer: string;
-          try { answer = fit(await m.ask()); } catch { continue; }   // C-700: unfit to say is a failure too
+          try { answer = fit(await m.ask()); } catch (e) { unfit ||= (e as Error)?.message === UNFIT; continue; }   // C-700: unfit to say is a failure too
           // the Tiiny's voice if it has one; an endpoint's words said by the house (the Tiiny's voice first, then a board's)
           const v = !a.speak ? null : m.provider.startsWith("tiiny:") ? (t?.at.tts ? await tiinySpeak(t.at, answer, recipe) : null)
                                     : await house.voice(answer, recipe).catch(() => null);
@@ -77,7 +78,8 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
         }
       }
     } catch { /* the house's boards, as before */ }
-    return was.talk(a, deadlineMs);
+    if (!unfit) return was.talk(a, deadlineMs);
+    try { return await was.talk(a, deadlineMs); } catch (e) { throw Object.assign(e as Error, { unfit }); }   // C-795: the same failure, marked: a chat is never met with silence
   };
   // C-303: a reading is in the INDEX's voice unless it comes with a recipe -- a daemon telling of itself, in its own
   house.voice = async (text: string, recipe?: string) => {

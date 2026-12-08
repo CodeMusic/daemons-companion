@@ -29,7 +29,7 @@
 #define DEN_TEXT_WIDTH   350
 #define DEN_PIC_SCALE    768U     /**< Three times: LVGL's 256 is one. */
 
-static const char * const CARE_WORDS[CARE_COUNT] = { "DRINK", "FEED", "TEACH", "SLEEP", "WAKE" };
+static const char * const CARE_WORDS[CARE_COUNT] = { "DRINK", "FEED", "LEARN", "SLEEP", "WAKE" };
 
 /**
  * @brief One centred label.
@@ -193,7 +193,7 @@ void den_ui_draw(den_ui_t * ui, const den_t * den, uint8_t at, const char * said
 
         if ( den->trained )
         {
-            trained = "   taught";   /* DRAFT */
+            trained = "   learned";   /* DRAFT */
         }
         /* Asleep is its mood's word already (life.word), and WAKE stands in SLEEP's place. */
         lv_label_set_text_fmt(ui->mood, "%s   fed %u/%u   drank %u/%u%s", den->mood, (unsigned)den->fed,

@@ -43,7 +43,7 @@ daemon it hosts.
 
 **The Tab5** is the **control center**: the app's screens on a 5-inch touch screen, seven tabs -- TODAY (the day, the
 one thing, the daemon, NEARBY, the game, the LIBRARY's news), DAEMON (YOURS: its daemon in its den and its expression,
-DRINK FEED TEACH SLEEP or WAKE, NEARBY, the party, SYNC; the INDEX: each entry, NATIVE, and LISTEN; ROUTINES: THE CASINO
+DRINK FEED LEARN SLEEP or WAKE, NEARBY, the party, SYNC; the INDEX: each entry, NATIVE, and LISTEN; ROUTINES: THE CASINO
 and THE HOUSE), JOURNEY (GOALS, the JOURNAL), LIBRARY (CALLOW SCHOOL, THE GUIDE, NOTEBOOK, SONGBOOK with PLAY, STREAM), YOU, PLACES (DEVICES by
 maker, by NAME or LAST USED first -- the choice kept, as the app's PLACES (C-217; compiled, not yet flashed) -- a picture
 of each, which daemon goes where, ITS SETTINGS for each, and HOME, Home Assistant), SETTINGS (portrait,
@@ -139,7 +139,7 @@ only on its top button, so a pocket cannot wake it.
   use its touch screen as the watch's. Its home is the face, round as the screen is. No microphone, so it does not
   talk; its buzzer plays the tunes. Its RFID reader is **TOUCHSTONE**: hold a tag to its face.
 - **M5GO and Fire**: at home what each button does is written right above it -- **A CARE, B ROUTINES, C INDEX**.
-  **CARE** puts **DRINK, FEED, TEACH** over the three: one press, and it is home again. At bedtime (from 8pm, when it
+  **CARE** puts **DRINK, FEED, LEARN** over the three: one press, and it is home again. At bedtime (from 8pm, when it
   is sleepy and not yet put to bed) CARE is lit, and in it the right one says **SLEEP**: press it to put it to bed.
   **ROUTINES** opens the routine types, the **CASINO** first (below). **INDEX** shows its INDEX entry, and OPUS's margin
   if you have OPUS -- there A reads it aloud, B shows more and C goes home. While it sleeps the screen says **ASLEEP**
@@ -182,7 +182,7 @@ edition, with **the weather** in front of it -- the same look as THE CASINO's dr
 ([The CASINO](The-CASINO#how-it-is-dressed)); **SEASON AND WEATHER** in ITS SETTINGS turns them off (C-163). Held a
 beat, the daemon listens: talk to it.
 
-**A double tap on the face opens CARE** (C-163): four tiles -- **DRINK**, **FEED**, **TEACH** and **SLEEP** (**WAKE**
+**A double tap on the face opens CARE** (C-163): four tiles -- **DRINK**, **FEED**, **LEARN** and **SLEEP** (**WAKE**
 while it sleeps, SLEEP lit at bedtime). A tap does it and goes home; the crown goes back.
 
 **State**: the watch first ran on 2026-10-18 (C-71) -- its screen, power chip, clock, steps and touch found, and eleven
@@ -205,7 +205,7 @@ board does, but draws none of the boards' pages: it shows **one thing at a time*
 | **DARK** | nothing: the panel turned down, the prism clear |
 
 **GLASSES**, in PLACES on the app and the site, once a T-Glass is known: a preview of what the glasses should be
-showing, drawn from the same state; **SHOW** -- HOME, DAEMON or DARK; **CARE** -- Drink, Feed and Teach, tending the
+showing, drawn from the same state; **SHOW** -- HOME, DAEMON or DARK; **CARE** -- Drink, Feed and Learn, tending the
 daemon as the app's own CARE does, with its reaction laid over whatever the glasses show for eight seconds; and
 **NOTES** -- NEW NOTE, Edit and Remove (tapped twice). A note's title is its first line, so renaming it is editing that
 line. **Tap a note to send it**: its row stays selected while, and only while, the glasses show it -- even with the app
@@ -246,7 +246,7 @@ is not yet seen).
 
 ## Care
 
-At home, **press** for CARE: **DRINK** (*Drank.*), **FEED** (*Eaten.*), **TEACH** (*Taught.*), **SLEEP**
+At home, **press** for CARE: **DRINK** (*Drank.*), **FEED** (*Eaten.*), **LEARN** (*Learned.*), **SLEEP**
 (*Asleep.*), or read **ITS INDEX ENTRY** (press there to hear it read aloud). On the three-button boards, A opens
 CARE and each button does one (see Controls). The daemon hops and plays its phrase for that care -- a few notes from the
 game's own music, in the day's key.

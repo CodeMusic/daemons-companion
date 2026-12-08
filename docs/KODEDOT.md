@@ -131,7 +131,7 @@ fob it stands for; whether kodeOS encrypts its NVS is kodeOS's to say, and Kode 
    menu -- five types, LODESTONE's READ MY TAG wired -- with the pad, the touch, the haptic and the LED.
 2. **The den** (C-426). ***First slice built 2026-11-19***: the app opens on its daemon's den -- the day and its virtue,
    the daemon drawn from `/api/device/art` at three times its size, its name, level and care, the next step -- with DRINK
-   FEED TEACH SLEEP (WAKE while it sleeps) and ROUTINES under it. It is a board on the device's door: it names itself
+   FEED LEARN SLEEP (WAKE while it sleeps) and ROUTINES under it. It is a board on the device's door: it names itself
    `kode-dot-` and the end of its MAC with `?device=` (a header cannot be set through Kode's HTTP calls), asks
    `/api/device/state` when it opens and every 30 s, and sends a care to `/api/device/interact`, drawn at once (C-121)
    and kept in order in kodeOS's settings until the companion takes it, so a reset loses none. The companion's address

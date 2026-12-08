@@ -33,7 +33,7 @@ the nights and dreams, MEETINGS, the LIBRARY, THE MIND, the devices and every se
    by its own name -- [Host on your phone](Host-on-your-phone#4-build-the-app-onto-your-iphone).
 4. **Add the DAEMONS widget** to your home screen and choose the daemon it hosts --
    [Host on your phone](Host-on-your-phone#6-add-the-widget).
-5. **FEED, DRINK, TEACH** by day and **SLEEP** from dusk (**WAKE** while it sleeps), or **JOURNEY** to your goals,
+5. **FEED, DRINK, LEARN** by day and **SLEEP** from dusk (**WAKE** while it sleeps), or **JOURNEY** to your goals,
    from the home screen, and reach it from anywhere if you want to -- [Away from home](Away-from-home).
 
 The phone can also host on its own, with no computer: the save comes over from Delta through Files and goes back by the

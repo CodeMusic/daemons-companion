@@ -49,7 +49,7 @@ each build's notes and a TIMELINE of builds, and can ask the house's mind to tel
 NEARBY.
 
 - **TODAY** -- the home page: the day's theme, its virtue over its shadow, chakra and note, the season, and **THE ONE
-  THING**, the one next step; then your daemon and its care (FEED, DRINK, TEACH), NEARBY's latest, your game (where you
+  THING**, the one next step; then your daemon and its care (FEED, DRINK, LEARN), NEARBY's latest, your game (where you
   saved, MARKS, coins, the CASINO's waiting for SYNC) and what waits in the LIBRARY. Each weekday has its own colours
   (`?day=tuesday` on the site previews another).
 - **DAEMON** -- **Yours** (its day and care, on the phone HOLD TO TALK, SYNC, NEARBY, MET NEARBY), **Party** (drawn as

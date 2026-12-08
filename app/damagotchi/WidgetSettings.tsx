@@ -61,7 +61,7 @@ export function WidgetSettings({ onClose }: { onClose: () => void }) {
         <ScrollView contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 48 }}>
           <YStack gap={6}>
             <Eyebrow>THE HOME-SCREEN WIDGET</Eyebrow>
-            <Text fontFamily="$mono" fontSize={10} letterSpacing={1.5} color="$color10">TEACH TURNS TO SLEEP AT</Text>
+            <Text fontFamily="$mono" fontSize={10} letterSpacing={1.5} color="$color10">LEARN TURNS TO SLEEP AT</Text>
             <Choice value={c.sleepFrom} options={hours.map((h) => [h, hourLabel(h)] as [number, string])} onPick={(h) => set({ sleepFrom: h })} />
           </YStack>
           <Pick label="THE FOURTH KEY" value={c.fourth} options={placeOptions("fourth")} onPick={(p) => set({ fourth: p })} />

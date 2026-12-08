@@ -120,7 +120,7 @@ live write does (`server/src/game/live.ts`), so play goes on from the same frame
   against a scratch companion with a synthetic save (DAEMONS qa 16Nov2026 C381):
   - **HOME:** the daemon in its den (its picture from `/api/device/art`), its mood word, care pips, the next step, and
     a row of everything.
-  - **CARE:** feed, water, teach, sleep or wake, and what it says back.
+  - **CARE:** feed, water, learn, sleep or wake, and what it says back.
   - **STEP:** tick the next step, and take it back within fifteen seconds.
   - **PARTY:** each daemon's picture and its four routines in their streak colours.
   - **SAY:** CHORUS typed on the keys, as the carried daemon, and what was heard.

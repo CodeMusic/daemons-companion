@@ -34,8 +34,8 @@ Nothing to buy. The phone in your pocket is the first host, and the one I would 
    offers your computer by its own name (`http://<name>.local:4730`), so the pairing holds wherever the two of you
    share a Wi-Fi.
 5. **Add the DAEMONS widget** to your home screen. It hosts a daemon of its own -- choose which under PLACES, YOUR
-   DEVICES, This phone's widget -- and its **DRINK**, **FEED**, **TEACH** and, at bedtime, **SLEEP** work right there,
-   without opening anything. *Drank. Eaten. Taught. Asleep.*
+   DEVICES, This phone's widget -- and its **DRINK**, **FEED**, **LEARN** and, at bedtime, **SLEEP** work right there,
+   without opening anything. *Drank. Eaten. Learned. Asleep.*
 
 Every step, with what you should see: **[Host on your phone](https://github.com/CodeMusic/daemons-companion/wiki/Host-on-your-phone)**.
 

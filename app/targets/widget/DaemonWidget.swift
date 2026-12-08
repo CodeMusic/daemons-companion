@@ -315,7 +315,7 @@ struct Buttons: View {
         CareButton(intent: SleepIntent(), label: "Sleep", symbol: "moon.fill", compact: compact, den: den, done: false, k: k,
                    pressed: pressed("sleep"), hop: hop && pressed("sleep"))   // C-114
       } else {
-        CareButton(intent: TrainIntent(), label: "Teach", symbol: "figure.strengthtraining.traditional", compact: compact, den: den,
+        CareButton(intent: TrainIntent(), label: "Learn", symbol: "figure.strengthtraining.traditional", compact: compact, den: den,
                    done: s.trained, k: k, pressed: pressed("train"), hop: hop && pressed("train"))
       }
       PlaceButton(place: Shared.config.fourth, compact: compact, den: den, k: k)   // C-301; C-739: the place WIDGET SETTINGS names
@@ -530,7 +530,7 @@ struct DaemonWidgetView: View {
       VStack(alignment: .leading, spacing: 2) {
         Text(s.name).font(.system(size: 13, weight: .bold, design: .monospaced)).lineLimit(1).minimumScaleFactor(0.7).widgetAccentable()
         Text(s.said ?? s.word).font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.7)
-        Text("fed \(s.fed)/3 · water \(s.watered)/3\(s.trained ? " · taught" : "")").font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.7)
+        Text("fed \(s.fed)/3 · water \(s.watered)/3\(s.trained ? " · learned" : "")").font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.7)
       }
       Spacer(minLength: 0)
     }
@@ -541,7 +541,7 @@ struct DaemonWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: KIND, provider: Provider()) { DaemonWidgetView(entry: $0) }
       .configurationDisplayName("Your daemon")
-      .description("The daemon this phone hosts, in its den: FEED, DRINK, TEACH or SLEEP as the day goes, a place of your choosing, and SITES for your four sites.")   // DRAFT
+      .description("The daemon this phone hosts, in its den: FEED, DRINK, LEARN or SLEEP as the day goes, a place of your choosing, and SITES for your four sites.")   // DRAFT
       .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular])
   }
 }

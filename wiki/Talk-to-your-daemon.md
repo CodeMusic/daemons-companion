@@ -48,6 +48,20 @@ in the house, and the INDEX voice through n8n -- have *daemon* and *daemons* res
 their case; the words shown and kept are never changed. DAEMONS' n8n workflows do the same for what their own voices
 are handed.
 
+## It sings
+
+Every daemon has a song of its own from the game, and in the app it sings it.
+
+- **Its own song** (C-710): play it from **ITS SONG** on the daemon's page or in the studio, or a daemon's **SONG** in
+  the INDEX. Each verse it knows whole is sung in that daemon's own voice, over your game's instrument; a verse it is
+  still learning plays as music.
+- **"Sing your song about ..."** (C-740), said to it: the same melody, with new words about what you named. It may take
+  up to a minute; if the singing is not ready by then, the words are spoken over the music instead.
+
+The hub makes the singing at home, through the local cloud's singing door (`seer/singing`), which needs the Tiiny's
+voice. The carried daemon's song is made at night; any part missing when you play it plays as music, and is sung next
+time. A phone hosting on its own, or away from home, has the music alone. State: built; needs a current phone build.
+
 ## Or: the AI board in the house
 
 With [the hub's AX630](The-hub-and-its-AI) found, hearing (Whisper), thinking (qwen2.5-0.5B) and the voice (MeloTTS)

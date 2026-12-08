@@ -88,7 +88,7 @@ itself with its key kept in the phone's Keychain. The strongest that can answer 
 answers instead. Each has a dot; **TRY IT** sends a typed line through it, and **RECENT THOUGHTS** says where each talk
 was heard, thought and said, and how long each took -- never what was said.
 
-**How far each may go** -- three rings, for TALK and THE GUIDE on a phone, and for DREAMS on the hub:
+**How far each may go** -- three rings, for TALK and THE GUIDE on a phone:
 
 | ring | what may answer |
 |---|---|
@@ -96,13 +96,19 @@ was heard, thought and said, and how long each took -- never what was said.
 | **AT HOME** | nothing leaves the house: the phone, the hub, the Tiiny, the AI boards, an endpoint inside your home |
 | **THIS PHONE** | nothing leaves the phone -- TALK only, on a phone that can think |
 
-THE GUIDE and dreams are kept on the hub, so they cannot be thought on the phone alone; the JOURNAL is always written
-at home.
+THE GUIDE is kept on the hub, so it cannot be thought on the phone alone.
+
+**Your own write-ups are always thought about at home** (C-670): the journal, meetings, memories, dreams, studies,
+stories and files, whatever the rings say. With no mind at home answering, they wait or fail rather than leave. A
+[local cloud](Talk-to-your-daemon#what-it-takes) set up before 7 December 2026 may still pass them to OpenRouter when
+its own models are down, if you gave it a key: run `seer/bindSeer.sh` again (C-778).
 
 **THE HUB'S ENDPOINTS** (C-280), at the foot of THE MIND: any number of OpenAI-compatible models -- an address ending
 `/v1`, a key, a model and a name -- asked in the order listed (↑ and ↓ move one), after the Tiiny and before the
 boards. A key stays on the hub and is never shown again; each endpoint's dot says whether it answered in the last
-minute, and one inside your home keeps to the AT HOME ring.
+minute, and one inside your home counts as AT HOME. If one there passes what it is asked to a model on the internet,
+mark it **GOES OUT** (C-669) and it is kept out of that ring; **STAYS HOME** is the default. AN ENDPOINT OF YOUR OWN has
+the same choice.
 
 **THE MIND AT WORK** (C-319), under THE MIND: everything the house's mind is doing and has done. **THE WEB** -- the
 hub in the middle, its minds on a ring, the devices that asked on the outer ring, a spark on the line of each task

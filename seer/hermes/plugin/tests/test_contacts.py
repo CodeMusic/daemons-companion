@@ -259,3 +259,11 @@ def test_reads_the_address_book(tmp_path):
     db.commit()
     db.close()
     assert c.read(tmp_path) == [Card("u1", "Kim Ng", "Family", (A, MAIL)), Card("u3", "Shop", "", ("shop@example.com",), False)]
+
+
+def test_a_handle_to_skip_is_never_let_in_and_stays_skipped(w):
+    w.c.path.write_text(json.dumps({"at": 0, "on": {}, "told": [], "skip": [B]}))
+    w.cards = [Card("1", "Kim", "Family", (A, B))]
+    for _ in range(2):
+        w.c.run()
+    assert [p["handles"] for p in w.hub.people.values()] == [[A]] and json.loads(w.c.path.read_text())["skip"] == [B] and w.said == []

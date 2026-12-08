@@ -5,6 +5,7 @@ name of one of the hub's types (Family, Friend, Acquaintance). Every number and 
   - a note that is none of these: a new person is a Friend, one already let in keeps their level, and a notice says so
   - Admin: an owner's reach is a shell on this Mac, so nobody is made one here. A notice asks the owner to do it.
   - a handle taken off every card is taken off the list, if it was ever on a card. People let in by hand stay.
+  - a handle in contacts.json's `skip` is never let in from a card (an old number still on one)
   - a handle on two cards is nobody's: it is left as it is (a shared home phone must not make two people one)
   - two cards that are plainly one person (`same_person`) are merged, a copy of both kept first
 Contacts that cannot be read, or read empty, change nothing; nor does a hub that stops answering. Adding and merging a
@@ -200,15 +201,15 @@ class Contacts:
         self.app, self.tell, self.after, self.now = app or App(), tell, after, now
         self._next = 0.0
 
-    # ---- contacts.json: {at, on: {handle: name}, told: [words]}
+    # ---- contacts.json: {at, on: {handle: name}, told: [words], skip: [handle]}
     def _load(self) -> dict:
         try:
             d = json.loads(self.path.read_text())
             if isinstance(d.get("on"), dict) and isinstance(d.get("told"), list):
-                return {"at": float(d.get("at") or 0), "on": d["on"], "told": d["told"]}
+                return {"at": float(d.get("at") or 0), "on": d["on"], "told": d["told"], "skip": [h for h in d.get("skip") or [] if isinstance(h, str)]}
         except (OSError, ValueError, AttributeError, TypeError):
             pass
-        return {"at": 0.0, "on": {}, "told": []}
+        return {"at": 0.0, "on": {}, "told": [], "skip": []}
 
     def _write(self, path: Path, text: str) -> None:
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -281,6 +282,8 @@ class Contacts:
     def _card(self, c: Card, types, mine, count, kept, out, dry) -> None:
         note, people, fresh, owned = level_of(c.note, types), {}, [], False
         for h in c.handles:
+            if h in kept["skip"]:
+                continue
             w = self._who(h)
             owner = h in mine or (w.get("level") or {}).get("id") == ADMIN
             if owner:

@@ -206,10 +206,11 @@ export async function meshTalk(o: { kind: Kind; name: string; recording?: string
 }
 
 // C-739: only HEARD -- this phone's ear where it has one, else the hub's (POST /api/ai/hear) -- so TALK's wave can read the
-// first word for a trigger before anything is thought or said
+// first word for a trigger before anything is thought or said. C-795: under ONLY THIS PHONE the recording never leaves it
 export async function meshHear(recording: string, audioBase64: () => Promise<string>): Promise<string> {
-  const s = await sense();
-  if (s.phone.hear) { try { const h = (await hearHere(recording)).trim(); if (h) return h; } catch { /* the hub */ } }
+  const [ring, s] = await Promise.all([ringOf("talk"), sense()]);
+  if (s.phone.hear) { try { const h = (await hearHere(recording)).trim(); if (h || ring === "phone") return h; } catch (e) { if (ring === "phone") throw e; } }
+  if (ring === "phone") throw new Error("This phone cannot hear it, and THE MIND is set to ONLY THIS PHONE.");   // DRAFT
   if (!s.hub.there || OFFLINE) throw new Error("Nothing could hear it: this phone cannot, and the hub is out of reach.");   // DRAFT
   const r = await apiLater<{ heard?: string; error?: string }>("/api/ai/hear", { audioBase64: await audioBase64(), audioMime: "audio/mp4" });
   return (r.heard ?? "").trim();

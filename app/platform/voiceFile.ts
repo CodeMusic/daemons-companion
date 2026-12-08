@@ -23,6 +23,10 @@ export function voiceFile(prefix: string, b64: string): File {
   return f;
 }
 
+/** C-795: the same, as something to play: a file on the phone, the voice itself on the site */
+export const voiceUri = (prefix: string, b64: string): string =>
+  ON_PHONE ? voiceFile(prefix, b64).uri : `data:audio/${voiceExt(b64) === "wav" ? "wav" : "mpeg"};base64,${b64}`;
+
 export const KEEP_BYTES = 150 * 1024 * 1024;   // about five hours of the hub's 64 kbit MP3
 
 // FNV-1a over the words, two ways, as hex: a file name that is the same for the same words, and short

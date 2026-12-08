@@ -55,6 +55,7 @@ describe("never queued by net.ts", () => {
   it("say is never queued, nor keep, nor forget", () => {
     for (const p of ["/api/chat/say", "/api/chat/say?async=1", "/api/chat/keep", "/api/chat/forget"]) expect(keepable(p)).toBe(false);
     expect(keepable("/api/goals")).toBe(true);
+    expect(keepable("/api/sing/own?async=1")).toBe(false);            // a song asked for now is not sung later, to nobody
   });
   it("and were one held, two keeps are two", () => {
     expect(hold(hold([], "/api/chat/keep", T(1)), "/api/chat/keep", T(2))).toHaveLength(2);

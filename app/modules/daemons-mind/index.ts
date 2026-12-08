@@ -7,5 +7,6 @@ type Mind = {
   think(system: string, history: { said: string; answer: string }[], said: string): Promise<string>;
   hear(uri: string): Promise<string>;
   say(text: string): void;
+  hush?(): void; saying?(): boolean;                         // C-795: not in an older build
 };
 export default requireOptionalNativeModule<Mind>("DaemonsMind");

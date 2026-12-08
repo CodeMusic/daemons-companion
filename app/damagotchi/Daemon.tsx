@@ -1,4 +1,4 @@
-// DAEMON -- Yours (its life, care, TALK, SYNC, NEARBY, meetings), Party; the INDEX and the Routines are their own files. (C-157: out of App.tsx.)
+// DAEMON -- Yours (its life, care, TALK, SYNC, NEARBY, meetings), CHAT (C-795), Party; the INDEX and the Routines are their own files. (C-157: out of App.tsx.)
 import { readingVoice } from "../platform/voiceFile";
 import { useCallback, useEffect, useState } from "react";
 import { Text, XStack, YStack } from "tamagui";
@@ -21,9 +21,10 @@ import type { Arrival } from "../../server/src/core";
 import { LifeCard } from "./LifeCard";
 import { Talking } from "./useTalk";
 import { MeetingsCard, NearbyCard } from "./Nearby";
+import { ChatList } from "./chat/ChatList";   // C-795
 
 export function DaemonScreen({ ink, goSettings }: { ink: string; goSettings: () => void }) {
-  const [seg, setSeg] = useState<"yours" | "party" | "index" | "routines" | "soundings" | "dreams" | "mind" | "meetings" | "creations">("yours");   // C-156; C-200 dreams; C-254 mind
+  const [seg, setSeg] = useState<"yours" | "chat" | "party" | "index" | "routines" | "soundings" | "dreams" | "mind" | "meetings" | "creations">("yours");   // C-156; C-200 dreams; C-254 mind
   const [party, setParty] = useState<Daemon[] | null>(null);
   const [error, setError] = useState("");
   const [open, setOpen] = useState<{ species: number; name: string; category: string; entry: string; said?: string;
@@ -132,7 +133,8 @@ export function DaemonScreen({ ink, goSettings }: { ink: string; goSettings: () 
   const away = (own ? hosted : null) ?? party?.find((d) => d.away) ?? hosted ?? undefined;
   return (
     <YStack gap={14}>
-      <Segments value={seg} onChange={setSeg} options={[["yours", "Yours"], ["party", "Party"], ["index", "INDEX"], ["routines", "Routines"], ["soundings", "SOUNDINGS"], ["dreams", "DREAMS"], ["meetings", "MEETINGS"]]} />
+      <Segments value={seg} onChange={setSeg} options={[["yours", "Yours"], ["chat", "CHAT"], ["party", "Party"], ["index", "INDEX"], ["routines", "Routines"], ["soundings", "SOUNDINGS"], ["dreams", "DREAMS"], ["meetings", "MEETINGS"]]} />
+      {seg === "chat" ? <ChatList ink={ink} /> : null}{/* C-795 */}
       {seg === "index" ? <IndexScreen ink={ink} /> : null}
       {seg === "soundings" ? <SoundingsScreen /> : null}
       {seg === "dreams" ? <DreamsScreen ink={ink} /> : null}

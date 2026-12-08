@@ -35,3 +35,7 @@ export async function thinkHere(system: string, history: { said: string; answer:
   return (await Mind.think(system, history, said)).trim();
 }
 export function sayHere(text: string) { Mind?.say(sayable(text)); }
+// C-795: it stops saying it (a new word stops the one before, so an older build is given none to say); and whether it is
+// saying something now -- null where the build cannot tell
+export function hushHere() { if (Mind?.hush) Mind.hush(); else Mind?.say(""); }
+export const sayingHere = (): boolean | null => Mind?.saying?.() ?? null;

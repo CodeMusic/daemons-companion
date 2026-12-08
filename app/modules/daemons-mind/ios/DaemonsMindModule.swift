@@ -77,5 +77,8 @@ public class DaemonsMindModule: Module {
       self.voice.stopSpeaking(at: .immediate)
       self.voice.speak(AVSpeechUtterance(string: text))
     }
+    // C-795: CHAT's message said aloud, stopped; and whether one is being said
+    Function("hush") { () -> Void in _ = self.voice.stopSpeaking(at: .immediate) }
+    Function("saying") { () -> Bool in self.voice.isSpeaking }
   }
 }

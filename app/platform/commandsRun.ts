@@ -6,7 +6,8 @@ import type { Command } from "../../server/src/shared/voicecommands";
 import type { SongPart } from "../../server/src/damagotchi/ownsong";
 import { phrasesOf } from "../../server/src/damagotchi/singabout";
 import { api, apiLater, authHeader, homeBase } from "./net";
-import { voiceFile } from "./voiceFile";
+import type { Ring } from "./mesh";
+import { voiceUri } from "./voiceFile";
 import { ownSongUri } from "../sound/ownSong";
 import { siteOf, tabOf, SITES, placeName } from "../state/places";
 import { openSite } from "../state/siteOpen";
@@ -68,30 +69,34 @@ export async function run(cmd: Command, ctx: Ctx): Promise<Done> {
       play(uri);
       return { line: `${ctx.name} sings its song, as far as it knows it.`, ms: partMs(song.part) };
     }
-    case "singOwnAbout": {
-      const mine = turn;
-      const { lines, part, share, sung } = await apiLater<Own>("/api/sing/own", { about: cmd.rest });
-      const melody = ownSongUri(part, share);
-      // C-740: SUNG on the melody's own notes, when the singing door has made it
-      const singer = sung && melody ? await sungVoice(sung, () => turn === mine) : null;
-      if (turn !== mine) { singer?.release(); return { line: "" }; }
-      if (singer && melody) {
-        players.push(singer);
-        play(melody); singer.play();
-        return { line: lines.join("\n"), ms: partMs(part) + 1500 };
-      }
-      // else spoken: each line in its voice, made before the melody starts, then said at its phrase
-      const phrases = phrasesOf(part);
-      const voices = await Promise.all(lines.map((text) =>
-        apiLater<{ audioBase64?: string | null }>("/api/ai/speak", { text, daemon: true }).then((r) => r.audioBase64 ?? null).catch(() => null)));
-      if (turn !== mine) return { line: "" };
-      if (melody) play(melody);
-      voices.forEach((b64, i) => { if (b64 && phrases[i]) play(voiceFile(`sung-${i}`, b64).uri, phrases[i].at); });
-      return { line: lines.join("\n"), ms: partMs(part) + 1500 };
-    }
+    case "singOwnAbout": return singAbout(cmd.rest);
     default:
       return { line: "" };
   }
+}
+// its own song with new words about something: the carried daemon's, or (C-795: CHAT) the one named, as far as the ring allows
+export async function singAbout(about: string, named?: { personality: number; ring: Ring }): Promise<Done> {
+  stopAll();
+  const mine = turn;
+  const { lines, part, share, sung } = await apiLater<Own>("/api/sing/own", { about, ...(named ? { personality: named.personality } : {}) });
+  if (turn !== mine) return { line: "" };
+  const melody = ownSongUri(part, share);
+  // C-740: SUNG on the melody's own notes, when the singing door has made it
+  const singer = sung && melody ? await sungVoice(sung, () => turn === mine) : null;
+  if (turn !== mine) { singer?.release(); return { line: "" }; }
+  if (singer && melody) {
+    players.push(singer);
+    play(melody); singer.play();
+    return { line: lines.join("\n"), ms: partMs(part) + 1500 };
+  }
+  // else spoken: each line in its voice, made before the melody starts, then said at its phrase
+  const phrases = phrasesOf(part);
+  const voices = await Promise.all(lines.map((text) =>
+    apiLater<{ audioBase64?: string | null }>("/api/ai/speak", { text, ...(named ?? { daemon: true }) }).then((r) => r.audioBase64 ?? null).catch(() => null)));
+  if (turn !== mine) return { line: "" };
+  if (melody) play(melody);
+  voices.forEach((b64, i) => { if (b64 && phrases[i]) play(voiceUri(`sung-${i}`, b64), phrases[i].at); });
+  return { line: lines.join("\n"), ms: partMs(part) + 1500 };
 }
 export const stopSinging = stopAll;
 const partMs = (p: SongPart) => (p.notes.reduce((n, [, b]) => n + b, 0) * 60000) / p.bpm;

@@ -307,7 +307,7 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
   // a talk or a voice answers only once it is whole -- the module setting a daemon up, hearing it, thinking: seconds more
   // than 8 on LTE, and the watch's talk through the phone came back "the phone did not answer" (the user, 2026-10-28).
   // Never cut short and tried again by the relay either: that would ask the same talk twice.
-  const slow = /^\/api\/ai\//.test(path) ? 45000 : 0;
+  const slow = /^\/api\/(ai\/|sing\/own)/.test(path) ? 45000 : 0;
   const homeAt = async (base: string, ms: number) => {
     stillHere();
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), ms);

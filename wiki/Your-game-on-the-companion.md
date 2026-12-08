@@ -17,7 +17,7 @@ the game's are.
 |---|---|
 | **TODAY** | **YOUR GAME** -- where you last saved, how many MARKS you hold, your MONEY and what the CASINO has waiting for the next SYNC -- and **IN THE LIBRARY**, what waits there; each opens its place |
 | **DAEMON** | the party as the game draws it, the **INDEX**, **SOUNDINGS**, **DREAMS** and, once the book is held, **READS** |
-| **LIBRARY** | a bookcase, a shelf per kind: FOUND IN THE GAME (THE GUIDE, THE SUBTLE LAYER), MANUALS (QUICK START, THE PLAYER'S MANUAL, THE COMPANION, THE WATCH, THE GLASSES, THE CARDPUTERS, PLAYING TOGETHER, A BIGGER MIND), HISTORY AND STUDY (THE OLD WORD, CALLOW SCHOOL) and YOUR OWN PAGES (the NOTEBOOK, the SONGBOOK and STREAM) |
+| **LIBRARY** | a bookcase, a shelf per kind: FOUND IN THE GAME (THE GUIDE, THE SUBTLE LAYER), MANUALS (QUICK START, THE PLAYER'S MANUAL, THE COMPANION, THE WATCH, THE GLASSES, THE CARDPUTERS, PLAYING TOGETHER, A BIGGER MIND), THE DAEMICOM (its four books), HISTORY AND STUDY (THE OLD WORD, CALLOW SCHOOL) and YOUR OWN PAGES (the NOTEBOOK, the SONGBOOK and STREAM) |
 | **YOU** | you as the game draws you, the save's facts, the MARKS and ROOTS, the region maps, GROVES, GAME EVENTS, **THE ROAD AHEAD** and **TRADE** ([Trading](Trading)) |
 
 ## When the game saves
@@ -74,12 +74,13 @@ not named; **?** means the save cannot say.
 ## The LIBRARY
 
 **A bookcase** (C-145, C-156, C-320): an antique walnut case, a brass plate on each shelf, and every book standing face
-out by its own cover; tap one and it opens as a page of its own, **‹ LIBRARY** back to the shelves. Four shelves:
+out by its own cover; tap one and it opens as a page of its own, **‹ LIBRARY** back to the shelves. The shelves:
 
 | shelf | its books |
 |---|---|
 | **FOUND IN THE GAME** | the books your save has found -- THE GUIDE, THE SUBTLE LAYER -- each only once found; until then *The books you find in the game will stand here.* |
 | **MANUALS** | QUICK START, THE PLAYER'S MANUAL, **THE COMPANION**, THE WATCH, THE GLASSES, THE CARDPUTERS, PLAYING TOGETHER, A BIGGER MIND |
+| **THE DAEMICOM** | the console's four books, for everyone, with or without a save: THE LORE OF THE DAEMICOM, THE DAEMICOM USER MANUAL, THE BOOK OF FAMILIARS, THE BOOK OF TALISMANS (DAEMONS T-622, DRAFT) |
 | **HISTORY AND STUDY** | THE OLD WORD, CALLOW SCHOOL |
 | **DESIGNS** | EMBODIED: a daemon in a robot body, the design for review ([the PDF](https://github.com/CodeMusic/DAEMONS/blob/main/docs/DAEMONS-embodied.pdf)); nothing in it is built (C-549, DRAFT) |
 | **YOUR OWN PAGES** | the NOTEBOOK, the SONGBOOK, STREAM |
@@ -185,6 +186,14 @@ back to the shelves.
   given it, to try before then; your save is never touched ([Settings](Settings#developer-mode)).
 - **STREAM** -- every lesson a MARK or a ROOT has opened, read as their pages read them: its first line leading and the
   rest as points, and where it was opened.
+
+**THE DAEMICOM's four books** -- THE LORE OF THE DAEMICOM, THE DAEMICOM USER MANUAL, THE BOOK OF FAMILIARS and THE BOOK
+OF TALISMANS, in the LIBRARY from the start, nothing to find first. What each is: the DAEMONS wiki's
+[Books](https://github.com/CodeMusic/DAEMONS/wiki/Books). Every word DRAFT.
+
+**LISTEN** (C-277), in a book that has a recording, plays the whole book in its own voice, by chapters, and goes on from
+where you left it. A phone fetches it once and keeps it, so it plays with no signal and with the screen locked; **SHARE**
+hands it on. When a newer reading is out, the next LISTEN fetches it. On the DAEMICOM's four it comes with the next app build.
 
 **READ ALOUD** (C-208) is on every chapter of THE SUBTLE LAYER and THE GUIDE and every NOTEBOOK page with words: a
 paragraph at a time, in the INDEX voice, the next asked for while one plays. The voice needs the companion; a phone

@@ -15,7 +15,8 @@ no model at all (C-196).
 
 | where | how | state |
 |---|---|---|
-| the phone | DAEMON, Yours, **HOLD TO TALK** (with a daemon on your device); and **ASK THE GUIDE** in the LIBRARY's GUIDE, typed or held and spoken, once your save has found it (C-209) | built; needs a current phone build (`./bindCompanion.sh phone`) |
+| the phone | DAEMON, Yours: **hold the daemon** in its den (C-684) or **HOLD TO TALK** under it (with a daemon on your device); and **ASK THE GUIDE** in the LIBRARY's GUIDE, typed or held and spoken, once your save has found it (C-209) | built; needs a current phone build (`./bindCompanion.sh phone`) |
+| the phone's lock screen | **TALK**, a lock-screen key or control: [hands free](#talk-hands-free) (C-739) | built; iOS 18 for the control |
 | an INDEX entry | **LISTEN** on any entry in DAEMON, INDEX (the phone and the site: a spinner you can stop while the voice is made, HUSH while it speaks), the Tab5's INDEX, or press on the entry on a board | runs on the site |
 | the T-Embed CC1101 | **hold the dial** half a second on a home page; the TALK screen shows what it heard and the answer, and the speaker says it | **runs** -- over Wi-Fi or the cable; away from both, through the paired phone |
 | the plain T-Embed, the SI4732 | **hold the dial** at home | built, not yet run |
@@ -29,7 +30,7 @@ no model at all (C-196).
 | the BOX-3 | its **wake word**, or a tap on its screen: Home Assistant's own voice assistant, with the daemon for a face. With the companion as its conversation agent, the daemon answers ([Home Assistant and the BOX-3](Home-Assistant-and-the-BOX-3)) | the box **runs**; the daemon as its agent built, not yet tried in a real Home Assistant |
 | a phone hosting on its own | -- talking needs the companion on a computer | |
 | away from home | talking and read aloud need home or the paired phone: the relay carries words, not a recording or a voice | |
-| no network at all | an LLM630 behind a T-Embed, chosen with `BRAIN` down the cable | client built, not yet run: [docs/LLM630.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/LLM630.md) |
+| no network at all | an LLM630 behind a T-Embed, chosen with `KIT` down the cable | client built, not yet run: [docs/LLM630.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/LLM630.md) |
 
 On a board, the back button stops the voice. **The daemon remembers**: tell it something, then ask about it -- it
 remembers for fifteen quiet minutes, on that device, and nothing is written down. Ask *what should I do next?* and it
@@ -47,6 +48,43 @@ every talk, write-up, dream and WHAT'S NEW span the house's mind has in hand
 in the house, and the INDEX voice through n8n -- have *daemon* and *daemons* respelled the way they are said, whatever
 their case; the words shown and kept are never changed. DAEMONS' n8n workflows do the same for what their own voices
 are handed.
+
+## TALK, hands free
+
+**TALK** is a conversation on the phone without holding anything (C-739). The screen fills with a wave of what it hears.
+Speak, then pause: the daemon answers aloud and listens again, remembering what was said. Tap the wave to end your turn
+sooner. ✕ ends it, and so do two turns with nothing said. Put TALK on your lock screen from
+[Host on your phone](Host-on-your-phone#9-sites-widget-settings-and-the-lock-screen).
+
+Begin with one of these and it is done instead of answered:
+
+| say | and |
+|---|---|
+| **paint** ... or **draw** ... | THE EASEL paints it |
+| **sing about** ... | IT SINGS makes a song about it |
+| **sing along**, **sing your song** | it sings its own song, as far as it knows it |
+| **sing your song about** ... | its own song with new words about that ([It sings](#it-sings)) |
+| **open** ... | that site or tab: *open the engine room* |
+| **dream** ... | REVERIE makes a drift about it |
+
+**Staying on the lock screen** (BETA, iOS 18 and later) is off until you choose it in WIDGET SETTINGS. With it on, the
+TALK control listens and answers there, once for each press and without unlocking; anything in the table above waits
+until you next open the app. With it off, the control opens the app on the wave from iOS 26 on. On iOS 18 to 25 it
+cannot open the app, so it talks on the lock screen either way.
+
+## It sings
+
+Every daemon has a song of its own from the game, and in the app it sings it.
+
+- **Its own song** (C-710): play it from **ITS SONG** on the daemon's page or in the studio, or a daemon's **SONG** in
+  the INDEX. Each verse it knows whole is sung in that daemon's own voice, over your game's instrument; a verse it is
+  still learning plays as music.
+- **"Sing your song about ..."** (C-740), said to it: the same melody, with new words about what you named. It may take
+  up to a minute; if the singing is not ready by then, the words are spoken over the music instead.
+
+The hub makes the singing at home, through the local cloud's singing door (`seer/singing`), which needs the Tiiny's
+voice. The carried daemon's song is made at night; any part missing when you play it plays as music, and is sung next
+time. A phone hosting on its own, or away from home, has the music alone. State: built; needs a current phone build.
 
 ## Or: the AI board in the house
 

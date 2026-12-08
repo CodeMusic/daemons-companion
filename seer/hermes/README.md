@@ -71,6 +71,10 @@ the older plugin.
 **Email** (C-769; `docs/HERMES.md` 11): `python3 seer/hermes/plugin/mail_setup.py` takes an inbox's app password and tries
 it, `--check` tries those it has, `--remove ADDRESS` takes one out. Restart the gateway after. With none, email is off.
 
+**The project's daemons** (C-767; `docs/HERMES.md` 13): `~/.daemons-text.json`, mode 0600, `{"key": "<64 random hex digits>",
+"account": "<an admin's name on EUDAIMONIA>"}`, on the machine that runs Hermes, EUDAIMONIA and FIELDS. Without it only the ticket
+commands work. Deleting it turns the rest off at once. What the Owner can text is in the wiki, *Texting RoverByte*.
+
 ## The morning brief
 
 Every day at 07:30 Hermes sends a text to its iMessage home chat (BlueBubbles): the day, the meetings since yesterday

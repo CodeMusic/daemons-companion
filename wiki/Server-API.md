@@ -63,6 +63,7 @@ of at most 4 MB: a bigger one is refused with 413, and one that is not JSON with
 | `GET /api/progress` | GAME EVENTS -- every row held, not yet (and then unnamed) or unknown -- and CALLOW SCHOOL: the floors stood on, the TEXTBOOK, the DIPLOMA, the best and last mark, the sittings and the grade (*alone too*) |
 | `GET /api/play` | the instrument the save's edition plays (the HARP for CONTENT, the FLUTE for CONTEXT), whether the save holds it yet, and each song learned or only heard; `?preview=1`, for a check, as if held with every song learned (*alone too*) C-419 (3): `summonable`, the daemons the INDEX has seen, whose OPENINGS (songs.json's `summons`) PLAY FREELY listens for, and `summoned`, those that have come C-485: `knows`, how much of its own verse each daemon the player holds knows (0..1; one not held sings its own verse as not yet learned), and `shiny`, those whose song a shiny sings |
 | `POST /api/play/summoned` | `{species}` -- a daemon came to its song in PLAY FREELY (C-419 (3), DAEMONS T-598): kept once, only one the INDEX has seen, with the most of its own verse it has known as it came (C-485); `{species, name, share, quotation, summoned}` -- `share` the hub's count (0 for one the player does not hold), `quotation` its verse's words whole once `share` is 1, else null (*alone too*) |
+| `GET /api/daemicom` | DAEMONS T-622: the DAEMICOM's four books, whole, with or without a save: `{books: [{id, title, lines, draft, cover, sections}]}`, `id` one of `lore`, `daemicom`, `familiars`, `talismans` (*alone too*) |
 | `GET /api/guide` | whether the save has found THE GUIDE, and once it has, the book by part and chapter, with its title and author for a screen to set over the cover (*alone too*) |
 | `GET /api/books`, `GET /api/book?book=&n=` | C-208: the books the save holds, as a watch's BOOKS reads them -- the shelf and its chapters, then one chapter; never `?preview` (*alone too*) |
 | `GET /api/book/recording?book=&title=` | C-331: a book's own recording of one chapter, as raw 16 kHz 16-bit mono samples, cut once from its published reading -- THE GUIDE and THE SUBTLE LAYER only; 404 when the chapter has none, and the watch reads it in the INDEX voice instead |
@@ -108,6 +109,7 @@ the day's luck and dress
 | `GET /api/casino` | THE HOUSE: the day's luck and return with every reason (`context`), the hour and the weather (`world`), the holiday, and everyone at the reels in the last two minutes -- each by its device and the daemon it hosts, with the odds it last said and its reasons, the string's among them (`players`) |
 | `GET`/`POST /api/weather` | the city whose real weather the devices follow (`{city}`; `""` forgets it), and the weather there now -- from Open-Meteo, asked every fifteen minutes while a city is set |
 | `GET /art/subtle/<picture>_<frame>.png` | one of THE SUBTLE LAYER's pictures (and `/art/subtle/cover.png`, its cover, without lettering); `GET /api/art?subtle=<picture>_<frame>` the same as base64, for the phone away |
+| `GET /art/<id>/<picture>_<frame>.png` | one of the DAEMICOM's books' pictures, `<id>` as in `/api/daemicom` (and `/art/<id>/cover.png`, without lettering) |
 | `GET /art/head` | where a daemon's head is in its picture, for a holiday hat: `?slot=` (a party daemon) or `?species=` |
 | `GET /art/casino/<piece>.png` | one of the CASINO's drawn pieces or hats, as the boards draw them; `?a=` and `?b=` the holiday's or the season's two colours, `?day=` the day's (each `RRGGBB`) |
 
@@ -231,6 +233,8 @@ Every device's state carries the last ten minutes' broadcasts as `casts`.
 | `POST /api/mind/forget` | C-253: `{kept}` lets one kept moment go, or `{what: "yesterday" \| "month"}` |
 | `GET /api/whatsnew/digests` | C-318: WHAT'S NEW's spans told so far, and the latest build |
 | `POST /api/whatsnew/digest` | `{from, to, user, device}` -- a span of builds told by the house's mind, in the background (202); `{forget: id}` |
+| `GET /api/brain/connectome` | C-533: every machine's minds, and what each can do -- names only, never an address or a key. For a paired phone or this machine |
+| `POST /api/brain/signal` | C-533: a device asks the house's brain with a signal ([docs/BRAIN.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/BRAIN.md), section 3). For a paired phone, a linked board at home, or this machine (not through a proxy). It serves `cortex.language` `speak` (`{said, system?, most?}`) and `cortex.auditory` `hear` (`{wav}`, base64); any other region is 501. The hub uses only its home minds. At most two at once for each key and six for all devices (429), two minutes each (504), and 3 MB a request (413). No device sends one yet |
 | `POST /api/ai/modules` | the AI boards to ask, set by hand (AN AI BOARD ON YOUR NETWORK) or from the hub's own search ([The hub and its AI](The-hub-and-its-AI)) |
 
 ## Meetings and voice notes (C-212, C-199, C-316)
@@ -305,7 +309,7 @@ SETTINGS, Home Assistant card; see [Home Assistant and the BOX-3](Home-Assistant
 | `POST /api/settings/backup/now`, `POST /api/settings/backup/prove` | an exchange with the vault now; PROVE NOW, everything taken back into memory and opened (C-662) -- this machine only |
 | `POST /api/settings/backup/restore` | `{code}` -- C-672: on a `fresh` hub, everything back from the vault beside its database; the server starts again to take it -- this machine only |
 | `GET /api/backup/notice` | C-693: TODAY's notice while the backup is on -- `{notice: null}`, or `{kind: "proof", at, wrong}` when the last proof did not open everything, or `{kind: "quiet", since, error}` after a day without reaching the vault |
-| `POST /api/pair/code` | a six-digit pairing code, good once for ten minutes |
+| `POST /api/pair/code` | a six-digit pairing code, good once for ten minutes. Up to eight can be open at once, so two devices can pair together; five wrong tries from one address pause that address only (C-560) |
 | `POST /api/pair` | `{code, name}` -- pair a phone: answers with its key and the relay's address |
 | `GET /api/pair/phones`, `POST /api/pair/forget` | the paired phones, and forgetting one |
 | `GET /api/version` | the server's commit, and whether the app has changed since a build |

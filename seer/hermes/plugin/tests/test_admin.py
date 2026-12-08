@@ -155,3 +155,12 @@ def test_hub_add_person():
     assert h.add_person("Sam", "friend", "h2") and calls == [("POST", "/api/hermes/people", {"name": "Sam", "type": "friend", "hash": "h2"})]
     h._call = lambda *x, **k: None
     assert not h.add_person("Sam", "friend", "h2")
+
+
+def test_someone_let_in_gets_a_contact_card(w):
+    h, t, let, _ = w
+    made, works = [], [True]
+    ad = a.Admin(h, lambda: {"h1": "+15550123"}, lambda: {OWNER}, let.append, t, card=lambda *x: made.append(x) or works[0])
+    say(ad, "who's waiting")
+    assert "contacts" not in say(ad, "approve 1 as family named Sam") and made == [("Sam", "+15550123", "Family")]
+    assert "contacts" in say(ad, "approve 2 as friend") and len(made) == 1      # its whole handle is not known here

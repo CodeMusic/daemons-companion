@@ -3,8 +3,7 @@
 `pre_gateway_dispatch` runs before Hermes's own auth and pairing, so every text passes here first:
   - an owner handle (BLUEBUBBLES_ALLOWED_USERS, read as Hermes reads it) in a DM goes straight through, hub or no hub;
   - a person the hub knows goes through, and is put on Hermes's pairing allow-list so Hermes's own check lets them in;
-  - a stranger is held as a request on the hub and dropped -- silently, or with one line on their first text when the
-    Acquaintance type says `unknownReply: "line"`; a group with a stranger in it is held as a request for that member;
+  - a stranger is held as a request on the hub and dropped, with one bark, once ever (C-792); a group with a stranger in it is held as a request for that member;
   - with the hub unreachable (or its answer stale), everyone but the owner's DMs is dropped (fail closed).
 The hook runs on the gateway's event loop, so it never waits long there: its hub calls take a 1 s timeout, a failed
 one (or the sync thread finding the hub down) opens a 30 s breaker in which guests are answered from the cache or
@@ -49,8 +48,10 @@ PLATFORM = "bluebubbles"            # gateway/config.py Platform.BLUEBUBBLES.val
 MAIL = "daemons_mail"               # C-769: our own email adapter (post.py)
 HERMES_MAIL = "email"               # Hermes's own, which nothing here guards: always refused
 MANAGED_NAME = "daemons_levels"     # the user_name written beside a handle this plugin put on the pairing list
-# DRAFT (docs/HERMES.md 5): the one line a stranger may get, when the Acquaintance type's unknownReply is "line"
-UNKNOWN_LINE = "I only chat with people I know — I've let my human know you said hi 🐾"
+# C-792, DRAFT: what a stranger gets instead, once ever
+BARK = "Woof! Woof woof! Arf! 🐾 My owner hasn't approved you yet. If you know {who}, reach out to them."
+MAX_BARKS = 10                      # new strangers barked at in a day: past it they are only held
+MAX_BARKED = 5000
 # DRAFT: shown to the owner, as a request's first text, for a stranger met in a group (never the sender's words)
 GROUP_NOTE = "(seen in a group chat)"
 DOWN_AFTER = 600.0                  # seconds without the hub before guests come off the allow-list (HERMES.md 3)
@@ -287,6 +288,9 @@ class Door:
         self._lock = threading.Lock()
         self.seen, self.levels = self._load()
         self.chats = self._load_chats()     # C-750: hub hash -> the DM chat the guest was last seen in
+        self.barked = self._load_barked()   # C-792: hub hash -> when it was barked at
+        self.manners = None                 # C-792: register() sets it (manners.py), and the contacts (contacts.py)
+        self.contacts = None
         self.notifier = None                # C-750: register() sets it; the sync loop calls it
         self._loop = None                   # the gateway's loop, noted from the dispatch hook
         self.version, self.last_ok, self.parked = None, clock(), False
@@ -324,6 +328,30 @@ class Door:
         except (OSError, ValueError, AttributeError):
             return {}
 
+    def _load_barked(self) -> dict:
+        try:
+            b = json.loads(self.seen_path.read_text()).get("barked") or {}
+            return {str(k): float(v) for k, v in b.items()}
+        except (OSError, ValueError, AttributeError, TypeError):
+            return {}
+
+    def _bark(self, h: str | None, raw: str) -> bool:
+        """C-792: may this stranger be barked at now? Once ever, and kept on disk before it is said. Only a whole number
+        or an email: a bank's short code is not barked at."""
+        if not h or not ("@" in raw or len(re.sub(r"\D", "", raw)) >= 7):
+            return False
+        now = time.time()
+        with self._lock:
+            if h in self.barked or sum(now - t < 86400 for t in self.barked.values()) >= MAX_BARKS:
+                return False
+            self.barked[h] = now
+            while len(self.barked) > MAX_BARKED:
+                self.barked.pop(min(self.barked, key=self.barked.get))
+            if self._save_locked():
+                return True
+            self.barked.pop(h, None)
+            return False
+
     def _note_chat(self, h: str | None, chat: str) -> None:
         if not h or not chat:
             return
@@ -340,7 +368,7 @@ class Door:
             tmp = p.with_name(p.name + ".tmp")
             fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, "w") as f:
-                json.dump({"handles": self.seen, "levels": self.levels, "chats": self.chats}, f, indent=1, sort_keys=True)
+                json.dump({"handles": self.seen, "levels": self.levels, "chats": self.chats, "barked": self.barked}, f, indent=1, sort_keys=True)
             os.chmod(tmp, 0o600)
             os.replace(tmp, p)
             return True
@@ -448,11 +476,25 @@ class Door:
                     return _skip("could not record this handle")   # passing would set off Hermes's pairing reply
                 if not is_group:
                     self._note_chat(w.get("hash"), src.chat_id)
+            if is_group and self.manners is not None and not self.manners.heard(event, (w.get("person") or {}).get("name"),
+                                                                                self._form_name(src.chat_id)):
+                return None                 # C-792: not to RoverByte, so no command; whether to speak is the turn's to say
             return self._commands(event, gateway, sender, w.get("level"), w)
         if self._hub_open():
             return HELD                 # the cache says stranger, but the hub cannot take a request now
         self._hold_off_loop(event, gateway, sender, members, is_group)
         return HELD
+
+    def _form_name(self, chat: str) -> str | None:
+        """The name of the daemon a chat is talking to, when it is not RoverByte."""
+        from .perspective import ROVERBYTE
+        species = self.forms.form(chat) if self.forms is not None else ROVERBYTE
+        if species == ROVERBYTE or self._hub_open():
+            return None
+        rows = self.hub.daemons(timeout=DISPATCH_TIMEOUT)
+        if rows is None:
+            self._trip()
+        return next((r["name"] for r in rows or [] if r["species"] == species), None)
 
     def _letter(self, event, src):
         """C-769: an email, which post.py has already proved and asked the hub about; asked again here, where Hermes's
@@ -493,7 +535,9 @@ class Door:
             return None
         if self.replies is not None:
             admin = getattr(self.replies, "admin", None) if owner_dm else None      # C-765: the owner's own DM only
-            hit = (admin.read(chat, text) if admin is not None else None)
+            to = getattr(self.replies, "texting", None) if owner_dm else None            # C-792: and here
+            hit = to.read(chat, text) if to is not None else None
+            hit = hit or (admin.read(chat, text) if admin is not None else None)
             hit = hit or self._whole(forms, chat, text, ROVERBYTE) or match(text, self._command_table())
             if hit is not None:
                 adapter = getattr(gateway, "adapters", {}).get(src.platform) if gateway is not None else None
@@ -616,8 +660,7 @@ class Door:
                     self._remember(r.get("hash"), s, None)
                 if s == sender:
                     first = r
-            return bool(not is_group and first and not first.get("blocked") and first.get("count") == 1
-                        and self._unknown_reply() == "line")
+            return bool(not is_group and first and not first.get("blocked") and self._bark(first.get("hash"), sender))
 
         try:
             loop = asyncio.get_running_loop()
@@ -628,7 +671,8 @@ class Door:
         async def job():
             try:
                 if await loop.run_in_executor(self._hold_pool(), work):
-                    self._send(gateway, src, UNKNOWN_LINE)
+                    who = (os.environ.get("DAEMONS_OWNER_NAME") or "").strip() or "my owner"
+                    self._send(gateway, src, BARK.format(who=who))
             except Exception:
                 log.exception("daemons_levels: could not hold a request")
             finally:
@@ -646,16 +690,6 @@ class Door:
             if w is not None and not _ok(w):
                 out.append(m)
         return out
-
-    def _unknown_reply(self) -> str:
-        st = self.hub.state(timeout=DISPATCH_TIMEOUT)
-        if st is None:
-            self._trip()
-            st = {}
-        for t in st.get("types") or []:
-            if isinstance(t, dict) and t.get("id") == "acquaintance":
-                return t.get("unknownReply") or "silent"
-        return "silent"
 
     # ---- groups: who is in them
     def _group_members(self, event, gateway) -> list | None:
@@ -772,6 +806,8 @@ class Door:
                 except Exception:
                     log.exception("daemons_levels: allow-list sync failed")
                 self._notify()
+                if self.contacts is not None and not self._hub_open() and self.contacts.due():
+                    self.contacts.run()     # C-792: never raises
                 self._wake.wait(interval)
                 self._wake.clear()
 

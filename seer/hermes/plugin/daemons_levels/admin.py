@@ -30,6 +30,7 @@ NO_LEVEL = "I don't know the level '{level}'. Which one for {who}? {levels}"
 MANY = "Which one? Text 'approve 1', or 'approve all'."
 GONE = "I can't find {what} in the list. Text 'who's waiting' to see it."
 ADDED = "{who}: added as {level} 🐾"
+NO_CARD = ". I couldn't add them to my contacts, so please do"
 FAILED = "{who}: I couldn't add them just now"
 CANCELLED = "OK, nobody was added"
 DOWN = "I can't reach the list just now 🐾"
@@ -65,8 +66,10 @@ def _who_is(words: str) -> str:
 
 
 class Admin:
-    def __init__(self, hub, seen=lambda: {}, owners=lambda: set(), after=lambda raw: None, clock=time.monotonic):
-        """`seen`: hash -> raw handle; `owners`: the owner's handles; `after(raw or None)`: someone was let in."""
+    def __init__(self, hub, seen=lambda: {}, owners=lambda: set(), after=lambda raw: None, clock=time.monotonic, card=None):
+        """`seen`: hash -> raw handle; `owners`: the owner's handles; `after(raw or None)`: someone was let in;
+        `card(name, raw, level)`: C-792, a contact card made for them (False: it could not be)."""
+        self.card = card
         self.hub, self.seen, self.owners, self.after, self.clock = hub, seen, owners, after, clock
         self._shown: dict[str, Shown] = {}
         self._lock = threading.Lock()
@@ -218,5 +221,8 @@ class Admin:
             ok = self.hub.add_person(called, level[0], r["hash"])
             out.append((ADDED if ok else FAILED).format(who=called if called == w else f"{called} ({w})", level=level[1]))
             if ok:
-                self.after(self.seen().get(r["hash"]))
+                raw = self.seen().get(r["hash"])
+                self.after(raw)
+                if self.card is not None and not (raw and self.card(called, raw, level[1])):
+                    out[-1] += NO_CARD
         return "\n".join(out)

@@ -14,3 +14,8 @@ def _no_hermes_adapter_patch(monkeypatch):
     import daemons_levels
     monkeypatch.setattr(daemons_levels, "_bluebubbles_class", lambda: None)
     monkeypatch.setattr(daemons_levels, "_references_module", lambda: None)     # C-770: test_refs.py says so itself
+    # C-792: no test reads this Mac's contacts, opens Contacts or leaves a notice; test_contacts.py hands in its own
+    from daemons_levels.contacts import App, Contacts
+    monkeypatch.setattr(Contacts.__init__, "__defaults__", tuple(
+        (lambda *a: None) if getattr(f, "__name__", "") in ("read", "to_eudaimonia") else f for f in Contacts.__init__.__defaults__))
+    monkeypatch.setattr(App, "_run", lambda *a: None)

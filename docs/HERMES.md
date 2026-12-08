@@ -115,12 +115,32 @@ take them out for one chat. So:
 ## 5. Requests
 
 A text from a number the hub does not know is **held**, never answered by the model: the hub keeps the hash, the last
-four digits, the time, and the first message (cut to 280 characters, kept 30 days). The type's `unknownReply` setting
-(on the Acquaintance row, my call) chooses silence or one fixed line ("I only chat with people I know — I've let my
-human know you said hi 🐾"). The same number texting again adds to the one request; at most 20 requests are held.
+four digits, the time, and the first message (cut to 280 characters, kept 30 days). They get
+one bark, once ever (C-792, below), which takes the place of `unknownReply`. The same number texting again adds to the one request; at most 20 requests are held.
 Adding someone from EUDAIMONIA asks for a type and a name; the hub keeps the name, the last four and the hash.
 **The full number is never stored** (TEXTING.md's rule): the plugin learns it again from the next text, matched by hash.
 Declining blocks the hash.
+
+### Who may text is kept in Rover's contacts (C-792, the user 2026-12-07)
+
+Once a day `contacts.py` reads the address book on Hermes's Mac. The note on a card is that person's level (Admin, Family,
+Friend, Acquaintance, and nothing else in it), for every number and email on it; a number is the same with or without
+its +1. No level in the note: a new person is a Friend, one already let in keeps theirs, and a notice goes to EUDAIMONIA
+(`tickets.py notice`, not written yet). **A note never makes a new Admin**: that is a shell, so the notice asks the owner to do it.
+A handle off every card comes off the list; people let in by hand stay. Cards that are plainly one person are merged, with a copy of
+both kept first. Someone the owner lets in by text gets a card. Contacts that cannot be read, or the hub down: nothing changes.
+`DAEMONS_OWNER_NAME` in Hermes's .env is who the bark tells a stranger to reach out to.
+
+### Texting a contact (C-792)
+
+`texting.py`, in the owner's own DM only: "text Mom and ask how she is" shows a line, and "yes" sends it; "text Mom: words"
+sends those words at once. To the top number on the card, never through the model's own tools.
+
+### Manners in a group (C-792)
+
+`manners.py`: named, or replied to, RoverByte answers. Otherwise the turn is shown the group's last lines and may answer
+`[SILENT]`, which is never sent. Between other people it stays out unless there is a good reason, and says it is
+interrupting. Commands in a group need its name.
 
 ## 6. The HERMES area in EUDAIMONIA
 

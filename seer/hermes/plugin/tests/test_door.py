@@ -27,7 +27,7 @@ from enum import Enum
 import pytest
 
 from daemons_levels import door as door_mod
-from daemons_levels.door import Door, UNKNOWN_LINE, end_sessions_of, owner_handles, sync_allowlist, widened_owners
+from daemons_levels.door import BARK, Door, end_sessions_of, owner_handles, sync_allowlist, widened_owners
 
 
 class Platform(Enum):
@@ -261,19 +261,31 @@ def test_stranger_is_held_not_answered(world):
     d, hub, gw, sessions, _ = world
     assert dispatch(d, gw, sessions, dm(STRANGER, "hello?")) == {"action": "skip", "reason": "daemons_levels: held as a request"}
     assert hub.held == [(STRANGER, "hello?")]
-    assert gw.adapter.sent == []                                   # Acquaintance's unknownReply is silent
+    assert gw.adapter.sent == [(f"iMessage;-;{STRANGER}", BARK.format(who="my owner"))]
     assert not gw.pairing_store.is_approved("bluebubbles", STRANGER)
     assert d.seen == {"h-0123": STRANGER}                         # learned by the hub's hash, for the sync
 
 
-def test_stranger_gets_one_line_when_type_says(world):
+def test_a_stranger_is_barked_at_once_ever(world, monkeypatch):
     d, hub, gw, sessions, _ = world
-    hub.types[2]["unknownReply"] = "line"
-    dispatch(d, gw, sessions, dm(STRANGER, "hello?"))
-    dispatch(d, gw, sessions, dm(STRANGER, "anyone?"))
-    assert gw.adapter.sent == [(f"iMessage;-;{STRANGER}", UNKNOWN_LINE)]       # one line, on the first text only
-    assert UNKNOWN_LINE == "I only chat with people I know — I've let my human know you said hi 🐾"
-    assert len(hub.held) == 2
+    monkeypatch.setenv("DAEMONS_OWNER_NAME", "Sam")
+    for t in ("hello?", "anyone?"):
+        dispatch(d, gw, sessions, dm(STRANGER, t))
+    hub.requests.clear()                                           # the request ran out, or was declined
+    dispatch(d, gw, sessions, dm(STRANGER, "a month later"))
+    assert gw.adapter.sent == [(f"iMessage;-;{STRANGER}", BARK.format(who="Sam"))] and len(hub.held) == 3
+    again = Door(hub, seen_path=d.seen_path, owners={OWNER})       # ...and a restart
+    dispatch(again, gw, sessions, dm(STRANGER))
+    assert len(gw.adapter.sent) == 1
+
+
+def test_no_bark_at_a_short_code_nor_past_the_days_most(world):
+    d, hub, gw, sessions, _ = world
+    dispatch(d, gw, sessions, dm("262966", "your code is 123456"))
+    assert gw.adapter.sent == []
+    for i in range(door_mod.MAX_BARKS + 3):
+        dispatch(d, gw, sessions, dm(f"+1555{1000 + i}"))
+    assert len(gw.adapter.sent) == door_mod.MAX_BARKS
 
 
 def test_known_guest_passes_through(world):
@@ -631,7 +643,6 @@ def test_dispatch_calls_use_a_short_timeout(world):
 
 def test_hold_runs_off_the_loop_and_the_owner_never_waits(world):
     d, hub, gw, sessions, _ = world
-    hub.types[2]["unknownReply"] = "line"
     hub.hold_gate = threading.Event()
 
     async def go():
@@ -646,7 +657,7 @@ def test_hold_runs_off_the_loop_and_the_owner_never_waits(world):
     asyncio.run(go())
     assert hub.held == [(STRANGER, "hello?")]
     assert d.seen == {"h-0123": STRANGER}
-    assert gw.adapter.sent == [(f"iMessage;-;{STRANGER}", UNKNOWN_LINE)]
+    assert gw.adapter.sent == [(f"iMessage;-;{STRANGER}", BARK.format(who="my owner"))]
 
 
 # ---- review fix 2: an approval this plugin made is never outlived by a lost seen.json
@@ -771,9 +782,8 @@ def test_pending_holds_are_capped(world):
 
 def test_hold_path_uses_short_timeouts(world):
     d, hub, gw, sessions, _ = world
-    hub.types[2]["unknownReply"] = "line"
     dispatch(d, gw, sessions, dm(STRANGER))
-    assert hub.hold_timeouts == [door_mod.DISPATCH_TIMEOUT] and hub.state_timeouts == [door_mod.DISPATCH_TIMEOUT]
+    assert hub.hold_timeouts == [door_mod.DISPATCH_TIMEOUT]
 
 
 def test_a_failed_hold_opens_the_breaker(world):
@@ -848,7 +858,6 @@ def test_a_known_handle_held_from_a_stale_answer_is_forgotten_not_requested(worl
     """Final review I4: someone added less than a minute ago still has an 'unknown' cached; their text is held, the
     hub answers that they are known, and the door drops the cached answer so their next text goes through."""
     d, hub, gw, sessions, _ = world
-    hub.types[2]["unknownReply"] = "line"
     stale = {"known": False, "level": None, "person": None, "pool": None, "form": 1, "hash": hub.hash(STRANGER)}
     hub.people[STRANGER] = (FRIEND, "person-p9", "p9")             # just added on the hub
     real_ask = hub.ask
@@ -950,7 +959,7 @@ def test_stranger_command_is_held(cworld):
     d, hub, gw, sessions, _ = cworld
     d.replies = spy = Spy()
     assert dispatch(d, gw, sessions, dm(STRANGER, "which daemons")) == door_mod.HELD
-    assert spy.asked == [] and hub.held == [(STRANGER, "which daemons")] and gw.adapter.sent == []
+    assert spy.asked == [] and hub.held == [(STRANGER, "which daemons")] and len(gw.adapter.sent) == 1     # the bark
     assert dispatch(d, gw, sessions, dm(STRANGER, "@spark: hi")) == door_mod.HELD
     assert d.forms._oneoff == {}
 

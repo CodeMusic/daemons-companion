@@ -7,3 +7,7 @@ daily.json.tmp
 # C-759: how many times each daemon has spoken and sung in each chat (hashed): runtime state, never committed
 takes.json
 takes.json.tmp
+# C-792: the handles that came from Rover's contacts, and copies of merged cards: private, never committed
+contacts.json
+contacts.json.tmp
+contacts-kept/

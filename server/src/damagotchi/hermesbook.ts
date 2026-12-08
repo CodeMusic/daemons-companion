@@ -132,6 +132,13 @@ export class HermesBook {
     this.write("hermes.people", all.filter((x) => x !== q));
     return p;
   }
+  /** C-792: one handle taken from a person, as when it leaves their contact card; with their last one they go too */
+  dropHandle(personId: string, hash: string) {
+    const all = this.people(), p = all.find((x) => x.id === personId), i = p ? p.handles.indexOf(hash) : -1;
+    if (!p || i < 0) throw new Error("no person holds that handle");
+    p.handles.splice(i, 1); p.shown.splice(i, 1);
+    this.write("hermes.people", all.filter((x) => x.handles.length > 0));
+  }
   removePerson(personId: string) { this.write("hermes.people", this.people().filter((p) => p.id !== personId)); }
 
   /** who hears of a new daemon: each person's own choice, else their type's */

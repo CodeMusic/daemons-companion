@@ -482,9 +482,27 @@ const wordsVoice = (store: Store, species: number) => {
 function voiceFor(ecfg: Config, store: Store, deviceId: string, now = new Date()) {
   const d = deviceState(ecfg, store, now, deviceId).daemon as Record<string, any> | null;
   if (!d) return { species: null as number | null, recipe: voiceRecipe({}, null), own: "" };
-  const own = store.getSetting(`voice.recipe.${d.species}`) ?? "";
-  return { species: d.species as number, own, recipe: voiceRecipe({ types: d.types, category: d.category, species: d.species }, core.daemonFeelings(store, now), own) };
+  return voiceShaded(store, d.species, d.types, d.category, null, now);
 }
+// C-795: a voice as it is now -- the trainer's own recipe for its species, else its type's, shaded by how it feels: the
+// carried daemon's by the day's feelings (who null), any other daemon's by its OWN (who: its personality)
+function voiceShaded(store: Store, species: number, types: unknown, category: string | undefined, who: number | null, now = new Date()) {
+  const own = store.getSetting(`voice.recipe.${species}`) ?? "";
+  return { species, own, recipe: voiceRecipe({ types: types as string[] | string, category, species }, core.daemonFeelings(store, now, null, who), own) };
+}
+// C-795: {personality} on a voice or a song -- the daemon out of the game that is asked for. A number that is no
+// personality is 400, a daemon not out now 409 (DRAFT), both before any work is queued; absent is no one (null)
+function namedDaemon(ecfg: Config, raw: unknown): { d: ReturnType<typeof awayNow>[number] } | { error: string; status: number; code?: string } | null {
+  if (raw === undefined || raw === null) return null;
+  const p = typeof raw === "number" || (typeof raw === "string" && raw.trim()) ? Number(raw) : NaN;
+  if (!Number.isInteger(p) || p < 0 || p > 0xffffffff) return { error: "personality is a daemon's number", status: 400 };   // DRAFT
+  const d = awayNow(ecfg).find((x) => x.personality >>> 0 === p);
+  return d ? { d } : { error: "That daemon is not out of the game now.", status: 409, code: "home" };   // DRAFT
+}
+const namedVoice = (store: Store, d: ReturnType<typeof awayNow>[number], now = new Date()) => {
+  const row = SPECIES[String(d.species)];
+  return voiceShaded(store, d.species, row?.types, row?.category, core.caresFor(store, d.personality >>> 0), now).recipe;
+};
 // C-334: the carried daemon as its sleep sounds are made from it -- its INDEX self, its feelings, its care (sleepsound.ts)
 // One read of the state, not selfFacts: that reads it three times and walks four weeks of the log for the spirits, and
 // /api/sleep took seven seconds -- past the watch's four, so the Ultra heard nothing and asked for nothing (2026-11-11)
@@ -3433,12 +3451,15 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (req.method === "POST" && path === "/api/sing/own") {
         const b = await body(req);
         const about = typeof b.about === "string" ? b.about.replace(/\s+/g, " ").trim().slice(0, 200) : "";
-        if (!about) return send(res, 400, { error: "What to sing about." });   // DRAFT
         const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
-        const song = core.songNow(hostOf(ecfg), store, deviceId, new Date()), part = song && songOf(song.species, song.shiny).at(-1);
+        const who = namedDaemon(ecfg, b.personality);   // C-795: {personality} -- that daemon's own song, by its nickname
+        if (who && "error" in who) return send(res, who.status, { error: who.error, ...(who.code ? { code: who.code } : {}) });
+        if (!about) return send(res, 400, { error: "What to sing about." });   // DRAFT
+        const singer = who ? who.d : carriedDaemon(ecfg, store, deviceId);
+        const song = singer ? core.songOfDaemon(store, singer, new Date()) : null, part = song && songOf(song.species, song.shiny).at(-1);
         if (!song || !part) return send(res, 404, { error: "It has no song of its own to sing yet." });   // DRAFT
         if (!house.any) return send(res, 503, { error: "Nothing in the house can write words just now." });            // DRAFT
-        const lines = await wordsFor(carriedDaemon(ecfg, store, deviceId)?.nickname ?? "a daemon", about, phrasesOf(part).map((p) => p.notes).slice(0, 16));
+        const lines = await wordsFor(singer?.nickname ?? "a daemon", about, phrasesOf(part).map((p) => p.notes).slice(0, 16));
         if (!lines.length) return send(res, 503, { error: "No words came." });   // DRAFT
         const set = setLines(part, song.share, lines), recipe = singRecipe(song.species);
         const free = !!singDoor((k) => store.getSetting(k)) && sungVerses().list().filter((x) => x.state === "making").length < 4;
@@ -4654,12 +4675,17 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       if (req.method === "POST" && path === "/api/ai/speak") {       // C-65: an INDEX entry (or a line) in the INDEX voice
         const b = await body(req);
+        // C-795: {text, personality} -- said in that daemon's own voice, shaded by its own feelings; it wins over daemon, reader
+        // and voice, and is checked before anything is queued
+        const who = namedDaemon({ ...cfg, savePath: savePathOf(cfg, store) }, b.personality);
+        if (who && "error" in who) return send(res, who.status, { error: who.error, ...(who.code ? { code: who.code } : {}) });
+        const hisVoice = who && typeof b.text === "string" && b.text.trim() ? namedVoice(store, who.d) : null;
         // C-317 (the user, 2026-11-10: "look into the 23 s voice"): {stream: true} -- a talk's answer in the Tiiny's voice,
         // sent as it is made: the link at once, the first words in about two seconds. Not through the relay (it carries a
         // whole answer, not a stream), and only the Tiiny streams; anything else is said whole, as below.
-        if (b.stream === true && !relayed && (b.daemon === true || b.reader === true) && typeof b.text === "string" && b.text.trim()) {
+        if (b.stream === true && !relayed && (b.daemon === true || b.reader === true || hisVoice !== null) && typeof b.text === "string" && b.text.trim()) {
           const t = tiinyNow();
-          const recipe = b.daemon === true ? voiceFor(ecfg, store, deviceId).recipe : store.getSetting("voice.recipe.index") || INDEX_VOICE;
+          const recipe = hisVoice ?? (b.daemon === true ? voiceFor(ecfg, store, deviceId).recipe : store.getSetting("voice.recipe.index") || INDEX_VOICE);
           // where a voice stream is named (roverbyteseer's forwarder past LiteLLM), all of it at once, streamed straight
           // through; else, or when that will not start, all of it at once through LiteLLM (handed on only when whole).
           // C-323 (the user, 2026-11-11: "Tiiny only for now"): never in parts -- the Tiiny's voice-design model makes a
@@ -4692,8 +4718,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         // C-307: {text, daemon: true} -- a talk's answer thought elsewhere (this phone, an endpoint), said in the carried daemon's
         // own voice; {ring: "home"}: only the house's voices (the Tiiny, the boards), never n8n's
         // ({reader: true}: the same in the reader's voice -- the GUIDE's answers)
-        if ((b.daemon === true || b.reader === true) && typeof b.text === "string" && b.text.trim()) {
-          const text = b.text.replace(/\n/g, " ").slice(0, 600), recipe = b.daemon === true ? voiceFor(ecfg, store, deviceId).recipe : undefined;
+        if ((b.daemon === true || b.reader === true || hisVoice !== null) && typeof b.text === "string" && b.text.trim()) {
+          const text = b.text.replace(/\n/g, " ").slice(0, 600), recipe = hisVoice ?? (b.daemon === true ? voiceFor(ecfg, store, deviceId).recipe : undefined);
           if (b.ring === "home") return answer(PRIORITY.reading, async () => (await fromModule(text, recipe)) ?? { error: "No voice in the house could say it." });   // DRAFT
           return answer(PRIORITY.reading, () => readAloud(text, recipe));
         }

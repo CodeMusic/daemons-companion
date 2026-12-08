@@ -490,7 +490,10 @@ export interface SongNow { species: number; total: number; growth: number; train
                            shiny: boolean }                     // C-482: a shiny, so its song is a shiny's (T-602)
 export function songNow(h: Host, store: Store, deviceId = "", now = new Date()): SongNow | null {
   const d = carriedDaemon(h, store, deviceId);
-  if (!d) return null;
+  return d ? songOfDaemon(store, d, now) : null;
+}
+// C-795: the same for any daemon out of the game, by itself -- CHAT sings a daemon that no device carries
+export function songOfDaemon(store: Store, d: NonNullable<ReturnType<typeof carriedDaemon>>, now = new Date()): SongNow | null {
   const species = evolvedOf(store, d.personality)?.to ?? d.species, shiny = shinyOf(d.personality, d.otId);
   const song = songOf(species, shiny), part = song[song.length - 1];
   if (!part) return null;

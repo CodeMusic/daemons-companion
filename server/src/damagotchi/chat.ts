@@ -51,17 +51,24 @@ export async function thinkChat(minds: ChatMind[], said: string): Promise<{ answ
   return refused === null ? null : { answer: unsaid(said, refused), by: "written" };
 }
 
-/** One thing asked for twice, done once: the second is given the first's, while it is done and for a little after. What failed,
- *  or came to an error, is done again. */
-export class Once<T extends { error?: unknown }> {
+/** One thing asked for twice, done once: the second is given the first's, while it is done and, if it was `good`, for a little
+ *  after -- the last `most` of them, since a talk's is its voice too. What was not good is done again. */
+export class Once<T> {
   private had = new Map<string, Promise<T>>();
-  constructor(private keepMs = 2 * 60_000) {}
+  private done: string[] = [];
+  constructor(private good: (r: T) => boolean, private keepMs = 2 * 60_000, private most = 8) {}
   do(key: string, work: () => Promise<T>): Promise<T> {
     const was = this.had.get(key);
     if (was) return was;
     const p = work(), drop = () => { this.had.delete(key); };
     this.had.set(key, p);
-    p.then((r) => { if (r.error) drop(); else { const t = setTimeout(drop, this.keepMs) as { unref?: () => void }; t.unref?.(); } }, drop);
+    p.then((r) => {
+      if (!this.good(r)) return drop();
+      this.done.push(key);
+      if (this.done.length > this.most) this.had.delete(this.done.shift()!);
+      const t = setTimeout(() => { drop(); this.done = this.done.filter((k) => k !== key); }, this.keepMs) as { unref?: () => void };
+      t.unref?.();
+    }, drop);
     return p;
   }
 }
@@ -119,10 +126,11 @@ export class Chats {
     const had = this.kept(turn), now = this.thinking.get(turn);
     if (had) return Promise.resolve(had);
     if (now) return now.done;
-    const done = (async () => {
+    const was = this.forgets(daemon), done = (async () => {
       const r = await think();
       if (!r) return null;
       const at = new Date();
+      if (this.forgets(daemon) !== was) return { ...r, at: at.toISOString() };   // deleted while it was thought about: answered, not kept
       if (!this.texts.keep(daemon, APP, APP, said, r.answer, false, at, turn)) return this.kept(turn);   // kept meanwhile, answered elsewhere
       try { after(); } catch { /* not held */ }
       return { ...r, at: at.toISOString() };
@@ -138,7 +146,11 @@ export class Chats {
     return this.texts.keep(daemon, APP, APP, said, (safeAnswer(answer) ?? unsaid(said, answer)).slice(0, ANSWER_MOST), false, own, turn, now);
   }
 
+  // how often each conversation was deleted, this run: one begun before is not written back after
+  private forgot = new Map<number, number>();
+  forgets(daemon: number): number { return this.forgot.get(daemon) ?? 0; }
   forget(daemon: number): number {
+    this.forgot.set(daemon, this.forgets(daemon) + 1);
     const { [daemon]: was, ...rest } = this.met();
     if (was) this.put(MET, JSON.stringify(rest));
     return this.texts.forgetChat(daemon, APP, APP);

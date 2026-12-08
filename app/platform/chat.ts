@@ -3,7 +3,7 @@
 // MIND's for talk (mesh.ts ringOf). What is held is held on this phone: chats/<daemon>.json, and the carried daemon's self.
 import { Directory, File, Paths } from "expo-file-system";
 import { makeChat, type Chat, type Row, type Self } from "./chatClient";
-import { uuid, type Held, type Label } from "../state/chatTurns";
+import { twoCopies, uuid, type Held, type Label } from "../state/chatTurns";
 import { ALONE, api, apiLive, dropKept, isAway, KEPT, leaving, liveHeard, OFFLINE, offlineHeard, ON_PHONE, reached, setOffline, WIDGET } from "./net";
 import { canThink, mindHere, thinkHere } from "./mind";
 import { endpoint, endpointThink, staysHome } from "./endpoint";
@@ -13,28 +13,22 @@ import { lendOf } from "./lend";
 export { ChatNo, type Chat, type NoCode, type Page } from "./chatClient";
 export { merged, type Turn } from "../state/chatTurns";
 
-// ---- the disk: each written twice, one after the other, so a write cut short leaves the other whole ----
+// ---- the disk ----
 const dir = () => new Directory(Paths.document, "chats");
-const COPIES = ["", ".2"];
-function readFile<T>(name: string): T | null {
-  for (const c of COPIES) try {
-    const f = new File(dir(), `${name}.json${c}`);
-    if (f.exists) return JSON.parse(f.textSync()) as T;
-  } catch { /* the other copy */ }
-  return null;
-}
+const copies = twoCopies({
+  read: (f) => { const x = new File(dir(), f); return x.exists ? x.textSync() : null; },
+  write: (f, s) => {
+    const d = dir(), x = new File(d, f);
+    if (!d.exists) d.create({ intermediates: true });
+    if (!x.exists) x.create();
+    x.write(s);
+  },
+  remove: (f) => { const x = new File(dir(), f); if (x.exists) x.delete(); },
+});
+const readFile = <T,>(name: string): T | null => copies.read(name) as T | null;
 function writeFile(name: string, what: unknown) {
   if (!ON_PHONE) return;
-  try {
-    const d = dir();
-    if (!d.exists) d.create({ intermediates: true });
-    for (const c of [...COPIES].reverse()) {
-      const f = new File(d, `${name}.json${c}`);
-      if (what === null) { if (f.exists) f.delete(); continue; }
-      if (!f.exists) f.create();
-      f.write(JSON.stringify(what));
-    }
-  } catch { /* held for this run */ }
+  try { copies.write(name, what); } catch { /* held for this run */ }
 }
 function loadTurns(): Record<string, Held[]> {
   const out: Record<string, Held[]> = {};
@@ -104,7 +98,7 @@ const { heard, leave, chatsList, chatPage, sayTo, aloud, forget: forgetChat, sen
   },
   carriedKept: async () => {
     const v = KEPT.paths["/api/devices"] as Carries | undefined;     // as it is now, before anything is waited for
-    return carriedIn(v, WIDGET ? await WIDGET.widgetId() : null);
+    return v && carriedIn(v, WIDGET ? await WIDGET.widgetId() : null);
   },
   keptPage: (d) => {
     const p = KEPT.paths[`/api/chat?daemon=${d}`] as { turns?: Row[] } | undefined;

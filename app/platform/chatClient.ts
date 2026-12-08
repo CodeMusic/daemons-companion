@@ -50,7 +50,7 @@ export type Deps = {
   askPhone: (self: string, history: Past, said: string) => Promise<string>;
   hubBy: (by: string | undefined) => string;                         // the hub's word for who answered, as a screen says it
   carried: () => Promise<number | null>;                             // the daemon this phone carries, asked now; throws if it cannot be
-  carriedKept: () => Promise<number | null>;                         // the same, as last heard; null for none, or not known
+  carriedKept: () => Promise<number | null | undefined>;             // the same, as last heard; null for none, undefined for not known
   keptPage: (daemon: number) => { turns: Row[] } | null;             // a conversation's newest page, as last read
   selfKept: () => Self | null;
   keepSelf: (s: Self) => void;
@@ -265,11 +265,12 @@ export function makeChat(o: Deps) {
   }
 
   /** Something said aloud to the daemon this phone carries: a turn of its conversation, whichever mind answers. Whose it is is
-   *  settled as it is said, never when it is sent; the hub's word of it, if it comes before the answer, over what was kept. */
+   *  settled as it is said, never when it is sent; only if it is not known then is the hub asked, and its word taken if it comes in time. */
   async function aloud(): Promise<Aloud> {
     const turn = o.id(), at = now(), here = household, was = new Map(forgot), can = o.onPhone && !o.alone();
-    let daemon = can ? await o.carriedKept().catch(() => null) : null, answered = false;
-    if (can && !o.offline()) o.carried().then((d) => { if (!answered) daemon = d; }, () => {});
+    const known = can ? await o.carriedKept().catch(() => undefined) : null;
+    let daemon = known ?? null, answered = false;
+    if (known === undefined && !o.offline()) o.carried().then((d) => { if (!answered) daemon = d; }, () => {});
     return {
       turn,
       lately: (n, most) => {

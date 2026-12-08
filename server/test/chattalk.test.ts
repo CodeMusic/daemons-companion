@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeServer } from "../src/api.js";
 import { UNSAID } from "../src/answersafe.js";
+import { Once } from "../src/damagotchi/chat.js";
 import { assign, hostNone } from "../src/damagotchi/carry.js";
 import { Devices } from "../src/devices/devices.js";
 import { House } from "../src/machine/house.js";
@@ -213,6 +214,69 @@ describe("a talk on the hub", () => {
     await talk({ turn, text: "asked once" });
     expect(told()).toEqual(["a typed secret", "hello from the lake", "asked once"]);
   });
+  describe("a conversation deleted", () => {
+    const del = (h: Record<string, string> = key) => post(`/api/chat/forget?device=${ME}`, { daemon: PIP }, h);
+    for (const [by, h] of [["this phone", () => key], ["the site", () => ({})]] as const)
+      it(`by ${by} is told again to no mind: not the Tiiny, not n8n`, async () => {
+        await talk({ turn: randomUUID(), text: "a spoken secret" });
+        if (by === "this phone") await del(h()); else await post("/api/chat/forget", { daemon: PIP }, h());
+        await talk({ turn: randomUUID(), text: "after" });
+        expect(told()).toEqual(["after"]);
+        await talk({ turn: randomUUID(), text: "a spoken secret" });
+        if (by === "this phone") await del(h()); else await post("/api/chat/forget", { daemon: PIP }, h());
+        says = null; n8nSays = "from a cloud";
+        await talk({ turn: randomUUID(), text: "after" });
+        expect(n8nAsked).toHaveLength(1);
+        expect(n8nAsked[0]).not.toContain("secret");
+        expect(JSON.parse(n8nAsked[0]).history).toEqual([]);
+      });
+    it("another's leaves this one's talk", async () => {
+      await talk({ turn: randomUUID(), text: "kept" });
+      await post("/api/chat/forget", { daemon: EMB }, await paired({ name: "another" }));
+      says = null; n8nSays = "from a cloud";
+      await talk({ turn: randomUUID(), text: "after" });
+      expect(JSON.parse(n8nAsked[0]).history.map((x: any) => x.text)).toContain("kept");
+    });
+    it("while a turn of it is thought about, that turn is not written back, spoken or typed", async () => {
+      for (const ask of [() => talk({ turn: randomUUID(), text: "remind me about the secret tomorrow" }), () => post("/api/chat/say", { daemon: PIP, text: "remind me of the secret later", turn: randomUUID() }, key)]) {
+        let go = () => {};
+        gate = new Promise((r) => { go = r; }); asked.length = 0;
+        const p = ask();
+        await vi.waitFor(() => expect(asked.length).toBe(1));
+        await del(); go();
+        const r = await p;
+        expect(r.answer).toBe("hello from the lake");
+        if ("keptFor" in r) expect(r.keptFor).toBeNull();
+        gate = null;
+        expect(rows()).toEqual([]);
+      }
+      expect(store.workingMemory(PIP).held().filter((x) => x.words.includes("secret"))).toEqual([]);
+      await talk({ turn: randomUUID(), text: "after" });
+      expect(told()).toEqual(["after"]);
+      expect(rows()).toHaveLength(1);
+    });
+  });
+  it("a daemon newly carried is not told the last one's talk", async () => {
+    await talk({ turn: randomUUID(), text: "for PIP" });
+    assign(store, ME, EMB);
+    await talk({ turn: randomUUID(), text: "for EMB", history: sent });
+    expect(told()).toEqual(["for EMB"]);
+  });
+  it("a turn kept from the phone is held in mind if it was said today, once, and not again by a talk of it", async () => {
+    const keep = (said: string, at: string, turn: string = randomUUID()) => post("/api/chat/keep", { daemon: PIP, turn, said, answer: "ok", at }, key);
+    const now = new Date(), mind = (w: string) => store.workingMemory(PIP).held().filter((h) => h.words.includes(w));
+    const turn = randomUUID(), said = "remind me to oil the gate tomorrow";
+    await keep(said, now.toISOString(), turn);
+    const was = mind("oil the gate");
+    expect(was).toHaveLength(1);
+    await new Promise((r) => setTimeout(r, 5));
+    await keep(said, now.toISOString(), turn);
+    await talk({ turn, text: said });
+    expect(mind("oil the gate")).toEqual(was);
+    await keep("remind me to paint the fence tomorrow", new Date(now.getTime() - 2 * 86400_000).toISOString());
+    await keep("remind me to sweep the yard tomorrow", new Date(now.getTime() - 60 * 86400_000).toISOString());
+    expect([mind("fence"), mind("yard")]).toEqual([[], []]);
+  });
   it("without a turn, or by a board, no CHAT is told", async () => {
     await typed();
     await talk({ text: "hi", history: sent });
@@ -265,6 +329,20 @@ it("the House keeps a home recording, and the words of an answer to it, from a T
   } finally { vi.unstubAllGlobals(); }
 });
 
+describe("Once", () => {
+  it("shares what is being done and a few good answers; what was no good is done again", async () => {
+    const o = new Once<any>((r) => !!r.answer, 60_000, 2);
+    let n = 0;
+    const go = (k: string, r: any = { answer: "a" }) => o.do(k, async () => { n++; await tick(); if (r instanceof Error) throw r; return r; });
+    await Promise.all([go("x"), go("x")]); await go("x");
+    expect(n).toBe(1);
+    for (const bad of [{}, { error: "no" }, new Error("no")]) { n = 0; await go("y", bad).catch(() => {}); await tick(); await go("y", bad).catch(() => {}); expect(n).toBe(2); }
+    await go("p"); await go("q"); n = 0;
+    await go("q"); expect(n).toBe(0);
+    await go("x"); expect(n).toBe(1);                                 // two kept, the oldest let go
+  });
+});
+
 // ---- the phone ----
 const app = (f: string) => import(/* @vite-ignore */ new URL(`../../app/${f}`, import.meta.url).pathname) as Promise<any>;
 const at = (n: number) => new Date(Date.UTC(2026, 11, 8, 12, n)).toISOString();
@@ -307,13 +385,12 @@ describe("the phone's outbox", () => {
     down = false; await c.chat.sendTurns();
     expect(keeps.map((k) => k.daemon)).toEqual([7]);
   });
-  it("the hub's own word of who is carried, if it comes in time", async () => {
-    const c = await client({ carried: async () => 8 }), a = await c.chat.aloud();
-    await tick(); a.keep(mine); await tick();
-    expect(c.keeps.map((k) => k.daemon)).toEqual([8]);
-    const none = await client({ carried: async () => null }), b = await none.chat.aloud();
-    await tick();
-    expect(b.keep(mine)).toBe(false);
+  it("whom it was said to is settled as it is said, if it is known then; only if not, the hub is asked", async () => {
+    for (const [known, want] of [[7, [7]], [null, []], [undefined, [8]]]) {
+      const c = await client({ carriedKept: async () => known, carried: async () => 8 }), a = await c.chat.aloud();
+      await tick(); a.keep(mine); await tick();
+      expect(c.keeps.map((k) => k.daemon)).toEqual(want);
+    }
   });
   it("not known whose, alone, on the site, nothing heard, deleted meanwhile, or the household left: nothing", async () => {
     for (const o of [{ carriedKept: async () => null }, { alone: () => true }, { onPhone: false }]) {
@@ -344,18 +421,39 @@ describe("the phone's outbox", () => {
     expect(t.of(7).length).toBe(41);
     expect([t.of(7)[0].turn, t.of(7).at(-1).turn]).toEqual(["owed", "s99"]);
   });
+  it("what an older hub never takes is held up to a bound, the oldest let go", async () => {
+    const { Turns } = await app("state/chatTurns.ts");
+    let wrote = 0;
+    const t = new Turns({ load: () => ({}), write: () => { wrote++; } });
+    for (let i = 0; i < 230; i++) t.hold(7, { turn: `o${i}`, said: "a", answer: "b", at: new Date(Date.UTC(2026, 11, 9) + i).toISOString() });
+    expect([t.of(7).length, t.of(7)[0].turn, wrote]).toEqual([200, "o30", 230]);
+  });
+  it("is written one copy at a time, and a write cut short leaves the one before it", async () => {
+    const { twoCopies } = await app("state/chatTurns.ts"), files: Record<string, string> = {};
+    let cut = false, wrote = 0;
+    const io = { read: (f: string) => files[f] ?? null, write: (f: string, s: string) => { wrote++; files[f] = cut ? s.slice(0, 4) : s; }, remove: (f: string) => { delete files[f]; } };
+    const t = twoCopies(io);
+    t.write("7", [1]); t.write("7", [1, 2]);
+    expect([wrote, t.read("7")]).toEqual([2, [1, 2]]);
+    cut = true; twoCopies(io).write("7", [1, 2, 3]); cut = false;      // a new run of the app, and a write cut short
+    expect(twoCopies(io).read("7")).toEqual([1, 2]);
+    twoCopies(io).write("7", [9]);
+    expect(twoCopies(io).read("7")).toEqual([9]);
+    t.write("7", null);
+    expect([files, t.read("7")]).toEqual([{}, null]);
+  });
 });
 
 // ---- meshTalk, its minds and ears stood in for ----
 const M = vi.hoisted(() => ({ ring: "anywhere", sent: [] as any[], ears: [] as string[], hub: (async () => ({})) as (p: string, b: any) => Promise<any>,
-  up: true, thinks: true, deaf: false, end: null as any, ended: [] as any[], only: null as null | (() => Promise<string>), thought: [] as any[], think: async (): Promise<string> => "from the phone" }));
+  up: true, thinks: true, deaf: false, words: "by apple", end: null as any, ended: [] as any[], only: null as null | (() => Promise<string>), thought: [] as any[], think: async (): Promise<string> => "from the phone" }));
 vi.mock("../../app/node_modules/expo-secure-store", () => ({ AFTER_FIRST_UNLOCK: 0, getItemAsync: async (k: string) => (k.startsWith("mind.ring") ? M.ring : null),
   setItemAsync: async () => {}, deleteItemAsync: async () => {} }));
 vi.mock("../../app/platform/net", () => ({ ALONE: false, OFFLINE: null, ON_PHONE: true, homeBase: () => "", authHeader: () => ({}), api: async () => ({}),
   apiLive: async (p: string) => { if (p === "/api/talk/settings" && !M.up) throw new Error("away"); return {}; },
   apiLater: async (p: string, b: any) => { M.sent.push([p, b]); return p === "/api/ai/speak" ? {} : M.hub(p, b); } }));
 vi.mock("../../app/platform/mind", () => ({ canHear: () => !M.deaf, canThink: async () => ({ mind: M.thinks }), mindHere: () => true, sayHere: () => {}, selfText: async () => "self",
-  hearHere: async () => { M.ears.push("apple"); return "by apple"; }, hearOnlyHere: () => M.only,
+  hearHere: async () => { M.ears.push("apple"); return M.words; }, hearOnlyHere: () => M.only,
   thinkHere: async (_s: string, h: any[], said: string) => { M.thought.push({ h, said }); return M.think(); } }));
 vi.mock("../../app/platform/endpoint", () => ({ endpoint: async () => M.end, endpointThink: async (_s: string, h: any[]) => { M.ended.push(h); return "from the endpoint"; }, staysHome: (e: any) => e.home }));
 vi.mock("../../app/node_modules/expo-audio", () => ({}));
@@ -371,7 +469,7 @@ describe("meshTalk", () => {
   let mesh: any, kept: any[], past: any[] | null;
   beforeEach(async () => {
     vi.resetModules();
-    Object.assign(M, { ring: "anywhere", up: true, thinks: true, deaf: false, end: null, only: null, hub: async () => ({ answer: "from the hub", provider: "tiiny:x", keptFor: 7 }), think: async () => "from the phone" });
+    Object.assign(M, { ring: "anywhere", up: true, thinks: true, deaf: false, words: "by apple", end: null, only: null, hub: async () => ({ answer: "from the hub", provider: "tiiny:x", keptFor: 7 }), think: async () => "from the phone" });
     M.ended.length = M.sent.length = M.ears.length = M.thought.length = begun.length = 0; kept = []; past = null;
     mesh = await app("platform/mesh.ts");
     mesh.onTalk(async () => { begun.push(1); return { turn: "T", lately: () => past, keep: (r: any) => { kept.push(r); return true; } }; });
@@ -465,6 +563,12 @@ describe("meshTalk", () => {
     M.ring = "home"; M.hub = async () => { throw new Error("asked"); };
     await expect(sing()).rejects.toThrow("asked");
     expect(M.sent).toMatchObject([["/api/sing/own", { about: "my secret", ring: "home" }]]);
+  });
+  it("nothing said, and the hub out of reach: nothing was heard, not no one to hear it", async () => {
+    M.up = false; M.words = "";
+    expect((await mesh.meshTalk({ kind: "talk", name: "PIP", ...rec })).error).toMatch(/Nothing was heard/);
+    M.ring = "home"; M.only = async () => "";
+    expect((await mesh.meshTalk({ kind: "talk", name: "PIP", ...rec })).error).toMatch(/Nothing was heard/);
   });
   it("anywhere: heard as it was", async () => {
     expect((await mesh.meshTalk({ kind: "talk", name: "PIP", ...rec })).heard).toBe("by apple");

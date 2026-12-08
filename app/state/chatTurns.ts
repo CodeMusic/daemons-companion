@@ -2,7 +2,8 @@
 // C-795: CHAT's turns on this phone. A turn is held here from the moment it is answered until the hub is known to have it:
 // one answered off the hub (by this phone, by an endpoint) is owed to it, and sent oldest first, one at a time, until the
 // hub says it has it; one the hub answered is held only until a page shows it, so a page kept from before cannot lose it.
-// Nothing but a hub that has it, or the player deleting the conversation, lets one go. Plain code: the disk and the
+// Nothing but a hub that has it, or the player deleting the conversation, lets one go, short of OWED_MOST
+// for one daemon. Plain code: the disk and the
 // sending are given to it (platform/chat.ts), so server/test/chatturns.test.ts runs it.
 
 /** a turn as a screen shows it: no answer yet, or `why` there is none; `by`, who answered, where this phone knows */
@@ -49,6 +50,31 @@ export function sumOf(s: string): number {
 }
 
 export const SENT_MOST = 40;   // the hub's own page (damagotchi/chat.ts)
+export const OWED_MOST = 200;  // an older hub, with no CHAT, never takes them
+
+/** Two copies of each thing kept, written in turn, so a write cut short leaves the other whole and each thing is written once.
+ *  The one with the greater number is the newer. null removes both. */
+export function twoCopies(io: { read: (file: string) => string | null; write: (file: string, s: string) => void; remove: (file: string) => void }) {
+  const files = (name: string) => [`${name}.json`, `${name}.json.2`];
+  const look = (name: string) => files(name).map((file): { file: string; n: number; what: unknown } => {
+    try {
+      const r = JSON.parse(io.read(file) ?? "null") as { n?: unknown; what?: unknown } | null;
+      if (typeof r?.n === "number") return { file, n: r.n, what: r.what };
+    } catch { /* cut short */ }
+    return { file, n: 0, what: null };
+  }).sort((a, b) => a.n - b.n);
+  const next = new Map<string, { file: string; n: number }>();       // where this run writes each next
+  return {
+    read: (name: string): unknown => look(name)[1].what,
+    write: (name: string, what: unknown) => {
+      if (what === null) { next.delete(name); files(name).forEach(io.remove); return; }
+      let to = next.get(name);
+      if (!to) { const [older, newer] = look(name); to = { file: older.file, n: newer.n + 1 }; }
+      io.write(to.file, JSON.stringify({ n: to.n, what }));
+      next.set(name, { file: files(name).find((f) => f !== to!.file)!, n: to.n + 1 });
+    },
+  };
+}
 const REST_MS = 5 * 60_000, REST_MOST = 60 * 60_000, FAILS = 3;
 export class Turns {
   private all: Record<string, Held[]> | null = null;
@@ -71,7 +97,7 @@ export class Turns {
     const was = this.of(daemon).find((x) => x.turn === t.turn), at = sent ?? was?.sent;
     const all = inOrder<Held>([...this.of(daemon).filter((x) => x !== was), at ? { ...t, sent: at } : t]);
     // talked with aloud and its CHAT never opened, no page comes to let these go: the hub has them, so only the newest are held
-    const old = new Set(all.filter((x) => x.sent).slice(0, -SENT_MOST));
+    const old = new Set([...all.filter((x) => x.sent).slice(0, -SENT_MOST), ...all.filter((x) => !x.sent).slice(0, -OWED_MOST)]);
     this.put(daemon, all.filter((x) => !old.has(x)));
   }
   /** A page the hub gave shows these turns: it has them. `asked`, when the conversation's newest page was asked for: one the

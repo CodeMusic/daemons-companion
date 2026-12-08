@@ -13,12 +13,14 @@ export type Ears = {
 
 export async function hearBy(ring: Ring, e: Ears): Promise<string> {
   const mine = !e.can ? null : ring === "anywhere" ? e.any : e.here;
-  let why = "";
+  let why = "", quiet = false;                     // quiet: it was listened to, and nothing was said
   if (mine) try {
     const words = (await mine()).trim();
     if (words || ring === "phone") return words;
+    quiet = true;
   } catch (x) { why = (x as Error).message; }
   if (ring === "phone") throw new Error(`This phone could not hear it by itself, and THE MIND is set to ONLY THIS PHONE.${why ? ` (${why})` : ""}`);
+  if (!e.hub && quiet) return "";
   if (!e.hub) throw new Error("Nothing could hear it: this phone cannot, and the hub is out of reach.");
   return (await e.hub()).trim();
 }

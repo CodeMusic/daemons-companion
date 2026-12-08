@@ -65,7 +65,7 @@ import { wireFlags } from "./game/save/mailbox.js";
 import { denyOf, keepWireSettings, lineAsk, lineFor, runNight, wireQueue, wireSettings, type DayShapes } from "./game/wire.js";   // C-569: THE WIRE
 import { aim, DeviceHub, type Via } from "./devices/device.js";
 import { Devices, validDeviceId } from "./devices/devices.js";
-import { assign, carryView, setYours, yoursOf } from "./damagotchi/carry.js";
+import { assign, carrying, carryView, setYours, yoursOf } from "./damagotchi/carry.js";
 import { SharedNetworks } from "./devices/networks.js";
 import { SharedRemotes } from "./devices/remotes.js";
 import { hostname, networkInterfaces } from "node:os";
@@ -1475,7 +1475,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // with nothing of its own in the day has a quiet day, written without a model.
   const texts = new Texts(store);   // TEXTING: the texts kept (shared/texts.ts) -- the door's, and the night's to read
   const chats = new Chats(texts, (k) => store.getSetting(k), (k, v) => store.setSetting(k, v));   // C-795: the app's CHAT, kept with the texts
-  const spokenTurns = new Once<Record<string, unknown>>();       // C-795: a spoken turn sent twice (home, then the relay) is thought once
+  const spokenTurns = new Once<Record<string, unknown>>((r) => typeof r.answer === "string" && !!r.answer && !r.error);       // C-795: a spoken turn sent twice (home, then the relay) is thought once
   const hermes = new HermesBook(store, texts);   // C-744: who may text the Hermes agent, and at what level
   let remembering = false, memoryFailedAt = 0;
   const get = (k: string) => store.getSetting(k), put = (k: string, v: string | null) => store.setSetting(k, v);
@@ -3976,7 +3976,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // fails goes to n8n, and when n8n cannot be reached either (no internet) the module is waited on after all
       // C-795: `chat`, the carried daemon's CHAT, for a spoken turn of it: in place of the history sent, and only for a mind
       // known to stay home, whatever the ring. n8n, and anything that may lead out of the house, has what was sent (p.history)
-      const thought = async (p: ReturnType<typeof talkPayload>, chat: () => Turn[] = () => []): Promise<Record<string, unknown>> => {
+      const thought = async (p: ReturnType<typeof talkPayload>, chat?: () => Turn[]): Promise<Record<string, unknown>> => {
         const asked = (p as { guide?: unknown }).guide;           // C-209: the GUIDE is answered on the hub's module only (n8n knows the daemon)
         if (asked && ((p.provider !== "module" && p.provider !== "tiiny") || !house.any)) return { error: "Asking the GUIDE needs the hub." };   // DRAFT
         const learned = robot && !asked ? learnedFor(ecfg, store, deviceId) : null, speech = learned ? speechLine(learned.l) : undefined;   // C-572
@@ -3988,7 +3988,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           voice: voiceFor(ecfg, store, deviceId).recipe };                         // its own voice, wherever it is answered
         const shaped = (r: Awaited<ReturnType<House["talk"]>>) => ({ answer: r.answer, heard: r.heard, provider: r.provider,
           ...(r.audio ? { audioBase64: Buffer.from(r.audio).toString("base64"), audioMime: "audio/wav" } : {}) });
-        const past = (home: boolean) => { const c = home ? chat() : []; return c.length ? c : ask.history; };
+        const past = (home: boolean) => (home && chat ? chat() : ask.history);   // none said yet is none, never another's talk
         const inHouse = () => ({ ...ask, history: past(!!ask.home) });   // only told to stay home does the House never go out
         const away = ask.home ? "local" : "auto";               // C-781: kept home, n8n's own model and never the cloud's
         const tiiny = tiinyIn((k) => store.getSetting(k));
@@ -4106,10 +4106,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       // who is talking: the device by its own name (C-80), else the phone, else this machine
       const who = validDeviceId(deviceId) ? deviceId : phone ? "phone" : "here";
-      const remember = (b: Record<string, any>, r: Record<string, unknown>) => {
+      const remember = (b: Record<string, any>, r: Record<string, unknown>, hold = true) => {   // hold: C-795, false for a turn in mind already
         const said = typeof r.heard === "string" && r.heard ? r.heard : typeof b.text === "string" ? b.text : "";
         if (typeof r.answer === "string" && r.provider !== "written") talks.add(who, said, r.answer);   // C-700: the written line is not its own words
-        if (typeof r.answer === "string" && said) try { workingMind(ecfg, store, deviceId)?.fromTalk(said); } catch { /* not held */ }   // C-469
+        if (hold && typeof r.answer === "string" && said) try { workingMind(ecfg, store, deviceId)?.fromTalk(said); } catch { /* not held */ }   // C-469
         if (robot && typeof r.answer === "string" && said) {                                     // C-572: in a body, it learns from what is said to it
           const w = learnedFor(ecfg, store, deviceId);
           if (w) w.keep(heardIn(w.l, said, r.answer, new Date().toLocaleDateString("en-CA")));
@@ -4119,19 +4119,22 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // C-795: a spoken turn kept for the daemon carried as it was said -- `keptFor`, whose it is; null, no daemon is carried, so
       // none is kept; absent, the save could not be read, or there was no answer: the phone keeps it by /api/chat/keep
       const keepsTalk = (turn: string, b: Record<string, any>) => {
-        const at = new Date().toISOString(), { held, read } = textHeld(ecfg), p = read ? carriedDaemon(ecfg, store, deviceId)?.personality : undefined;
-        const d = p === undefined ? undefined : held.find((x) => x.personality === p >>> 0 && isOut(x));
-        const past = () => { try { return d ? chats.history(d.personality, turn).map(({ said, answer }) => ({ said, answer })) : []; } catch { return []; } };
-        const keep = (r: Record<string, unknown>): Record<string, unknown> => {
-          const said = saidOf(r.heard || b.text);
-          if (!read || r.error || !said || typeof r.answer !== "string" || !r.answer.trim()) return r;
-          if (!d) return { ...r, keptFor: null };
-          try {
-            chats.meet(d); chats.keep(d.personality, turn, said, r.answer, at);
-            return { ...r, keptFor: chats.whose(turn) };
-          } catch { return r; }                                  // a talk is never lost to its keeping
-        };
-        return { past, keep };
+        try {
+          const at = new Date().toISOString(), { held, read } = textHeld(ecfg), p = read ? carriedDaemon(ecfg, store, deviceId)?.personality : undefined;
+          const d = p === undefined ? undefined : held.find((x) => x.personality === p >>> 0 && isOut(x)), was = d && chats.forgets(d.personality);
+          const past = d && (() => { try { return chats.history(d.personality, turn).map(({ said, answer }) => ({ said, answer })); } catch { return []; } });
+          const keep = (r: Record<string, unknown>): Record<string, unknown> => {
+            const said = saidOf(r.heard || b.text);
+            if (!read || r.error || !said || typeof r.answer !== "string" || !r.answer.trim()) return remember(b, r);
+            if (!d) return { ...remember(b, r), keptFor: null };
+            if (chats.forgets(d.personality) !== was) return { ...r, keptFor: null };   // deleted while it was thought about: answered, and let go
+            let fresh = true;
+            try { chats.meet(d); fresh = chats.keep(d.personality, turn, said, r.answer, at); }
+            catch { return remember(b, r); }                     // a talk is never lost to its keeping
+            return { ...remember(b, r, fresh), keptFor: chats.whose(turn) };
+          };
+          return { past, keep };
+        } catch { return null; }
       };
       // A handheld's answer: the words, and its voice as a link to 16 kHz PCM it streams into its speaker (ai/voice.ts).
       const forDevice = async (r: Record<string, unknown>) => {
@@ -4244,14 +4247,16 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const b = await body(req);
         // C-795: a phone's `turn`, its id -- what is said aloud to the daemon it carries is kept in that daemon's CHAT, once.
         // A board's is not, even one a phone carries (?via=phone), nor what is asked of the GUIDE or a book
-        const turn = phone && asked !== "phone" && !b.guide && !b.book ? turnId(b.turn) : null, kept = turn ? keepsTalk(turn, b) : null;
+        const turn = phone && asked !== "phone" && !b.guide && !b.book ? turnId(b.turn) : null, kept = turn ? keepsTalk(turn, b) : null;   // kept null: it only talks
         const work = async (): Promise<Record<string, unknown>> => {
           if (typeof b.audioBase64 === "string" && b.audioBase64)
             Object.assign(b, await heardAs(Buffer.from(b.audioBase64, "base64"), String(b.audioMime ?? "audio/mp4")));
           if (b.guide === true && !asGuide(b)) return { error: "Find the GUIDE first." };            // C-209, DRAFT
-          return b.guide ? withAside(b, await toPage(b, await talkOn(talkPayload(b)))) : remember(b, await talkOn(talkPayload(b), kept?.past));
+          if (b.guide) return withAside(b, await toPage(b, await talkOn(talkPayload(b))));
+          const r = await talkOn(talkPayload(b), kept?.past);
+          return kept ? kept.keep(r) : remember(b, r);
         };
-        return answer(PRIORITY.inHand, turn && kept ? () => spokenTurns.do(`${who} ${turn}`, async () => kept.keep(await work())) : work);
+        return answer(PRIORITY.inHand, turn && kept ? () => spokenTurns.do(`${who} ${turn}`, work) : work);
       }
       // C-739: only HEARD -- what was said, put right against the lexicon (hotwords.ts), nothing thought or spoken and never
       // kept in the daemon's talk. TALK's wave asks this where the phone cannot hear for itself, so it can read the first
@@ -4366,7 +4371,13 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         }
         if (req.method === "POST" && path === "/api/chat/forget") {
           const p = daemonId((await body(req)).daemon);
-          return p === null ? send(res, 400, { error: "forget takes {daemon}" }) : send(res, 200, { forgot: chats.forget(p) });
+          if (p === null) return send(res, 400, { error: "forget takes {daemon}" });
+          // and what was said aloud lately, held for each device that carries it -- and for one with no name, if it is YOURS
+          let yours = true;                                      // or if the save cannot say
+          try { const y = yoursOf(store, awayNow(ecfg)); if (y) yours = y.daemon.personality === p; } catch { /* it may be */ }
+          const unnamed = yours ? ["phone", "here"] : [];
+          for (const w of [who, ...unnamed, ...Object.entries(carrying(store)).flatMap(([id, x]) => x === p ? [id] : [])]) talks.forget(w);
+          return send(res, 200, { forgot: chats.forget(p) });
         }
         if (req.method === "POST" && path === "/api/chat/keep") {
           const b = await body(req), p = daemonId(b.daemon), turn = turnId(b.turn), said = saidOf(b.said);
@@ -4374,7 +4385,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const d = of(p);
           if (!d) return gone();
           chats.meet(d);
-          return send(res, 200, { kept: chats.keep(p, turn, said, b.answer, b.at) });
+          const kept = chats.keep(p, turn, said, b.answer, b.at);
+          if (kept && typeof b.at === "string" && new Date(b.at).toDateString() === new Date().toDateString())   // held in mind, if it was today's
+            try { store.workingMemory(p).fromTalk(said); } catch { /* not held */ }
+          return send(res, 200, { kept });
         }
         if (req.method === "POST" && path === "/api/chat/say") {
           const b = await body(req), p = daemonId(b.daemon), turn = turnId(b.turn), text = saidOf(b.text);

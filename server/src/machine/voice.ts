@@ -273,6 +273,7 @@ export class Conversations {
     const t = this.talks.get(who);
     return t && now - t.at <= this.quietMs ? t.turns : [];
   }
+  forget(who: string) { this.talks.delete(who); }        // C-795: its conversation was deleted
   add(who: string, text: string, answer: string, now = Date.now()) {
     if (!text || !answer) return;
     const turns = [...this.history(who, now), { text, answer }].slice(-this.most);

@@ -32,7 +32,7 @@ the record, not the other way round.*
 > turns that into one next step. Not a list: the step in front of you. Do it, and the next one is there.
 >
 > As you finish things, your daemon thrives. Each step is a meal; each finished goal, a little more of what it will
-> become. Look after it -- feed it, give it water, train it -- and it keeps you company through the day.
+> become. Look after it -- feed it, give it water, teach it -- and it keeps you company through the day.
 >
 > YOUR STEPS COUNT
 > With your permission, the app reads today's steps from Apple Health and counts them toward your walking goal.

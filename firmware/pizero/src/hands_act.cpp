@@ -24,7 +24,7 @@ const std::vector<Action> &repertoire() {
   // GO: harmless -- a page opened, a level changed a step, a thing told (DRAFT, every word)
   add("page.threshold", "Back to THE THRESHOLD, the doors", Gate::Go, "home threshold doors front back");
   add("page.play", "The game, where it was left", Gate::Go, "play game evocation");
-  add("page.care", "CARE: feed, water and train the daemon", Gate::Go, "care feed water train hungry thirsty");
+  add("page.care", "CARE: feed, water and teach the daemon", Gate::Go, "care feed water teach train hungry thirsty");
   add("page.talk", "TALK with the daemon", Gate::Go, "talk chat speak");
   add("page.sanctum", "THE SANCTUM: this board's own things", Gate::Go, "sanctum settings");
   add("page.network", "NETWORK: the Wi-Fi it is on, and joining another (that page asks)", Gate::Go, "network wifi wi-fi internet online");

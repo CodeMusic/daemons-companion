@@ -85,7 +85,7 @@ function StaticNote({ part, share, note, onClose }: { part: SongPart; share: num
   if (!n) return null;
   const spread = [...n.candidates].sort((a, b) => a - b);   // low to high, so the true one is not first
   const keep = (midi: number | null) => api<{ tries: Tries }>("/api/song/try", { part: part.name, note, midi })
-    .then((t) => { setTries(t); setSaid(midi === null ? "Forgotten: it will guess again." : `Next TRAIN it will try ${nameOf(midi)}.`); },   // DRAFT
+    .then((t) => { setTries(t); setSaid(midi === null ? "Forgotten: it will guess again." : `Next lesson it will try ${nameOf(midi)}.`); },   // DRAFT
           (e) => setSaid((e as Error).message));
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>

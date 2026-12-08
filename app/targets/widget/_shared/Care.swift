@@ -12,9 +12,9 @@ import WidgetKit
 
 enum CareKind: String {
   case feed, water, train, sleep, wake   // C-301: WAKE, in TRAIN's place while it sleeps
-  var said: String { switch self { case .feed: "Eaten."; case .water: "Drank."; case .train: "Trained."; case .sleep: "Asleep."; case .wake: "Awake." } }   // DRAFT
+  var said: String { switch self { case .feed: "Eaten."; case .water: "Drank."; case .train: "Taught."; case .sleep: "Asleep."; case .wake: "Awake." } }   // DRAFT
   // C-682: pressed past the day's own -- it still counts as time together, and says the day's are had
-  var again: String { switch self { case .feed: "Eaten. It is full for today."; case .water: "Drank. That is plenty for today."; case .train: "Trained again."; default: said } }   // DRAFT
+  var again: String { switch self { case .feed: "Eaten. It is full for today."; case .water: "Drank. That is plenty for today."; case .train: "Taught again."; default: said } }   // DRAFT
 }
 
 // When it would wake by itself -- server/src/damagotchi/life.ts wakesBy: noon after a night's sleep, an hour and a half after a nap
@@ -245,7 +245,7 @@ struct WaterIntent: AudioPlaybackIntent {
 }
 @available(iOS 17.0, *)
 struct TrainIntent: AudioPlaybackIntent {
-  static var title: LocalizedStringResource = "Train your daemon"
+  static var title: LocalizedStringResource = "Teach your daemon"
   func perform() async throws -> some IntentResult { await care(.train); return .result() }
 }
 @available(iOS 17.0, *)

@@ -122,7 +122,7 @@ export function dreamVars(store: Store): { vars: Record<number, number>; last: n
 // began, in words (never shown; the dreamer weaves it in): the cares, the training, the steps and the walk, the talk,
 // the routines, the music, the games and the books
 const DAY_WORDS: [string[], string, string][] = [
-  [["feed"], "a meal", "meals"], [["water"], "a drink", "drinks"], [["train"], "a training", "trainings"],
+  [["feed"], "a meal", "meals"], [["water"], "a drink", "drinks"], [["train"], "a lesson", "lessons"],
   [["step", "tick"], "a step toward the goal", "steps toward the goal"], [["walk"], "a walk", "walks"],
   [["routine"], "a routine kept", "routines kept"], [["talk", "talkfirst"], "a talk", "talks"],
   [["music", "song"], "a song played", "songs played"], [["casino", "table"], "a game at the CASINO", "games at the CASINO"],

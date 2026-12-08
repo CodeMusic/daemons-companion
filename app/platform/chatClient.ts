@@ -20,9 +20,17 @@ export type NoCode = "home" | "gone" | "old hub" | "alone" | "refused" | "quiet"
 export class ChatNo extends Error {
   constructor(readonly code: NoCode, message: string, readonly status?: number) { super(message); }
 }
+/** something said aloud, from when it was said (mesh.ts meshTalk) */
+export type Aloud = {
+  turn: string;
+  /** the last `n` of the conversation, each cut to `most`, from what is here; null when whose it is is not known */
+  lately: (n: number, most: number) => Past | null;
+  /** It was answered: true when it is held, or the hub has it. `hub`, the hub's answer; `kept`, the daemon it says it kept it for, null for none */
+  keep: (r: { said: string; answer: string; by: string; hub?: boolean; kept?: number | null }) => boolean;
+};
 export type Self = { daemon: number; short: string; day: string };
 type Past = { said: string; answer: string }[];
-type Row = Omit<Turn, "turn"> & { id: number; turn: string | null };
+export type Row = Omit<Turn, "turn"> & { id: number; turn: string | null };
 type HubPage = Omit<Page, "turns" | "oldest"> & { turns: Row[] };
 type HubSaid = { answer?: string; at?: string; by?: string; id?: string; status?: string; error?: string | null; code?: string };
 
@@ -41,7 +49,9 @@ export type Deps = {
   canThink: () => Promise<{ mind: boolean; why?: string }>;
   askPhone: (self: string, history: Past, said: string) => Promise<string>;
   hubBy: (by: string | undefined) => string;                         // the hub's word for who answered, as a screen says it
-  carried: () => Promise<number | null>;                             // the daemon this phone carries, asked now
+  carried: () => Promise<number | null>;                             // the daemon this phone carries, asked now; throws if it cannot be
+  carriedKept: () => Promise<number | null>;                         // the same, as last heard; null for none, or not known
+  keptPage: (daemon: number) => { turns: Row[] } | null;             // a conversation's newest page, as last read
   selfKept: () => Self | null;
   keepSelf: (s: Self) => void;
   born: (c: Chat) => string;                                         // who it is from its name and species alone
@@ -254,6 +264,31 @@ export function makeChat(o: Deps) {
     return { turn: t, by: r.by };
   }
 
+  /** Something said aloud to the daemon this phone carries: a turn of its conversation, whichever mind answers. Whose it is is
+   *  settled as it is said, never when it is sent; the hub's word of it, if it comes before the answer, over what was kept. */
+  async function aloud(): Promise<Aloud> {
+    const turn = o.id(), at = now(), here = household, was = new Map(forgot), can = o.onPhone && !o.alone();
+    let daemon = can ? await o.carriedKept().catch(() => null) : null, answered = false;
+    if (can && !o.offline()) o.carried().then((d) => { if (!answered) daemon = d; }, () => {});
+    return {
+      turn,
+      lately: (n, most) => {
+        if (daemon === null || here !== household) return null;
+        const page = (o.keptPage(daemon)?.turns ?? []).map(({ id, ...t }): Turn => ({ ...t, turn: t.turn ?? `row:${id}` }));
+        return lately(merged(page, turns.of(daemon)), turn, n, most);
+      },
+      keep: (r) => {
+        answered = true;
+        const said = r.said.trim().slice(0, SAID_MOST), d = r.kept ?? daemon;
+        if (!can || o.alone() || here !== household || r.kept === null || d === null || !said || !r.answer.trim() || forgets(d) !== (was.get(d) ?? 0)) return false;
+        if (!r.hub) relabel([...labelled(), { turn, daemon: d, by: r.by, sum: sumOf(r.answer) }]);
+        turns.hold(d, { turn, said, answer: r.answer, at, by: r.by }, r.kept === undefined ? undefined : now());
+        if (r.kept === undefined) sendSoon();
+        return true;
+      },
+    };
+  }
+
   /** the conversation deleted, on the hub and here; throws ChatNo, having deleted nothing, if the hub cannot be reached */
   async function forget(daemon: number): Promise<void> {
     if (o.alone()) throw alone();
@@ -273,8 +308,8 @@ export function makeChat(o: Deps) {
     household++;
     turns.clear(); labels = []; hubLost = 0; selfRead = 0;
     o.clear();
-    o.drop((p) => /^\/api\/chats?(\?|$)/.test(p));
+    o.drop((p) => /^\/api\/(chats?|devices)(\?|$)/.test(p));       // devices: whom this phone carries there
   }
 
-  return { heard, leave, chatsList, chatPage, sayTo, forget, sendTurns, newTurn: o.id };
+  return { heard, leave, chatsList, chatPage, sayTo, aloud, forget, sendTurns, newTurn: o.id };
 }

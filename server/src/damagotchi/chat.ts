@@ -51,6 +51,21 @@ export async function thinkChat(minds: ChatMind[], said: string): Promise<{ answ
   return refused === null ? null : { answer: unsaid(said, refused), by: "written" };
 }
 
+/** One thing asked for twice, done once: the second is given the first's, while it is done and for a little after. What failed,
+ *  or came to an error, is done again. */
+export class Once<T extends { error?: unknown }> {
+  private had = new Map<string, Promise<T>>();
+  constructor(private keepMs = 2 * 60_000) {}
+  do(key: string, work: () => Promise<T>): Promise<T> {
+    const was = this.had.get(key);
+    if (was) return was;
+    const p = work(), drop = () => { this.had.delete(key); };
+    this.had.set(key, p);
+    p.then((r) => { if (r.error) drop(); else { const t = setTimeout(drop, this.keepMs) as { unref?: () => void }; t.unref?.(); } }, drop);
+    return p;
+  }
+}
+
 export type Said = { answer: string; at: string; by: string };
 /** a daemon as a chat shows it */
 export type Chatter = { daemon: number; nickname: string; species: number; level: number; out: boolean };

@@ -3,7 +3,7 @@
 // (BETA, iOS 18), the daemon listens and answers right here, unlocked or not: a Live Activity shows LISTENING, THINKING
 // and its answer while the recording, the hub's ear and mind, and its voice run in the app's process (an
 // AudioRecordingIntent may record in the background only while its Live Activity is up). The hub keeps the conversation
-// (its talk history), so the next TALK carries on from this one. A first word that asks for something to be made or opened
+// (its talk history), so the next TALK carries on from this one, and in the daemon's CHAT (C-795: `turn`). A first word that asks for something to be made or opened
 // ("paint ...", "sing about ...", "open ...", "dream ...") is kept for the app, which does it the next time it opens.
 // In _shared/: compiled into the app, where the intent runs, and the widget, which draws the activity.
 import ActivityKit
@@ -75,6 +75,9 @@ enum LockTalk {
   struct Said: Decodable { let heard: String?; let answer: String?; let audioBase64: String?; let error: String? }
 
   static func answer(_ body: [String: Any], end: (String, String) async -> Void, show: (String, String) async -> Void) async {
+    // C-795: one id for this turn, in every try of it (post: home, then the way from away), so the hub keeps it once
+    var body = body
+    body["turn"] = UUID().uuidString.lowercased()
     guard let r: Said = try? await post("/api/ai/talk", body), let a = r.answer, !a.isEmpty
     else { return await end("failed", "The hub did not answer. Open DAEMONS to talk there.") }   // DRAFT
     await show("answering", a)

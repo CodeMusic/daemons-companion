@@ -53,7 +53,7 @@ import { readAway, readBoxes, readSave, type PartyDaemon } from "./game/save/rea
 import { ownFacts } from "./damagotchi/ownself.js";   // C-795
 import { textables, textSelf, type Textable } from "./damagotchi/textself.js";   // TEXTING (docs/TEXTING.md)
 import { switchboard } from "./damagotchi/texting.js";
-import { APP, askedShort, Chats, daemonId, isOut, saidOf, thinkChat, turnId, type ChatMind } from "./damagotchi/chat.js";   // C-795
+import { APP, askedShort, Chats, daemonId, isOut, Once, saidOf, thinkChat, turnId, type ChatMind } from "./damagotchi/chat.js";   // C-795
 import { Texts } from "./shared/texts.js";
 import { HermesBook, ROVERBYTE, type HType } from "./damagotchi/hermesbook.js";   // C-744
 import { sha1 } from "./game/hash.js";
@@ -1475,6 +1475,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // with nothing of its own in the day has a quiet day, written without a model.
   const texts = new Texts(store);   // TEXTING: the texts kept (shared/texts.ts) -- the door's, and the night's to read
   const chats = new Chats(texts, (k) => store.getSetting(k), (k, v) => store.setSetting(k, v));   // C-795: the app's CHAT, kept with the texts
+  const spokenTurns = new Once<Record<string, unknown>>();       // C-795: a spoken turn sent twice (home, then the relay) is thought once
   const hermes = new HermesBook(store, texts);   // C-744: who may text the Hermes agent, and at what level
   let remembering = false, memoryFailedAt = 0;
   const get = (k: string) => store.getSetting(k), put = (k: string, v: string | null) => store.setSetting(k, v);
@@ -3990,9 +3991,11 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (p.provider === "tiiny" && tiiny && !asked) {          // C-249: the Tiiny, with the daemon's whole self; else as before
           try {
             // heard by the Tiiny's own hearing model when one is chosen, else on the house's board (near, and quick)
-            const onBoard = async (w: Uint8Array) => house.any ? await house.transcribe(w).catch(() => null) : null;
-            const said = ask.text ?? (!ask.wav ? null : tiiny.asr ? (await tiinyHear(tiiny, ask.wav)) ?? await onBoard(ask.wav)
-                                                          : (await onBoard(ask.wav)) ?? await tiinyHear(tiiny, ask.wav));
+            // C-795: kept home, never by a Tiiny whose address is off the house's networks
+            const onBoard = async (w: Uint8Array) => house.any ? await house.transcribe(w, undefined, ask.home).catch(() => null) : null;
+            const byTiiny = async (w: Uint8Array) => ask.home && !atHome(tiiny.url) ? null : await tiinyHear(tiiny, w);
+            const said = ask.text ?? (!ask.wav ? null : tiiny.asr ? (await byTiiny(ask.wav)) ?? await onBoard(ask.wav)
+                                                          : (await onBoard(ask.wav)) ?? await byTiiny(ask.wav));
             if (said) {
               const held = TALK_HEALTH.tiiny?.models ?? [], quick = pickQuick(tiiny, held);   // the foreground thinker: someone is waiting
               const model = !ask.home ? quick : atHome(tiiny.url) ? homeModel(quick, held) : "";                        // C-781: kept home, by a name that stays there
@@ -4109,6 +4112,21 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         }
         return r;
       };
+      // C-795: a spoken turn kept for the daemon carried as it was said -- `keptFor`, whose it is; null, no daemon is carried, so
+      // none is kept; absent, the save could not be read, or there was no answer: the phone keeps it by /api/chat/keep
+      const keepsTalk = (turn: string, b: Record<string, any>) => {
+        const at = new Date().toISOString(), { held, read } = textHeld(ecfg), p = read ? carriedDaemon(ecfg, store, deviceId)?.personality : undefined;
+        const d = p === undefined ? undefined : held.find((x) => x.personality === p >>> 0 && isOut(x));
+        return (r: Record<string, unknown>): Record<string, unknown> => {
+          const said = saidOf(r.heard || b.text);
+          if (!read || r.error || !said || typeof r.answer !== "string" || !r.answer.trim()) return r;
+          if (!d) return { ...r, keptFor: null };
+          try {
+            chats.meet(d); chats.keep(d.personality, turn, said, r.answer, at);
+            return { ...r, keptFor: chats.whose(turn) };
+          } catch { return r; }                                  // a talk is never lost to its keeping
+        };
+      };
       // A handheld's answer: the words, and its voice as a link to 16 kHz PCM it streams into its speaker (ai/voice.ts).
       const forDevice = async (r: Record<string, unknown>) => {
         let audio: string | null = null, ms = 0;
@@ -4218,12 +4236,16 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       if (req.method === "POST" && path === "/api/ai/talk") {
         const b = await body(req);
-        return answer(PRIORITY.inHand, async () => {
+        // C-795: a phone's `turn`, its id -- what is said aloud to the daemon it carries is kept in that daemon's CHAT, once.
+        // A board's is not, even one a phone carries (?via=phone), nor what is asked of the GUIDE or a book
+        const turn = phone && asked !== "phone" && !b.guide && !b.book ? turnId(b.turn) : null, kept = turn ? keepsTalk(turn, b) : null;
+        const work = async (): Promise<Record<string, unknown>> => {
           if (typeof b.audioBase64 === "string" && b.audioBase64)
             Object.assign(b, await heardAs(Buffer.from(b.audioBase64, "base64"), String(b.audioMime ?? "audio/mp4")));
           if (b.guide === true && !asGuide(b)) return { error: "Find the GUIDE first." };            // C-209, DRAFT
           return b.guide ? withAside(b, await toPage(b, await talkOn(talkPayload(b)))) : remember(b, await talkOn(talkPayload(b)));
-        });
+        };
+        return answer(PRIORITY.inHand, turn && kept ? () => spokenTurns.do(`${who} ${turn}`, async () => kept(await work())) : work);
       }
       // C-739: only HEARD -- what was said, put right against the lexicon (hotwords.ts), nothing thought or spoken and never
       // kept in the daemon's talk. TALK's wave asks this where the phone cannot hear for itself, so it can read the first

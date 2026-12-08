@@ -78,8 +78,9 @@ export async function run(cmd: Command, ctx: Ctx): Promise<Done> {
 export async function singAbout(about: string, named?: { personality: number; ring: Ring }): Promise<Done> {
   stopAll();
   const mine = turn;
-  // what is sung about is the player's own words: the hub is told how far they may go, and nowhere past it under ONLY THIS PHONE
-  const said = named?.ring ?? await ringOf("talk"), ring: Ring = said === "phone" ? "home" : said;
+  // what is sung about is the player's own words: the hub is told how far they may go, and nothing under ONLY THIS PHONE
+  const ring: Ring = named?.ring ?? await ringOf("talk");
+  if (ring === "phone") return { line: "It sings with the hub, and THE MIND is set to ONLY THIS PHONE." };   // DRAFT
   const who = named ? { personality: named.personality } : {};
   const { lines, part, share, sung } = await apiLater<Own>("/api/sing/own", { about, ring, ...who });
   if (turn !== mine) return { line: "" };

@@ -93,6 +93,16 @@ it("the hub's answer is told of when it comes, though what was kept was shown fi
   give(json({ turns: [1] }));
   await vi.waitFor(() => expect(heard).toEqual([["/api/chat?daemon=7", { turns: [1] }]]));
 });
+it("whom a phone carries, changed here, is known at once: what is said to it next is its", async () => {
+  const n = await net("android");
+  n.KEPT.paths["/api/devices"] = { devices: [], yours: { personality: 1 } };
+  answer = async () => json({ devices: [], yours: { personality: 2 } });
+  await n.api("/api/devices/carry", { id: "x", personality: 2 });
+  expect(n.KEPT.paths["/api/devices"].yours.personality).toBe(2);
+  answer = async () => json({ error: "no" }, 400);
+  await n.api("/api/devices/carry", {}).catch(() => {});
+  expect(n.KEPT.paths["/api/devices"].yours.personality).toBe(2);
+});
 it("reached again, what was queued goes", async () => {
   const n = await net("android");
   n.setOffline("2026-12-08T00:00:00.000Z"); n.KEPT.queue.push({ path: "/api/goals", body: {} });

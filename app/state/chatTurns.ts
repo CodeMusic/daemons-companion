@@ -48,6 +48,7 @@ export function sumOf(s: string): number {
   return h >>> 0;
 }
 
+export const SENT_MOST = 40;   // the hub's own page (damagotchi/chat.ts)
 const REST_MS = 5 * 60_000, REST_MOST = 60 * 60_000, FAILS = 3;
 export class Turns {
   private all: Record<string, Held[]> | null = null;
@@ -68,7 +69,10 @@ export class Turns {
   /** a turn answered; `sent`, when the hub is known to have it already */
   hold(daemon: number, t: Turn & { answer: string }, sent?: string) {
     const was = this.of(daemon).find((x) => x.turn === t.turn), at = sent ?? was?.sent;
-    this.put(daemon, inOrder([...this.of(daemon).filter((x) => x !== was), at ? { ...t, sent: at } : t]));
+    const all = inOrder<Held>([...this.of(daemon).filter((x) => x !== was), at ? { ...t, sent: at } : t]);
+    // talked with aloud and its CHAT never opened, no page comes to let these go: the hub has them, so only the newest are held
+    const old = new Set(all.filter((x) => x.sent).slice(0, -SENT_MOST));
+    this.put(daemon, all.filter((x) => !old.has(x)));
   }
   /** A page the hub gave shows these turns: it has them. `asked`, when the conversation's newest page was asked for: one the
    *  hub had before that and does not show there is gone from it (or long past), and is let go too -- never one it is owed. */

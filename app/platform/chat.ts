@@ -2,12 +2,12 @@
 // C-795: CHAT, as the screens use it -- chatClient.ts given this app's connection, minds and disk. A turn's ring is THE
 // MIND's for talk (mesh.ts ringOf). What is held is held on this phone: chats/<daemon>.json, and the carried daemon's self.
 import { Directory, File, Paths } from "expo-file-system";
-import { makeChat, type Chat, type Self } from "./chatClient";
+import { makeChat, type Chat, type Row, type Self } from "./chatClient";
 import { uuid, type Held, type Label } from "../state/chatTurns";
 import { ALONE, api, apiLive, dropKept, isAway, KEPT, leaving, liveHeard, OFFLINE, offlineHeard, ON_PHONE, reached, setOffline, WIDGET } from "./net";
 import { canThink, mindHere, thinkHere } from "./mind";
 import { endpoint, endpointThink, staysHome } from "./endpoint";
-import { hubBy, ringOf } from "./mesh";
+import { hubBy, onTalk, ringOf } from "./mesh";
 import { lendOf } from "./lend";
 
 export { ChatNo, type Chat, type NoCode, type Page } from "./chatClient";
@@ -80,8 +80,14 @@ function born(c: Chat): string {
   return shortSelf({ ...f, types: f.types?.join("/"), level: c.level }, true);
 }
 
+// Which daemon this phone carries, as /api/devices tells it: its own device's (the widget's id, C-80); on a phone with no
+// widget, YOURS, as the hub has it when no device is named
+type Carries = { devices?: { id: string; daemon?: { personality: number } | null }[]; yours?: { personality: number } | null };
+const carriedIn = (v: Carries | undefined, me: string | null): number | null =>
+  (me ? v?.devices?.find((x) => x.id === me)?.daemon : v?.yours)?.personality ?? null;
+
 let self: Self | null | undefined;
-const { heard, leave, chatsList, chatPage, sayTo, forget, sendTurns, newTurn } = makeChat({
+const { heard, leave, chatsList, chatPage, sayTo, aloud, forget, sendTurns, newTurn } = makeChat({
   onPhone: ON_PHONE, alone: () => ALONE, offline: () => OFFLINE !== null,
   read: api, live, drop: dropKept,
   keptList: () => (KEPT.paths["/api/chats"] as { chats?: Chat[] } | undefined)?.chats ?? [],
@@ -92,9 +98,17 @@ const { heard, leave, chatsList, chatPage, sayTo, forget, sendTurns, newTurn } =
   askPhone: thinkHere,
   hubBy: (by) => (by === "written" ? "a written line" : hubBy(by)),   // DRAFT
   carried: async () => {                                             // not through the relay: each ask there is a run of n8n (C-107)
-    const me = WIDGET && !isAway() ? await WIDGET.widgetId() : null;
-    const v = me ? await apiLive<{ devices: { id: string; daemon?: { personality: number } | null }[] }>("/api/devices") : null;
-    return v?.devices.find((x) => x.id === me)?.daemon?.personality ?? null;
+    if (isAway()) throw new Error("not asked away");
+    const me = WIDGET ? await WIDGET.widgetId() : null;
+    return carriedIn(await apiLive<Carries>("/api/devices"), me);
+  },
+  carriedKept: async () => {
+    const v = KEPT.paths["/api/devices"] as Carries | undefined;     // as it is now, before anything is waited for
+    return carriedIn(v, WIDGET ? await WIDGET.widgetId() : null);
+  },
+  keptPage: (d) => {
+    const p = KEPT.paths[`/api/chat?daemon=${d}`] as { turns?: Row[] } | undefined;
+    return Array.isArray(p?.turns) ? { turns: p.turns } : null;
   },
   selfKept: () => (self === undefined ? (self = ON_PHONE ? readFile<Self>("self") : null) : self),
   keepSelf: (s) => { if (JSON.stringify(s) !== JSON.stringify(self)) { self = s; writeFile("self", s); } },
@@ -111,5 +125,6 @@ const { heard, leave, chatsList, chatPage, sayTo, forget, sendTurns, newTurn } =
 // what is owed goes when the companion is reached again (and shell/sync.ts: each time the app opens or comes back)
 if (ON_PHONE) offlineHeard.add(() => { if (OFFLINE === null) sendTurns().catch(() => {}); });
 if (ON_PHONE) liveHeard.add(heard);
+onTalk(aloud);                                                       // what is said aloud is kept here too
 leaving.add({ send: sendTurns, clear: leave });                     // what is owed goes home first, then all of it goes
 export { chatsList, chatPage, sayTo, forget, sendTurns, newTurn };

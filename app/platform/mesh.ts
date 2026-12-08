@@ -19,6 +19,7 @@ import type { Spoken } from "../state/types";
 import { deviceName, whoAmI } from "../state/me";   // C-319
 import { lendOf } from "./lend";   // C-360
 import { hearBy } from "./hearRing";   // C-795
+import type { Aloud } from "./chatClient";   // C-795: a type only -- chat.ts imports this file, and gives it onTalk
 
 export type Ring = "anywhere" | "home" | "phone";
 export type Kind = "talk" | "guide";
@@ -69,7 +70,7 @@ export async function sense(fresh = false): Promise<Sense> {
 }
 
 // ---- a mind's answer, and who it came from ----
-type Thought = { answer: string; by: string; heard?: string | null };
+type Thought = { answer: string; by: string; heard?: string | null; hub?: boolean; kept?: number | null };   // kept: C-795, Spoken.keptFor
 export const hubBy = (provider?: string | null) => {
   const p = String(provider ?? "");
   if (p.startsWith("endpoint:")) return p.split(":")[1] || "the hub's endpoint";   // C-280 (1): one the player named on the hub
@@ -130,10 +131,18 @@ export type MeshSpoken = Spoken & { trail: Trail; ring: Ring; covered?: boolean;
 // C-317: the hub's voice whole (audioBase64), or streamed -- a link to play as it is made; or said here (voiced)
 export type Voiced = { audioBase64?: string | null; stream?: string; voiced?: boolean };
 const threads: Record<Kind, { said: string; answer: string }[]> = { talk: [], guide: [] };   // each kind's talk so far, whichever mind answered each turn
+// C-795: what is said aloud to a daemon is a turn of its CHAT, and what was typed there is what it remembers (chat.ts gives
+// this). `threads` holds only what that cannot: the GUIDE's, the site's, and a phone's that does not know whom it carries.
+let begin: (() => Promise<Aloud>) | null = null;
+export function onTalk(f: () => Promise<Aloud>) { begin = f; }
+// the hub's ear alone, told how far the recording may go
+const hubHears = async (audio: () => Promise<string>, ring: Ring, mime = "audio/mp4") =>
+  (await apiLater<{ heard?: string }>("/api/ai/hear", { audioBase64: await audio(), audioMime: mime, ring })).heard ?? "";
 
 export async function meshTalk(o: { kind: Kind; name: string; recording?: string; audioBase64?: () => Promise<string>;
                                     audioMime?: string; text?: string }): Promise<MeshSpoken> {
-  const [ring, s, sp] = await Promise.all([ON_PHONE ? ringOf(o.kind) : Promise.resolve<Ring>("anywhere"), sense(), recentSpeeds()]);
+  const aloud = o.kind === "talk" && begin ? begin().catch(() => null) : null;                                  // C-795: whose, as it is said
+  const [ring, s, sp, mine] = await Promise.all([ON_PHONE ? ringOf(o.kind) : Promise.resolve<Ring>("anywhere"), sense(), recentSpeeds(), aloud]);
   const hubOk = s.hub.there && ring !== "phone" && !OFFLINE;
   const trail: Trail = {}, ms: MeshSpoken["ms"] = {};
   const clock = () => { const t0 = Date.now(); return () => Date.now() - t0; };
@@ -141,28 +150,40 @@ export async function meshTalk(o: { kind: Kind; name: string; recording?: string
     throw new Error(`This phone cannot think for itself: ${s.phone.why ?? "it needs iOS 26 and Apple Intelligence"}.`);   // DRAFT
   if (o.kind === "guide" && !hubOk) throw new Error("Asking the GUIDE needs the hub: its pages are kept there.");   // DRAFT
 
-  // HEARD: on the phone where it can, else the hub hears the recording itself
+  // HEARD: on the phone where it can, else the hub hears the recording itself. C-795: no further than the ring (hearRing.ts)
   let said = o.text?.trim() ?? "";
-  if (!said && o.recording && s.phone.hear) {
-    const took = clock();
-    try { said = await hearHere(o.recording); trail.heard = "here"; ms.hear = took(); } catch { /* the hub, below */ }
-    if (!said && trail.heard) return { error: "Nothing was heard. Hold, speak, then let go.", trail, ring, ms, voice: Promise.resolve(null) };   // DRAFT
+  if (!said && o.recording) {
+    const took = clock(), rec = o.recording, audio = o.audioBase64, only = hearOnlyHere();
+    let by = "here", silent = false, later = false;             // silent: this phone heard it, and nothing was said; later: heard with the talk
+    said = await hearBy(ring, {
+      can: s.phone.hear, here: only && (() => only(rec)), any: async () => { const w = await hearHere(rec); silent = !w; return w; },
+      hub: !hubOk || !audio ? null : async () => {
+        if (silent) return "";
+        if (ring === "anywhere") { later = true; return ""; }
+        by = "by the hub";                                       // DRAFT
+        return hubHears(audio, ring, o.audioMime);
+      },
+    });
+    if (!later) { trail.heard = by; ms.hear = took(); }
+    if (!said && !later) return { error: "Nothing was heard. Hold, speak, then let go.", trail, ring, ms, voice: Promise.resolve(null) };   // DRAFT
   }
   if (!said && (ring === "phone" || !hubOk)) throw new Error("Nothing could hear it: this phone cannot, and the hub is out of reach.");   // DRAFT
 
   // THOUGHT: the arms the ring allows, strongest first; this phone covers
-  const history = threads[o.kind].slice(-4), talked = threads[o.kind];
+  const talked = threads[o.kind], past = (n: number, most: number) => mine?.lately(n, most) ?? talked.slice(-4);
+  const history = past(4, 1000);
   const askHub = async (): Promise<Thought> => {
-    const body: Record<string, unknown> = { ...(history.length ? { history } : {}), speak: false, ring, ...(o.kind === "guide" ? { guide: true } : {}) };
+    const body: Record<string, unknown> = { ...(history.length ? { history } : {}), speak: false, ring, ...(o.kind === "guide" ? { guide: true } : {}),
+                                            ...(mine ? { turn: mine.turn } : {}) };
     if (said) body.text = said; else { body.audioBase64 = await o.audioBase64!(); body.audioMime = o.audioMime ?? "audio/mp4"; trail.heard = "by the hub"; }   // DRAFT
     const r = await apiLater<Spoken>("/api/ai/talk", body);
     if (r.error || !r.answer) throw new Error(r.error ?? "The hub answered nothing.");   // DRAFT
-    return { answer: r.answer, by: hubBy(r.provider), heard: r.heard };
+    return { answer: r.answer, by: hubBy(r.provider), heard: r.heard, hub: true, kept: r.keptFor };
   };
   const endpointOk = s.endpoint.set && o.kind === "talk" && (ring === "anywhere" || (ring === "home" && !!s.endpoint.home));
   const askEndpoint = async (): Promise<Thought> =>
     ({ answer: fit(await endpointThink(await selfText(o.name, "day"), history, said)), by: s.endpoint.name ?? "your endpoint" });
-  const askPhone = async (): Promise<Thought> => ({ answer: fit(await thinkHere(await selfText(o.name), history, said)), by: "this phone" });   // DRAFT
+  const askPhone = async (): Promise<Thought> => ({ answer: fit(await thinkHere(await selfText(o.name), past(3, 300), said)), by: "this phone" });   // DRAFT
 
   const arms: { tier: number; name: string; go: () => Promise<Thought> }[] = [];
   if (hubOk) arms.push({ tier: s.hub.first === "tiiny" && s.hub.tiiny ? 3 : 2, name: hubLikely(s.hub), go: askHub });
@@ -180,7 +201,11 @@ export async function meshTalk(o: { kind: Kind; name: string; recording?: string
   ms.think = thinking();
   trail.thought = t.by;
   const heard = said || t.heard || null;
-  if (heard) talked.push({ said: heard, answer: t.answer });
+  if (heard) {
+    let kept = false;
+    try { kept = !!mine?.keep({ said: heard, answer: t.answer, by: t.by, hub: t.hub, kept: t.kept }); } catch { /* the talk is not lost to it */ }
+    if (!kept) talked.push({ said: heard, answer: t.answer });
+  }
   if (talked.length > 12) talked.splice(0, talked.length - 12);
 
   // SAID: the daemon's own voice from the hub where the ring allows, else this phone's
@@ -212,8 +237,7 @@ export async function meshHear(recording: string, audioBase64: () => Promise<str
   const [ring, s] = await Promise.all([ringOf("talk"), sense()]), only = hearOnlyHere();
   return hearBy(ring, {
     can: s.phone.hear, any: () => hearHere(recording), here: only && (() => only(recording)),
-    hub: !s.hub.there || OFFLINE ? null
-      : async () => (await apiLater<{ heard?: string }>("/api/ai/hear", { audioBase64: await audioBase64(), audioMime: "audio/mp4", ring })).heard ?? "",
+    hub: !s.hub.there || OFFLINE ? null : () => hubHears(audioBase64, ring),
   });
 }
 

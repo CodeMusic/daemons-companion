@@ -159,6 +159,7 @@ export function setOffline(at: string | null) {
 // away. Only at home or on the tailnet (the relay never carries PRAXIS), each request given a time limit, one at a time.
 export const COPY_EVERY_MS = 3 * 60_000;
 const GOALS_WRITE = /^\/api\/(steps\/\d+\/(done|undo)|goal(\/step|\/milestone|\/remove)?|goals)$/;
+const CARRY_WRITE = /^\/api\/devices\/(carry|yours)$/;   // each answered with /api/devices itself
 let copySoon: ReturnType<typeof setTimeout> | null = null, copyEvery: ReturnType<typeof setInterval> | null = null;
 export const timedFetch: typeof fetch = async (input, init) => {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 8000);
@@ -476,6 +477,9 @@ export async function apiTruth<T>(path: string, body?: unknown): Promise<T> {
         KEPT.paths[path] = j; KEPT.at = new Date().toISOString();                  // (all the art in it) was written
         if (changed) saveKept();                                                    // after every poll, every 1.5 s
       }
+      if (was === drops && CARRY_WRITE.test(path) && Array.isArray((j as { devices?: unknown } | null)?.devices)) {   // C-795: whom it carries now
+        KEPT.paths["/api/devices"] = j; saveKept();
+      }
       setOffline(null);
       if (KEPT.queue.length) sendHeld();
       if (body !== undefined && GOALS_WRITE.test(path)) keepCopy(true);   // C-666: the copy takes it soon
@@ -546,6 +550,7 @@ export async function keepEverything() {
   let moved = false;
   for (const p of ["/api/today", "/api/goal", "/api/goals", "/api/party", "/api/profile", "/api/index", "/api/meetings", "/api/daemon/life", "/api/walk",
                    "/api/settings", "/api/talk/settings", "/api/device/settings",   // C-92: SETTINGS opens away too
+                   "/api/devices",                    // C-795: whom this phone carries, so what is said to it away is kept as its
                    "/api/notebook", "/api/progress", "/api/broadcasts", "/api/guide"]) {   // C-125, C-128/129, C-134, C-145: PROFILE, LIBRARY, NEARBY away
     const before = JSON.stringify(KEPT.paths[p]);
     await liveAndKeep(p, () => false).catch(() => {});

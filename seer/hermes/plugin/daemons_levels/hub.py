@@ -232,6 +232,28 @@ class Hub:
         got = self._call("POST", "/api/hermes/people", {"name": name, "type": type_id, "hash": hash_}, timeout=timeout)
         return bool(got and got.get("id"))
 
+    # ---- C-792: the contacts' hand on the list (contacts.py)
+    def _person(self, method: str, id_: str, body: dict | None = None, timeout: float | None = None) -> bool:
+        path = "/api/hermes/people/" + urllib.parse.quote(id_, safe="")
+        return self._call(method, path, body, timeout=timeout) is not None
+
+    def new_person(self, name: str, type_id: str, hash_: str, timeout: float | None = None) -> str | None:
+        got = self._call("POST", "/api/hermes/people", {"name": name, "type": type_id, "hash": hash_}, timeout=timeout)
+        return str(got["id"]) if got and got.get("id") else None
+
+    def set_person_type(self, id_: str, type_id: str, timeout: float | None = None) -> bool:
+        return self._person("POST", id_, {"type": type_id}, timeout)
+
+    def join_person(self, id_: str, other: str, timeout: float | None = None) -> bool:
+        return self._person("POST", id_, {"join": other}, timeout)
+
+    def drop_handle(self, id_: str, hash_: str, timeout: float | None = None) -> bool:
+        """False too from a hub that does not know `drop` yet: it answers 400."""
+        return self._person("POST", id_, {"drop": hash_}, timeout)
+
+    def remove_person(self, id_: str, timeout: float | None = None) -> bool:
+        return self._person("DELETE", id_, timeout=timeout)
+
     def set_notify(self, handle: str, on: bool, timeout: float | None = None) -> bool:
         """C-748: whether this person hears of new daemons. True when the hub took it."""
         got = self._call("POST", "/api/hermes/notify", {"handle": handle, "on": bool(on)}, timeout=timeout)

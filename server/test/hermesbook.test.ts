@@ -29,6 +29,18 @@ describe("HermesBook", () => {
     expect(book.people()).toHaveLength(2);
   });
 
+  it("drops one handle from a person, and the person with their last (C-792)", () => {
+    const { book, texts } = make();
+    const a = book.addPerson("Kid", "friend", [{ raw: KID }, { raw: KIDMAIL }]);
+    expect(() => book.dropHandle(a.id, texts.hash(PAL))).toThrow();
+    book.dropHandle(a.id, texts.hash(KID));
+    expect(book.who(KID, CHAT).known).toBe(false);
+    expect(book.who(KIDMAIL, CHAT)).toMatchObject({ known: true, person: { id: a.id } });
+    expect(book.people()[0].shown).toEqual([a.shown[1]]);
+    book.dropHandle(a.id, texts.hash(KIDMAIL));
+    expect(book.people()).toEqual([]);
+  });
+
   it("reads a ten-digit number and its +1 form as one handle, whichever was saved", () => {
     const forms = ["5555550100", "+15555550100", "1 (555) 555-0100"];
     for (const saved of forms) for (const sent of forms) {

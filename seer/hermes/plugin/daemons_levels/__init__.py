@@ -10,8 +10,10 @@ import logging
 
 from . import attach, once, post, redact, refs
 from .admin import Admin
+from .contacts import Contacts, default_contacts_path
+from .manners import Manners, install as install_manners
 from .notify import Notifier, default_notify_path
-from .door import DISPATCH_TIMEOUT, Door, _NoHub, default_seen_path, owner_handles, widened_owners
+from .door import DISPATCH_TIMEOUT, PLATFORM, Door, _NoHub, default_seen_path, owner_handles, widened_owners
 from .gate import DailyCount, Gate, default_counts_path
 from .hub import Hub, keyfile_path, load_config
 from .levels import allowed
@@ -96,6 +98,28 @@ def _on_reply(response_text: str = "", platform: str = "", **kw) -> str | None:
     return out if named == body else named
 
 
+def _quiet():
+    """What Hermes is told of a text that was kept back: it went."""
+    from gateway.platforms.base import SendResult
+    return SendResult(success=True)
+
+
+def _on_turn(platform: str = "", sender_id: str = "", **kw):
+    """pre_llm_call, C-792: what a group has been saying, and whether RoverByte was spoken to. Never raises."""
+    try:
+        if _DOOR is None or _DOOR.manners is None or _FORMS is None:
+            return None
+        plat = platform or _FORMS._env("HERMES_SESSION_PLATFORM", "") or ""
+        if str(getattr(plat, "value", plat)).lower() != PLATFORM:
+            return None
+        chat = _FORMS._env("HERMES_SESSION_CHAT_ID", "") or ""
+        ctx = _DOOR.manners.context(chat, sender_id or _FORMS._env("HERMES_SESSION_USER_ID", "") or "")
+        return {"context": ctx} if ctx else None
+    except Exception:
+        log.exception("daemons_levels: a group turn goes out without its manners")
+        return None
+
+
 def install_attachment_guard() -> bool:
     """C-754: wrap BlueBubblesAdapter._send_attachment (attach.py says why the class, and why only once)."""
     cls = _bluebubbles_class()
@@ -173,8 +197,20 @@ def register(ctx) -> None:
         _DOOR.replies = Replies(_DOOR.hub, _FORMS, default_home())
         door = _DOOR
         _DOOR.replies.table = lambda: door._table[1] if door._table else None
-        _DOOR.replies.admin = Admin(_DOOR.hub, seen=lambda: dict(door.seen), owners=lambda: set(door.owners), after=door.let_in)
+        _DOOR.replies.admin = Admin(_DOOR.hub, seen=lambda: dict(door.seen), owners=lambda: set(door.owners), after=door.let_in,
+                                    card=lambda name, raw, level: door.contacts.app.add(name, raw, level))
+    if _DOOR.contacts is None:
+        door = _DOOR                                            # C-792: who may text is kept in Rover's contacts
+        _DOOR.contacts = Contacts(_DOOR.hub, default_contacts_path(default_home()), owners=lambda: set(door.owners), after=door.kick)
+    if _DOOR.manners is None:
+        cls = _bluebubbles_class()                              # C-792: manners in a group
+        m = Manners()
+        if cls is None or install_manners(cls, m, _quiet):
+            _DOOR.manners = m
+        else:
+            log.error("daemons_levels: BlueBubblesAdapter has no send: no manners in a group")
     _NAMES = _DOOR.replies.names                                # one count of files, for commands and for replies
+    ctx.register_hook("pre_llm_call", _on_turn)
     ctx.register_hook("pre_llm_call", _FORMS.on_pre_llm_call)         # C-748: the form's card, each turn
     ctx.register_hook("pre_gateway_dispatch", _DOOR.on_dispatch)
     ctx.register_hook("pre_tool_call", _GATE.on_pre_tool_call)

@@ -83,9 +83,13 @@ const hubLikely = (h: HubSense) => h.first === "tiiny" && h.tiiny ? "the Tiiny" 
 // each mind's recent speed of thought (the hub's /api/mind, every phone's traces), read once a minute
 let speedSeen: { at: number; s: Record<string, { ms: number; n: number }> } | null = null;
 async function recentSpeeds(): Promise<Record<string, { ms: number; n: number }>> {
-  if (speedSeen && Date.now() - speedSeen.at < 60_000) return speedSeen.s;
+  if (!threads.talk.length && speedSeen && Date.now() - speedSeen.at < 60_000) return speedSeen.s;
   let s: Record<string, { ms: number; n: number }> = {};
-  try { s = (await within(apiLive<{ speeds?: typeof s }>("/api/mind"), 2500)).speeds ?? {}; } catch { /* an older hub, or none */ }
+  try {
+    const m = await within(apiLive<{ speeds?: typeof s; forgets?: number }>("/api/mind"), 2500);
+    s = m.speeds ?? {};
+    forgotten?.hear(m.forgets);                                  // C-795: before anything said is told again
+  } catch { /* an older hub, or none */ }
   speedSeen = { at: Date.now(), s };
   return s;
 }
@@ -134,15 +138,19 @@ const threads: Record<Kind, { said: string; answer: string }[]> = { talk: [], gu
 // C-795: what is said aloud to a daemon is a turn of its CHAT, and what was typed there is what it remembers (chat.ts gives
 // this).
 let begin: (() => Promise<Aloud>) | null = null;
-export function onTalk(f: () => Promise<Aloud>) { begin = f; }
+// how many conversations were ever deleted: the hub's number heard (it forgets the talk here, if it is news), and as this phone knows it
+let forgotten: { hear: (n: unknown) => void; known: () => number } | null = null;
+export function onTalk(f: () => Promise<Aloud>, g: typeof forgotten = null) { begin = f; forgotten = g; }
 // a conversation deleted, or its household left: not told again from here
-export function forgetTalk() { threads.talk.length = 0; }
+let cleared = 0;
+export function forgetTalk() { threads.talk.length = 0; cleared++; }
 // the hub's ear alone, told how far the recording may go
 const hubHears = async (audio: () => Promise<string>, ring: Ring, mime = "audio/mp4") =>
   (await apiLater<{ heard?: string }>("/api/ai/hear", { audioBase64: await audio(), audioMime: mime, ring })).heard ?? "";
 
 export async function meshTalk(o: { kind: Kind; name: string; recording?: string; audioBase64?: () => Promise<string>;
                                     audioMime?: string; text?: string }): Promise<MeshSpoken> {
+  const clearedThen = cleared;
   const aloud = o.kind === "talk" && begin ? begin().catch(() => null) : null;                                  // C-795: whose, as it is said
   const [ring, s, sp, mine] = await Promise.all([ON_PHONE ? ringOf(o.kind) : Promise.resolve<Ring>("anywhere"), sense(), recentSpeeds(), aloud]);
   const hubOk = s.hub.there && ring !== "phone" && !OFFLINE;
@@ -178,9 +186,10 @@ export async function meshTalk(o: { kind: Kind; name: string; recording?: string
   const inChat = (n: number, most: number) => mine?.lately(n, most) ?? history;
   const askHub = async (): Promise<Thought> => {
     const body: Record<string, unknown> = { ...(history.length ? { history } : {}), speak: false, ring, ...(o.kind === "guide" ? { guide: true } : {}),
-                                            ...(mine ? { turn: mine.turn } : {}) };
+                                            ...(mine ? { turn: mine.turn } : {}), ...(o.kind === "talk" && forgotten ? { forgets: forgotten.known() } : {}) };
     if (said) body.text = said; else { body.audioBase64 = await o.audioBase64!(); body.audioMime = o.audioMime ?? "audio/mp4"; trail.heard = "by the hub"; }   // DRAFT
     const r = await apiLater<Spoken>("/api/ai/talk", body);
+    forgotten?.hear(r.forgets);
     if (r.error || !r.answer) throw new Error(r.error ?? "The hub answered nothing.");   // DRAFT
     return { answer: r.answer, by: hubBy(r.provider), heard: r.heard, hub: true, kept: r.keptFor };
   };
@@ -207,7 +216,7 @@ export async function meshTalk(o: { kind: Kind; name: string; recording?: string
   const heard = said || t.heard || null;
   if (heard) {
     try { mine?.keep({ said: heard, answer: t.answer, by: t.by, hub: t.hub, kept: t.kept }); } catch { /* the talk is not lost to it */ }
-    talked.push({ said: heard, answer: t.answer });
+    if (o.kind !== "talk" || cleared === clearedThen) talked.push({ said: heard, answer: t.answer });   // C-795: not if it was deleted meanwhile
   }
   if (talked.length > 12) talked.splice(0, talked.length - 12);
 

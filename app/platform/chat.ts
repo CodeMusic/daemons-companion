@@ -81,7 +81,7 @@ const carriedIn = (v: Carries | undefined, me: string | null): number | null =>
   (me ? v?.devices?.find((x) => x.id === me)?.daemon : v?.yours)?.personality ?? null;
 
 let self: Self | null | undefined;
-const { heard, leave, chatsList, chatPage, sayTo, aloud, forget: forgetChat, sendTurns, newTurn } = makeChat({
+const { heard, leave, chatsList, chatPage, sayTo, aloud, forget: forgetChat, hear, deleted, sendTurns, newTurn } = makeChat({
   onPhone: ON_PHONE, alone: () => ALONE, offline: () => OFFLINE !== null,
   read: api, live, drop: dropKept,
   keptList: () => (KEPT.paths["/api/chats"] as { chats?: Chat[] } | undefined)?.chats ?? [],
@@ -110,6 +110,7 @@ const { heard, leave, chatsList, chatPage, sayTo, aloud, forget: forgetChat, sen
   disk: { load: loadTurns, write: (d, ts) => writeFile(String(d), ts.length ? ts : null) },
   labels: { load: () => { const l = ON_PHONE ? readFile<Label[]>("answered") : null; return Array.isArray(l) ? l : []; },
             write: (l) => writeFile("answered", l.length ? l : null) },
+  forgets: { load: () => { const n = ON_PHONE ? readFile<number>("forgets") : 0; return typeof n === "number" ? n : 0; }, write: (n) => writeFile("forgets", n) },
   clear: () => {
     self = null;
     if (ON_PHONE) try { if (dir().exists) dir().delete(); } catch { /* nothing of it is sent this run */ }
@@ -119,7 +120,8 @@ const { heard, leave, chatsList, chatPage, sayTo, aloud, forget: forgetChat, sen
 // what is owed goes when the companion is reached again (and shell/sync.ts: each time the app opens or comes back)
 if (ON_PHONE) offlineHeard.add(() => { if (OFFLINE === null) sendTurns().catch(() => {}); });
 if (ON_PHONE) liveHeard.add(heard);
-onTalk(aloud);                                                       // what is said aloud is kept here too
+// what is said aloud is kept here too; and a conversation deleted elsewhere is not told again
+onTalk(aloud, { hear: (n) => { if (hear(n)) forgetTalk(); }, known: deleted });
 const forget = async (daemon: number) => { await forgetChat(daemon); forgetTalk(); };
 leaving.add({ send: sendTurns, clear: () => { leave(); forgetTalk(); } });                     // what is owed goes home first, then all of it goes
 export { chatsList, chatPage, sayTo, forget, sendTurns, newTurn };

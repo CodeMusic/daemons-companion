@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeServer } from "../src/api.js";
 import { UNSAID } from "../src/answersafe.js";
-import { Once } from "../src/damagotchi/chat.js";
+import { Chats, Once } from "../src/damagotchi/chat.js";
 import { assign, hostNone } from "../src/damagotchi/carry.js";
 import { Devices } from "../src/devices/devices.js";
 import { House } from "../src/machine/house.js";
@@ -71,7 +71,7 @@ beforeAll(async () => {
 afterAll(() => { server.close(); tiiny.close(); n8n.close(); rmSync(dir, { recursive: true, force: true }); });
 beforeEach(() => {
   save(); assign(store, ME, PIP); says = "hello from the lake"; n8nSays = null; gate = null; asked.length = n8nAsked.length = 0; model("fake"); store.setSetting("tiiny.asr", "");
-  store.db.exec("DELETE FROM texts");
+  store.db.exec("DELETE FROM texts"); store.setSetting("chat.forgot", null);
 });
 const model = (m: string) => { for (const k of ["model", "quick"]) store.setSetting(`tiiny.${k}`, m); };
 const talk = (b: object, h = key, q = "") => post(`/api/ai/talk?device=${ME}${q}`, { text: "what did you do today?", speak: false, ...b }, h);
@@ -230,12 +230,49 @@ describe("a talk on the hub", () => {
         expect(n8nAsked[0]).not.toContain("secret");
         expect(JSON.parse(n8nAsked[0]).history).toEqual([]);
       });
-    it("another's leaves this one's talk", async () => {
-      await talk({ turn: randomUUID(), text: "kept" });
-      await post("/api/chat/forget", { daemon: EMB }, await paired({ name: "another" }));
-      says = null; n8nSays = "from a cloud";
+    it("from the site, after the phone it was said to took up another: told to no mind", async () => {
+      await talk({ turn: randomUUID(), text: "a spoken secret" });
+      assign(store, ME, EMB);
+      await post("/api/chat/forget", { daemon: PIP });
+      n8nSays = "from a cloud";
       await talk({ turn: randomUUID(), text: "after" });
-      expect(JSON.parse(n8nAsked[0]).history.map((x: any) => x.text)).toContain("kept");
+      says = null;
+      await talk({ turn: randomUUID(), text: "and after" });
+      await talk({ text: "and with no turn" });
+      expect([n8nAsked.length >= 2, JSON.stringify([asked, n8nAsked]).includes("after")]).toEqual([true, true]);
+      expect(JSON.stringify([asked.slice(1), n8nAsked])).not.toContain("secret");
+    });
+    it("a talk sent from before it, by a phone that has not heard, is told to no mind; from after, it is", async () => {
+      const history = [{ said: "a spoken secret", answer: "aye" }], none = async (b: object) => {
+        asked.length = n8nAsked.length = 0; says = "x"; n8nSays = "from a cloud"; model("seer-talk");       // a Tiiny told only what is sent
+        await talk({ turn: randomUUID(), text: "hi", history, ring: "anywhere", ...b });
+        says = null;
+        await talk({ turn: randomUUID(), text: "hi", history, ring: "anywhere", ...b });
+        expect([asked.length > 1, n8nAsked.length]).toEqual([true, 1]);
+        return !JSON.stringify([asked, n8nAsked]).includes("secret");
+      };
+      const heard = async () => (await (await fetch(`${base}/api/mind`)).json()).forgets;
+      expect([await heard(), await none({}), await none({ forgets: 0 })]).toEqual([0, false, false]);
+      expect((await post("/api/chat/forget", { daemon: PIP })).forgets).toBe(1);                              // the site
+      expect([await heard(), await none({}), await none({ forgets: 0 }), await none({ forgets: 1 })]).toEqual([1, true, true, false]);
+      expect((await talk({ turn: randomUUID() })).forgets).toBe(1);
+      expect(await talk({})).not.toHaveProperty("forgets");
+      const again = makeServer({ ...DEFAULTS, database: ":memory:", savePath, edition: "CONTEXT" as const }, store), was = base;
+      try { base = await listen(again); expect(await heard()).toBe(1); } finally { base = was; again.close(); }
+    });
+    it("while a talk with no turn is thought about: that talk is not told again", async () => {
+      let go = () => {};
+      gate = new Promise((r) => { go = r; });
+      const p = talk({ text: "a secret" });
+      await vi.waitFor(() => expect(asked.length).toBe(1));
+      await del(); go(); await p; gate = null;
+      await talk({ text: "after" });
+      expect(told()).toEqual(["after"]);
+    });
+    it("is counted where it is kept, so a hub begun again counts on", () => {
+      const s: Record<string, string | null> = {}, c = () => new Chats(new Texts(new Store(":memory:")), (k) => s[k] ?? null, (k, v) => { s[k] = v; });
+      c().forget(7); c().forget(8);
+      expect(c().deleted()).toBe(2);
     });
     it("while a turn of it is thought about, that turn is not written back, spoken or typed", async () => {
       for (const ask of [() => talk({ turn: randomUUID(), text: "remind me about the secret tomorrow" }), () => post("/api/chat/say", { daemon: PIP, text: "remind me of the secret later", turn: randomUUID() }, key)]) {
@@ -341,6 +378,20 @@ describe("Once", () => {
     await go("q"); expect(n).toBe(0);
     await go("x"); expect(n).toBe(1);                                 // two kept, the oldest let go
   });
+  it("one let go early, and done again, is kept its whole time", async () => {
+    vi.useFakeTimers();
+    try {
+      const o = new Once<any>(() => true, 1000, 1);
+      let n = 0;
+      const go = async (k: string) => { await o.do(k, async () => ++n); await vi.advanceTimersByTimeAsync(0); };
+      await go("x"); await vi.advanceTimersByTimeAsync(600);
+      await go("y"); await go("x");                                   // x let go for y, and done again
+      await vi.advanceTimersByTimeAsync(600);
+      n = 0; await go("x"); expect(n).toBe(0);
+      await vi.advanceTimersByTimeAsync(600);
+      await go("x"); expect(n).toBe(1);
+    } finally { vi.useRealTimers(); }
+  });
 });
 
 // ---- the phone ----
@@ -442,15 +493,51 @@ describe("the phone's outbox", () => {
     t.write("7", null);
     expect([files, t.read("7")]).toEqual([{}, null]);
   });
+  it("is gone wherever a removal is cut short, once it began", async () => {
+    const { twoCopies } = await app("state/chatTurns.ts");
+    for (const writes of [1, 2, 3]) for (const at of [0, 1]) {
+      const files: Record<string, string> = {};
+      let removed = 0, dying = false;
+      const io = { read: (f: string) => files[f] ?? null, write: (f: string, s: string) => { files[f] = s; }, remove: (f: string) => { if (dying && removed++ === at) throw new Error("killed"); delete files[f]; } };
+      for (let i = 1; i <= writes; i++) twoCopies(io).write("7", [i]);
+      dying = true; expect(() => twoCopies(io).write("7", null)).toThrow("killed"); dying = false;
+      expect(twoCopies(io).read("7")).toBeNull();
+      twoCopies(io).write("7", [9]); expect(twoCopies(io).read("7")).toEqual([9]);
+    }
+  });
+  it("told of a deletion elsewhere, lets go what the hub had, here and as it was read; never what it is owed", async () => {
+    let wrote = 2;
+    const c = await client({ down: true, forgets: { load: () => wrote, write: (n: number) => { wrote = n; } } });
+    (await c.chat.aloud()).keep({ ...mine, kept: 7 }); (await c.chat.aloud()).keep({ ...mine, said: "owed" }); await tick();
+    const a = await c.chat.aloud();
+    for (const n of [2, undefined, null, "3", NaN, -1]) expect(c.chat.hear(n)).toBe(false);
+    expect([c.files[7].length, c.deps.drop.mock.calls.length]).toEqual([2, 0]);
+    expect(c.chat.hear(3)).toBe(true);
+    expect([c.files[7].map((t: any) => t.said), wrote, c.chat.deleted()]).toEqual([["owed"], 3, 3]);
+    const [gone] = c.deps.drop.mock.calls[0];
+    expect(["/api/chats", "/api/chat?daemon=7", "/api/chat?daemon=9&before=4", "/api/devices"].map(gone)).toEqual([true, true, true, false]);
+    expect(a.keep(mine)).toBe(true);                                  // said as it was heard of: the phone's own is still kept
+  });
+  it("its own deletion is not news to it, and one by another meanwhile is", async () => {
+    for (const [n, drops] of [[1, 1], [2, 2], [undefined, 1]]) {
+      const c = await client({ live: async () => ({ forgets: n }) });
+      await c.chat.forget(7);
+      expect([c.deps.drop.mock.calls.length, c.chat.hear(n)]).toEqual([drops, false]);
+    }
+  });
+  it("a household left is forgotten the count of", async () => {
+    const c = await client(); c.chat.hear(4); c.chat.leave();
+    expect(c.chat.deleted()).toBe(0);
+  });
 });
 
 // ---- meshTalk, its minds and ears stood in for ----
 const M = vi.hoisted(() => ({ ring: "anywhere", sent: [] as any[], ears: [] as string[], hub: (async () => ({})) as (p: string, b: any) => Promise<any>,
-  up: true, thinks: true, deaf: false, words: "by apple", end: null as any, ended: [] as any[], only: null as null | (() => Promise<string>), thought: [] as any[], think: async (): Promise<string> => "from the phone" }));
+  mind: (async () => ({})) as () => Promise<any>, up: true, thinks: true, deaf: false, words: "by apple", end: null as any, ended: [] as any[], only: null as null | (() => Promise<string>), thought: [] as any[], think: async (): Promise<string> => "from the phone" }));
 vi.mock("../../app/node_modules/expo-secure-store", () => ({ AFTER_FIRST_UNLOCK: 0, getItemAsync: async (k: string) => (k.startsWith("mind.ring") ? M.ring : null),
   setItemAsync: async () => {}, deleteItemAsync: async () => {} }));
 vi.mock("../../app/platform/net", () => ({ ALONE: false, OFFLINE: null, ON_PHONE: true, homeBase: () => "", authHeader: () => ({}), api: async () => ({}),
-  apiLive: async (p: string) => { if (p === "/api/talk/settings" && !M.up) throw new Error("away"); return {}; },
+  apiLive: async (p: string) => { if (p === "/api/mind") return M.mind(); if (p === "/api/talk/settings" && !M.up) throw new Error("away"); return {}; },
   apiLater: async (p: string, b: any) => { M.sent.push([p, b]); return p === "/api/ai/speak" ? {} : M.hub(p, b); } }));
 vi.mock("../../app/platform/mind", () => ({ canHear: () => !M.deaf, canThink: async () => ({ mind: M.thinks }), mindHere: () => true, sayHere: () => {}, selfText: async () => "self",
   hearHere: async () => { M.ears.push("apple"); return M.words; }, hearOnlyHere: () => M.only,
@@ -469,7 +556,7 @@ describe("meshTalk", () => {
   let mesh: any, kept: any[], past: any[] | null;
   beforeEach(async () => {
     vi.resetModules();
-    Object.assign(M, { ring: "anywhere", up: true, thinks: true, deaf: false, words: "by apple", end: null, only: null, hub: async () => ({ answer: "from the hub", provider: "tiiny:x", keptFor: 7 }), think: async () => "from the phone" });
+    Object.assign(M, { mind: async () => ({}), ring: "anywhere", up: true, thinks: true, deaf: false, words: "by apple", end: null, only: null, hub: async () => ({ answer: "from the hub", provider: "tiiny:x", keptFor: 7 }), think: async () => "from the phone" });
     M.ended.length = M.sent.length = M.ears.length = M.thought.length = begun.length = 0; kept = []; past = null;
     mesh = await app("platform/mesh.ts");
     mesh.onTalk(async () => { begun.push(1); return { turn: "T", lately: () => past, keep: (r: any) => { kept.push(r); return true; } }; });
@@ -531,6 +618,44 @@ describe("meshTalk", () => {
     mesh.forgetTalk();
     await mesh.meshTalk({ kind: "talk", name: "PIP", text: "three" });
     expect(asked().at(-1)).not.toHaveProperty("history");
+  });
+  describe("a conversation deleted", () => {
+    const say = (text: string) => mesh.meshTalk({ kind: "talk", name: "PIP", text });
+    let known = 0;
+    beforeEach(() => {
+      known = 0;
+      mesh.onTalk(async () => ({ turn: "T", lately: () => null, keep: () => true }),
+        { hear: (n: any) => { if (typeof n === "number" && n !== known) { known = n; mesh.forgetTalk(); } }, known: () => known });
+    });
+    it("elsewhere: heard of as a talk begins, it is sent nowhere, to the hub or an endpoint", async () => {
+      await say("a secret");
+      M.mind = async () => ({ forgets: 1 });
+      await say("after");
+      expect(asked().at(-1)).toMatchObject({ text: "after", forgets: 1 });
+      expect(asked().at(-1)).not.toHaveProperty("history");
+      M.end = { url: "x", model: "m", name: "MINE", home: false };
+      await say("a secret"); M.mind = async () => ({ forgets: 2 }); await say("after");
+      expect(M.ended.at(-1)).toEqual([]);
+    });
+    it("elsewhere, and not heard of: the hub is told how many this phone knows of", async () => {
+      await say("one"); await say("two");
+      expect(asked().map((b) => [b.forgets, b.history?.length])).toEqual([[0, undefined], [0, 1]]);
+      await mesh.meshTalk({ kind: "guide", name: "G", text: "hi" });
+      expect(asked().at(-1)).not.toHaveProperty("forgets");
+    });
+    it("while a turn is answered, here or as the answer tells: the turn is not told again; the guide's is", async () => {
+      for (const during of [() => ({ forgets: 5 }), () => { mesh.forgetTalk(); return {}; }]) {
+        M.hub = async (p) => (p === "/api/ai/talk" ? { answer: "yes", keptFor: null, ...during() } : {});
+        await say("a secret");
+        M.hub = async () => ({ answer: "yes", keptFor: 7 });
+        await say("after"); await say("later");
+        expect(JSON.stringify(asked().filter((b) => b.text !== "a secret"))).not.toContain("secret");
+        expect(asked().at(-1).history.map((h: any) => h.said)).toContain("after");
+      }
+      M.hub = async () => { mesh.forgetTalk(); return { answer: "yes" }; };
+      for (const text of ["g1", "g2"]) await mesh.meshTalk({ kind: "guide", name: "G", text });
+      expect(asked().at(-1).history).toEqual([{ said: "g1", answer: "yes" }]);
+    });
   });
   it("only this phone: heard here or refused, and never sent", async () => {
     M.ring = "phone"; M.only = async () => "by here";

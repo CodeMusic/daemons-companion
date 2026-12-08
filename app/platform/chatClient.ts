@@ -57,6 +57,7 @@ export type Deps = {
   born: (c: Chat) => string;                                         // who it is from its name and species alone
   disk: Disk;
   labels: { load: () => Label[]; write: (l: Label[]) => void };
+  forgets?: { load: () => number; write: (n: number) => void };      // deleted() as last heard, kept
   clear: () => void;                                                 // all of it off this phone: turns, labels and the self
   id: () => string;
   now?: () => Date;
@@ -290,12 +291,28 @@ export function makeChat(o: Deps) {
     };
   }
 
+  // How many conversations the household ever deleted, as the hub last said. Another number, and one was deleted elsewhere: what
+  // this phone has of any the hub has too is let go, and read again. What the hub is owed stays, said for all it knew after.
+  let known: number | null = null;
+  const deleted = () => (known ??= o.forgets?.load() ?? 0);
+  const know = (n: number) => { known = n; o.forgets?.write(n); };
+  /** the hub's number; true when it is news */
+  function hear(n: unknown): boolean {
+    if (typeof n !== "number" || !Number.isInteger(n) || n < 0 || n === deleted()) return false;
+    turns.dropSent();
+    o.drop((p) => /^\/api\/chats?(\?|$)/.test(p));
+    know(n);
+    return true;
+  }
+
   /** the conversation deleted, on the hub and here; throws ChatNo, having deleted nothing, if the hub cannot be reached */
   async function forget(daemon: number): Promise<void> {
     if (o.alone()) throw alone();
     const ask = askIn(household);
     await turns.quietly(async () => {
-      try { await ask("/api/chat/forget", { daemon }); } catch (e) { throw asNo(e); }
+      let n: unknown;
+      try { n = (await ask<{ forgets?: number } | undefined>("/api/chat/forget", { daemon }))?.forgets; } catch (e) { throw asNo(e); }
+      if (n === deleted() + 1) know(n as number); else hear(n);      // this one is no news; another with it is
       forgot.set(daemon, forgets(daemon) + 1);
       turns.drop(daemon);
       relabel(labelled().filter((l) => l.daemon !== daemon));
@@ -307,10 +324,10 @@ export function makeChat(o: Deps) {
   /** the household left (net.ts pairAgain): nothing of its conversations stays on this phone */
   function leave() {
     household++;
-    turns.clear(); labels = []; hubLost = 0; selfRead = 0;
+    turns.clear(); labels = []; known = 0; hubLost = 0; selfRead = 0;
     o.clear();
     o.drop((p) => /^\/api\/(chats?|devices)(\?|$)/.test(p));       // devices: whom this phone carries there
   }
 
-  return { heard, leave, chatsList, chatPage, sayTo, aloud, forget, sendTurns, newTurn: o.id };
+  return { heard, leave, chatsList, chatPage, sayTo, aloud, forget, hear, deleted, sendTurns, newTurn: o.id };
 }

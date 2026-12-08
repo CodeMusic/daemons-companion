@@ -53,7 +53,8 @@ export const SENT_MOST = 40;   // the hub's own page (damagotchi/chat.ts)
 export const OWED_MOST = 200;  // an older hub, with no CHAT, never takes them
 
 /** Two copies of each thing kept, written in turn, so a write cut short leaves the other whole and each thing is written once.
- *  The one with the greater number is the newer. null removes both. */
+ *  The one with the greater number is the newer. null removes both, and cut short leaves nothing of them: an
+ *  empty one, the newest, is written first. */
 export function twoCopies(io: { read: (file: string) => string | null; write: (file: string, s: string) => void; remove: (file: string) => void }) {
   const files = (name: string) => [`${name}.json`, `${name}.json.2`];
   const look = (name: string) => files(name).map((file): { file: string; n: number; what: unknown } => {
@@ -67,7 +68,13 @@ export function twoCopies(io: { read: (file: string) => string | null; write: (f
   return {
     read: (name: string): unknown => look(name)[1].what,
     write: (name: string, what: unknown) => {
-      if (what === null) { next.delete(name); files(name).forEach(io.remove); return; }
+      if (what === null) {
+        next.delete(name);
+        const [older, newer] = look(name);
+        if (newer.n) try { io.write(older.file, JSON.stringify({ n: newer.n + 1, what: null })); } catch { /* removed, all the same */ }
+        io.remove(newer.file); io.remove(older.file);
+        return;
+      }
       let to = next.get(name);
       if (!to) { const [older, newer] = look(name); to = { file: older.file, n: newer.n + 1 }; }
       io.write(to.file, JSON.stringify({ n: to.n, what }));
@@ -107,6 +114,10 @@ export class Turns {
     if (left.length !== was.length) this.put(daemon, left);
   }
   drop(daemon: number) { this.put(daemon, []); }
+  /** every turn the hub has, let go; what it is owed stays */
+  dropSent() {
+    for (const [d, ts] of Object.entries(this.held())) if (ts.some((t) => t.sent)) this.put(Number(d), ts.filter((t) => !t.sent));
+  }
 
   /** what the hub does not have yet, every daemon's, oldest first */
   owed(): { daemon: number; held: Held; at: string }[] {

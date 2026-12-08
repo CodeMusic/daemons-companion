@@ -55,20 +55,20 @@ export async function thinkChat(minds: ChatMind[], said: string): Promise<{ answ
  *  after -- the last `most` of them, since a talk's is its voice too. What was not good is done again. */
 export class Once<T> {
   private had = new Map<string, Promise<T>>();
-  private done: string[] = [];
+  private kept = new Map<string, ReturnType<typeof setTimeout>>();   // the good ones, oldest first, and when each is let go
   constructor(private good: (r: T) => boolean, private keepMs = 2 * 60_000, private most = 8) {}
   do(key: string, work: () => Promise<T>): Promise<T> {
     const was = this.had.get(key);
     if (was) return was;
-    const p = work(), drop = () => { this.had.delete(key); };
+    const p = work(), drop = (k = key) => { clearTimeout(this.kept.get(k)); this.kept.delete(k); this.had.delete(k); };
     this.had.set(key, p);
     p.then((r) => {
       if (!this.good(r)) return drop();
-      this.done.push(key);
-      if (this.done.length > this.most) this.had.delete(this.done.shift()!);
-      const t = setTimeout(() => { drop(); this.done = this.done.filter((k) => k !== key); }, this.keepMs) as { unref?: () => void };
-      t.unref?.();
-    }, drop);
+      const t = setTimeout(() => drop(), this.keepMs);
+      (t as { unref?: () => void }).unref?.();
+      this.kept.set(key, t);
+      if (this.kept.size > this.most) drop(this.kept.keys().next().value);
+    }, () => drop());
     return p;
   }
 }
@@ -78,6 +78,7 @@ export type Said = { answer: string; at: string; by: string };
 export type Chatter = { daemon: number; nickname: string; species: number; level: number; out: boolean };
 const shown = (d: Textable): Chatter => ({ daemon: d.personality, nickname: d.nickname, species: d.species, level: d.level, out: isOut(d) });
 const MET = "chat.met";               // who has been talked to, as they were then: for when the save cannot be read
+const FORGOT = "chat.forgot";         // how many conversations were ever deleted
 
 export class Chats {
   private thinking = new Map<string, { daemon: number; done: Promise<Said | null> }>();
@@ -149,7 +150,10 @@ export class Chats {
   // how often each conversation was deleted, this run: one begun before is not written back after
   private forgot = new Map<number, number>();
   forgets(daemon: number): number { return this.forgot.get(daemon) ?? 0; }
+  /** How many were ever deleted, kept: a phone told a different number holds talk from before one of them */
+  deleted(): number { return Number(this.get(FORGOT)) || 0; }
   forget(daemon: number): number {
+    this.put(FORGOT, String(this.deleted() + 1));
     this.forgot.set(daemon, this.forgets(daemon) + 1);
     const { [daemon]: was, ...rest } = this.met();
     if (was) this.put(MET, JSON.stringify(rest));

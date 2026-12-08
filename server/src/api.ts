@@ -65,7 +65,7 @@ import { wireFlags } from "./game/save/mailbox.js";
 import { denyOf, keepWireSettings, lineAsk, lineFor, runNight, wireQueue, wireSettings, type DayShapes } from "./game/wire.js";   // C-569: THE WIRE
 import { aim, DeviceHub, type Via } from "./devices/device.js";
 import { Devices, validDeviceId } from "./devices/devices.js";
-import { assign, carrying, carryView, setYours, yoursOf } from "./damagotchi/carry.js";
+import { assign, carryView, setYours, yoursOf } from "./damagotchi/carry.js";
 import { SharedNetworks } from "./devices/networks.js";
 import { SharedRemotes } from "./devices/remotes.js";
 import { hostname, networkInterfaces } from "node:os";
@@ -2989,7 +2989,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       if (req.method === "GET" && path === "/api/mind") {
         const ts = traces((k) => store.getSetting(k));
-        return send(res, 200, { traces: ts.slice(0, 20), speeds: speeds(ts) });
+        return send(res, 200, { traces: ts.slice(0, 20), speeds: speeds(ts), forgets: chats.deleted() });   // forgets: C-795, a phone hears of a deletion
       }
       // C-319: THE MIND AT WORK -- the ledger, the talks phones reported and the hub's talk queue as one list, with the
       // users and minds in it; ?user= keeps one user's, ?since= what began after it
@@ -4106,9 +4106,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       // who is talking: the device by its own name (C-80), else the phone, else this machine
       const who = validDeviceId(deviceId) ? deviceId : phone ? "phone" : "here";
+      const deleted = chats.deleted();                           // C-795: a conversation deleted while this is thought about: it is not told again
       const remember = (b: Record<string, any>, r: Record<string, unknown>, hold = true) => {   // hold: C-795, false for a turn in mind already
         const said = typeof r.heard === "string" && r.heard ? r.heard : typeof b.text === "string" ? b.text : "";
-        if (typeof r.answer === "string" && r.provider !== "written") talks.add(who, said, r.answer);   // C-700: the written line is not its own words
+        if (typeof r.answer === "string" && r.provider !== "written" && chats.deleted() === deleted) talks.add(who, said, r.answer);   // C-700: the written line is not its own words
         if (hold && typeof r.answer === "string" && said) try { workingMind(ecfg, store, deviceId)?.fromTalk(said); } catch { /* not held */ }   // C-469
         if (robot && typeof r.answer === "string" && said) {                                     // C-572: in a body, it learns from what is said to it
           const w = learnedFor(ecfg, store, deviceId);
@@ -4253,10 +4254,13 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
             Object.assign(b, await heardAs(Buffer.from(b.audioBase64, "base64"), String(b.audioMime ?? "audio/mp4")));
           if (b.guide === true && !asGuide(b)) return { error: "Find the GUIDE first." };            // C-209, DRAFT
           if (b.guide) return withAside(b, await toPage(b, await talkOn(talkPayload(b))));
+          // C-795: the talk it sent may be of a conversation deleted since, which it has not heard of: ours in its place. An older app, with neither, has no CHAT
+          if ((b.turn !== undefined || b.forgets !== undefined) && Number(b.forgets ?? 0) !== chats.deleted()) delete b.history;
           const r = await talkOn(talkPayload(b), kept?.past);
           return kept ? kept.keep(r) : remember(b, r);
         };
-        return answer(PRIORITY.inHand, turn && kept ? () => spokenTurns.do(`${who} ${turn}`, work) : work);
+        const once = turn && kept ? () => spokenTurns.do(`${who} ${turn}`, work) : work;
+        return answer(PRIORITY.inHand, b.turn === undefined ? once : async () => { const r = await once(); return { ...r, forgets: chats.deleted() }; });
       }
       // C-739: only HEARD -- what was said, put right against the lexicon (hotwords.ts), nothing thought or spoken and never
       // kept in the daemon's talk. TALK's wave asks this where the phone cannot hear for itself, so it can read the first
@@ -4372,12 +4376,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (req.method === "POST" && path === "/api/chat/forget") {
           const p = daemonId((await body(req)).daemon);
           if (p === null) return send(res, 400, { error: "forget takes {daemon}" });
-          // and what was said aloud lately, held for each device that carries it -- and for one with no name, if it is YOURS
-          let yours = true;                                      // or if the save cannot say
-          try { const y = yoursOf(store, awayNow(ecfg)); if (y) yours = y.daemon.personality === p; } catch { /* it may be */ }
-          const unnamed = yours ? ["phone", "here"] : [];
-          for (const w of [who, ...unnamed, ...Object.entries(carrying(store)).flatMap(([id, x]) => x === p ? [id] : [])]) talks.forget(w);
-          return send(res, 200, { forgot: chats.forget(p) });
+          talks.clear();                                         // and what was said aloud lately, to any: a device may have changed whose it is since
+          const forgot = chats.forget(p);
+          return send(res, 200, { forgot, forgets: chats.deleted() });
         }
         if (req.method === "POST" && path === "/api/chat/keep") {
           const b = await body(req), p = daemonId(b.daemon), turn = turnId(b.turn), said = saidOf(b.said);

@@ -9,6 +9,7 @@ their own chat. Every word said is DRAFT.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -24,6 +25,7 @@ log = logging.getLogger("daemons_levels.texting")
 
 COMMANDS = ("text", "textsend", "textno")
 TTL, MOST = 600.0, 1000
+QUIET, GIVE_UP, EVERY = 60.0, 300.0, 5.0     # past Hermes's own 30 seconds: when to say it is still checking, when to stop, how often to look
 YES = {"yes", "y", "yep", "yeah", "yes please", "ok", "okay", "sure", "send", "send it", "yes send it", "yes send", "ok send it", "go ahead", "do it"}
 NO = {"no", "n", "nope", "no thanks", "cancel", "never mind", "nevermind", "don't", "dont", "don't send", "don't send it", "dont send it"}
 
@@ -33,6 +35,7 @@ CANT = "I couldn't write that one. Text 'text {name}: your words' and I'll send 
 WHICH = "Which one? {names}"
 SENT = "Sent to {name} 🐾"
 NOT_SENT = "I couldn't send that to {name}"
+CHECKING = "Still checking that your text to {name} went. Don't send it again yet"
 UNSURE = "I'm not sure that went to {name}. Check Messages before you try again"
 KEPT = "OK, not sent"
 PROMPT = ("You are Rover, a friendly dog who sends texts for {owner}. {owner} asked you: \"{asked}\"\n"
@@ -146,10 +149,6 @@ class Texting:
         return [("text", DRAFT.format(name=first, handle=handle, words=words))]
 
 
-def told(sent: bool | None) -> str:
-    return UNSURE if sent is None else SENT if sent else NOT_SENT
-
-
 async def _went(adapter, handle: str, words: str, since: float) -> bool | None:
     """Hermes says only that a send failed, and one that timed out may have gone: is it in their chat? None: can't tell.
     It is never sent again here."""
@@ -170,8 +169,8 @@ async def _went(adapter, handle: str, words: str, since: float) -> bool | None:
         return None
 
 
-async def send(adapter, handle: str, words: str) -> bool | None:
-    """To this person's own chat: True it went, False it did not, None it may have. Never by the bare handle, which Hermes
+async def send(adapter, handle: str, words: str):
+    """To this person's own chat: True it went, False it did not, or what to ask (`settle`) when it may have. Never by the bare handle, which Hermes
     may match to a group they are in."""
     got = await adapter._api_post("/api/v1/chat/query", {"limit": 1000, "offset": 0, "with": ["participants"]})
     chats = [c.get("guid") or "" for c in got.get("data") or []]
@@ -180,6 +179,21 @@ async def send(adapter, handle: str, words: str) -> bool | None:
     r = await (adapter.send(guid, words) if guid else adapter._create_chat_for_handle(handle, words))
     if getattr(r, "success", False) is True:
         return True
-    went = await _went(adapter, handle, words, since)
-    log.warning("daemons_levels: Hermes said a text to a contact was not sent; it %s", {True: "was", False: "was not", None: "may have been"}[went])
-    return went
+    if "connection attempts failed" in str(getattr(r, "error", "")).lower():
+        return False                    # BlueBubbles was never reached
+    log.warning("daemons_levels: Hermes said a text to a contact was not sent; looking whether it was")
+    return lambda: _went(adapter, handle, words, since)
+
+
+async def settle(look, say, name: str, sleep=asyncio.sleep) -> None:
+    """Look until it is known whether a text went, and tell the owner once. It is never sent again."""
+    waited, went, told_so = 0.0, await look(), False
+    while went is None and waited < GIVE_UP:
+        if waited >= QUIET and not told_so:
+            await say(CHECKING.format(name=name))
+            told_so = True
+        await sleep(EVERY)
+        waited += EVERY
+        went = await look()
+    log.info("daemons_levels: that text to a contact %s", {True: "went", False: "did not go", None: "could not be found"}[went])
+    await say((UNSURE if went is None else SENT if went else NOT_SENT).format(name=name))

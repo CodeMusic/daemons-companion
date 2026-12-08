@@ -93,7 +93,8 @@ class Adapter:
 
 
 @pytest.mark.parametrize("guids, ok", [(["any;+;group1", f"any;-;{M}"], True), (["any;+;group1"], True), ([f"any;-;{M}"], False)])
-def test_it_goes_to_their_own_chat_never_a_group_and_the_owner_is_told_the_truth(x, tmp_path, guids, ok):
+def test_it_goes_to_their_own_chat_never_a_group_and_the_owner_is_told_the_truth(x, tmp_path, guids, ok, monkeypatch):
+    monkeypatch.setattr(t, "GIVE_UP", 0)
     r, a = Replies(None, None, tmp_path), Adapter(guids, ok)
     r.texting = x
     asyncio.run(r.answer(a, CHAT, OWNER, "text", "text Mom: hi", door_mod.OWNER_LEVEL))
@@ -130,7 +131,7 @@ def test_a_send_that_timed_out_is_looked_for_and_never_sent_again(found, went):
             return {"data": [dict(m, dateCreated=(time.time() - m["ago"]) * 1000) for m in found]}
         return await chats(path, body)
     a._api_post = post
-    assert asyncio.run(t.send(a, M, "hi there")) is went and len(a.sent) == 1
+    assert asyncio.run(sent(a, "hi there")) is went and len(a.sent) == 1
 
 
 def test_every_bubble_of_it_must_have_gone():
@@ -139,4 +140,43 @@ def test_every_bubble_of_it_must_have_gone():
     async def post(path, body):
         return {"data": [dict(msg("one"), dateCreated=time.time() * 1000)] if "message" in path else [{"guid": f"any;-;{M}"}]}
     a._api_post = post
-    assert asyncio.run(t.send(a, M, "one\n\ntwo")) is None and asyncio.run(t.send(a, M, "one")) is True
+    assert asyncio.run(sent(a, "one\n\ntwo")) is None and asyncio.run(sent(a, "one")) is True
+
+
+async def sent(a, words):
+    return await (await t.send(a, M, words))()
+
+
+@pytest.mark.parametrize("looks, said", [([True], ["SENT"]), ([None] * 3 + [True], ["SENT"]), ([None] * 20 + [True], ["CHECKING", "SENT"]),
+                                         ([None] * 20 + [False], ["CHECKING", "NOT_SENT"]), ([None] * 99, ["CHECKING", "UNSURE"])])
+def test_it_waits_well_past_30_seconds_and_follows_up_with_the_truth(looks, said):
+    out, waited, left = [], [], iter(looks)
+
+    async def look():
+        return next(left)
+
+    async def say(words):
+        out.append(words)
+
+    async def sleep(s):
+        waited.append(s)
+    asyncio.run(t.settle(look, say, "Mom", sleep))
+    assert out == [getattr(t, k).format(name="Mom") for k in said] and sum(waited) <= t.GIVE_UP
+
+
+def test_never_reached_is_known_at_once_and_the_chat_is_free_while_it_looks(x, tmp_path, monkeypatch):
+    a = Adapter([f"any;-;{M}"])
+
+    async def refused(chat, words):
+        return SimpleNamespace(success=False, error="All connection attempts failed")
+    a.send = refused
+    assert asyncio.run(t.send(a, M, "hi")) is False
+    r, a, busy = Replies(None, None, tmp_path), Adapter([f"any;-;{M}"], ok=False), []
+    r.texting = x
+
+    async def settle(look, say, name):
+        busy.append(CHAT in r._busy)
+    monkeypatch.setattr(t, "settle", settle)
+    asyncio.run(r.answer(a, CHAT, OWNER, "text", "text Mom: hi", door_mod.OWNER_LEVEL))
+    assert busy == [False]
+    r.close()

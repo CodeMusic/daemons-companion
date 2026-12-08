@@ -535,7 +535,9 @@ class Door:
             return None
         if self.replies is not None:
             admin = getattr(self.replies, "admin", None) if owner_dm else None      # C-765: the owner's own DM only
-            hit = (admin.read(chat, text) if admin is not None else None)
+            to = getattr(self.replies, "texting", None) if owner_dm else None            # C-792: and here
+            hit = to.read(chat, text) if to is not None else None
+            hit = hit or (admin.read(chat, text) if admin is not None else None)
             hit = hit or self._whole(forms, chat, text, ROVERBYTE) or match(text, self._command_table())
             if hit is not None:
                 adapter = getattr(gateway, "adapters", {}).get(src.platform) if gateway is not None else None

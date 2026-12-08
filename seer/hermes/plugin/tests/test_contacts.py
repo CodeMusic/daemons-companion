@@ -250,15 +250,15 @@ def test_reads_the_address_book(tmp_path):
     f.unlink()
     db = sqlite3.connect(f)
     db.executescript("""CREATE TABLE ZABCDRECORD (Z_PK, ZUNIQUEID, ZFIRSTNAME, ZLASTNAME, ZORGANIZATION);
-      CREATE TABLE ZABCDPHONENUMBER (Z_PK, ZOWNER, ZFULLNUMBER); CREATE TABLE ZABCDEMAILADDRESS (Z_PK, ZOWNER, ZADDRESS);
+      CREATE TABLE ZABCDPHONENUMBER (Z_PK, ZOWNER, ZFULLNUMBER, ZORDERINGINDEX); CREATE TABLE ZABCDEMAILADDRESS (Z_PK, ZOWNER, ZADDRESS, ZORDERINGINDEX);
       CREATE TABLE ZABCDNOTE (ZCONTACT, ZTEXT);
       INSERT INTO ZABCDRECORD VALUES (1,'u1','Kim ','Ng',NULL),(2,'u2','Nobody',NULL,NULL),(3,'u3',NULL,NULL,'Shop');
-      INSERT INTO ZABCDPHONENUMBER VALUES (1,1,'(613) 555-0101'),(2,1,'+1 613 555 0101'),(3,3,'555-0199');
-      INSERT INTO ZABCDEMAILADDRESS VALUES (1,1,'Kim@Example.com'),(2,3,'shop@example.com');
+      INSERT INTO ZABCDPHONENUMBER VALUES (1,1,'+1 613 555 0102',1),(2,1,'(613) 555-0101',0),(3,3,'555-0199',0),(4,1,'+1 613 555 0101',2);
+      INSERT INTO ZABCDEMAILADDRESS VALUES (1,1,'Kim@Example.com',0),(2,3,'shop@example.com',0);
       INSERT INTO ZABCDNOTE VALUES (1,'Family ');""")
     db.commit()
     db.close()
-    assert c.read(tmp_path) == [Card("u1", "Kim Ng", "Family", (A, MAIL)), Card("u3", "Shop", "", ("shop@example.com",), False)]
+    assert c.read(tmp_path) == [Card("u1", "Kim Ng", "Family", (A, B, MAIL)), Card("u3", "Shop", "", ("shop@example.com",), False)]
 
 
 def test_a_handle_to_skip_is_never_let_in_and_stays_skipped(w):

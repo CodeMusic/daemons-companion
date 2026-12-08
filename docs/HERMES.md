@@ -131,6 +131,11 @@ A handle off every card comes off the list; people let in by hand stay. Cards th
 both kept first. Someone the owner lets in by text gets a card. Contacts that cannot be read, or the hub down: nothing changes.
 `DAEMONS_OWNER_NAME` in Hermes's .env is who the bark tells a stranger to reach out to.
 
+### Texting a contact (C-792)
+
+`texting.py`, in the owner's own DM only: "text Mom and ask how she is" shows a line, and "yes" sends it; "text Mom: words"
+sends those words at once. To the top number on the card, never through the model's own tools.
+
 ### Manners in a group (C-792)
 
 `manners.py`: named, or replied to, RoverByte answers. Otherwise the turn is shown the group's last lines and may answer

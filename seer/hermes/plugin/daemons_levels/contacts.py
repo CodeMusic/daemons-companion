@@ -78,8 +78,8 @@ def read(book: Path = BOOK) -> list[Card] | None:
             db = sqlite3.connect(f"{f.as_uri()}?mode=ro", uri=True, timeout=5)
             try:
                 db.execute("BEGIN")                 # one view of every table
-                phones = db.execute("SELECT ZOWNER, ZFULLNUMBER FROM ZABCDPHONENUMBER ORDER BY Z_PK").fetchall()
-                emails = db.execute("SELECT ZOWNER, ZADDRESS FROM ZABCDEMAILADDRESS ORDER BY Z_PK").fetchall()
+                phones = db.execute("SELECT ZOWNER, ZFULLNUMBER FROM ZABCDPHONENUMBER ORDER BY ZORDERINGINDEX, Z_PK").fetchall()
+                emails = db.execute("SELECT ZOWNER, ZADDRESS FROM ZABCDEMAILADDRESS ORDER BY ZORDERINGINDEX, Z_PK").fetchall()
                 notes = dict(db.execute("SELECT ZCONTACT, ZTEXT FROM ZABCDNOTE").fetchall())
                 people = db.execute("SELECT Z_PK, ZUNIQUEID, ZFIRSTNAME, ZLASTNAME, ZORGANIZATION FROM ZABCDRECORD").fetchall()
             finally:
@@ -217,6 +217,9 @@ class Contacts:
         with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
             f.write(text)
         os.replace(tmp, path)
+
+    def skipped(self) -> set:
+        return set(self._load()["skip"])
 
     def due(self) -> bool:
         return self.now() >= self._next and self.now() - self._load()["at"] >= DAY

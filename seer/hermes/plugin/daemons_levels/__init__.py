@@ -21,6 +21,7 @@ from .media import MediaGuard
 from .names import Names
 from .perspective import Forms
 from .replies import Replies, default_home
+from .texting import Texting
 
 __all__ = ["Hub", "Door", "Gate", "load_config", "allowed", "register", "preload_pools", "nudges_on"]
 
@@ -202,6 +203,9 @@ def register(ctx) -> None:
     if _DOOR.contacts is None:
         door = _DOOR                                            # C-792: who may text is kept in Rover's contacts
         _DOOR.contacts = Contacts(_DOOR.hub, default_contacts_path(default_home()), owners=lambda: set(door.owners), after=door.kick)
+    if _DOOR.replies.texting is None:
+        contacts = _DOOR.contacts
+        _DOOR.replies.texting = Texting(skip=contacts.skipped)
     if _DOOR.manners is None:
         cls = _bluebubbles_class()                              # C-792: manners in a group
         m = Manners()

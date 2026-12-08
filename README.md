@@ -118,6 +118,7 @@ board's controls, pages, quirks and which ones run today:
   meal, and experience it takes home at the next SYNC.
 - **It talks.** Hold to talk on the phone or a board, and it answers in its INDEX voice -- and every voice says
   DAEMONS as DAY-mons (C-270) ([Talk to your daemon](https://github.com/CodeMusic/daemons-companion/wiki/Talk-to-your-daemon)).
+  Or write to it, in CHAT ([Chat with your daemons](https://github.com/CodeMusic/daemons-companion/wiki/Chat-with-your-daemons)).
 - **It reads you its INDEX entry** aloud -- or anyone's.
 - **It plays.** **THE CASINO** is on every board, the phone, the site and the Tab5: SLOTS, three reels of your daemon
   and others you have seen in your game, the season -- or the weather outside -- falling over them, and a holiday's
@@ -237,6 +238,7 @@ When something does not answer: **[Troubleshooting](https://github.com/CodeMusic
 - [**CONTEXT.md**](CONTEXT.md) -- what this project is and who it is for.
 - [**docs/vision.md**](docs/vision.md) and [**docs/PLAN.md**](docs/PLAN.md) -- what it is for, and how each piece is built.
 - [**docs/ONEAPP.md**](docs/ONEAPP.md) and [**docs/HUB.md**](docs/HUB.md) -- the one app, and the hub with its AI.
+- [**docs/CHAT.md**](docs/CHAT.md) -- CHAT, writing to the daemons brought out of the game: where it is kept, which mind answers.
 - [**docs/HOARD.md**](docs/HOARD.md) -- THE HOARD, the household's own storage: its machines, who may read a file, where one comes from.
 - [**docs/TRADING.md**](docs/TRADING.md) -- trading between players: the exchange, loans, and what keeps it fair.
 - [**docs/DEVICES.md**](docs/DEVICES.md), [**docs/HARDWARE.md**](docs/HARDWARE.md), [**docs/REMOTE.md**](docs/REMOTE.md),

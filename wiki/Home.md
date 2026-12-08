@@ -69,6 +69,7 @@ too, and TestFlight hands one build to all three. In testing for now -- [The one
 | [Away from home](Away-from-home) | the relay through your own n8n, reading its executions, and keeping your computer reachable |
 | [Feelings and expressions](Feelings-and-expressions) | how it feels and how it has been cared for, and how every host shows it -- from its own sprite, in its den |
 | [Talk to your daemon](Talk-to-your-daemon) | hold to talk, TALK hands free and the words it acts on, read aloud, who answers (the Tiiny, the hub's endpoints, the boards, n8n), and what it takes on your own machines |
+| [Chat with your daemons](Chat-with-your-daemons) | writing to every daemon you have brought out: the list, typing and dictating, hearing it, one that has gone home, the menu, away from the hub, deleting, what stays home |
 | [Texting RoverByte](Texting-RoverByte) | RoverByte in iMessage: what to text it, who may and at what level, the Owner having someone texted, and the project's daemons by text |
 | [Meeting others nearby](Meeting-others-nearby) | the Bluetooth beacon, a meeting by touch, broadcasts to every daemon, notifications, and LoRa's MESH on the boards that have it, with its relay |
 | [Trading](Trading) | trading a daemon with another player through the hub's EXCHANGE: joining, TRADE IT and LEND IT, the swap at SYNC, loans, what keeps it fair |
@@ -100,6 +101,7 @@ too, and TestFlight hands one build to all three. In testing for now -- [The one
   [firmware/box3/README.md](https://github.com/CodeMusic/daemons-companion/blob/main/firmware/box3/README.md),
   [docs/ONEAPP.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/ONEAPP.md),
   [docs/HUB.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/HUB.md),
+  [docs/CHAT.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/CHAT.md),
   [docs/TRADING.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/TRADING.md) -- the designs behind
   these pages.
 - [TODO.md](https://github.com/CodeMusic/daemons-companion/blob/main/TODO.md) -- the work, decided and not done. The

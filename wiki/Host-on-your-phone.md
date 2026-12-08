@@ -146,7 +146,7 @@ companion. Nothing is lost.
 
 The app's **DAEMON** tab, **Yours**, has the same buttons, large, the daemon's day, **NEARBY** and **HOLD TO TALK**
 ([Talk to your daemon](Talk-to-your-daemon)) -- or hold the daemon itself, in the app; on the widget, iOS keeps a long
-press for its own menu. **TODAY** has FEED, DRINK and LEARN too. When it grows drowsy, from eight, **SLEEP** is lit (it can be put to bed for the night from dusk);
+press for its own menu. Beside Yours, **CHAT** is for writing to it ([Chat with your daemons](Chat-with-your-daemons)). **TODAY** has FEED, DRINK and LEARN too. When it grows drowsy, from eight, **SLEEP** is lit (it can be put to bed for the night from dusk);
 while it sleeps one **WAKE** button wakes it, and the card says **ASLEEP** plainly. Its face shows how it feels -- glad
 after a meal, sleepy at night, its eyes closed asleep -- drawn from its own sprite, in its den
 ([Feelings and expressions](Feelings-and-expressions)). Your **goals** feed it too: every step you finish counts as a

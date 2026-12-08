@@ -52,7 +52,8 @@ NEARBY.
   THING**, the one next step; then your daemon and its care (FEED, DRINK, LEARN), NEARBY's latest, your game (where you
   saved, MARKS, coins, the CASINO's waiting for SYNC) and what waits in the LIBRARY. Each weekday has its own colours
   (`?day=tuesday` on the site previews another).
-- **DAEMON** -- **Yours** (its day and care, on the phone HOLD TO TALK, SYNC, NEARBY, MET NEARBY), **Party** (drawn as
+- **DAEMON** -- **Yours** (its day and care, on the phone HOLD TO TALK, SYNC, NEARBY, MET NEARBY), **CHAT** (written,
+  with every daemon that is out -- [Chat with your daemons](Chat-with-your-daemons)), **Party** (drawn as
   the game draws it), the **INDEX** (every entry, where each daemon is NATIVE, LISTEN), **Routines** (THE CASINO, THE
   HOUSE and the party's own -- [The CASINO](The-CASINO)), **SOUNDINGS** and **DREAMS**
   ([Your game on the companion](Your-game-on-the-companion), [Nights and dreams](Nights-and-dreams)) and **MEETINGS**

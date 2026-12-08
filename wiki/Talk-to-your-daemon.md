@@ -9,7 +9,7 @@ and an endpoint of your own, keeps each kind of work within its ring (ANYWHERE, 
 quicker one answer when the first is slow ([The hub and its AI](The-hub-and-its-AI#the-mind-c-307)). No device waits: a
 talk is answered at once with an id, and the answer is fetched when it is ready (C-180, C-181). The hub's voice is
 streamed, so it starts in about three seconds (C-317). A care or a hello is answered at once from written lines, with
-no model at all (C-196).
+no model at all (C-196). To write instead, see [Chat with your daemons](Chat-with-your-daemons).
 
 ## Where
 
@@ -28,12 +28,14 @@ no model at all (C-196).
 | the Dial, the T-Display-S3 Pro, the T-Display-S3 AMOLED, the T5 E-Paper S3 Pro | -- no microphone | |
 | the Cardputers | -- their microphones are not used yet | |
 | the BOX-3 | its **wake word**, or a tap on its screen: Home Assistant's own voice assistant, with the daemon for a face. With the companion as its conversation agent, the daemon answers ([Home Assistant and the BOX-3](Home-Assistant-and-the-BOX-3)) | the box **runs**; the daemon as its agent built, not yet tried in a real Home Assistant |
+| in writing | **DAEMON, CHAT**, on the phone, the iPad and the site ([Chat with your daemons](Chat-with-your-daemons), C-795) | built; needs a current phone build and hub |
 | a phone hosting on its own | -- talking needs the companion on a computer | |
 | away from home | talking and read aloud need home or the paired phone: the relay carries words, not a recording or a voice | |
 | no network at all | an LLM630 behind a T-Embed, chosen with `KIT` down the cable | client built, not yet run: [docs/LLM630.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/LLM630.md) |
 
 On a board, the back button stops the voice. **The daemon remembers**: tell it something, then ask about it -- it
-remembers for fifteen quiet minutes, on that device, and nothing is written down. Ask *what should I do next?* and it
+remembers for fifteen quiet minutes, on that device. What you say to it on the phone is also kept, with its answer, in that
+daemon's [CHAT](Chat-with-your-daemons) (C-795), until you delete it there; what is said to a board is not. Ask *what should I do next?* and it
 tells you your goal's one next step; otherwise it does not bring your goal up.
 
 The app's SETTINGS, **WHO ANSWERS WHEN YOU TALK**, says plainly whether your words stay on your own machines or may go
@@ -42,7 +44,9 @@ AI board's, each falling back on the other; and **THE TIINY**, its address, key 
 YOU TALK** (C-211), in THE HUB card and a watch's settings, chooses the Tiiny, the AI board or n8n first, with a green
 or red dot for each. **THE MIND** and **THE HUB'S ENDPOINTS** are under it in SETTINGS, and **THE MIND AT WORK** shows
 every talk, write-up, dream and WHAT'S NEW span the house's mind has in hand
-([The hub and its AI](The-hub-and-its-AI#the-mind-c-307)). The recording never leaves home.
+([The hub and its AI](The-hub-and-its-AI#the-mind-c-307)). The phone turns
+your recording into words itself where it can. In the app, with THE MIND's TALK ring at AT HOME or THIS PHONE, the recording goes no
+further than that; at ANYWHERE, a phone that cannot hear by itself may use Apple's servers.
 
 **Every voice says DAEMONS as DAY-mons** (C-270). The words the companion hands a voice -- the AI board's and any other
 in the house, and the INDEX voice through n8n -- have *daemon* and *daemons* respelled the way they are said, whatever
@@ -71,6 +75,7 @@ Begin with one of these and it is done instead of answered:
 TALK control listens and answers there, once for each press and without unlocking; anything in the table above waits
 until you next open the app. With it off, the control opens the app on the wave from iOS 26 on. On iOS 18 to 25 it
 cannot open the app, so it talks on the lock screen either way.
+Talking there always goes through the hub, as **WHO ANSWERS WHEN YOU TALK** says: THE MIND's rings are the app's.
 
 ## It sings
 

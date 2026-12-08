@@ -136,6 +136,10 @@ on with one press, and the companion hears it as that board's own setting. **The
 DEVICES, **This phone's widget**, ITS SETTINGS: off silences the CASINO, the care phrases and the widget's buttons, and
 the volume sets how loud they play (C-160).
 
+**SOUND EFFECTS** (C-739), in SETTINGS under THIS APP and in
+[WIDGET SETTINGS](Host-on-your-phone#9-sites-widget-settings-and-the-lock-screen), is one switch in two places: the short
+jingles of sites and buttons. It leaves the care phrases, the music and the voice alone.
+
 **The tunes are one copy for every device**: the boards' own, on the day's note. The phone, the site and the widget play
 them -- the CASINO's tunes and the care phrases, and on the phone and the site the SONGBOOK's songs -- on **your game's
 own instrument**: DAEMONS' HARP for a CONTENT save, its FLUTE for CONTEXT, synthesized for the project and nothing of

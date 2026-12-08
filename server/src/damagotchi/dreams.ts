@@ -416,7 +416,8 @@ export function rewriteDream(store: Store, id: number, text: string): Dream | nu
   return d;
 }
 // the newest dream, for a device's state while it is fresh (eighteen hours): the watch shows the module's telling once
-export function freshDream(store: Store, now = new Date()) {
-  const d = dreamsOf(store)[0];
+// -- or, given a daemon's personality, that daemon's own newest (C-795)
+export function freshDream(store: Store, now = new Date(), of: number | null = null) {
+  const list = dreamsOf(store), d = of === null ? list[0] : list.find((x) => x.personality != null && x.personality >>> 0 === of >>> 0);
   return d && now.getTime() - new Date(d.at).getTime() < 18 * 3600000 ? { id: d.id, text: d.text, by: d.by, quality: d.quality } : null;
 }

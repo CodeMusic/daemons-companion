@@ -102,6 +102,40 @@ describe("C-795: the whole self of any daemon out", () => {
     store.setSetting("dreams", JSON.stringify([dream(1, null, "A dream from before.", now)]));
     expect(selfFacts(cfg, store, WATCH2, now).dream).toBe("A dream from before.");
   });
+  it("keeps each daemon's bond apart, carried or not", () => {
+    assign(store, WATCH2, TIDE);
+    const old = new Date(now.getTime() - 9 * 86400_000).toLocaleDateString("en-CA"), day = now.toLocaleDateString("en-CA");
+    store.setSetting(`self.bondDays.${PIP}`, JSON.stringify({ [old]: 150 }));     // PIP, 200 now
+    store.setSetting(`self.bondDays.${TIDE}`, JSON.stringify({ [old]: 90 }));     // TIDE, 40 now
+    expect(selfFacts(cfg, store, WATCH, now).bondTrend).toBe("STRONGER");
+    expect(selfFacts(cfg, store, WATCH2, now).bondTrend).toBe("WEAKER");
+    assign(store, WATCH2, null);
+    expect(factsOfDaemon(cfg, store, who(TIDE), rec(TIDE), now).bondTrend).toBe("WEAKER");
+    expect(JSON.parse(store.getSetting(`self.bondDays.${PIP}`)!)).toEqual({ [old]: 150, [day]: 200 });
+    expect(JSON.parse(store.getSetting(`self.bondDays.${TIDE}`)!)).toEqual({ [old]: 90, [day]: 40 });
+  });
+  it("gives the bond kept before to the trainer's own daemon alone, once", () => {
+    const old = new Date(now.getTime() - 9 * 86400_000).toLocaleDateString("en-CA");
+    store.setSetting("self.bondDays", JSON.stringify({ [old]: 150 }));
+    assign(store, WATCH2, TIDE);
+    expect(selfFacts(cfg, store, WATCH2, now).bondTrend).toBeNull();
+    expect(selfFacts(cfg, store, WATCH, now).bondTrend).toBe("STRONGER");
+    setYours(store, TIDE);                                         // the trainer's own now, and the old days already given
+    store.setSetting(`self.bondDays.${TIDE}`, null);
+    expect(selfFacts(cfg, store, WATCH2, now).bondTrend).toBeNull();
+  });
+  it("says as last night's only a dream of the last eighteen hours, carried or not", () => {
+    const aged = (id: number, p: number, text: string, hours: number) => ({ ...dream(id, p, text, now), at: new Date(now.getTime() - hours * 3600_000).toISOString() });
+    const tides = () => factsOfDaemon(cfg, store, who(TIDE), rec(TIDE), now).dream, long = `TIDE's dream ${"of rain ".repeat(50)}`;
+    store.setSetting("dreams", JSON.stringify([aged(2, PIP, "PIP's.", 1), aged(1, TIDE, long, 19)]));
+    expect(tides()).toBeNull();
+    assign(store, WATCH2, TIDE);
+    expect(tides()).toBeNull();
+    store.setSetting("dreams", JSON.stringify([aged(2, PIP, "PIP's.", 1), aged(1, TIDE, long, 17)]));
+    expect(tides()).toBe(long);                                    // whole, as a carried one's is
+    assign(store, WATCH2, null);
+    expect(tides()).toBe(long);
+  });
   it("shares the household's care when the cares are shared", () => {
     store.setSetting("cares", "shared");
     pipsDay(store, now);

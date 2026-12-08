@@ -363,7 +363,7 @@ ordinary household key no longer reads anyone's memories. The owner's own page a
 3. The default audience, and the owner's ACCEPT.
 4. Keys bound to a person, and YOUR PROFILE in the app.
 
-## 13. Talking to the project's daemons (C-756, C-767; approved 2026-12-07, built, not yet turned on)
+## 13. Talking to the project's daemons (C-756, C-767; approved, built and turned on 2026-12-07)
 
 *The owner, 2026-12-06: talk to the project's daemons over Hermes, starting with one, RoverByte; ask about THE SCORE or a
 Quest; "let me speak with {daemon}" opens a text 1:1 about what it is working on and its capacity; text first; one engine

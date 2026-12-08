@@ -69,6 +69,7 @@ too, and TestFlight hands one build to all three. In testing for now -- [The one
 | [Away from home](Away-from-home) | the relay through your own n8n, reading its executions, and keeping your computer reachable |
 | [Feelings and expressions](Feelings-and-expressions) | how it feels and how it has been cared for, and how every host shows it -- from its own sprite, in its den |
 | [Talk to your daemon](Talk-to-your-daemon) | hold to talk, read aloud, who answers (the Tiiny, the hub's endpoints, the boards, n8n), and what it takes on your own machines |
+| [Texting RoverByte](Texting-RoverByte) | RoverByte in iMessage: what to text it, who may and at what level, the Owner having someone texted, and the project's daemons by text |
 | [Meeting others nearby](Meeting-others-nearby) | the Bluetooth beacon, a meeting by touch, broadcasts to every daemon, notifications, and LoRa's MESH on the boards that have it, with its relay |
 | [Trading](Trading) | trading a daemon with another player through the hub's EXCHANGE: joining, TRADE IT and LEND IT, the swap at SYNC, loans, what keeps it fair |
 | [Settings](Settings) | the save path and its backups, YOUR SAVES, `server/config.json`, every settings card, THE WEATHER, each device's own settings and its sound, DEVELOPER MODE and its </> tab |

@@ -233,6 +233,8 @@ Every device's state carries the last ten minutes' broadcasts as `casts`.
 | `POST /api/mind/forget` | C-253: `{kept}` lets one kept moment go, or `{what: "yesterday" \| "month"}` |
 | `GET /api/whatsnew/digests` | C-318: WHAT'S NEW's spans told so far, and the latest build |
 | `POST /api/whatsnew/digest` | `{from, to, user, device}` -- a span of builds told by the house's mind, in the background (202); `{forget: id}` |
+| `GET /api/brain/connectome` | C-533: every machine's minds, and what each can do -- names only, never an address or a key. For a paired phone or this machine |
+| `POST /api/brain/signal` | C-533: a device asks the house's brain with a signal ([docs/BRAIN.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/BRAIN.md), section 3). For a paired phone, a linked board at home, or this machine (not through a proxy). It serves `cortex.language` `speak` (`{said, system?, most?}`) and `cortex.auditory` `hear` (`{wav}`, base64); any other region is 501. The hub uses only its home minds. At most two at once for each key and six for all devices (429), two minutes each (504), and 3 MB a request (413). No device sends one yet |
 | `POST /api/ai/modules` | the AI boards to ask, set by hand (AN AI BOARD ON YOUR NETWORK) or from the hub's own search ([The hub and its AI](The-hub-and-its-AI)) |
 
 ## Meetings and voice notes (C-212, C-199, C-316)

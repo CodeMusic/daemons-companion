@@ -29,7 +29,7 @@ no model at all (C-196).
 | the BOX-3 | its **wake word**, or a tap on its screen: Home Assistant's own voice assistant, with the daemon for a face. With the companion as its conversation agent, the daemon answers ([Home Assistant and the BOX-3](Home-Assistant-and-the-BOX-3)) | the box **runs**; the daemon as its agent built, not yet tried in a real Home Assistant |
 | a phone hosting on its own | -- talking needs the companion on a computer | |
 | away from home | talking and read aloud need home or the paired phone: the relay carries words, not a recording or a voice | |
-| no network at all | an LLM630 behind a T-Embed, chosen with `BRAIN` down the cable | client built, not yet run: [docs/LLM630.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/LLM630.md) |
+| no network at all | an LLM630 behind a T-Embed, chosen with `KIT` down the cable | client built, not yet run: [docs/LLM630.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/LLM630.md) |
 
 On a board, the back button stops the voice. **The daemon remembers**: tell it something, then ask about it -- it
 remembers for fifteen quiet minutes, on that device, and nothing is written down. Ask *what should I do next?* and it

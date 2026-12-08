@@ -570,7 +570,7 @@ export const deviceState = (cfg: Config, store: Store, now = new Date(), deviceI
 const ART_DIR = fileURLToPath(new URL("../data/art/", import.meta.url));
 // the books whose pictures the game exports (data/art/<book>_<picture>_<frame>.png, <book>_cover.png): T-423, C-299,
 // DAEMONS T-533 (THE ORIGIN OF A DAEMON's emblems)
-const BOOKS_WITH_ART = ["subtle", "hermetic", "eudaimon", "unity", "origin", "shadow"] as const;   // C-474: THE SPELL LEFT RUNNING
+const BOOKS_WITH_ART = ["subtle", "hermetic", "eudaimon", "unity", "origin", "shadow", "lore", "daemicom", "familiars", "talismans"] as const;   // DAEMONS T-622: the last four; C-474: THE SPELL LEFT RUNNING
 // C-24: a species as the INDEX draws it, in its type's colours (no routines to paint: the streak slots take the body's
 // mid tone) -- or null when the species has no art
 const speciesPngCache = new Map<string, Buffer | null>();
@@ -4984,7 +4984,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // T-423: THE SUBTLE LAYER's pictures -- /art/subtle/<picture>_<frame>.png, and /art/subtle/cover.png; C-299: the third
       // book's three forms' alike, /art/hermetic/..., /art/eudaimon/..., /art/unity/... (data/art/<book>_<picture>_<frame>.png);
       // DAEMONS T-533: THE ORIGIN OF A DAEMON's, /art/origin/...
-      const bookArt = path.match(/^\/art\/(subtle|hermetic|eudaimon|unity|origin|shadow)\/([a-z][a-z_]{0,23}_\d{1,2}|cover)\.png$/) ?? path.match(/^\/art\/(arcana)\/((?:reason|instinct|above|below|spellcraft|dawn)(?:_shiny)?|back)\.png$/);   // C-232: a card's face; C-273: ABOVE, BELOW, the back
+      const bookArt = path.match(/^\/art\/(subtle|hermetic|eudaimon|unity|origin|shadow|lore|daemicom|familiars|talismans)\/([a-z][a-z_]{0,23}_\d{1,2}|cover)\.png$/) ?? path.match(/^\/art\/(arcana)\/((?:reason|instinct|above|below|spellcraft|dawn)(?:_shiny)?|back)\.png$/);   // C-232: a card's face; C-273: ABOVE, BELOW, the back
       if (req.method === "GET" && bookArt) {
         const file = join(ART_DIR, `${bookArt[1]}_${bookArt[2]}.png`);
         if (!existsSync(file)) return send(res, 404, { error: "no such picture" });

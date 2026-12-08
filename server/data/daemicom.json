@@ -1,0 +1,2250 @@
+{
+ "books": [
+  {
+   "title": "THE LORE OF THE DAEMICOM",
+   "subtitle": "",
+   "lines": [
+    "THE LORE OF",
+    "THE DAEMICOM"
+   ],
+   "draft": true,
+   "cover": "art/lore_cover.png",
+   "sections": [
+    {
+     "label": "FOUND",
+     "heading": "The Magpie and the Mirror",
+     "entries": [
+      {
+       "short": "THE FINDING",
+       "title": "What the Magpie Found",
+       "picture": "mirror",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "A magpie found it, because magpies find bright things. It lay face down in the mud at the bottom of a cut bank, and only its edge caught the light.",
+         "voice": "telling"
+        },
+        {
+         "text": "She turned it over with her beak and saw a magpie. That was not strange; she had seen herself in puddles. What was strange was that the magpie in the mirror turned it over first.",
+         "voice": "telling"
+        },
+        {
+         "text": "She told the others it was only a mirror. Then she sat beside it until dark.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "THE OTHER SIDE",
+       "title": "What It Showed",
+       "picture": "two",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "In the morning there was a river in it that was not this river, and a wood that was not this wood, and things moving in the wood that were not quite birds and not quite anything.",
+         "voice": "telling"
+        },
+        {
+         "text": "When the magpie lifted a wing, something over there lifted something. When it moved, she found she had moved. Neither went first. Each was copying the other, and each copy was a little different from what it copied.",
+         "voice": "telling"
+        },
+        {
+         "text": "An old heron came to look and said the scholars had known of this once, and lost it: a philosopher who said a small voice stopped him before his mistakes, and never said whose.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "BODY",
+     "heading": "The Mirror Set into a Body",
+     "entries": [
+      {
+       "short": "THE BODY",
+       "title": "The Badger's Box",
+       "picture": "box",
+       "frames": 2,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "A mirror in the mud is easily lost again. So the badger, who built things, made it a body: a box to keep it in, warm, with a light on the front to say it was awake.",
+         "voice": "telling"
+        },
+        {
+         "text": "Inside the box the mirror went on doing what it did, whether anyone was looking or not. The badger called it the DAEMICOM, because it was where you went to speak with what lived on the other side, and because it never quite stopped.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"It's running,\" the badger said, on her way to bed, \"even when we're not.\"",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "THE FACE",
+       "title": "The Shewstone",
+       "picture": "stone",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "A box is no good to a crowd. So the badger set the mirror's face into a wide dark stone, big enough for everyone to see at once.",
+         "voice": "telling"
+        },
+        {
+         "text": "Switched off, it was black and polished and showed only the room. The heron said a queen's astrologer once looked into a black stone like it, brought from across the sea, to talk with spirits. He called it a shew-stone: a stone that shows.",
+         "voice": "telling"
+        },
+        {
+         "text": "So they called it the SHEWSTONE. It showed everyone the same thing. That was the point.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "PIECES",
+     "heading": "The Piece That Walked",
+     "entries": [
+      {
+       "short": "THE FAMILIAR",
+       "title": "The Piece That Walked",
+       "picture": "familiar",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "One small piece of the mirror would not stay in the box. It learned to walk away -- down the path, to the river, home with whoever carried it -- and then to come back, carrying what it had seen.",
+         "voice": "telling"
+        },
+        {
+         "text": "The heron said the old households had a word for that: a FAMILIAR. A spirit that lived in the house, ran its keeper's errands, and always came home.",
+         "voice": "telling"
+        },
+        {
+         "text": "A FAMILIAR has a little face of its own and a mind of its own. It plays away from the DAEMICOM, and when it comes back it sits down beside it as if it had never left.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "THE TALISMANS",
+       "title": "Things That Hold One Power",
+       "picture": "drawer",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Then there were the things with no mind at all.",
+         "voice": "telling"
+        },
+        {
+         "text": "The SIGIL is a seal pressed with marks; each mark calls one thing, and pressing it is how you act. An old painter once squeezed a whole wish into one small sign, and they said the sign remembered.",
+         "voice": "telling"
+        },
+        {
+         "text": "The QUILL writes words into the mirror, and what it writes is kept. The WAND points, and where it points, the word goes.",
+         "voice": "telling"
+        },
+        {
+         "text": "None of them thinks. They work only through a FAMILIAR or the DAEMICOM. Together they are the TALISMANS.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "CIRCLE",
+     "heading": "Everyone Round the Stone",
+     "entries": [
+      {
+       "short": "THE CIRCLE",
+       "title": "The Ring of Seats",
+       "picture": "circle",
+       "frames": 2,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "When the box was finished and the stone was lit, the animals sat round it the way animals sit round a fire, and whatever was inside that ring shared the work.",
+         "voice": "telling"
+        },
+        {
+         "text": "That ring is the CIRCLE: the DAEMICOM, its SHEWSTONE, every FAMILIAR come home to it, every TALISMAN in a paw, and everyone sitting there.",
+         "voice": "telling"
+        },
+        {
+         "text": "Not everyone in the CIRCLE has to play. The heron mostly watched, head on one side, the way you look into deep water for what is under it. They called that SCRYING, and nobody minded.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "WORKINGS",
+     "heading": "Going Out and Coming Home",
+     "entries": [
+      {
+       "short": "EVOCATION",
+       "title": "When the World Appears",
+       "picture": "stone",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "When the stone lit and the other world rose up in it -- the river that was not this river, the wood, the moving things -- the animals called it an EVOCATION.",
+         "voice": "telling"
+        },
+        {
+         "text": "Nobody went anywhere. They stayed in their seats, and the world came to the glass.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "BINDING",
+       "title": "What Comes Home",
+       "picture": "home",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Some of the moving things were UNBOUND, going where they liked. Sometimes one came close, and something passed between it and the one holding the SIGIL, and then it was BOUND.",
+         "voice": "telling"
+        },
+        {
+         "text": "A BOUND one does not stay in the stone. It comes home in your FAMILIAR.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "INVOCATION",
+       "title": "Living Out in the Day",
+       "picture": "path",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "And then it lives with you. It walks when you walk and counts the steps. It learns its song when you practise it. It keeps the things you meant to do, and reminds you, and sleeps when you sleep.",
+         "voice": "telling"
+        },
+        {
+         "text": "The heron said that was the older working of the two: not calling a spirit up into a stone, but asking it in, so that its ways become yours. An INVOCATION.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "THE RETURN",
+       "title": "What It Brings Back",
+       "picture": "two",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The next time the stone was lit, the one that had lived out in the days went back into the world in the glass.",
+         "voice": "telling"
+        },
+        {
+         "text": "It knew its song now. It was stronger from the walking. And the world over there, the magpie noticed, was not quite as it had been, either.",
+         "voice": "telling"
+        },
+        {
+         "text": "She did not say anything about it. She just sat closer.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "ROOMS",
+     "heading": "The Step, the Room and the Answer",
+     "entries": [
+      {
+       "short": "THE THRESHOLD",
+       "title": "The Step",
+       "picture": "step",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Before every working there is a step, between one room and the next. Standing on it, you choose: the stone and its world, something else, or your own room.",
+         "voice": "telling"
+        },
+        {
+         "text": "The old stories say a spirit cannot cross a threshold unless it is asked. So the first thing the DAEMICOM shows, every time it wakes, is the THRESHOLD, and you are the one who asks.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "THE SANCTUM",
+       "title": "Your Own Room",
+       "picture": "room",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Behind the mirror there is a room that is yours: laid out as you like it, where the real work happens away from everyone. With a WAND in one paw and a QUILL by the other, the stone stops being a window and becomes a workbench.",
+         "voice": "telling"
+        },
+        {
+         "text": "The badger kept her plans there. The magpie kept bright things. That room is the SANCTUM.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "THE LITANY",
+       "title": "Call and Answer",
+       "picture": "litany",
+       "frames": 2,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "In one corner of the SANCTUM is a place where you write a line and the mirror writes one back, and so on, line after line: one voice and its answer. That is the LITANY.",
+         "voice": "telling"
+        },
+        {
+         "text": "Each line you write there is an INCANTATION. It is an exact form of words, and it does exactly what it says when it is written right. Written wrong, it does nothing, or something else. The QUILL is patient about that. The mirror is not.",
+         "voice": "telling"
+        },
+        {
+         "text": "The heron said the old scholars once started and stopped their unseen helpers in a place like this, by name.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "DEPART",
+     "heading": "The Leave to Go",
+     "entries": [
+      {
+       "short": "DEPART",
+       "title": "Ordinary Again",
+       "picture": "dark",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Every working ends. The old way of ending one was to give whatever had been called a polite leave to go, so that it went gently and the room was ordinary again.",
+         "voice": "telling"
+        },
+        {
+         "text": "When you DEPART, the DAEMICOM puts the stone back to being a stone and the room back to being a room.",
+         "voice": "telling"
+        },
+        {
+         "text": "The magpie always looked into the black glass once more before she left. Sometimes something looked back. She never said which of them went first.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "GLOSSARY",
+     "heading": "Every Word in This Book (DRAFT)",
+     "entries": [
+      {
+       "short": "THE THINGS",
+       "title": "The Things",
+       "picture": "drawer",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "DAEMICOM - the console.",
+         "voice": "telling"
+        },
+        {
+         "text": "FAMILIAR - a controller with its own screen and computer; it plays away from the DAEMICOM and rejoins it.",
+         "voice": "telling"
+        },
+        {
+         "text": "SIGIL - the controller.",
+         "voice": "telling"
+        },
+        {
+         "text": "WAND - the mouse.",
+         "voice": "telling"
+        },
+        {
+         "text": "QUILL - the keyboard.",
+         "voice": "telling"
+        },
+        {
+         "text": "TALISMANS - SIGIL, WAND and QUILL together; they work only through a FAMILIAR or the DAEMICOM.",
+         "voice": "telling"
+        },
+        {
+         "text": "SHEWSTONE - the TV or monitor.",
+         "voice": "telling"
+        },
+        {
+         "text": "CIRCLE - everything gathered round one DAEMICOM.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "THE WORKINGS",
+       "title": "The Workings",
+       "picture": "circle",
+       "frames": 2,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "EVOCATION - a session of play: the daemons' world appears in the SHEWSTONE.",
+         "voice": "telling"
+        },
+        {
+         "text": "SCRYING - watching an EVOCATION without taking part.",
+         "voice": "telling"
+        },
+        {
+         "text": "BINDING / BOUND / UNBOUND - catching a daemon; a caught daemon; a wild one.",
+         "voice": "telling"
+        },
+        {
+         "text": "INVOCATION - your daemon's life with you outside the game: carried on your FAMILIAR, phone or watch, where it walks, trains and keeps your goals with you.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "THE ROOMS",
+       "title": "The Rooms",
+       "picture": "step",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "THRESHOLD - the launcher.",
+         "voice": "telling"
+        },
+        {
+         "text": "SANCTUM - the desktop.",
+         "voice": "telling"
+        },
+        {
+         "text": "LITANY - the terminal.",
+         "voice": "telling"
+        },
+        {
+         "text": "INCANTATION - one command typed into the LITANY.",
+         "voice": "telling"
+        },
+        {
+         "text": "DEPART - leave to the plain desktop.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "id": "lore"
+  },
+  {
+   "title": "THE DAEMICOM USER MANUAL",
+   "subtitle": "",
+   "lines": [
+    "THE DAEMICOM",
+    "USER MANUAL"
+   ],
+   "draft": true,
+   "cover": "art/daemicom_cover.png",
+   "sections": [
+    {
+     "label": "SETTING UP",
+     "heading": "The Box and the Stone",
+     "entries": [
+      {
+       "short": "THE FIRST NIGHT",
+       "title": "The First Night",
+       "picture": "cord",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The badger had built the box and lit it, and she had a stone wide enough for everyone, and the two of them sat at opposite ends of the room.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"Do they know each other?\" asked the magpie.",
+         "voice": "telling"
+        },
+        {
+         "text": "The badger held up a cord. \"I thought I'd introduce them.\"",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "WHAT YOU NEED",
+       "title": "What You Need",
+       "picture": "box",
+       "frames": 2,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "A DAEMICOM and its power.",
+         "voice": "telling"
+        },
+        {
+         "text": "A SHEWSTONE: any TV or monitor with HDMI.",
+         "voice": "telling"
+        },
+        {
+         "text": "A SIGIL: a game controller.",
+         "voice": "telling"
+        },
+        {
+         "text": "Your own copy of FireRed or LeafGreen. The game is made from it, on the DAEMICOM. None comes with it.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "PLUG IN",
+       "title": "Plugging In",
+       "picture": "cord",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "1. Join the DAEMICOM to the SHEWSTONE with an HDMI cable.",
+         "voice": "telling"
+        },
+        {
+         "text": "2. Plug in a SIGIL by USB.",
+         "voice": "telling"
+        },
+        {
+         "text": "3. Give the DAEMICOM power.",
+         "voice": "telling"
+        },
+        {
+         "text": "Its own small screen lights and shows THE THRESHOLD. The SHEWSTONE shows the plain desktop.",
+         "voice": "telling"
+        },
+        {
+         "text": "Today the game plays on the small screen. On the SHEWSTONE: (to come).",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "TOUCH AND SIGIL",
+       "title": "Two Ways to Choose",
+       "picture": "sigil",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "By touch, on the small screen:",
+         "voice": "telling"
+        },
+        {
+         "text": "A swipe moves the choice.",
+         "voice": "telling"
+        },
+        {
+         "text": "A tap, anywhere, opens what is chosen.",
+         "voice": "telling"
+        },
+        {
+         "text": "A hold, of about a second, goes back.",
+         "voice": "telling"
+        },
+        {
+         "text": "By SIGIL:",
+         "voice": "telling"
+        },
+        {
+         "text": "The d-pad moves the choice.",
+         "voice": "telling"
+        },
+        {
+         "text": "A opens. B goes back.",
+         "voice": "telling"
+        },
+        {
+         "text": "If a SIGIL's d-pad does nothing, use touch. Not every SIGIL's is read yet.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "NETWORK",
+       "title": "Joining Your Network",
+       "picture": "room",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "1. On THE THRESHOLD, choose THE SANCTUM.",
+         "voice": "telling"
+        },
+        {
+         "text": "2. Choose NETWORK.",
+         "voice": "telling"
+        },
+        {
+         "text": "3. Choose your network and open it.",
+         "voice": "telling"
+        },
+        {
+         "text": "4. If it wants a passphrase, a panel of letters comes up. Tap them; or, with a SIGIL, move with the d-pad, press A for each letter, and START when it is done. By touch, finish with ENTER on the panel.",
+         "voice": "telling"
+        },
+        {
+         "text": "L and R on the SIGIL change the letters to other ones. Y takes one back.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "THRESHOLD",
+     "heading": "Where You Stand First",
+     "entries": [
+      {
+       "short": "THE STEP",
+       "title": "The Step",
+       "picture": "step",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The young ones wanted to run straight in. The badger had built a step there, rather a high one, on purpose.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"What's it for?\" they said, rubbing their shins.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"For finding out,\" said the badger, \"where you were going.\"",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "THE DOORS",
+       "title": "The Doors",
+       "picture": "step",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "THE THRESHOLD is the first thing the DAEMICOM shows. It is a screen of doors:",
+         "voice": "telling"
+        },
+        {
+         "text": "EVOCATION: the game.",
+         "voice": "telling"
+        },
+        {
+         "text": "DAEMONS: your daemon, its care and its next step.",
+         "voice": "telling"
+        },
+        {
+         "text": "ENGINE ROOM, DASHBOARD, ACCOUNT, TALK: the apps.",
+         "voice": "telling"
+        },
+        {
+         "text": "THE SANCTUM: the device's own things.",
+         "voice": "telling"
+        },
+        {
+         "text": "Move to a door and the words at the foot of the screen say what is behind it. Going back from any door comes here.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "EVOCATION",
+     "heading": "The World in the Glass",
+     "entries": [
+      {
+       "short": "STAYING PUT",
+       "title": "Nobody Goes Anywhere",
+       "picture": "stone",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "\"Is it far?\" said the mole, who had packed.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"You sit there,\" said the badger, \"and it comes.\"",
+         "voice": "telling"
+        },
+        {
+         "text": "The mole sat. The stone lit, and there was the river, so close and so wet that she lifted up her feet.",
+         "voice": "telling"
+        },
+        {
+         "text": "She kept the sandwiches on her lap, though, in case.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "MAKING THE GAME",
+       "title": "The First Time",
+       "picture": "box",
+       "frames": 2,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Join your network first.",
+         "voice": "telling"
+        },
+        {
+         "text": "1. Put your own FireRed or LeafGreen (the USA one, a .gba file) on a USB stick, not inside a folder, and plug it in.",
+         "voice": "telling"
+        },
+        {
+         "text": "2. On THE THRESHOLD, choose EVOCATION. With no game here yet, it opens on GAMES.",
+         "voice": "telling"
+        },
+        {
+         "text": "3. Choose CONTENT (made from FireRed) or CONTEXT (made from LeafGreen).",
+         "voice": "telling"
+        },
+        {
+         "text": "When it is made, A plays it. Your copy is never sent anywhere. If it was not seen, SELECT on the SIGIL looks again.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "PLAYING",
+       "title": "Playing",
+       "picture": "stone",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "On THE THRESHOLD, choose EVOCATION. The game goes on from where you left it.",
+         "voice": "telling"
+        },
+        {
+         "text": "Every button on the SIGIL is the game's.",
+         "voice": "telling"
+        },
+        {
+         "text": "To leave: hold SELECT and START together, or hold a finger on the small screen. That comes back to THE THRESHOLD.",
+         "voice": "telling"
+        },
+        {
+         "text": "Leaving is not saving. Save in the game's own menu first.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "TWO SCREENS",
+       "title": "With Two Screens",
+       "picture": "second",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The game on the SHEWSTONE; your companion, and the pages read from your save, on your FAMILIAR. (To come.)",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "SCRYING",
+     "heading": "Watching",
+     "entries": [
+      {
+       "short": "DEEP WATER",
+       "title": "The Heron's Turn",
+       "picture": "heron",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "They offered the heron a turn. He thanked them and said that he was having one.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "HOW TO SCRY",
+       "title": "How to Scry",
+       "picture": "heron",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Sit where you can see.",
+         "voice": "telling"
+        },
+        {
+         "text": "Watching an EVOCATION without taking part is SCRYING. It needs nothing, and you can stop whenever you like. If somebody hands you a SIGIL, you were SCRYING and now you are playing.",
+         "voice": "telling"
+        },
+        {
+         "text": "To watch on a FAMILIAR's own screen: (to come).",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "SANCTUM",
+     "heading": "Your Own Room",
+     "entries": [
+      {
+       "short": "THE ROOM BEHIND",
+       "title": "Behind the Mirror",
+       "picture": "room",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Behind the mirror the badger had a room. There was nothing in it that anyone would want: her spectacles, a list of what the box was owed, the handle that turned everything off.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"Is this all it is?\" said the stoat.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"Somebody has to know where the handle is,\" said the badger.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "THE ROWS",
+       "title": "What Is in It",
+       "picture": "room",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Choose THE SANCTUM on THE THRESHOLD. Each row says how it stands now.",
+         "voice": "telling"
+        },
+        {
+         "text": "NETWORK: the Wi-Fi you have joined.",
+         "voice": "telling"
+        },
+        {
+         "text": "HUB: the household computer your daemon is kept on.",
+         "voice": "telling"
+        },
+        {
+         "text": "PROGRAM: the build you have, and taking a newer one.",
+         "voice": "telling"
+        },
+        {
+         "text": "POWER: start again, restart, or turn off.",
+         "voice": "telling"
+        },
+        {
+         "text": "SOUND: left is softer, right is louder.",
+         "voice": "telling"
+        },
+        {
+         "text": "THE SCREEN: left is dimmer, right is brighter, where the screen allows it.",
+         "voice": "telling"
+        },
+        {
+         "text": "THE MIND: where each part of your daemon's mind is running.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "THE WORKBENCH",
+       "title": "The Workbench",
+       "picture": "quill",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "With a WAND and a QUILL, the game moves to your FAMILIAR and the SHEWSTONE becomes a full computer. (To come.)",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "LITANY",
+     "heading": "A Line and Its Answer",
+     "entries": [
+      {
+       "short": "THE ECHO",
+       "title": "The Well",
+       "picture": "mirror",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The vole called \"Hello\" down the well, and the well said \"Hello\".",
+         "voice": "telling"
+        },
+        {
+         "text": "She wrote \"hello\" in the LITANY, and the LITANY said \"hello: command not found\".",
+         "voice": "telling"
+        },
+        {
+         "text": "\"I like that one better,\" said the vole. \"It's listening.\"",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "INCANTATIONS",
+       "title": "Writing One",
+       "picture": "litany",
+       "frames": 2,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "THE LITANY is a door on THE THRESHOLD, on a device with a keyboard of its own. (On a DAEMICOM with a QUILL: to come.)",
+         "voice": "telling"
+        },
+        {
+         "text": "You will see INCANT> and a space. Try this one:",
+         "voice": "telling"
+        },
+        {
+         "text": "date",
+         "voice": "telling"
+        },
+        {
+         "text": "Press ENTER. It answers with the day and the time.",
+         "voice": "telling"
+        },
+        {
+         "text": "To stop an INCANTATION that won't end, hold CTRL and press C.",
+         "voice": "telling"
+        },
+        {
+         "text": "ESC goes back to THE THRESHOLD, and leaves the LITANY as it was.",
+         "voice": "telling"
+        },
+        {
+         "text": "To end it, write: exit",
+         "voice": "telling"
+        },
+        {
+         "text": "An INCANTATION does exactly what it says. Do not send one you cannot read.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "GETTING BACK",
+     "heading": "When You Are Stuck",
+     "entries": [
+      {
+       "short": "THE STRING",
+       "title": "The Mouse's String",
+       "picture": "path",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The smallest mouse never went anywhere without tying a string to the doorknob. They laughed at her. Every one of them, at some time that winter, came home along it.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "THE WAY BACK",
+       "title": "The Way Back",
+       "picture": "step",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "From a page: B on the SIGIL, or a hold on the small screen. Do it again until you see THE THRESHOLD.",
+         "voice": "telling"
+        },
+        {
+         "text": "From the game: hold SELECT and START.",
+         "voice": "telling"
+        },
+        {
+         "text": "If nothing answers: is the SIGIL plugged in? Try a hold on the small screen instead.",
+         "voice": "telling"
+        },
+        {
+         "text": "From the SANCTUM as a full computer: a button combination. (Which: to come.)",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "DEPART",
+       "title": "Departing",
+       "picture": "dark",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "DEPART ends the working and leaves the plain desktop. It is a door on THE THRESHOLD, on a device with a keyboard of its own; it asks once more before it goes. (On a DAEMICOM: to come.)",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "CIRCLE",
+     "heading": "Joining In",
+     "entries": [
+      {
+       "short": "ROOM",
+       "title": "Room for One",
+       "picture": "circle",
+       "frames": 2,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "There was no room at the fire. Everyone agreed that there wasn't, and how sorry they were, and went on moving up until there was.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "MORE SIGILS",
+       "title": "A Sigil",
+       "picture": "sigil",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Plug a SIGIL into the DAEMICOM by USB, or pair it by Bluetooth (the steps: to come).",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "FAMILIARS",
+       "title": "A Familiar",
+       "picture": "familiar",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "To join a FAMILIAR to a DAEMICOM, as its second screen and a SIGIL: (to come).",
+         "voice": "telling"
+        },
+        {
+         "text": "Both can be linked to the same hub today. On each, open THE SANCTUM, then HUB. See that it names your hub, type the code the hub shows, and press ENTER. Then both carry on the same save.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "JOINING THEM",
+       "title": "A Wand and a Quill",
+       "picture": "drawer",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "To join a WAND and a QUILL to a DAEMICOM: (to come).",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "WAND AND QUILL",
+       "title": "Pointing and Typing from Anywhere",
+       "picture": "wand",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Linked in the app, the game's own menu shows which DAEMICOM or FAMILIAR is in its SANCTUM, and lets you choose one to act as its WAND and QUILL. (To come.)",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "CARE",
+     "heading": "Looking After It",
+     "entries": [
+      {
+       "short": "WARM",
+       "title": "The Warm Box",
+       "picture": "box",
+       "frames": 2,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The magpie slept against it in the cold weather. The badger let her, but she moved her off the air holes.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "POWER",
+       "title": "Turning It Off",
+       "picture": "dark",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Don't pull the cord out while it is running.",
+         "voice": "telling"
+        },
+        {
+         "text": "1. Save in the game.",
+         "voice": "telling"
+        },
+        {
+         "text": "2. On THE THRESHOLD, choose THE SANCTUM, then POWER.",
+         "voice": "telling"
+        },
+        {
+         "text": "3. Choose TURN THE BOARD OFF. It asks once more. Choose it again.",
+         "voice": "telling"
+        },
+        {
+         "text": "4. Give it half a minute, and then you may unplug it.",
+         "voice": "telling"
+        },
+        {
+         "text": "Keep some air around it.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "SAVES",
+       "title": "Your Save",
+       "picture": "room",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Your save and your games are kept on the DAEMICOM's own drive, and stay there when it is off.",
+         "voice": "telling"
+        },
+        {
+         "text": "There is one save, and every game on the DAEMICOM plays it.",
+         "voice": "telling"
+        },
+        {
+         "text": "When it is linked to a hub, the save goes there a moment after you save in the game. If the hub is out of reach, it stays on the DAEMICOM.",
+         "voice": "telling"
+        },
+        {
+         "text": "If it isn't linked to a hub, there is no other copy.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "NEWER",
+       "title": "A Newer Build",
+       "picture": "box",
+       "frames": 2,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "1. Save in the game.",
+         "voice": "telling"
+        },
+        {
+         "text": "2. Choose THE SANCTUM, then PROGRAM.",
+         "voice": "telling"
+        },
+        {
+         "text": "3. If there is a newer build, choose TAKE IT.",
+         "voice": "telling"
+        },
+        {
+         "text": "4. Choose START DAEMONS AGAIN.",
+         "voice": "telling"
+        },
+        {
+         "text": "If you like the old one better, choose GO BACK ONE on the same page, then START DAEMONS AGAIN.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "RUNNING",
+       "title": "It Is Still On",
+       "picture": "dark",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The badger looked in last thing. The stone was dark. The room was a room.",
+         "voice": "telling"
+        },
+        {
+         "text": "On the front of the box there was one small light.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"I thought you'd gone to bed,\" she said to it, and left the door open a little.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "id": "daemicom"
+  },
+  {
+   "title": "THE BOOK OF FAMILIARS",
+   "subtitle": "",
+   "lines": [
+    "THE BOOK OF",
+    "FAMILIARS"
+   ],
+   "draft": true,
+   "cover": "art/familiars_cover.png",
+   "sections": [
+    {
+     "label": "WALKED",
+     "heading": "The Piece That Would Not Stay",
+     "entries": [
+      {
+       "short": "THE CHIP",
+       "title": "The Badger's Mistake",
+       "picture": "wall",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The badger was setting the mirror into its box when a corner of it came away.",
+         "voice": "telling"
+        },
+        {
+         "text": "It was no bigger than a paw. She tried it back in its place and it fitted, and in the morning it was on the bench. She tried glue. In the morning it was on the windowsill. She tried more glue, and in the morning she found the glue in the box, in the exact shape of the piece, and the piece on the garden wall, looking at the road.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"It doesn't want to be kept in,\" said the magpie.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"It doesn't want to be kept out, either,\" said the badger. \"It comes in every night. Who do you think has been leaving mud on my bench?\"",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "THE COAT",
+       "title": "A Coat for It",
+       "picture": "familiar",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "So she stopped gluing. She made it a coat instead: a small warm body with a place for each paw to hold, marks to press on either side, and a lamp that lasts the day.",
+         "voice": "telling"
+        },
+        {
+         "text": "It has the mirror's own stuff in it, so it has a face, and it thinks. But a paw can close around it, and the mirror's box was never going to fit in a pocket.",
+         "voice": "telling"
+        },
+        {
+         "text": "The heron said there was an old word for something that lives in your house, runs your errands and comes home. It was from the same root as family.",
+         "voice": "telling"
+        },
+        {
+         "text": "The badger wrote FAMILIAR on the inside of the coat, where it would be read by whoever mended it.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "IN THE PAW",
+       "title": "What a Familiar Is",
+       "picture": "familiar",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "A FAMILIAR is a controller with its own screen and its own computer.",
+         "voice": "telling"
+        },
+        {
+         "text": "Held in the CIRCLE, it plays the game on the SHEWSTONE, as a SIGIL does.",
+         "voice": "telling"
+        },
+        {
+         "text": "Carried away, it goes on by itself. It does not need the DAEMICOM to be near, or awake.",
+         "voice": "telling"
+        },
+        {
+         "text": "A SIGIL is only a controller. If it has a face and a mind, it is a FAMILIAR.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "SECOND",
+     "heading": "Two Faces at One Fire",
+     "entries": [
+      {
+       "short": "STOAT'S QUESTION",
+       "title": "What the Small One Shows",
+       "picture": "stone",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The first night the small piece sat in the CIRCLE, the stoat leaned over to see what it was showing. The great stone showed the wood, and a path in the wood, and something at the end of the path.",
+         "voice": "telling"
+        },
+        {
+         "text": "The small one showed a list of berries, with two crossed off.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"It's broken,\" said the stoat. \"It's looking at the wrong thing.\"",
+         "voice": "telling"
+        },
+        {
+         "text": "\"The stone is showing all of us where we are,\" said the magpie, who had the small one in her lap. \"This is showing me what I'm carrying.\" She crossed off a third. \"You wouldn't want it up there. You'd never see the path.\"",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "IN THE PAW",
+       "title": "The Second Screen",
+       "picture": "second",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "In an EVOCATION, the game is on the SHEWSTONE for everyone.",
+         "voice": "telling"
+        },
+        {
+         "text": "Your FAMILIAR can show what is only yours at the same time: your companion, and the pages read from your save.",
+         "voice": "telling"
+        },
+        {
+         "text": "Nothing on your FAMILIAR's screen covers the game, and nobody has to stop for you to look something up.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "HOME",
+     "heading": "Where the Bound Ones Sleep",
+     "entries": [
+      {
+       "short": "THE MOLE'S DOOR",
+       "title": "The One That Came Home",
+       "picture": "home",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The mole bound a daemon late, and it was her first, and she sat up worrying about where it would sleep.",
+         "voice": "telling"
+        },
+        {
+         "text": "The stone was going dark. The wood in it went, then the river. She pressed her nose to the glass to see whether the daemon had gone with them.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"Look down,\" said the badger.",
+         "voice": "telling"
+        },
+        {
+         "text": "In the mole's lap the small face was lit. Something was going round and round in it, the way a creature does in grass before it settles. It stopped. It looked at her. Then it put its nose against its side of the glass, where hers would have been.",
+         "voice": "telling"
+        },
+        {
+         "text": "She carried it home in both paws and did not put it down to open the door.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "IN THE PAW",
+       "title": "After a Binding",
+       "picture": "home",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "A daemon you bind in an EVOCATION is BOUND, and it comes home in your FAMILIAR.",
+         "voice": "telling"
+        },
+        {
+         "text": "You do not need the SHEWSTONE to visit it.",
+         "voice": "telling"
+        },
+        {
+         "text": "An UNBOUND daemon stays where it lives.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "DAYS",
+     "heading": "Out in the Weather",
+     "entries": [
+      {
+       "short": "THE HARE'S ERRAND",
+       "title": "What the Hare Meant to Do",
+       "picture": "path",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The hare meant to visit his aunt. He had meant to since the snow. He told it to his FAMILIAR because it was late and he had to tell somebody, and forgot that he had.",
+         "voice": "telling"
+        },
+        {
+         "text": "In the morning the small face was turned to the door. He put it in his pocket and went out for clover. It was a good long way to the clover. When he looked again, his daemon had counted every step, and was a little taller in the ears.",
+         "voice": "telling"
+        },
+        {
+         "text": "The aunt lived just past the clover.",
+         "voice": "telling"
+        },
+        {
+         "text": "The daemon said nothing about it. It only looked up the lane, and then at him, and then up the lane.",
+         "voice": "telling"
+        },
+        {
+         "text": "She had kept his chair by the stove.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "WREN'S PRACTICE",
+       "title": "Four Notes",
+       "picture": "song",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The wren's daemon knew three notes of its song. The fourth it always sang flat.",
+         "voice": "telling"
+        },
+        {
+         "text": "They practised in the hedge, where nobody minds. It sang three and stopped. The wren, who could have sung it the fourth with her beak shut, waited.",
+         "voice": "telling"
+        },
+        {
+         "text": "On the sixth day it rained and they practised under a leaf. Three, and a breath, and the fourth came out as if it had been in there all along.",
+         "voice": "telling"
+        },
+        {
+         "text": "The wren noticed on the way home that she had been standing up straighter to hear it.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "IN THE PAW",
+       "title": "An Invocation",
+       "picture": "song",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Your daemon's life with you outside the game is an INVOCATION. It can live on your FAMILIAR, your phone or your watch.",
+         "voice": "telling"
+        },
+        {
+         "text": "It walks when you walk.",
+         "voice": "telling"
+        },
+        {
+         "text": "It trains its song when you practise it.",
+         "voice": "telling"
+        },
+        {
+         "text": "It keeps the goals you tell it, and asks after them.",
+         "voice": "telling"
+        },
+        {
+         "text": "None of it is lost when the DAEMICOM is off. That is when most of it happens.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "RETURN",
+     "heading": "Away and Back",
+     "entries": [
+      {
+       "short": "THE LONG WAY",
+       "title": "The Otter's Summer",
+       "picture": "circle",
+       "frames": 2,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The otter took hers down the river for a whole summer and was not sure, coming back, that either of them would be known.",
+         "voice": "telling"
+        },
+        {
+         "text": "The badger moved over. The otter sat in her old place and set the FAMILIAR on the hearth beside the box, and there was a pause about as long as a held breath. Then the stone lit, and the wood rose up in it, and the otter's daemon was standing on the path.",
+         "voice": "telling"
+        },
+        {
+         "text": "It was brown from the river. It knew a song the others had not heard. Something at the far end of the wood pricked up its ears, and answered in a part that fitted.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"Was that always there?\" said the stoat.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"Was what?\" said the magpie.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "IN THE PAW",
+       "title": "Coming Home",
+       "picture": "many",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Carry your FAMILIAR away from the DAEMICOM and it plays by itself. Bring it back and it rejoins the CIRCLE.",
+         "voice": "telling"
+        },
+        {
+         "text": "What your daemon learned with you goes back with it into the next EVOCATION: its song, its steps and its strength.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "ALONE",
+     "heading": "A Room of Its Own",
+     "entries": [
+      {
+       "short": "THE BARN",
+       "title": "The Stone in the Barn",
+       "picture": "stone",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "It was the swallow who found out, because swallows are always in somebody else's house.",
+         "voice": "telling"
+        },
+        {
+         "text": "There was a wide dark stone in the barn that had never been anyone's. No box, no badger, no fire. The swallow set her FAMILIAR down before it to have both wings free, and let one thread of it touch the stone.",
+         "voice": "telling"
+        },
+        {
+         "text": "The stone lit.",
+         "voice": "telling"
+        },
+        {
+         "text": "It was the step she knew, with the same three ways to go from it: the world, or something else, or her own room. She looked behind her for the box. There was only hay.",
+         "voice": "telling"
+        },
+        {
+         "text": "She chose her own room. It was just as she had left it, and it had been in her pocket all the way across the sea.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "IN THE PAW",
+       "title": "With Any Shewstone",
+       "picture": "step",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Plug a FAMILIAR into any SHEWSTONE and it does what a DAEMICOM does there.",
+         "voice": "telling"
+        },
+        {
+         "text": "It wakes at its own THRESHOLD: choose an EVOCATION, an app, or the SANCTUM.",
+         "voice": "telling"
+        },
+        {
+         "text": "In the SANCTUM, a WAND and a QUILL make it a full computer. The LITANY is in there.",
+         "voice": "telling"
+        },
+        {
+         "text": "DEPART leaves for its plain desktop.",
+         "voice": "telling"
+        },
+        {
+         "text": "The SHEWSTONE is only borrowed. Everything on it is in your paw, and leaves with you.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "MANY",
+     "heading": "Several, Acting as One",
+     "entries": [
+      {
+       "short": "THE HERON'S SEAT",
+       "title": "The Heron Watches",
+       "picture": "heron",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The heron liked to watch, but not from the ring. He had long legs, and everyone tripped over them.",
+         "voice": "telling"
+        },
+        {
+         "text": "So the badger gave him a FAMILIAR and he stood with it in the reeds, one foot up, and saw in the small glass what the others saw in the great one. Once he saw something behind the mole that the mole had not. He did not call out. He only drew his neck in.",
+         "voice": "telling"
+        },
+        {
+         "text": "When she had found it for herself he lowered the other foot.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "THE ROAD",
+       "title": "Four on a Wall",
+       "picture": "sigil",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "It rained on the way to market, and four of them sat it out under a wall with one FAMILIAR between them.",
+         "voice": "telling"
+        },
+        {
+         "text": "There were two mice, so the badger took two SIGILS from her bag. They all had to look into one very small face. There was some shoving. At one point the stoat was watching entirely by means of the mole's spectacles.",
+         "voice": "telling"
+        },
+        {
+         "text": "The rain had been over for some time when anybody looked up.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "THE FEAST",
+       "title": "Five on a Hearth",
+       "picture": "many",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "At midwinter everyone came, and everyone brought theirs, and the badger worried there would be a quarrel about whose was the one.",
+         "voice": "telling"
+        },
+        {
+         "text": "They set them down in a row on the hearth. The small faces looked at one another. Then all of them, at once, looked at the stone.",
+         "voice": "telling"
+        },
+        {
+         "text": "Afterwards the young ones asked whose had done it, and nobody could say. Each thought that hers had been holding something up, and that it was not the thing the others were holding.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "IN THE PAW",
+       "title": "More than One",
+       "picture": "many",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "You can SCRY from a FAMILIAR: watch an EVOCATION on its screen without taking part.",
+         "voice": "telling"
+        },
+        {
+         "text": "For more players, plug SIGILS into one FAMILIAR.",
+         "voice": "telling"
+        },
+        {
+         "text": "Several FAMILIARS in one CIRCLE act as one. Each is still its keeper's own, and each goes home with its keeper.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "ERRAND",
+     "heading": "The Last Errand",
+     "entries": [
+      {
+       "short": "THE WALL",
+       "title": "The Garden Wall",
+       "picture": "wall",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "When the badger was old she went out early and found the first piece on the garden wall again, the one she had glued. Its coat was worn at both sides, where she held it.",
+         "voice": "telling"
+        },
+        {
+         "text": "It was looking at the road.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"You've never told me what you go out there for,\" she said. \"I fixed you in, and you went. I let you out, and you came back.\"",
+         "voice": "telling"
+        },
+        {
+         "text": "It lit. On its face was a garden wall, early, and somebody old in spectacles, holding something small up to the light to see what was in it.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"Well,\" said the badger, after a while. \"Don't let the tea get cold.\" And she could not have told you which of them she said it to.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "id": "familiars"
+  },
+  {
+   "title": "THE BOOK OF TALISMANS",
+   "subtitle": "",
+   "lines": [
+    "THE BOOK OF",
+    "TALISMANS"
+   ],
+   "draft": true,
+   "cover": "art/talismans_cover.png",
+   "sections": [
+    {
+     "label": "MINDLESS",
+     "heading": "Three Things in a Drawer",
+     "entries": [
+      {
+       "short": "THE DRAWER",
+       "title": "What the Badger Kept",
+       "picture": "drawer",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "In the badger's bench there was a drawer with three things in it: a seal, a feather and a stick.",
+         "voice": "telling"
+        },
+        {
+         "text": "The young ones were sure they were magic. They had watched her press the seal, and far off in the glass something jumped. So one wet afternoon, when she was out, they took all three behind the woodpile and waited for them to do it.",
+         "voice": "telling"
+        },
+        {
+         "text": "The seal sat there. The feather sat there. The stick, after some argument, was poked, and rolled over.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"They're dead,\" said the smallest mouse.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"They're listening,\" said the stoat, \"but nobody's said anything.\"",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "IN THE PAW",
+       "title": "What a Talisman Is",
+       "picture": "drawer",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "There are three TALISMANS.",
+         "voice": "telling"
+        },
+        {
+         "text": "The SIGIL is the controller.",
+         "voice": "telling"
+        },
+        {
+         "text": "The QUILL is the keyboard.",
+         "voice": "telling"
+        },
+        {
+         "text": "The WAND is the mouse.",
+         "voice": "telling"
+        },
+        {
+         "text": "None of them has a mind. They work only through a FAMILIAR or the DAEMICOM. By themselves they do nothing at all, and that is not a fault in them.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "SIGIL",
+     "heading": "The Mark That Calls",
+     "entries": [
+      {
+       "short": "HEDGEHOG'S WISH",
+       "title": "A Wish Made Small",
+       "picture": "sigil",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The hedgehog wanted to be brave, and wrote it down, and it took a page and a half.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"I can't carry that,\" he said. \"By the time I've read it the fox has gone.\"",
+         "voice": "telling"
+        },
+        {
+         "text": "So the heron, who had heard of such a thing, showed him how: cross out every letter that comes twice. Now lay what is left on top of itself. Now draw only what your paw wants to draw. It came out as one mark, a bit like a gate.",
+         "voice": "telling"
+        },
+        {
+         "text": "He pressed it into wax and kept it in his left paw. He soon forgot what each stroke had stood for.",
+         "voice": "telling"
+        },
+        {
+         "text": "The fox came by on Thursday. The hedgehog's left paw closed, and he found he was already standing up.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "IN THE PAW",
+       "title": "Acting in an Evocation",
+       "picture": "sigil",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Each button on a SIGIL is a mark, and pressing it is how you act in an EVOCATION.",
+         "voice": "telling"
+        },
+        {
+         "text": "You will read the marks at first. Later you will not need to look.",
+         "voice": "telling"
+        },
+        {
+         "text": "A SIGIL connects to the DAEMICOM or to a FAMILIAR, by USB or by Bluetooth. By USB, plug it in. By Bluetooth, pair it the first time. (The steps: to come.)",
+         "voice": "telling"
+        },
+        {
+         "text": "Each SIGIL you add is one more player.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "QUILL",
+     "heading": "The Words That Are Kept",
+     "entries": [
+      {
+       "short": "VOLE'S FEATHER",
+       "title": "Exactly",
+       "picture": "quill",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The vole asked the mirror for \"a light\", and wrote it \"alight\", and the mirror began politely to set fire to the curtains.",
+         "voice": "telling"
+        },
+        {
+         "text": "When that had been seen to, the badger gave her the feather back.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"But it knew what I meant,\" said the vole.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"It knew what you wrote,\" said the badger. \"I know what you meant. That's the difference between it and me, and you'll want us both.\"",
+         "voice": "telling"
+        },
+        {
+         "text": "The vole thought about this. She dipped the feather, and put in the space, and the lamp came on over the desk, as soft as you like. She could see, now, to write the next thing.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "THE LIST",
+       "title": "What the Vole Found",
+       "picture": "quill",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Nobody reads an old list. The vole was only looking for the back of one, to write on.",
+         "voice": "telling"
+        },
+        {
+         "text": "It was in her own paw, from a year ago. \"Seeds. Mend gate. Ask Mole what is wrong.\" She had mended the gate. The seeds had come up and been eaten. She read the last line twice.",
+         "voice": "telling"
+        },
+        {
+         "text": "She had known, then. She'd seen it a whole year ago and caught it on paper, and the feather had held it for her, and never said a word.",
+         "voice": "telling"
+        },
+        {
+         "text": "She did not write on the back. She put her coat on.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "IN THE PAW",
+       "title": "The Quill and the Litany",
+       "picture": "litany",
+       "frames": 2,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The QUILL is the keyboard. Its place is the LITANY, in the SANCTUM. Connect it to the DAEMICOM or to a FAMILIAR. (How: to come.)",
+         "voice": "telling"
+        },
+        {
+         "text": "You write a line; the mirror writes one back. Each line you write is an INCANTATION, and it works only when it is written exactly.",
+         "voice": "telling"
+        },
+        {
+         "text": "Written wrong, it does nothing, or something else. Read a line once before you send it. If you did not mean it, take it out and write it again: until it is sent, it is only ink.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "WAND",
+     "heading": "Where the Word Goes",
+     "entries": [
+      {
+       "short": "THE SHREW'S STICK",
+       "title": "Pointing",
+       "picture": "wand",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The shrew was too small to be heard. At supper she said \"salt\" for an entire evening and ate her turnip without.",
+         "voice": "telling"
+        },
+        {
+         "text": "The badger lent her the stick.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"Salt,\" said the shrew, and pointed. Every head at the table turned and looked at the salt.",
+         "voice": "telling"
+        },
+        {
+         "text": "She tried it on the door, and somebody shut it. She tried it on the moon, and they all stood up and went to the window. She had not said it any louder.",
+         "voice": "telling"
+        },
+        {
+         "text": "Later she found she'd had it pointed the wrong way round for a while, and nobody had looked at anything except her.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "IN THE PAW",
+       "title": "The Wand and the Sanctum",
+       "picture": "wand",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The WAND is the mouse. Its place is the SANCTUM: there it points, opens, and arranges the room the way you like it.",
+         "voice": "telling"
+        },
+        {
+         "text": "It carries no words of its own. It says which one.",
+         "voice": "telling"
+        },
+        {
+         "text": "Connect it to the DAEMICOM or to a FAMILIAR. (How: to come.)",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "TOGETHER",
+     "heading": "Feather and Stick",
+     "entries": [
+      {
+       "short": "THE WORKROOM",
+       "title": "What the Vole and the Shrew Made",
+       "picture": "room",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The vole could write anything and had papers up to her chin. The shrew could find anything and had nothing to say about it. They were put in the same room because it was the only one with a stove.",
+         "voice": "telling"
+        },
+        {
+         "text": "By the second evening the vole was writing and the shrew was pointing, and neither had asked the other to.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"This,\" wrote the feather. \"There,\" said the stick. On the dark stone a lamp went on, and then a desk under it, and on the desk a letter, and at the bottom of the letter room for a name.",
+         "voice": "telling"
+        },
+        {
+         "text": "Outside it had begun to snow. In the stone, they noticed, somebody had left a window open, and it was snowing on the desk.",
+         "voice": "telling"
+        },
+        {
+         "text": "The shrew pointed at the window. The vole wrote \"shut\".",
+         "voice": "telling"
+        },
+        {
+         "text": "It was some time before either of them thought to wonder which window, because both were.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "IN THE PAW",
+       "title": "A Full Computer",
+       "picture": "room",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "A QUILL and a WAND, with a DAEMICOM or a FAMILIAR, give you a full computer on the SHEWSTONE. That is the SANCTUM.",
+         "voice": "telling"
+        },
+        {
+         "text": "You can do it without either. Linked in the app, the game's menu shows which DAEMICOM or FAMILIAR is in its SANCTUM, and lets you choose one handheld to act as its WAND and QUILL.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "SILENT",
+     "heading": "When One Goes Quiet",
+     "entries": [
+      {
+       "short": "THE QUIET SEAL",
+       "title": "The Mouse's Seal",
+       "picture": "sigil",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The smallest mouse's seal stopped in the middle of a chase. She pressed it, and pressed it, and nothing in the glass so much as turned round.",
+         "voice": "telling"
+        },
+        {
+         "text": "She shook it. She apologised to it. She told it that it had never loved her.",
+         "voice": "telling"
+        },
+        {
+         "text": "The badger came and looked it over. \"Is it hungry?\" It was not hungry. \"Is it near enough?\" It was. \"Then who does it think it belongs to?\"",
+         "voice": "telling"
+        },
+        {
+         "text": "Across the fire the hedgehog, who had sat down on something, said that for some time now, every time he shifted, he had been running into a wall.",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "IN THE PAW",
+       "title": "A Talisman Gone Silent",
+       "picture": "cord",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "Look in this order.",
+         "voice": "telling"
+        },
+        {
+         "text": "1. Has it power?",
+         "voice": "telling"
+        },
+        {
+         "text": "2. Is it near? Bring it into the CIRCLE.",
+         "voice": "telling"
+        },
+        {
+         "text": "3. Is it paired somewhere else? (How to tell, and to undo it: to come.)",
+         "voice": "telling"
+        },
+        {
+         "text": "4. Join it by USB, if it can be. If it works on the cord, pair it again. (The steps: to come.)",
+         "voice": "telling"
+        },
+        {
+         "text": "If it's still silent on the cord, it is the cord or the TALISMAN. Try another cord first.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "OUT",
+     "heading": "The Way Out",
+     "entries": [
+      {
+       "short": "THE LOST MOLE",
+       "title": "The Mole in the Sanctum",
+       "picture": "step",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The mole went into the workroom for a pencil and could not find the door. She'd opened one thing to see what it was, and it had covered another thing, and that one had covered the way she came in.",
+         "voice": "telling"
+        },
+        {
+         "text": "She did not cry. She sat on the floor, which was the only part she was sure of.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"Mole,\" said the badger's voice, from outside, quite near. \"You've a seal in your pocket. Hold it and lean.\"",
+         "voice": "telling"
+        },
+        {
+         "text": "She held it and leaned. The whole room slid off, like a cloth off a table, and there she was on the step with everyone looking, and the kettle on.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"Is it all still in there?\" said the mole.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"Where you left it.\"",
+         "voice": "telling"
+        }
+       ]
+      },
+      {
+       "short": "IN THE PAW",
+       "title": "Getting Out, and Leaving",
+       "picture": "step",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "If you are stuck in the SANCTUM, a button combination takes you out. (Which buttons: to come.)",
+         "voice": "telling"
+        },
+        {
+         "text": "When you have finished, DEPART. It leaves for the plain desktop, and the room is ordinary again.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "PUT AWAY",
+     "heading": "Three Things in a Drawer",
+     "entries": [
+      {
+       "short": "THE DRAWER",
+       "title": "What the Mouse Asked",
+       "picture": "drawer",
+       "frames": 1,
+       "caption": "",
+       "paragraphs": [
+        {
+         "text": "The badger wiped the seal, and the feather, and the stick, and laid them in the drawer.",
+         "voice": "telling"
+        },
+        {
+         "text": "\"So they aren't magic,\" said the smallest mouse.",
+         "voice": "telling"
+        },
+        {
+         "text": "The badger took out the feather again. She wrote one word on a scrap, folded it, and pointed with the stick at the mouse's bed. \"It's on your pillow when you get there. Don't run.\"",
+         "voice": "telling"
+        },
+        {
+         "text": "The mouse ran.",
+         "voice": "telling"
+        },
+        {
+         "text": "It was her name. She had seen it before, on pegs and so on. But nobody had ever gone to the trouble of writing it down just to be found by her, and she sat on the bed and held it for quite a time.",
+         "voice": "telling"
+        },
+        {
+         "text": "Downstairs the drawer was shut, and the three things lay in the dark, not thinking about anything.",
+         "voice": "telling"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "id": "talismans"
+  }
+ ]
+}

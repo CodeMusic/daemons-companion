@@ -1,9 +1,278 @@
 {
- "latest": 1005,
+ "latest": 1006,
  "builds": [
   {
+   "build": 1006,
+   "commit": "848796d0",
+   "date": "2026-12-07",
+   "sections": [
+    {
+     "ticket": "C-748",
+     "title": "HERMES: RoverByte's PERSPECTIVE and the text commands",
+     "lines": [
+      "Hub: the commands table, who hears of new daemons, and switching on by default"
+     ]
+    },
+    {
+     "ticket": "C-749",
+     "title": "HERMES: the hub renders a daemon's own song for a text",
+     "lines": [
+      "The song's layout and mixer in server/src/shared, so the hub can sing as the phone does",
+      "Hub: a daemon's card, sprite, voice and own song for Hermes",
+      "Hub: speak always answers an m4a, or the WAV, or 502"
+     ]
+    },
+    {
+     "ticket": "C-757",
+     "title": "HERMES: the owner's number read alike with or without +1, hand approvals never revoked, the webhook password out of the logs",
+     "lines": [
+      "Hermes: hand approvals never revoked, the owner's number read alike with or without +1, the webhook password out of the logs"
+     ]
+    },
+    {
+     "ticket": "C-761",
+     "title": "HERMES: two entries on the hub's list joined into one person",
+     "lines": [
+      "Hub: two entries on the Hermes list joined into one person"
+     ]
+    },
+    {
+     "ticket": "C-762",
+     "title": "HERMES: speak {a prompt} answers it, then says the answer",
+     "lines": [
+      "Speak {a prompt} — the daemon answers it from the shared persona, then says the answer"
+     ]
+    },
+    {
+     "ticket": "C-740",
+     "title": "TALK's \"sing your song about ...\" sung on the melody's own pitches, not spoken over it (C-739 speaks each line at its phrase)",
+     "lines": [
+      "TALK's \"sing your song about ...\" is sung on the melody's own notes — the hub sets the new words to the part, a syllable a note (singabout.ts), and the singing door sings them in the daemon's own voice; a note it has not learned is its guess; the phone waits up to a minute, else speaks them as before, and stays quiet if closed meanwhile. DRAFT",
+      "Fuller words — a phrase too short for a line is sung with its neighbour, and lines that come back thin are written once more. DRAFT",
+      "Words too short or too long for a daemon's song are written once more told each line's length, and the closer kept — one thinker writes short, another long. DRAFT"
+     ]
+    },
+    {
+     "ticket": "C-682",
+     "title": "The widget's care buttons and sleep, checked against the app",
+     "lines": [
+      "The widget looks awake when it is, a kept press counts when it was pressed, and a care with no daemon feeds no one's",
+      "The review's findings — a device carrying none tends the daemon it shows, the log is read by when, a new day's counts stay, and an app's own kept press says when"
+     ]
+    },
+    {
+     "ticket": "C-766",
+     "title": "A narrower hub key: think and speak only",
+     "lines": [
+      "A hub key that can only think and speak (/api/ai/say, /api/ai/speak), at home"
+     ]
+    },
+    {
+     "ticket": "C-753",
+     "title": "The rest of the tidy-up: the 17 screens that reach the phone's files and stores themselves go through platform/ (app-layers.test.ts lists them), and the dense screens split (Daemon, Game, Settings, Places, Library)",
+     "lines": [
+      "No screen reaches the phone's stores and files itself — platform/files, remember, print, bookFile; the game's save and its page out of Game.tsx; the layers' test has no exceptions left",
+      "The dense screens split — Daemon, Places, Library and Settings, each into the pieces it was made of; no declaration changed"
+     ]
+    },
+    {
+     "ticket": "C-670",
+     "title": "A person's own write-ups stay home even with THE MIND's choosing off",
+     "lines": [
+      "A person's own write-ups stay at home, THE MIND's choosing on or off",
+      "The reviews' small points — a home write-up waits in LATER again, and the split's leftovers",
+      "Only a person's own write-up waits (PR 27's review)"
+     ]
+    },
+    {
+     "ticket": "C-700",
+     "title": "One output filter in front of every mind that can answer",
+     "lines": [
+      "One filter in front of every mind that can answer",
+      "Advice to die is refused however it is led into (\"I think you should...\"), told back or denied it passes; the phone too has the line for someone in danger"
+     ]
+    },
+    {
+     "ticket": "C-584",
+     "title": "The daemon looks asleep (a Z) when it is not, and care from another device is not seen",
+     "lines": [
+      "A press kept out of reach keeps its own id and time, and is held once (PR 14's second review)",
+      "A kept write says the companion is away again (PR 14's third review)"
+     ]
+    },
+    {
+     "ticket": "C-669",
+     "title": "An endpoint at home that forwards to the world can be marked world",
+     "lines": [
+      "An endpoint at home that passes to the world can be marked, and stays out of the home ring"
+     ]
+    },
+    {
+     "ticket": "C-706",
+     "title": "The endpoint plan's last pieces: probe, Ollama's context, tiers",
+     "lines": [
+      "A linked endpoint is tried before it is trusted, Ollama's window is set, and size tiers",
+      "An endpoint at home that goes out (C-669) is tried as one out in the world"
+     ]
+    },
+    {
+     "ticket": "C-777",
+     "title": "A write-up given to a linked endpoint, or written quickly, loses all but its first 1,000 characters",
+     "lines": [
+      "A write-up is given whole to an endpoint or the quick thinker, not its first 1,000 characters"
+     ]
+    },
+    {
+     "ticket": "C-571",
+     "title": "A body at the hub: its own key reaches the SELF and a turn, and it has a kind and a picture",
+     "lines": [
+      "A robot body's own key, its kind and its picture"
+     ]
+    },
+    {
+     "ticket": "C-684",
+     "title": "Hold the daemon to talk to it, in the widget and the app",
+     "lines": [
+      "Hold the daemon itself to talk, its listening and thinking marks over its head"
+     ]
+    },
+    {
+     "ticket": "C-689",
+     "title": "THE MIND's queues: work that needs a strong mind waits for it, and THE ENGINE ROOM shows each device's queue",
+     "lines": [
+      "A story waits in a busy strong mind's queue, and THE ENGINE ROOM shows each queue"
+     ]
+    },
+    {
+     "ticket": "C-781",
+     "title": "The home names' remaining ways out to OpenRouter",
+     "lines": [
+      "What must stay home is never asked by a name that leads to OpenRouter",
+      "A daemon's words for another page stay home too (/api/ai/say)"
+     ]
+    },
+    {
+     "ticket": "C-695",
+     "title": "The hub's mind chooses a device's action: HANDS' select over the BRAIN interface, the device's manifest handed to the model as tools",
+     "lines": [
+      "The hub's mind chooses a device's action from the device's own manifest",
+      "The BRAIN header line within its 120 characters"
+     ]
+    },
+    {
+     "ticket": "C-763",
+     "title": "D-Mail's background answerer: the user's letters answered by a local model",
+     "lines": [
+      "/api/ai/say's patient answers, by the thinker, for what nobody waits on"
+     ]
+    },
+    {
+     "ticket": "C-572",
+     "title": "The words a daemon has learned, kept with its SELF, and its lines made ready at night",
+     "lines": [
+      "The words a daemon has learned in a body, kept with its SELF, and said ahead in its own voice"
+     ]
+    },
+    {
+     "ticket": "C-573",
+     "title": "REVERIE's renders carry a daemon's machine voice (square waves, glitches, waver) and the isochronic layer -- C-508 renders only the sine beats and the bed",
+     "lines": [
+      "A REVERIE's recording carries its machine voice and its isochronic pulse"
+     ]
+    },
+    {
+     "ticket": "C-660",
+     "title": "Move the hub's own HOARD folder to another drive when the hub is the only node",
+     "lines": [
+      "MOVE IT THERE — the hub's own HOARD folder moved to another drive: every blob copied and checked by its hash, the offer switched, then the old folder let go. DRAFT words"
+     ]
+    },
+    {
+     "ticket": "C-783",
+     "title": "THE HOARD: a hub restarted while its own offer is being taken back forgets the files still in that folder",
+     "lines": [
+      "A hub restarted while its own HOARD offer is being taken back still knows where its files are"
+     ]
+    },
+    {
+     "ticket": "C-569",
+     "title": "THE WIRE: POST /api/wire/line, and the nightly gamifying job, on the hub",
+     "lines": [
+      "THE MAILBOX at SYNC — THE WIRE's nights into the save's sector 30 for the telephone to play, what was heard read from sector 31 and taken off the queue, and a call out answered. DRAFT words"
+     ]
+    },
+    {
+     "ticket": "C-543",
+     "title": "DAEMONS Server: memory -- the hippocampus's recall and consolidate on a host",
+     "lines": [
+      "The night's memories and dreams go to a computer that lends MEMORY, by what its model can read and with longer to write"
+     ]
+    },
+    {
+     "ticket": "C-319",
+     "title": "THE MIND AT WORK: every task in the mind mesh, seen and managed",
+     "lines": [
+      "THE MIND AT WORK keeps the thinking nobody reported — a watch's command and talk, n8n's answers, a site's daemon, two daemons' lines, texts, THE WIRE"
+     ]
+    },
+    {
+     "ticket": "C-702",
+     "title": "CI runs the tests",
+     "lines": [
+      "The patch flow's pure part, tested anywhere; CI checks the app's types too"
+     ]
+    },
+    {
+     "ticket": "C-733",
+     "title": "FRIENDS still says a friend outside the household cannot reach a shared file",
+     "lines": [
+      "FRIENDS says how a friend outside the household reaches a shared file"
+     ]
+    },
+    {
+     "ticket": "C-784",
+     "title": "A controller whose d-pad reports as a hat is not read by the Pi program",
+     "lines": [
+      "A d-pad that reports as a hat is read; the DAEMICOM's backlight; the boards' own voices say DAY-mons"
+     ]
+    },
+    {
+     "ticket": "C-792",
+     "title": "HERMES: Rover's contacts say who may text, strangers get one woof, and Rover minds its manners in a group",
+     "lines": [
+      "Hermes: who may text is kept in Rover's contacts, one bark for a stranger, manners in a group"
+     ]
+    },
+    {
+     "ticket": "C-663",
+     "title": "TRAIN becomes TEACH: the care action renamed across the app, the site and every device",
+     "lines": [
+      "TEACH in SET UP's widget step, and three of the docs the review found"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "ALSO",
+     "lines": [
+      "T-521: PLAY on the phone says which string or hole each of a song's notes is, and the next one's stands out; the strings' numbers no longer clipped. DRAFT",
+      "Items: the LIFT KEY says the CORPUS HIDEOUT (DAEMONS T-745)",
+      "TRAIN is TEACH, everywhere it is read (C-663)",
+      "Hold to talk: the review's points (C-684)",
+      "The reviews of 7 December, fixed: THE HOARD's folder never moved onto itself (it would have deleted every file) and each copy synced to its drive first; a kind answer to someone in danger never refused (C-700); a talk kept home never falls to n8n's cloud, a body never picks a paid mind (C-781, C-571); endpoints that may cost money tried only when given (C-706); a waiting story neither starved nor sent out (C-689)",
+      "The review of 43: a body never learns a word a daemon may not say (C-572); MOVE IT THERE no longer re-checks every file after each one, and an old copy that will not go is not a failed move (C-660)",
+      "T-742: household detail out of the public files",
+      "The items' words from the game (T-744)",
+      "Data: the MANSION's logs carry their new dates (DAEMONS T-749; companion_export's notebook.json alone)",
+      "T-709: PENUMBRA's pages, from the game's export",
+      "DAEMONS T-622 to T-625: the DAEMICOM's four books on the LIBRARY's shelf, for everyone. DRAFT",
+      "The widget's SITES offer THE BLOG, DOWNDRIFT and PROJECTS; the four to begin with are THE GATE, THE BLOG, EUDAIMONIA and THE ENGINE ROOM (C-793)"
+     ]
+    }
+   ]
+  },
+  {
    "build": 1005,
-   "commit": "dbe8c641",
+   "commit": "31fce68",
    "date": "2026-12-06",
    "sections": [
     {

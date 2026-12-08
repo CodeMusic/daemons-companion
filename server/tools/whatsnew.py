@@ -29,8 +29,8 @@ PATHS = ["app", "server/src", "server/data"]          # what reaches a build: th
 FIRST = 930                                           # the first TestFlight build
 # C-210 names most builds' commits in its own words; these it names another way
 KNOWN = {932: "a449dbc", 951: "0b6a659", 987: "1258a4f", 998: "3e65c32", 999: "ec81aac",
-         1003: "4620546", 1004: "d62d227"}   # 998, 999: recorded in prose; 987: C-210 names a commit no longer in history (C-739);
-# 1003, 1004: recorded only in C-210's notes, which the mirror's row does not carry, so each later build dropped them
+         1003: "4620546", 1004: "d62d227", 1005: "31fce68"}   # 998, 999: recorded in prose; 987: C-210 names a commit no longer in history (C-739);
+# 1003 to 1005: recorded only in C-210's notes, which the mirror's row does not carry, so each later build dropped them
 # a build's own notes commit ("WHAT'S NEW for build N") is the notes, never a line in them (C-210, build 990)
 SKIP = re.compile(r"^(C-210|TODO|TestFlight|README|wiki|LAYOUT|TEMPORARY|WHAT'S NEW)\b|\buploaded\b|\barchived\b", re.I)
 

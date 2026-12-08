@@ -42,7 +42,8 @@ if [ "$0" != "$INSTALLED" ] && [ -z "${DEPLOY_REEXEC:-}" ] && ! cmp -s "$0" "$CO
   echo "deploy: deploy.sh itself changed -- running the new one"; DEPLOY_REEXEC=1 WAS="$was" LOCK0="$lock0" exec bash "$CODE/hub/deploy.sh"
 fi
 echo "deploy: $(git_ log -1 --format='%h' "$was") -> $(git_ log -1 --format='%h %s' | cut -c1-90)"
-git_ log --format='  %h %s' "$was..HEAD" -- server | cut -c1-110 | head -12
+# -n 12, never a pipe into head: head leaves early, and under pipefail that ended a long deploy before its restart
+git_ log -n 12 --format='  %h %s' "$was..HEAD" -- server | cut -c1-110
 [ "$lock0" = "$(lock)" ] || { echo "deploy: the lockfile changed -- npm ci"; (cd "$CODE/server" && "${AS[@]}" npm ci --no-audit --no-fund); }
 
 # C-170: once a site has been sent (./syncCompanion.sh site), the config names it, so the hub serves it

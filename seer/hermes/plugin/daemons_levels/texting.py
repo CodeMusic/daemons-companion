@@ -33,6 +33,7 @@ CANT = "I couldn't write that one. Text 'text {name}: your words' and I'll send 
 WHICH = "Which one? {names}"
 SENT = "Sent to {name} 🐾"
 NOT_SENT = "I couldn't send that to {name}"
+UNSURE = "I'm not sure that went to {name}. Check Messages before you try again"
 KEPT = "OK, not sent"
 PROMPT = ("You are Rover, a friendly dog who sends texts for {owner}. {owner} asked you: \"{asked}\"\n"
           "Write the text to send to {name}, one or two short sentences, from you: say it's Rover and that {owner} asked. "
@@ -145,12 +146,40 @@ class Texting:
         return [("text", DRAFT.format(name=first, handle=handle, words=words))]
 
 
-async def send(adapter, handle: str, words: str) -> bool:
-    """To this person's own chat. Never by the bare handle, which Hermes may match to a group they are in."""
+def told(sent: bool | None) -> str:
+    return UNSURE if sent is None else SENT if sent else NOT_SENT
+
+
+async def _went(adapter, handle: str, words: str, since: float) -> bool | None:
+    """Hermes says only that a send failed, and one that timed out may have gone: is it in their chat? None: can't tell.
+    It is never sent again here."""
+    try:
+        got = await adapter._api_post("/api/v1/message/query", {"limit": 100, "offset": 0, "sort": "DESC", "after": int((since - 2) * 1000), "with": ["chat"]})
+        mine = {}
+        for m in got.get("data") or []:
+            chats = [str(c.get("guid") or "").lower() for c in m.get("chats") or []]
+            if m.get("isFromMe") and (m.get("dateCreated") or 0) >= (since - 2) * 1000 and any(";-;" in g and g.split(";-;")[-1] == handle.lower() for g in chats):
+                body = m.get("text") or "".join(str(a.get("string") or "") for a in m.get("attributedBody") or [])
+                mine.setdefault(" ".join(body.split()), m.get("error") or 0)
+        parts = [" ".join(p.split()) for p in re.split(r"\n\s*\n", words) if p.strip()]      # each its own bubble
+        if not parts or any(p not in mine for p in parts):
+            return None
+        return all(mine[p] == 0 for p in parts)
+    except Exception:
+        log.warning("daemons_levels: could not look whether a text to a contact went")
+        return None
+
+
+async def send(adapter, handle: str, words: str) -> bool | None:
+    """To this person's own chat: True it went, False it did not, None it may have. Never by the bare handle, which Hermes
+    may match to a group they are in."""
     got = await adapter._api_post("/api/v1/chat/query", {"limit": 1000, "offset": 0, "with": ["participants"]})
     chats = [c.get("guid") or "" for c in got.get("data") or []]
     guid = next((g for g in chats if g.split(";-;")[-1].lower() == handle.lower() and ";-;" in g), None)
+    since = time.time()
     r = await (adapter.send(guid, words) if guid else adapter._create_chat_for_handle(handle, words))
-    if getattr(r, "success", False) is not True:
-        log.warning("daemons_levels: a text to a contact was not sent")
-    return getattr(r, "success", False) is True
+    if getattr(r, "success", False) is True:
+        return True
+    went = await _went(adapter, handle, words, since)
+    log.warning("daemons_levels: Hermes said a text to a contact was not sent; it %s", {True: "was", False: "was not", None: "may have been"}[went])
+    return went

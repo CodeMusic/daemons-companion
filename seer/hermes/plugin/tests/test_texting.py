@@ -1,5 +1,6 @@
 """C-792: the owner has RoverByte text a contact. Only 555 numbers and @example.com handles."""
 import asyncio
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -98,7 +99,7 @@ def test_it_goes_to_their_own_chat_never_a_group_and_the_owner_is_told_the_truth
     asyncio.run(r.answer(a, CHAT, OWNER, "text", "text Mom: hi", door_mod.OWNER_LEVEL))
     own = f"any;-;{M}" in guids
     assert a.new == ([] if own else [(M, "hi")])
-    assert a.sent == ([(f"any;-;{M}", "hi")] if own else []) + [(CHAT, (t.SENT if ok else t.NOT_SENT).format(name="Mom"))]
+    assert a.sent == ([(f"any;-;{M}", "hi")] if own else []) + [(CHAT, (t.SENT if ok else t.UNSURE).format(name="Mom"))]
     r.close()
 
 
@@ -108,3 +109,34 @@ def test_a_failure_to_look_is_told(x, tmp_path):
     asyncio.run(r.answer(a, CHAT, OWNER, "text", "text Mom: hi", door_mod.OWNER_LEVEL))
     assert a.sent == [(CHAT, t.NOT_SENT.format(name="Mom"))]
     r.close()
+
+
+def msg(text="hi there", chat=f"any;-;{M}", me=True, error=0, ago=0, **kw):
+    return {"text": text, "isFromMe": me, "error": error, "ago": ago, "chats": [{"guid": chat}], **kw}
+
+
+@pytest.mark.parametrize("found, went", [
+    ([msg()], True), ([msg(text=None, attributedBody=[{"string": "hi  there"}])], True), ([msg(error=22)], False),
+    ([], None), ([msg(text="hi")], None), ([msg(me=False)], None), ([msg(ago=60)], None), ([msg(chat="any;+;group1")], None), ([msg(chat=f"any;-;{S1}")], None),
+    (None, None)])
+def test_a_send_that_timed_out_is_looked_for_and_never_sent_again(found, went):
+    a = Adapter([f"any;-;{M}"], ok=False)
+    chats = a._api_post
+
+    async def post(path, body):
+        if path == "/api/v1/message/query":
+            if found is None:
+                raise TimeoutError
+            return {"data": [dict(m, dateCreated=(time.time() - m["ago"]) * 1000) for m in found]}
+        return await chats(path, body)
+    a._api_post = post
+    assert asyncio.run(t.send(a, M, "hi there")) is went and len(a.sent) == 1
+
+
+def test_every_bubble_of_it_must_have_gone():
+    a = Adapter([f"any;-;{M}"], ok=False)
+
+    async def post(path, body):
+        return {"data": [dict(msg("one"), dateCreated=time.time() * 1000)] if "message" in path else [{"guid": f"any;-;{M}"}]}
+    a._api_post = post
+    assert asyncio.run(t.send(a, M, "one\n\ntwo")) is None and asyncio.run(t.send(a, M, "one")) is True

@@ -118,7 +118,7 @@ class Replies:
                     except Exception:
                         log.exception("daemons_levels: could not text a contact")
                         sent = False
-                    kind, what = "text", (texting.SENT if sent else texting.NOT_SENT).format(name=what[1])
+                    kind, what = "text", texting.told(sent).format(name=what[1])
                 if not await self._deliver(adapter, chat, kind, what):
                     break
         finally:

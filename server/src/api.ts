@@ -51,8 +51,9 @@ import type { Config } from "./shared/config.js";
 import { Store } from "./shared/db.js";
 import { readAway, readBoxes, readSave, type PartyDaemon } from "./game/save/reader.js";
 import { ownFacts } from "./damagotchi/ownself.js";   // C-795
-import { textables, type Textable } from "./damagotchi/textself.js";   // TEXTING (docs/TEXTING.md)
+import { textables, textSelf, type Textable } from "./damagotchi/textself.js";   // TEXTING (docs/TEXTING.md)
 import { switchboard } from "./damagotchi/texting.js";
+import { APP, askedShort, Chats, daemonId, isOut, saidOf, thinkChat, turnId, type ChatMind } from "./damagotchi/chat.js";   // C-795
 import { Texts } from "./shared/texts.js";
 import { HermesBook, ROVERBYTE, type HType } from "./damagotchi/hermesbook.js";   // C-744
 import { sha1 } from "./game/hash.js";
@@ -1446,6 +1447,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // that was texted, from its texts and the game's day; each keeps its own memory (memory.ts memoryKey). An away daemon
   // with nothing of its own in the day has a quiet day, written without a model.
   const texts = new Texts(store);   // TEXTING: the texts kept (shared/texts.ts) -- the door's, and the night's to read
+  const chats = new Chats(texts);   // C-795: the app's CHAT, kept with the texts
   const hermes = new HermesBook(store, texts);   // C-744: who may text the Hermes agent, and at what level
   let remembering = false, memoryFailedAt = 0;
   const get = (k: string) => store.getSetting(k), put = (k: string, v: string | null) => store.setSetting(k, v);
@@ -2117,13 +2119,31 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         return safeAnswer(raw) ?? unsaid(said, raw);
       }, () => ({ by: "tiiny" }));
   };
+  // C-795: the minds a chat may ask, all at home (C-781): the Tiiny, by a name that stays there, then the house's boards;
+  // never n8n. A board is given the short self every talk gives it -- steady through the day, so it is set up once -- and
+  // the last of what was said folded into what it is asked
+  const chatMinds = (cfg: Config, d: Textable, rec: PartyDaemon | undefined, said: string): ChatMind[] => {
+    const facts = factsOfDaemon(cfg, store, d, rec), history = chats.history(d.personality).map(({ said, answer }) => ({ said, answer }));
+    return [async () => {
+      const at = tiinyIn((k) => store.getSetting(k)), held = TALK_HEALTH.tiiny?.models ?? [];
+      const model = at && atHome(at.url) ? homeModel(pickQuick(at, held), held) : "";
+      if (!at || !model) return null;
+      const system = textSelf(facts, "away", { instructions: store.getSetting("self.instructions") || undefined });
+      return { words: await tiinyChat(at, model, system, history, said, fetch, 45_000, TEXT_TOKENS), by: `tiiny:${model}` };
+    }, async () => {
+      if (!house.any) return null;
+      const r = await house.talk({ text: askedShort(history, said), history: [], speak: false, home: true, daemon: { ...facts, dream: facts.dream ?? undefined },
+                                   day: facts.day, season: facts.season, goal: facts.goal }, null);
+      return { words: r.answer, by: r.provider };
+    }];
+  };
   async function answerText(req: IncomingMessage, res: ServerResponse, sub: string, cfg: Config) {
     const { held, rec } = textHeld(cfg);
     if (req.method === "GET" && sub === "/who")
       return send(res, 200, { daemons: held.map(({ name, nickname, species, level, kind, box }) => ({ name, nickname, species, level, kind, ...(box !== undefined ? { box } : {}) })) });
     if (req.method === "POST" && sub === "/message") {
       const b = await body(req);
-      if (typeof b.from !== "string" || typeof b.text !== "string" || !b.from.trim() || !b.text.trim())
+      if (typeof b.from !== "string" || typeof b.text !== "string" || !b.from.trim() || !b.text.trim() || b.from.trim().toLowerCase() === APP)   // C-795: the app's own name
         return send(res, 400, { error: "a message needs {from, text}" });
       try {
         return send(res, 200, await switchboard({ texts, held, think: textThink, instructions: store.getSetting("self.instructions") || undefined,
@@ -4262,6 +4282,46 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           }
           return { error: "No thinker in the house answered." };                                       // DRAFT
         });
+      }
+      // C-795: CHAT (damagotchi/chat.ts) -- a written conversation with each daemon out. A paired phone's or the site's
+      if (path === "/api/chats" || path === "/api/chat" || path.startsWith("/api/chat/")) {
+        if (board) return send(res, 403, { error: "a chat is the paired phone's and the site's" });   // DRAFT
+        const { held, rec } = textHeld(ecfg), of = (p: number) => held.find((d) => d.personality === p);
+        const gone = () => send(res, 404, { error: "that daemon is not with you", code: "gone" });    // DRAFT
+        if (req.method === "GET" && path === "/api/chats") return send(res, 200, { chats: chats.list(held) });
+        if (req.method === "GET" && path === "/api/chat") {
+          const num = (k: string) => { const v = url.searchParams.get(k); return v !== null && /^\d{1,15}$/.test(v) ? Number(v) : null; };
+          const p = daemonId(num("daemon")), before = num("before");
+          if (p === null || (before === null && url.searchParams.has("before"))) return send(res, 400, { error: "a chat is read by {daemon, before?}" });
+          const d = of(p);
+          return d ? send(res, 200, chats.page(d, before ?? undefined)) : gone();
+        }
+        if (req.method === "POST" && path === "/api/chat/forget") {
+          const p = daemonId((await body(req)).daemon);
+          return p === null ? send(res, 400, { error: "forget takes {daemon}" }) : send(res, 200, { forgot: chats.forget(p) });
+        }
+        if (req.method === "POST" && path === "/api/chat/keep") {
+          const b = await body(req), p = daemonId(b.daemon), turn = turnId(b.turn), said = saidOf(b.said);
+          if (p === null || !turn || !said || typeof b.answer !== "string" || !b.answer.trim()) return send(res, 400, { error: "keep takes {daemon, turn, said, answer, at}" });
+          return of(p) ? send(res, 200, { kept: chats.keep(p, turn, said, b.answer, b.at) }) : gone();
+        }
+        if (req.method === "POST" && path === "/api/chat/say") {
+          const b = await body(req), p = daemonId(b.daemon), turn = turnId(b.turn), text = saidOf(b.text);
+          if (p === null || !turn || !text) return send(res, 400, { error: "say takes {daemon, text, turn}" });
+          const whose = chats.whose(turn), kept = chats.kept(turn), d = of(p);
+          if (whose !== null && whose !== p) return send(res, 400, { error: "that turn is another daemon's" });
+          if (kept) return send(res, 200, kept);
+          if (whose === null && !d) return gone();
+          if (whose === null && !isOut(d!)) return send(res, 409, { error: "it is home, in the game", code: "home" });   // DRAFT
+          const work = async (): Promise<Record<string, unknown>> =>
+            await chats.say(p, turn, text, async () => d ? thinkChat(chatMinds(ecfg, d, rec.get(p), text), text) : null,
+                            () => store.workingMemory(p).fromTalk(text))
+              ?? { error: "no mind is answering right now", code: "quiet" };                         // DRAFT
+          if (later) return send(res, 202, { id: talkJobs.start(who, PRIORITY.inHand, work), status: "waiting" });
+          const r = await seen(TASKS, { kind: "talk", title: "a daemon asked in writing", device: phone?.name ?? "a site" }, work, (x) => ({ by: x.by, error: x.error }));   // DRAFT
+          return send(res, r.code === "quiet" ? 503 : 200, r);
+        }
+        return send(res, 404, { error: "not found" });
       }
       // C-329: words dictated on a watch -- its recording heard, and the words handed back, nothing answered (the opening of
       // a dialogue between two daemons, said on the wrist rather than typed)

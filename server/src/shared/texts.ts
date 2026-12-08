@@ -6,6 +6,8 @@ import { createHmac, randomBytes } from "node:crypto";
 import type { Store } from "./store.js";
 
 export type TextTurn = { said: string; answer: string; at: string };
+/** a turn of the app's CHAT (C-795), as a page of it is read */
+export type ChatTurn = TextTurn & { id: number; turn: string | null };
 export const TURNS = 12;      // the most turns a text is handed
 export const WORDS = 2000;    // and the most words, whichever is less
 
@@ -23,6 +25,10 @@ export class Texts {
     store.db.exec(`CREATE TABLE IF NOT EXISTS texts (id INTEGER PRIMARY KEY, daemon TEXT NOT NULL, sender TEXT NOT NULL, chat TEXT NOT NULL,
                      at TEXT NOT NULL, said TEXT NOT NULL, answer TEXT NOT NULL, guest INTEGER NOT NULL DEFAULT 0);
                    CREATE INDEX IF NOT EXISTS texts_by ON texts (daemon, sender, chat, id);`);
+    // C-795: a chat turn's own id, made on the phone and kept once; and when it came here, if that was after it was said
+    const cols = store.db.prepare("PRAGMA table_info(texts)").all() as { name: string }[];
+    for (const c of ["turn", "came"]) if (!cols.some((x) => x.name === c)) store.db.exec(`ALTER TABLE texts ADD COLUMN ${c} TEXT`);
+    store.db.exec("CREATE UNIQUE INDEX IF NOT EXISTS texts_turn ON texts (turn) WHERE turn IS NOT NULL");
   }
 
   /** a sender's or a chat's id, as the table keeps it: an HMAC under this hub's own salt, made once */
@@ -55,7 +61,7 @@ export class Texts {
 
   /** the turns a daemon is handed: its own with this sender in this chat, newest last, within TURNS and WORDS */
   window(daemon: number, sender: string, chat: string): TextTurn[] {
-    const rows = this.store.db.prepare(`SELECT said, answer, at FROM texts WHERE daemon = ? AND sender = ? AND chat = ? ORDER BY id DESC LIMIT ?`)
+    const rows = this.store.db.prepare(`SELECT said, answer, at FROM texts WHERE daemon = ? AND sender = ? AND chat = ? ORDER BY at DESC, id DESC LIMIT ?`)
       .all(String(daemon >>> 0), this.hash(sender), this.hash(chat), TURNS) as TextTurn[];
     const out: TextTurn[] = [];
     let n = 0;
@@ -63,18 +69,40 @@ export class Texts {
     return out;
   }
 
-  keep(daemon: number, sender: string, chat: string, said: string, answer: string, guest = false, at = new Date()) {
-    this.store.db.prepare(`INSERT INTO texts (daemon, sender, chat, at, said, answer, guest) VALUES (?, ?, ?, ?, ?, ?, ?)`)
-      .run(String(daemon >>> 0), this.hash(sender), this.hash(chat), at.toISOString(), said, answer, guest ? 1 : 0);
+  /** a turn kept; false when its `turn` id (C-795) is kept already. `came`: when it reached the hub, if not when it was said */
+  keep(daemon: number, sender: string, chat: string, said: string, answer: string, guest = false, at = new Date(), turn?: string, came = at): boolean {
+    const r = this.store.db.prepare(`INSERT INTO texts (daemon, sender, chat, at, said, answer, guest, turn, came) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                     ON CONFLICT DO NOTHING`)
+      .run(String(daemon >>> 0), this.hash(sender), this.hash(chat), at.toISOString(), said, answer, guest ? 1 : 0, turn ?? null,
+           came.getTime() === at.getTime() ? null : came.toISOString());
+    return Number(r.changes) > 0;
   }
 
-  /** a day of a daemon's texts with its trainer, for the night to remember (never a guest's words); `to` the day's end */
-  day(daemon: number, since: Date, to = new Date(8.64e15)): TextTurn[] {
-    return this.store.db.prepare(`SELECT said, answer, at FROM texts WHERE daemon = ? AND guest = 0 AND at >= ? AND at < ? ORDER BY id`)
+  /** C-795: the turn kept under an id, whoever's; null for none */
+  turn(id: string): (TextTurn & { daemon: number }) | null {
+    const r = this.store.db.prepare(`SELECT daemon, said, answer, at FROM texts WHERE turn = ?`).get(id) as (TextTurn & { daemon: string }) | undefined;
+    return r ? { ...r, daemon: Number(r.daemon) } : null;
+  }
+
+  /** C-795: up to `n` turns of one conversation, oldest first: its last, or those said before the row `before` -- by when
+   *  they were said, since one answered elsewhere may come after a later one */
+  page(daemon: number, sender: string, chat: string, before?: number, n = 40): ChatTurn[] {
+    const whose = [String(daemon >>> 0), this.hash(sender), this.hash(chat)], of = "daemon = ? AND sender = ? AND chat = ?";
+    const rows = before === undefined
+      ? this.store.db.prepare(`SELECT id, turn, said, answer, at FROM texts WHERE ${of} ORDER BY at DESC, id DESC LIMIT ?`).all(...whose, n)
+      : this.store.db.prepare(`SELECT id, turn, said, answer, at FROM texts WHERE ${of} AND (at, id) < (SELECT at, id FROM texts WHERE ${of} AND id = ?)
+                               ORDER BY at DESC, id DESC LIMIT ?`).all(...whose, ...whose, before, n);
+    return (rows as ChatTurn[]).reverse();
+  }
+
+  /** a day of a daemon's texts with its trainer, for the night to remember (never a guest's words); `to` the day's end.
+   *  C-795: one that came late is in the day it came, since the night of the day it was said may have been */
+  day(daemon: number, since: Date, to = new Date("9999-01-01")): TextTurn[] {
+    return this.store.db.prepare(`SELECT said, answer, at FROM texts WHERE daemon = ? AND guest = 0 AND COALESCE(came, at) >= ? AND COALESCE(came, at) < ? ORDER BY at, id`)
       .all(String(daemon >>> 0), since.toISOString(), to.toISOString()) as TextTurn[];
   }
   /** how many texts guests sent a daemon in a day -- counted, never read: their words are not the night's */
-  guests(daemon: number, since: Date, to = new Date(8.64e15)): number {
+  guests(daemon: number, since: Date, to = new Date("9999-01-01")): number {
     const r = this.store.db.prepare(`SELECT COUNT(*) AS n FROM texts WHERE daemon = ? AND guest = 1 AND at >= ? AND at < ?`)
       .get(String(daemon >>> 0), since.toISOString(), to.toISOString()) as { n: number };
     return Number(r?.n ?? 0);
@@ -86,6 +114,11 @@ export class Texts {
       ? this.store.db.prepare(`DELETE FROM texts WHERE daemon = ?`).run(String(daemon >>> 0))
       : this.store.db.prepare(`DELETE FROM texts WHERE daemon = ? AND sender = ?`).run(String(daemon >>> 0), this.hash(sender));
     return Number(r.changes);
+  }
+
+  /** C-795: forget one conversation */
+  forgetChat(daemon: number, sender: string, chat: string): number {
+    return Number(this.store.db.prepare(`DELETE FROM texts WHERE daemon = ? AND sender = ? AND chat = ?`).run(String(daemon >>> 0), this.hash(sender), this.hash(chat)).changes);
   }
 
   // Who is in a chat (docs/TEXTING.md 4.2): the daemons brought in, and who spoke last, kept per (sender, chat) -- a

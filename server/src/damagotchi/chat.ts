@@ -76,7 +76,7 @@ export class Chats {
   private thinking = new Map<string, { daemon: number; done: Promise<Said | null> }>();
   constructor(private texts: Texts, private get: (k: string) => string | null, private put: (k: string, v: string | null) => void) {}
 
-  history(daemon: number): TextTurn[] { return this.texts.window(daemon, APP, APP); }
+  history(daemon: number, but?: string): TextTurn[] { return this.texts.window(daemon, APP, APP, but); }
 
   private met(): Record<string, Omit<Chatter, "daemon" | "out">> { try { return JSON.parse(this.get(MET) ?? "{}") ?? {}; } catch { return {}; } }
   /** a daemon talked to, remembered as it is */

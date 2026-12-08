@@ -59,10 +59,11 @@ export class Texts {
     return on("text.blocked") ? "blocked" : on("text.senders") ? "trainer" : "guest";
   }
 
-  /** the turns a daemon is handed: its own with this sender in this chat, newest last, within TURNS and WORDS */
-  window(daemon: number, sender: string, chat: string): TextTurn[] {
-    const rows = this.store.db.prepare(`SELECT said, answer, at FROM texts WHERE daemon = ? AND sender = ? AND chat = ? ORDER BY at DESC, id DESC LIMIT ?`)
-      .all(String(daemon >>> 0), this.hash(sender), this.hash(chat), TURNS) as TextTurn[];
+  /** the turns a daemon is handed: its own with this sender in this chat, newest last, within TURNS and WORDS. C-795: never
+   *  the turn `but`, the one being asked */
+  window(daemon: number, sender: string, chat: string, but = ""): TextTurn[] {
+    const rows = this.store.db.prepare(`SELECT said, answer, at FROM texts WHERE daemon = ? AND sender = ? AND chat = ? AND COALESCE(turn, '-') <> ? ORDER BY at DESC, id DESC LIMIT ?`)
+      .all(String(daemon >>> 0), this.hash(sender), this.hash(chat), but, TURNS) as TextTurn[];
     const out: TextTurn[] = [];
     let n = 0;
     for (const r of rows) { n += words(r.said) + words(r.answer); if (n > WORDS) break; out.unshift(r); }

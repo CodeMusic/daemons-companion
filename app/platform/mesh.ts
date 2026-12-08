@@ -132,9 +132,11 @@ export type MeshSpoken = Spoken & { trail: Trail; ring: Ring; covered?: boolean;
 export type Voiced = { audioBase64?: string | null; stream?: string; voiced?: boolean };
 const threads: Record<Kind, { said: string; answer: string }[]> = { talk: [], guide: [] };   // each kind's talk so far, whichever mind answered each turn
 // C-795: what is said aloud to a daemon is a turn of its CHAT, and what was typed there is what it remembers (chat.ts gives
-// this). `threads` holds only what that cannot: the GUIDE's, the site's, and a phone's that does not know whom it carries.
+// this).
 let begin: (() => Promise<Aloud>) | null = null;
 export function onTalk(f: () => Promise<Aloud>) { begin = f; }
+// a conversation deleted, or its household left: not told again from here
+export function forgetTalk() { threads.talk.length = 0; }
 // the hub's ear alone, told how far the recording may go
 const hubHears = async (audio: () => Promise<string>, ring: Ring, mime = "audio/mp4") =>
   (await apiLater<{ heard?: string }>("/api/ai/hear", { audioBase64: await audio(), audioMime: mime, ring })).heard ?? "";
@@ -170,8 +172,10 @@ export async function meshTalk(o: { kind: Kind; name: string; recording?: string
   if (!said && (ring === "phone" || !hubOk)) throw new Error("Nothing could hear it: this phone cannot, and the hub is out of reach.");   // DRAFT
 
   // THOUGHT: the arms the ring allows, strongest first; this phone covers
-  const talked = threads[o.kind], past = (n: number, most: number) => mine?.lately(n, most) ?? talked.slice(-4);
-  const history = past(4, 1000);
+  // C-795: what is in CHAT is told only to a mind that stays home -- this phone's, an endpoint in the house. The hub has CHAT
+  // itself, and tells its own; it and any other are sent what was said aloud this session
+  const talked = threads[o.kind], history = talked.slice(-4);
+  const inChat = (n: number, most: number) => mine?.lately(n, most) ?? history;
   const askHub = async (): Promise<Thought> => {
     const body: Record<string, unknown> = { ...(history.length ? { history } : {}), speak: false, ring, ...(o.kind === "guide" ? { guide: true } : {}),
                                             ...(mine ? { turn: mine.turn } : {}) };
@@ -182,8 +186,8 @@ export async function meshTalk(o: { kind: Kind; name: string; recording?: string
   };
   const endpointOk = s.endpoint.set && o.kind === "talk" && (ring === "anywhere" || (ring === "home" && !!s.endpoint.home));
   const askEndpoint = async (): Promise<Thought> =>
-    ({ answer: fit(await endpointThink(await selfText(o.name, "day"), history, said)), by: s.endpoint.name ?? "your endpoint" });
-  const askPhone = async (): Promise<Thought> => ({ answer: fit(await thinkHere(await selfText(o.name), past(3, 300), said)), by: "this phone" });   // DRAFT
+    ({ answer: fit(await endpointThink(await selfText(o.name, "day"), s.endpoint.home ? inChat(4, 1000) : history, said)), by: s.endpoint.name ?? "your endpoint" });
+  const askPhone = async (): Promise<Thought> => ({ answer: fit(await thinkHere(await selfText(o.name), inChat(3, 300), said)), by: "this phone" });   // DRAFT
 
   const arms: { tier: number; name: string; go: () => Promise<Thought> }[] = [];
   if (hubOk) arms.push({ tier: s.hub.first === "tiiny" && s.hub.tiiny ? 3 : 2, name: hubLikely(s.hub), go: askHub });
@@ -202,9 +206,8 @@ export async function meshTalk(o: { kind: Kind; name: string; recording?: string
   trail.thought = t.by;
   const heard = said || t.heard || null;
   if (heard) {
-    let kept = false;
-    try { kept = !!mine?.keep({ said: heard, answer: t.answer, by: t.by, hub: t.hub, kept: t.kept }); } catch { /* the talk is not lost to it */ }
-    if (!kept) talked.push({ said: heard, answer: t.answer });
+    try { mine?.keep({ said: heard, answer: t.answer, by: t.by, hub: t.hub, kept: t.kept }); } catch { /* the talk is not lost to it */ }
+    talked.push({ said: heard, answer: t.answer });
   }
   if (talked.length > 12) talked.splice(0, talked.length - 12);
 

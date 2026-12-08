@@ -81,7 +81,7 @@ import { keepSave, listSaves } from "./game/saves.js";   // C-215
 import { recordSave, savedBytes, trail } from "./game/savehistory.js";   // C-364
 import { StackFlow } from "./machine/stackflow.js";
 import { keepLoaded, keepOf } from "./machine/tiinykeep.js";   // C-375
-import { homeModel, pickQuick, pickThinker, standIn, unloaded, tiinyChat, tiinyEnhance, tiinyWhy, tiinyHear, tiinyIn, tiinyModels, tiinySpeak, tiinySpeakStream, tiinyUrl, tiinyView, STOPPED, type WriteJob } from "./machine/tiiny.js";   // C-249
+import { homeModel, pickQuick, pickThinker, standIn, unloaded, tiinyChat, tiinyEnhance, tiinyWhy, tiinyHear, tiinyIn, tiinyModels, tiinySpeak, tiinySpeakStream, tiinyUrl, tiinyView, STOPPED, type WriteJob, type Turn } from "./machine/tiiny.js";   // C-249
 import { ENTRY_VOICE, INDEX_VOICE, voiceGeneration, voiceRecipe } from "./psyche/voices.js";   // C-251; C-303: the voices' generation; C-387: the INDEX's and the entry's too
 import { speakerNamed, voiceOf } from "./psyche/voiceof.js";   // C-323: a voice by name, from what is known of its speaker
 import { SAY_HOW, metOf, sayLine } from "./damagotchi/hermessay.js";   // C-762
@@ -3974,7 +3974,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       };
       // C-180: a talk on the module, answered in n8n's shape; LATE (none free, no first words in time) or a module that
       // fails goes to n8n, and when n8n cannot be reached either (no internet) the module is waited on after all
-      const thought = async (p: ReturnType<typeof talkPayload>): Promise<Record<string, unknown>> => {
+      // C-795: `chat`, the carried daemon's CHAT, for a spoken turn of it: in place of the history sent, and only for a mind
+      // known to stay home, whatever the ring. n8n, and anything that may lead out of the house, has what was sent (p.history)
+      const thought = async (p: ReturnType<typeof talkPayload>, chat: () => Turn[] = () => []): Promise<Record<string, unknown>> => {
         const asked = (p as { guide?: unknown }).guide;           // C-209: the GUIDE is answered on the hub's module only (n8n knows the daemon)
         if (asked && ((p.provider !== "module" && p.provider !== "tiiny") || !house.any)) return { error: "Asking the GUIDE needs the hub." };   // DRAFT
         const learned = robot && !asked ? learnedFor(ecfg, store, deviceId) : null, speech = learned ? speechLine(learned.l) : undefined;   // C-572
@@ -3986,6 +3988,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           voice: voiceFor(ecfg, store, deviceId).recipe };                         // its own voice, wherever it is answered
         const shaped = (r: Awaited<ReturnType<House["talk"]>>) => ({ answer: r.answer, heard: r.heard, provider: r.provider,
           ...(r.audio ? { audioBase64: Buffer.from(r.audio).toString("base64"), audioMime: "audio/wav" } : {}) });
+        const past = (home: boolean) => { const c = home ? chat() : []; return c.length ? c : ask.history; };
+        const inHouse = () => ({ ...ask, history: past(!!ask.home) });   // only told to stay home does the House never go out
         const away = ask.home ? "local" : "auto";               // C-781: kept home, n8n's own model and never the cloud's
         const tiiny = tiinyIn((k) => store.getSetting(k));
         if (p.provider === "tiiny" && tiiny && !asked) {          // C-249: the Tiiny, with the daemon's whole self; else as before
@@ -4001,7 +4005,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
               const model = !ask.home ? quick : atHome(tiiny.url) ? homeModel(quick, held) : "";                        // C-781: kept home, by a name that stays there
               if (!model) throw new Error("no thinker there stays home");
               // a spoken answer kept to a few sentences: every word is a moment of voice to make (2026-11-03: 220 tokens, 20 s)
-              const answer = fit(await tiinyChat(tiiny, model, selfText(ecfg, store, deviceId, "full") + (speech ? `\n${speech}` : ""), ask.history, said, fetch, 30_000, TALK_TOKENS));   // C-700
+              const answer = fit(await tiinyChat(tiiny, model, selfText(ecfg, store, deviceId, "full") + (speech ? `\n${speech}` : ""), past(atHome(tiiny.url) && homeModel(model, held) === model), said, fetch, 30_000, TALK_TOKENS));   // C-700
               // its own voice model if one is chosen, else the house board speaks the Tiiny's words -- never silent
               const v = !p.speak ? null : (await tiinySpeak(tiiny, answer, voiceFor(ecfg, store, deviceId).recipe))
                 ?? (house.any ? await house.voice(answer).then((x) => x && x.audio.length ? { audio: x.audio, mime: "audio/wav" } : null).catch(() => null) : null);
@@ -4016,14 +4020,14 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (p.provider !== "module" || !house.any) {              // n8n first -- and, C-211, the module when n8n cannot answer
           const r = await n8n(ecfg, "daemon/talk", p.provider === "module" ? { ...p, provider: away } : p);
           if (!r.error || !house.any || asked) return r;
-          try { return shaped(await house.talk(ask, null)); } catch { return r; }
+          try { return shaped(await house.talk(inHouse(), null)); } catch { return r; }
         }
-        try { return shaped(await house.talk(ask)); }
+        try { return shaped(await house.talk(inHouse())); }
         catch (e) {
           const other = await n8n(ecfg, "daemon/talk", { ...p, provider: away });
           if (!other.error) return other;
           // the module waited on: its own failure said, not n8n's (out of reach) -- unless the module was never there
-          try { return shaped(await house.talk(ask, null)); }
+          try { return shaped(await house.talk(inHouse(), null)); }
           catch (e2) { const m = (e2 as Error).message; return m === LATE ? other : { error: `The hub's AI board: ${m}` }; }   // DRAFT
         }
       };
@@ -4062,7 +4066,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         return m ? { ...m, final: false, generation } : r;
       };
       // C-700: what any mind answered, as it may be said; n8n's comes here unread, and its voice is made of its own words
-      const talkOn = async (p: ReturnType<typeof talkPayload>) => fitTalk(await thought(p), async (line) => {
+      const talkOn = async (p: ReturnType<typeof talkPayload>, chat?: () => Turn[]) => fitTalk(await thought(p, chat), async (line) => {
         if (!p.speak) return {};
         const v = await readAloud(line, voiceFor(ecfg, store, deviceId).recipe);
         return typeof v.audioBase64 === "string" ? { audioBase64: v.audioBase64, audioMime: v.audioMime ?? "audio/wav" } : {};
@@ -4117,7 +4121,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       const keepsTalk = (turn: string, b: Record<string, any>) => {
         const at = new Date().toISOString(), { held, read } = textHeld(ecfg), p = read ? carriedDaemon(ecfg, store, deviceId)?.personality : undefined;
         const d = p === undefined ? undefined : held.find((x) => x.personality === p >>> 0 && isOut(x));
-        return (r: Record<string, unknown>): Record<string, unknown> => {
+        const past = () => { try { return d ? chats.history(d.personality, turn).map(({ said, answer }) => ({ said, answer })) : []; } catch { return []; } };
+        const keep = (r: Record<string, unknown>): Record<string, unknown> => {
           const said = saidOf(r.heard || b.text);
           if (!read || r.error || !said || typeof r.answer !== "string" || !r.answer.trim()) return r;
           if (!d) return { ...r, keptFor: null };
@@ -4126,6 +4131,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
             return { ...r, keptFor: chats.whose(turn) };
           } catch { return r; }                                  // a talk is never lost to its keeping
         };
+        return { past, keep };
       };
       // A handheld's answer: the words, and its voice as a link to 16 kHz PCM it streams into its speaker (ai/voice.ts).
       const forDevice = async (r: Record<string, unknown>) => {
@@ -4243,9 +4249,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           if (typeof b.audioBase64 === "string" && b.audioBase64)
             Object.assign(b, await heardAs(Buffer.from(b.audioBase64, "base64"), String(b.audioMime ?? "audio/mp4")));
           if (b.guide === true && !asGuide(b)) return { error: "Find the GUIDE first." };            // C-209, DRAFT
-          return b.guide ? withAside(b, await toPage(b, await talkOn(talkPayload(b)))) : remember(b, await talkOn(talkPayload(b)));
+          return b.guide ? withAside(b, await toPage(b, await talkOn(talkPayload(b)))) : remember(b, await talkOn(talkPayload(b), kept?.past));
         };
-        return answer(PRIORITY.inHand, turn && kept ? () => spokenTurns.do(`${who} ${turn}`, async () => kept(await work())) : work);
+        return answer(PRIORITY.inHand, turn && kept ? () => spokenTurns.do(`${who} ${turn}`, async () => kept.keep(await work())) : work);
       }
       // C-739: only HEARD -- what was said, put right against the lexicon (hotwords.ts), nothing thought or spoken and never
       // kept in the daemon's talk. TALK's wave asks this where the phone cannot hear for itself, so it can read the first

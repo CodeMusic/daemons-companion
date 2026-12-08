@@ -49,7 +49,7 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
     let unfit = false;                                          // C-795: words came, and were not fit to say
     const t = now(), th = thinker(!!a.home), eps = others(!!a.home);   // t hears and speaks, th thinks
     if (t || eps.length) try {
-      const heard = !a.text?.trim() && a.wav ? (t?.at.asr ? await tiinyHear(t.at, a.wav) : null) ?? hearAs(await was.transcribe(a.wav)) : null;   // C-369
+      const heard = !a.text?.trim() && a.wav ? (t?.at.asr && near(!!a.home) ? await tiinyHear(t.at, a.wav) : null) ?? hearAs(await was.transcribe(a.wav)) : null;   // C-369
       const text = (a.text?.trim() || heard || "").trim();
       if (text) {
         const system = a.fixed ? a.fixed.setup : a.guide ? GUIDE_SETUP : persona(a, text, true);   // C-303: the record and its own telling, both
@@ -73,7 +73,7 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
           try { answer = fit(await m.ask()); } catch (e) { unfit ||= (e as Error)?.message === UNFIT; continue; }   // C-700: unfit to say is a failure too
           // the Tiiny's voice if it has one; an endpoint's words said by the house (the Tiiny's voice first, then a board's)
           const v = !a.speak ? null : m.provider.startsWith("tiiny:") ? (t?.at.tts ? await tiinySpeak(t.at, answer, recipe) : null)
-                                    : await house.voice(answer, recipe).catch(() => null);
+                                    : await house.voice(answer, recipe, !!a.home).catch(() => null);
           return { answer, heard, audio: v?.audio ?? null, provider: m.provider, firstMs: Date.now() - start };
         }
       }

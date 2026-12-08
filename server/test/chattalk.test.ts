@@ -12,11 +12,15 @@ import { makeServer } from "../src/api.js";
 import { UNSAID } from "../src/answersafe.js";
 import { assign, hostNone } from "../src/damagotchi/carry.js";
 import { Devices } from "../src/devices/devices.js";
+import { House } from "../src/machine/house.js";
+import { preferTiiny } from "../src/machine/tiinyfirst.js";
+import { wavOf } from "../src/machine/voice.js";
 import { textsSaid } from "../src/psyche/memory.js";
 import { DEFAULTS } from "../src/shared/config.js";
 import { Store } from "../src/shared/db.js";
 import { Texts } from "../src/shared/texts.js";
 import { buildSave } from "./build_save.js";
+import { fakeModule } from "./fake_module.js";
 
 const PIP = 0xdeadbe10, EMB = 77, ME = "iphone-widget-a1b2c3";
 const dir = mkdtempSync(join(tmpdir(), "chattalk-")), savePath = join(dir, "copy.sav");
@@ -36,7 +40,14 @@ const tiiny = createServer((req, res) => {
   });
 });
 let n8nSays: string | null = null;                                  // asked when the Tiiny's words are no use
-const n8n = createServer((_req, res) => { res.writeHead(n8nSays ? 200 : 503, { "content-type": "application/json" }); res.end(JSON.stringify(n8nSays ? { answer: n8nSays, provider: "local" } : { error: "down" })); });
+const n8nAsked: string[] = [];
+const n8n = createServer((req, res) => {
+  let b = "";
+  req.on("data", (c) => (b += c)).on("end", () => {
+    if (req.url?.includes("daemon/talk")) n8nAsked.push(b);
+    res.writeHead(n8nSays ? 200 : 503, { "content-type": "application/json" }); res.end(JSON.stringify(n8nSays ? { answer: n8nSays, provider: "openrouter" } : { error: "down" }));
+  });
+});
 const store = new Store(":memory:"), texts = new Texts(store);
 let server: Server, base = "", key: Record<string, string> = {};
 const post = async (p: string, b: unknown, h: Record<string, string> = {}) => {
@@ -58,9 +69,10 @@ beforeAll(async () => {
 });
 afterAll(() => { server.close(); tiiny.close(); n8n.close(); rmSync(dir, { recursive: true, force: true }); });
 beforeEach(() => {
-  save(); assign(store, ME, PIP); says = "hello from the lake"; n8nSays = null; gate = null; asked.length = 0;
+  save(); assign(store, ME, PIP); says = "hello from the lake"; n8nSays = null; gate = null; asked.length = n8nAsked.length = 0; model("fake"); store.setSetting("tiiny.asr", "");
   store.db.exec("DELETE FROM texts");
 });
+const model = (m: string) => { for (const k of ["model", "quick"]) store.setSetting(`tiiny.${k}`, m); };
 const talk = (b: object, h = key, q = "") => post(`/api/ai/talk?device=${ME}${q}`, { text: "what did you do today?", speak: false, ...b }, h);
 const rows = () => store.db.prepare("SELECT daemon, said, answer, turn FROM texts ORDER BY id").all() as any[];
 
@@ -151,13 +163,106 @@ describe("a talk on the hub", () => {
     await vi.waitFor(async () => expect(await (await fetch(`${base}/api/device/talk/${id}`)).json()).toMatchObject({ status: "done", keptFor: PIP }), 3000);
     expect(rows()).toHaveLength(1);
   });
-  it("what is typed next is told of it, and the history sent with a talk is the only one", async () => {
+  it("what is typed next is told of it", async () => {
     await talk({ turn: randomUUID(), text: "I saw a heron" });
     await post("/api/chat/say", { daemon: PIP, text: "what did I see?", turn: randomUUID() }, key);
     expect(asked.at(-1).messages.map((m: any) => m.content)).toContain("I saw a heron");
-    await talk({ turn: randomUUID(), text: "and where?", history: [{ said: "typed", answer: "yes" }] });
-    expect(asked.at(-1).messages.slice(1).map((m: any) => m.content)).toEqual(["typed", "yes", "and where?"]);
   });
+
+  // what was typed in CHAT: only ever to a mind that stays home, whatever the ring
+  const typed = async () => {
+    await post("/api/chat/say", { daemon: PIP, text: "a typed secret", turn: randomUUID() }, key);
+    asked.length = 0;
+  };
+  const told = () => asked.at(-1).messages.slice(1).map((m: any) => m.content);
+  const sent = [{ said: "spoken", answer: "aye" }];
+  for (const ring of [undefined, "anywhere", "home"])
+    it(`ring ${ring ?? "not said"}: the Tiiny at home is told what was typed, in place of what was sent; a cloud behind n8n is told only that`, async () => {
+      await typed();
+      await talk({ turn: randomUUID(), text: "what did I say?", history: sent, ring });
+      expect(told()).toEqual(["a typed secret", "hello from the lake", "what did I say?"]);
+      says = null; n8nSays = "from a cloud";                          // the Tiiny fails: n8n
+      expect((await talk({ turn: randomUUID(), text: "and now?", history: sent, ring })).answer).toBe("from a cloud");
+      expect(n8nAsked).toHaveLength(1);
+      expect(n8nAsked[0]).not.toContain("typed secret");
+      expect(JSON.parse(n8nAsked[0]).history).toEqual(sent);
+    });
+  it("a Tiiny whose thinker goes out is told only what was sent, at any ring that lets it think", async () => {
+    await typed(); model("seer-talk");
+    await talk({ turn: randomUUID(), text: "what did I say?", history: sent, ring: "anywhere" });
+    expect(asked.at(-1).model).toBe("seer-talk");
+    expect(told()).toEqual(["spoken", "aye", "what did I say?"]);
+  });
+  it("n8n chosen is told only what was sent, and with none sent, what was spoken", async () => {
+    await typed(); n8nSays = "from a cloud"; store.setSetting("talk.provider", "openrouter");
+    try { await talk({ turn: randomUUID(), text: "one", history: sent }); await talk({ turn: randomUUID(), text: "two" }); } finally { store.setSetting("talk.provider", "tiiny"); }
+    expect(n8nAsked).toHaveLength(2);
+    expect(n8nAsked.join()).not.toContain("typed secret");
+    expect(JSON.parse(n8nAsked[0]).history).toEqual(sent);
+  });
+  it("the lock screen, which sends none, is told it too, each turn once", async () => {
+    await typed();
+    await talk({ turn: randomUUID(), text: "spoken now" });
+    await talk({ turn: randomUUID(), text: "and then?", history: [{ said: "spoken now", answer: "hello from the lake" }] });
+    expect(told()).toEqual(["a typed secret", "hello from the lake", "spoken now", "hello from the lake", "and then?"]);
+  });
+  it("a turn the phone had already kept is not told as its own past", async () => {
+    const turn = randomUUID();
+    await typed();
+    await post("/api/chat/keep", { daemon: PIP, turn, said: "asked once", answer: "by the phone", at: new Date().toISOString() }, key);
+    await talk({ turn, text: "asked once" });
+    expect(told()).toEqual(["a typed secret", "hello from the lake", "asked once"]);
+  });
+  it("without a turn, or by a board, no CHAT is told", async () => {
+    await typed();
+    await talk({ text: "hi", history: sent });
+    expect(told()).toEqual(["spoken", "aye", "hi"]);
+    await talk({ turn: randomUUID(), text: "hi", history: sent }, { authorization: `Bearer ${new Devices(store).keyFor("t-watch-ultra-36f484")}` });
+    expect(told()).toEqual(["spoken", "aye", "hi"]);
+  });
+  it("the House's boards are told it only where the House may not go out", async () => {
+    const was: any[] = [], board = fakeModule({ asked: was }), url = await listen(board);
+    await typed(); says = null; store.setSetting("ai.modules", JSON.stringify([{ url, name: "b" }]));
+    try {
+      for (const ring of ["home", "anywhere"]) await talk({ turn: randomUUID(), text: `asked ${ring}`, history: sent, ring });
+      const [home, any] = ["asked home", "asked anywhere"].map((x) => JSON.stringify(was.find((m) => JSON.stringify(m).includes(x))));
+      expect(home).toContain("a typed secret");
+      expect(any).not.toContain("a typed secret");
+      expect(any).toContain("spoken");
+    } finally { store.setSetting("ai.modules", "[]"); board.close(); }
+  });
+  it("a recording kept home is never heard by a Tiiny out in the world", async () => {
+    const real = fetch, far: string[] = [], was = store.getSetting("tiiny.url");
+    vi.stubGlobal("fetch", async (u: any, o: any) => {
+      if (!String(u).includes(".example.com")) return real(u, o);
+      far.push(String(u));
+      return new Response(JSON.stringify(String(u).endsWith("transcriptions") ? { text: "heard" } : { choices: [{ message: { content: "yes" } }], data: [{ id: "fake" }] }), { headers: { "content-type": "application/json" } });
+    });
+    try {
+      store.setSetting("tiiny.url", "https://tiiny.example.com/v1"); store.setSetting("tiiny.asr", "ear");
+      const audio = { text: undefined, audioBase64: wavOf(Buffer.alloc(32000)).toString("base64"), audioMime: "audio/wav" };
+      await talk({ ...audio, ring: "home" });
+      expect(far.filter((u) => /transcriptions|completions/.test(u))).toEqual([]);
+      await talk({ ...audio, ring: "anywhere" });                    // and where it may, it does
+      expect(far.some((u) => u.endsWith("transcriptions"))).toBe(true);
+    } finally { vi.unstubAllGlobals(); store.setSetting("tiiny.url", was); }
+  });
+});
+
+// where the House itself is asked to talk (the Tiiny failed first, or a board is chosen)
+it("the House keeps a home recording, and the words of an answer to it, from a Tiiny out in the world", async () => {
+  const far: string[] = [];
+  vi.stubGlobal("fetch", async (u: any) => { far.push(String(u)); return new Response(JSON.stringify({ text: "heard", choices: [{ message: { content: "yes" } }] }), { headers: { "content-type": "application/json" } }); });
+  try {
+    const h = new House(() => []), ep = { e: { id: "1", name: "Home", url: "http://10.0.0.9/v1", key: "", model: "m" }, model: "m", home: true } as any;
+    h.transcribe = async () => "by a board"; h.voice = async () => null;
+    h.talk = async () => ({ answer: "a board's", heard: null, audio: null, provider: "module:x", firstMs: 1 });
+    const t = preferTiiny(h, () => ({ at: { url: "https://tiiny.example.com/v1", key: "", model: "m", quick: "", tts: "voice", asr: "ear", voice: "" }, model: "m" }), undefined, () => [ep]);
+    const ask = { wav: new Uint8Array(100), history: [], daemon: { nickname: "PIP" }, speak: true };
+    expect(await t.talk({ ...ask, home: true })).toMatchObject({ heard: "by a board", provider: "endpoint:Home:m" });
+    expect(far.filter((u) => u.includes("example.com"))).toEqual([]);
+    expect((await t.talk(ask)).heard).toBe("heard");
+  } finally { vi.unstubAllGlobals(); }
 });
 
 // ---- the phone ----
@@ -243,7 +348,7 @@ describe("the phone's outbox", () => {
 
 // ---- meshTalk, its minds and ears stood in for ----
 const M = vi.hoisted(() => ({ ring: "anywhere", sent: [] as any[], ears: [] as string[], hub: (async () => ({})) as (p: string, b: any) => Promise<any>,
-  up: true, thinks: true, deaf: false, only: null as null | (() => Promise<string>), thought: [] as any[], think: async (): Promise<string> => "from the phone" }));
+  up: true, thinks: true, deaf: false, end: null as any, ended: [] as any[], only: null as null | (() => Promise<string>), thought: [] as any[], think: async (): Promise<string> => "from the phone" }));
 vi.mock("../../app/node_modules/expo-secure-store", () => ({ AFTER_FIRST_UNLOCK: 0, getItemAsync: async (k: string) => (k.startsWith("mind.ring") ? M.ring : null),
   setItemAsync: async () => {}, deleteItemAsync: async () => {} }));
 vi.mock("../../app/platform/net", () => ({ ALONE: false, OFFLINE: null, ON_PHONE: true, homeBase: () => "", authHeader: () => ({}), api: async () => ({}),
@@ -252,7 +357,7 @@ vi.mock("../../app/platform/net", () => ({ ALONE: false, OFFLINE: null, ON_PHONE
 vi.mock("../../app/platform/mind", () => ({ canHear: () => !M.deaf, canThink: async () => ({ mind: M.thinks }), mindHere: () => true, sayHere: () => {}, selfText: async () => "self",
   hearHere: async () => { M.ears.push("apple"); return "by apple"; }, hearOnlyHere: () => M.only,
   thinkHere: async (_s: string, h: any[], said: string) => { M.thought.push({ h, said }); return M.think(); } }));
-vi.mock("../../app/platform/endpoint", () => ({ endpoint: async () => null, endpointThink: async () => "", staysHome: () => false }));
+vi.mock("../../app/platform/endpoint", () => ({ endpoint: async () => M.end, endpointThink: async (_s: string, h: any[]) => { M.ended.push(h); return "from the endpoint"; }, staysHome: (e: any) => e.home }));
 vi.mock("../../app/node_modules/expo-audio", () => ({}));
 vi.mock("../../app/platform/voiceFile", () => ({}));
 vi.mock("../../app/sound/ownSong", () => ({ ownSongUri: () => null }));
@@ -266,8 +371,8 @@ describe("meshTalk", () => {
   let mesh: any, kept: any[], past: any[] | null;
   beforeEach(async () => {
     vi.resetModules();
-    Object.assign(M, { ring: "anywhere", up: true, thinks: true, deaf: false, only: null, hub: async () => ({ answer: "from the hub", provider: "tiiny:x", keptFor: 7 }), think: async () => "from the phone" });
-    M.sent.length = M.ears.length = M.thought.length = begun.length = 0; kept = []; past = null;
+    Object.assign(M, { ring: "anywhere", up: true, thinks: true, deaf: false, end: null, only: null, hub: async () => ({ answer: "from the hub", provider: "tiiny:x", keptFor: 7 }), think: async () => "from the phone" });
+    M.ended.length = M.sent.length = M.ears.length = M.thought.length = begun.length = 0; kept = []; past = null;
     mesh = await app("platform/mesh.ts");
     mesh.onTalk(async () => { begun.push(1); return { turn: "T", lately: () => past, keep: (r: any) => { kept.push(r); return true; } }; });
   });
@@ -306,18 +411,28 @@ describe("meshTalk", () => {
     await expect(mesh.meshTalk({ kind: "talk", name: "PIP", text: "hi" })).rejects.toThrow();
     expect(kept).toEqual([]);
   });
-  it("every mind is told the conversation; not known, this session's", async () => {
-    past = [{ said: "typed", answer: "one" }];
-    await mesh.meshTalk({ kind: "talk", name: "PIP", text: "hi" });
-    expect(asked()[0].history).toEqual(past);
-    M.ring = "phone";
-    await mesh.meshTalk({ kind: "talk", name: "PIP", text: "hi" });
-    expect(M.thought.at(-1).h).toEqual(past);
-    mesh.onTalk(async () => { throw new Error("broken"); });          // a talk is never lost to its keeping
-    M.ring = "anywhere";
-    await mesh.meshTalk({ kind: "talk", name: "PIP", text: "one" });
-    await mesh.meshTalk({ kind: "talk", name: "PIP", text: "two" });
+  it("the conversation is told only to a mind that stays home; the hub and any other, this session's talk", async () => {
+    const say = (text: string) => mesh.meshTalk({ kind: "talk", name: "PIP", text });
+    const spoken = { said: "one", answer: "from the hub" };
+    past = [{ said: "typed", answer: "a secret" }];
+    await say("one"); await say("two");
+    expect(asked().map((b) => b.history)).toEqual([undefined, [spoken]]);
+    M.ring = "phone"; await say("three");
+    expect(M.thought.at(-1).h).toEqual(past);                           // this phone's own model
+    M.ring = "anywhere"; M.hub = async () => ({ error: "down" });
+    for (const home of [false, true]) { M.end = { url: "x", model: "m", name: "MINE", home }; await say("more"); }
+    expect(JSON.stringify(M.ended[0])).not.toContain("secret");
+    expect(M.ended[0][0]).toEqual(spoken);
+    expect(M.ended[1]).toEqual(past);
+    expect(JSON.stringify(M.sent)).not.toContain("secret");
+  });
+  it("whose is not known, or its keeping fails: this session's talk; and deleted, it is not", async () => {
+    mesh.onTalk(async () => { throw new Error("broken"); });             // a talk is never lost to its keeping
+    for (const text of ["one", "two"]) await mesh.meshTalk({ kind: "talk", name: "PIP", text });
     expect(asked().at(-1).history).toEqual([{ said: "one", answer: "from the hub" }]);
+    mesh.forgetTalk();
+    await mesh.meshTalk({ kind: "talk", name: "PIP", text: "three" });
+    expect(asked().at(-1)).not.toHaveProperty("history");
   });
   it("only this phone: heard here or refused, and never sent", async () => {
     M.ring = "phone"; M.only = async () => "by here";

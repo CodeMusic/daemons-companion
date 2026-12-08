@@ -7,7 +7,7 @@ import { uuid, type Held, type Label } from "../state/chatTurns";
 import { ALONE, api, apiLive, dropKept, isAway, KEPT, leaving, liveHeard, OFFLINE, offlineHeard, ON_PHONE, reached, setOffline, WIDGET } from "./net";
 import { canThink, mindHere, thinkHere } from "./mind";
 import { endpoint, endpointThink, staysHome } from "./endpoint";
-import { hubBy, onTalk, ringOf } from "./mesh";
+import { forgetTalk, hubBy, onTalk, ringOf } from "./mesh";
 import { lendOf } from "./lend";
 
 export { ChatNo, type Chat, type NoCode, type Page } from "./chatClient";
@@ -87,7 +87,7 @@ const carriedIn = (v: Carries | undefined, me: string | null): number | null =>
   (me ? v?.devices?.find((x) => x.id === me)?.daemon : v?.yours)?.personality ?? null;
 
 let self: Self | null | undefined;
-const { heard, leave, chatsList, chatPage, sayTo, aloud, forget, sendTurns, newTurn } = makeChat({
+const { heard, leave, chatsList, chatPage, sayTo, aloud, forget: forgetChat, sendTurns, newTurn } = makeChat({
   onPhone: ON_PHONE, alone: () => ALONE, offline: () => OFFLINE !== null,
   read: api, live, drop: dropKept,
   keptList: () => (KEPT.paths["/api/chats"] as { chats?: Chat[] } | undefined)?.chats ?? [],
@@ -126,5 +126,6 @@ const { heard, leave, chatsList, chatPage, sayTo, aloud, forget, sendTurns, newT
 if (ON_PHONE) offlineHeard.add(() => { if (OFFLINE === null) sendTurns().catch(() => {}); });
 if (ON_PHONE) liveHeard.add(heard);
 onTalk(aloud);                                                       // what is said aloud is kept here too
-leaving.add({ send: sendTurns, clear: leave });                     // what is owed goes home first, then all of it goes
+const forget = async (daemon: number) => { await forgetChat(daemon); forgetTalk(); };
+leaving.add({ send: sendTurns, clear: () => { leave(); forgetTalk(); } });                     // what is owed goes home first, then all of it goes
 export { chatsList, chatPage, sayTo, forget, sendTurns, newTurn };

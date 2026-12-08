@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { Text, YStack } from "tamagui";
 import { Art } from "../../shared/ui/ui";
+import { Listen } from "../../shared/ui/bookAudio";   // its recording, in its own voice
 import { TurningPicture } from "../../shared/ui/bookPicture";
 import { LayerPages, type EudaimonT, type LayerPalette } from "../../shared/pages/Eudaimon";
 
@@ -38,5 +39,6 @@ function Cover({ b }: { b: DaemicomT }) {
 
 export function DaemicomBook({ b }: { b: DaemicomT }) {
   return <LayerPages key={b.id} b={{ ...b, held: true }} P={DAEMICOM} green={DAEMICOM.mark} id={b.id} cover={<Cover b={b} />}
+                     under={<Listen key={b.id} which={b.id} />}
                      picture={(e, scale) => <TurningPicture book={b.id} e={e} scale={scale} />} />;
 }

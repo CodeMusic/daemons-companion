@@ -7,7 +7,7 @@ import { unseal } from "../state/sealed";
 
 export type Recorded = "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | "textbook"
   | "quick" | "manual" | "companion" | "social" | "tiiny" | "word" | "origin" | "watch" | "glass" | "cardputer" | "kodedot" | "site"
-  | "embodied";
+  | "embodied" | "lore" | "daemicom" | "familiars" | "talismans";
 export const AUDIO = "https://raw.githubusercontent.com/CodeMusic/DAEMONS/main/docs/books/audio/";
 export const BOOKS: Record<Recorded, { file: string; title: string; reads: string; sealed?: boolean }> = {
   guide:    { file: "guide", title: "The Programmer's Guide to the Human Mind", reads: "Read aloud in reason's voice, even and unhurried." },   // DRAFT
@@ -34,6 +34,11 @@ export const BOOKS: Record<Recorded, { file: string; title: string; reads: strin
   site:      { file: "the-site", title: "The Site", reads: "Read aloud bright and brisk, like a clerk who knows where every ticket is." },   // DRAFT
   // DAEMONS T-634: the DESIGNS shelf's book, picked by the user from three samples, 2026-11-24 ("A: workshop")
   embodied:  { file: "embodied", title: "Embodied", reads: "Read aloud plain and warm, like someone at a bench building the thing they describe." },   // DRAFT
+  // DAEMONS T-622 to T-625: the DAEMICOM's four, each picked by the user from three samples, 2026-12-07
+  lore:      { file: "the-lore-of-the-daemicom", title: "The Lore of the Daemicom", reads: "Read aloud by the fire, soft and unhurried." },   // DRAFT
+  daemicom:  { file: "the-daemicom-user-manual", title: "The Daemicom User Manual", reads: "Read aloud dry and sensible, as a badger would." },   // DRAFT
+  familiars: { file: "the-book-of-familiars", title: "The Book of Familiars", reads: "Read aloud close and low, by lamplight." },   // DRAFT
+  talismans: { file: "the-book-of-talismans", title: "The Book of Talismans", reads: "Read aloud with every word placed, as a quill would." },   // DRAFT
   // DAEMONS T-533: the whole book, sealed; its key is on its last page
   origin:    { file: "the-origin-audio", title: "The Origin of a Daemon", reads: "Read aloud in its teller's own voice, the whole before it branched.", sealed: true },  // DRAFT
 };

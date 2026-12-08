@@ -29,8 +29,7 @@ the lock screen are set up. The daemon can also be talked to straight from the l
 - **The widget's SITES / CARE.** A small button at the top of the widget reads SITES. Pressing it turns the four bottom
   keys into the four chosen sites, and the button then reads CARE; pressing CARE turns them back.
 - **The sites:** THE GATE (the game's front door, daemons.codemusic.ca), THE DASHBOARD, EUDAIMONIA, THE ENGINE ROOM and
-  THE HOARD. Since C-793 also THE BLOG, DOWNDRIFT and
-  PROJECTS, and the four to begin with are THE GATE, THE BLOG, EUDAIMONIA and THE ENGINE ROOM. Anything private (STARR) is never offered. On the widget each site is a **pixel icon** drawn for it; its
+  THE HOARD. Anything private (STARR) is never offered. On the widget each site is a **pixel icon** drawn for it; its
   name appears only in settings and in the pane's header.
 - **Opening a site** opens the app with the site nearly full screen. A thin header holds, at the far left, a **home**
   button (to HOME GOES TO), then the site's logo and name, and at the far right a **✕**.

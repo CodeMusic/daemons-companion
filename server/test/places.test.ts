@@ -35,13 +35,6 @@ describe("C-739: clean -- a kept config read back safely", () => {
     expect(clean({ sleepFrom: 30 }, known).sleepFrom).toBe(23);
     expect(clean({ fourth: "tab:nowhere", home: "site:gate" }, known)).toMatchObject({ fourth: "tab:journey", home: "tab:today" });
   });
-  it("C-793: the four it used to begin with become today's four; any other choice is kept", () => {
-    const all = [...known, "site:blog"] as PlaceId[];
-    expect(clean({ sites: ["site:gate", "site:dashboard", "site:engine", "site:hoard"] }, all).sites)
-      .toEqual(["site:gate", "site:blog", "site:eudaimonia", "site:engine"]);
-    const own = ["site:hoard", "site:dashboard", "site:engine", "site:gate"];
-    expect(clean({ sites: own }, all).sites).toEqual(own);
-  });
   it("pads a short site list to four", () => {
     expect(clean({ sites: ["site:hoard"] as PlaceId[] }, known).sites).toEqual(["site:hoard", "none", "none", "none"]);
   });

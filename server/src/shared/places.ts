@@ -6,7 +6,7 @@
 
 export type PlaceId = string;
 /** the sites a key may open -- nothing private is ever one (docs/WIDGET-SITES.md) */
-export const SITE_IDS = ["gate", "blog", "eudaimonia", "engine", "dashboard", "hoard", "downdrift", "projects"] as const;
+export const SITE_IDS = ["gate", "dashboard", "eudaimonia", "engine", "hoard"] as const;
 export type SiteId = (typeof SITE_IDS)[number];
 
 export type WidgetConfig = {
@@ -20,12 +20,9 @@ export type WidgetConfig = {
 };
 
 export const DEFAULT_CONFIG: WidgetConfig = {
-  sleepFrom: 18, fourth: "tab:journey", sites: ["site:gate", "site:blog", "site:eudaimonia", "site:engine"],
+  sleepFrom: 18, fourth: "tab:journey", sites: ["site:gate", "site:dashboard", "site:engine", "site:hoard"],
   home: "tab:today", lock: ["none", "none"], lockTalk: false, sfx: true,
 };
-
-// C-793 (the user, 2026-12-07): the four a phone began with before -- a phone still keeping exactly these gets today's four
-const OLD_SITES = "site:gate,site:dashboard,site:engine,site:hoard";
 
 /** what slot `i` may still choose: everything in `all` not held by another slot, and NONE */
 export function free(chosen: PlaceId[], i: number, all: PlaceId[]): PlaceId[] {
@@ -54,7 +51,7 @@ export function clean(c: Partial<WidgetConfig> | null | undefined, known: PlaceI
   return {
     sleepFrom: Math.min(23, Math.max(12, hour)),
     fourth: typeof c.fourth === "string" && (has.has(c.fourth) || c.fourth === "talk") && c.fourth !== "none" ? c.fourth : d.fourth,
-    sites: c.sites === undefined || String(c.sites) === OLD_SITES ? [...d.sites] : slots(c.sites, 4, (p) => p.startsWith("site:") && has.has(p)),
+    sites: c.sites === undefined ? [...d.sites] : slots(c.sites, 4, (p) => p.startsWith("site:") && has.has(p)),
     home: typeof c.home === "string" && c.home.startsWith("tab:") && has.has(c.home) ? c.home : d.home,
     lock: c.lock === undefined ? [...d.lock] : slots(c.lock, 2, (p) => has.has(p) || p === "talk"),
     lockTalk: c.lockTalk === true,

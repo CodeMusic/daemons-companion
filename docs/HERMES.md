@@ -363,7 +363,7 @@ ordinary household key no longer reads anyone's memories. The owner's own page a
 3. The default audience, and the owner's ACCEPT.
 4. Keys bound to a person, and YOUR PROFILE in the app.
 
-## 13. Talking to the project's daemons (C-756, C-767; proposed, DRAFT 2026-12-07; nothing built, not yet approved)
+## 13. Talking to the project's daemons (C-756, C-767; approved 2026-12-07, built, not yet turned on)
 
 *The owner, 2026-12-06: talk to the project's daemons over Hermes, starting with one, RoverByte; ask about THE SCORE or a
 Quest; "let me speak with {daemon}" opens a text 1:1 about what it is working on and its capacity; text first; one engine
@@ -384,7 +384,7 @@ owner already talks to them in a browser.*
 - **Starts it**: "let me speak with RoverByte", "1:1 with RoverByte", "talk to the hub lane". A daemon's name or its lane's.
 - **Ends it**: "go home", "back to RoverByte" (as section 7), or 30 minutes without a text.
 - **Why not "talk to" or "become"**: those are PERSPECTIVE, where Rover puts on a daemon's manner and keeps his own skills. A
-  1:1 is the lane's daemon answering from its tickets, and it can make and do nothing. So the words differ, and every
+  1:1 is the lane's daemon answering from its tickets; the daemon itself can make and do nothing (13.6 is what the owner can). So the words differ, and every
   answer begins with the lane: `RoverByte (hub):`. Starting a 1:1 ends any form.
 - **Only the owner, only in their own one-to-one chat.** From anyone else the words are ordinary talk.
 - **Words only.** A photo or file gets one line saying so. Nothing said here drafts or sends an email.
@@ -406,11 +406,11 @@ owner already talks to them in a browser.*
   the answer and returns it. Hermes's model is never asked.
 - **That is also the guard.** Ticket notes are other agents' words. They never enter a Hermes chat, so they never reach
   an agent that has the terminal.
-- **How Hermes signs in**: one random key made on roverbyteseer, in a file only that account can read, known to FIELDS and
-  Hermes. It opens `/api/turn` alone, from that machine alone, and speaks as the owner's account. No password and no
-  EUDAIMONIA sign-in is kept.
+- **How Hermes signs in**: one random key made on roverbyteseer, in a file only that account can read
+  (`~/.daemons-text.json`). EUDAIMONIA says whose it is and FIELDS asks EUDAIMONIA. It works from that machine alone, as the
+  owner's account, for 13.6's list alone. No password is kept. Deleting the file turns it all off at once.
 - **What the daemon knows by text** is what EUDAIMONIA shows anyone: its tickets, notes and presence. The lane's private
-  working memory is left out, though the browser has it. *(My call: reading it needs a kept sign-in.)*
+  working memory is left out, though the browser has it. *(My call: it need not leave the house by text.)*
 - **If FIELDS is down**: one line says so, and the chat is RoverByte's again. A restart of Hermes also ends a 1:1.
 
 ### 13.3 Approaches considered
@@ -427,7 +427,26 @@ owner already talks to them in a browser.*
 3. The plugin: Quests and THE SCORE (half a day).
 4. Every other lane: one setting.
 
-### 13.5 For the owner
+### 13.5 Every lane
 
-1. **Is this right to build?**
-2. **RoverByte first?** Your words said RoverByte; FIELDS' design guessed the game lane's daemon (Bootrom). *I'd take RoverByte.*
+The owner asked for any daemon of any Field, so every lane is there from the start. RoverByte is the Navigator they text
+(the owner, 2026-12-07); no Conductors are appointed yet (T-777).
+
+### 13.6 What the owner can have done (the owner, 2026-12-07: "Tickets plus those three")
+
+From the owner's own chat only. **Each change is shown, and done on "yes"**; any other text, or ten minutes, drops it.
+Set sentences, read by the plugin (`lead.py`): no model reads the request or carries it out.
+
+| | they text |
+|---|---|
+| tickets | "open a ticket for art: ...", "note on T-12: ...", "make T-12 urgent", "give T-12 to art" |
+| open questions | "open questions", "question 1", "answer 1: ..." |
+| work | "tell art to work on T-12 next", "pause art", "resume art" |
+| words | "post in Worlds: ...", "d-mail art: ..." |
+| time off and feats | "any approvals", "grant 1", "decline 1" |
+
+Later: planning the cycle, starting Claude sessions. Left out: merging, releasing, restarting, who is an admin, rungs.
+
+Tickets go through DAEMONS' `tools/tickets.py` as the hub lane, saying the owner asked by text. The rest goes to
+EUDAIMONIA (`src/bytext.ts`, its list) and FIELDS (`/api/turn`, `/api/dmail`) by 13.2's key. The "yes" is the plugin's: a
+program already running as this account could read the key and skip it, as it could read the lanes' own keys.

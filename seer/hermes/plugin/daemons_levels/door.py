@@ -532,12 +532,19 @@ class Door:
             first = text.split(maxsplit=1)[0].lower() if text.strip() else ""
             if owner_dm and first in RESETS:
                 forms.back(chat, level, breaker=self)
+                if getattr(self.replies, "lead", None) is not None:
+                    self.replies.lead.leave(chat)
             return None
         if self.replies is not None:
             admin = getattr(self.replies, "admin", None) if owner_dm else None      # C-765: the owner's own DM only
             to = getattr(self.replies, "texting", None) if owner_dm else None            # C-792: and here
-            hit = to.read(chat, text) if to is not None else None
-            hit = hit or (admin.read(chat, text) if admin is not None else None)
+            lead = getattr(self.replies, "lead", None) if owner_dm else None             # C-767: and here
+            media = bool(getattr(event, "media_urls", None))
+            did = lead.read(chat, text, media) if lead is not None else None            # each is asked, so each drops what
+            hit = to.read(chat, text) if to is not None else None                      # it was waiting on a "yes" to
+            hit = did or hit or (admin.read(chat, text) if admin is not None else None)
+            if hit is None and lead is not None and whole(text) != "help":
+                hit = lead.talk(chat, text, media)          # in a 1:1, every other word is the daemon's
             hit = hit or self._whole(forms, chat, text, ROVERBYTE) or match(text, self._command_table())
             if hit is not None:
                 adapter = getattr(gateway, "adapters", {}).get(src.platform) if gateway is not None else None

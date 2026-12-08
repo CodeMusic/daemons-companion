@@ -13,13 +13,14 @@ from .admin import Admin
 from .contacts import Contacts, default_contacts_path
 from .manners import Manners, install as install_manners
 from .notify import Notifier, default_notify_path
-from .door import DISPATCH_TIMEOUT, PLATFORM, Door, _NoHub, default_seen_path, owner_handles, widened_owners
+from .door import DISPATCH_TIMEOUT, OWNER_LEVEL, PLATFORM, Door, _NoHub, default_seen_path, owner_handles, widened_owners
 from .gate import DailyCount, Gate, default_counts_path
 from .hub import Hub, keyfile_path, load_config
+from .lead import Lead
 from .levels import allowed
 from .media import MediaGuard
 from .names import Names
-from .perspective import Forms
+from .perspective import ROVERBYTE, Forms
 from .replies import Replies, default_home
 from .texting import Texting
 
@@ -206,6 +207,9 @@ def register(ctx) -> None:
     if _DOOR.replies.texting is None:
         contacts = _DOOR.contacts
         _DOOR.replies.texting = Texting(skip=contacts.skipped)
+    if _DOOR.replies.lead is None:
+        forms = _FORMS                                          # C-767: the project's daemons, by text
+        _DOOR.replies.lead = Lead(home=lambda chat: forms.form(chat) == ROVERBYTE or forms.back(chat, OWNER_LEVEL))
     if _DOOR.manners is None:
         cls = _bluebubbles_class()                              # C-792: manners in a group
         m = Manners()

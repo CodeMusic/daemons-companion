@@ -84,6 +84,11 @@ export const BOOK_VOICE: Record<string, string> = {
   tiiny: "A calm, precise woman's voice with a clean synthetic edge, like a helpful machine speaking clearly.",
   etymology: "An old storyteller's voice, a deep, kind man's voice, slow and fond of every old word.",
   shadow: "A low, slow old man's voice with an English accent, warm and dry, an old sorcerer writing to his apprentice; long pauses between sentences.",   // C-474: after bookaudio's 'sorcerer'
+  // DAEMONS T-622 to T-625: the DAEMICOM's four, after bookaudio's 'hearth', 'badger', 'lamplight' and 'quill'
+  lore: "A soft, unhurried woman's voice with an English accent, telling an old story by the fire; room left after each sentence.",
+  daemicom: "A sensible, dry woman's voice, lightly English, plain and steady, like someone explaining a thing she built herself.",
+  familiars: "A close, low woman's voice, slow and warm, as if reading by one lamp to someone nearly asleep.",
+  talismans: "A precise, clear woman's voice with an English accent, unhurried, every word placed as if written with a pen.",
   origin: "An even, unhurried voice, neither a man's nor a woman's but both at once, calm and whole.",
 };
 

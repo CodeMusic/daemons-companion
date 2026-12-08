@@ -24,6 +24,8 @@ os.makedirs(os.path.join(OUT, "public-relay"), exist_ok=True)
 # handed, never what is shown -- DAEMON respelled as it is said, DAY-mon (the companion's server/src/machine/say.ts, the same rule)
 # A word ending in daemon keeps its front (eudaemon -> eudaymon, 2026-11-01); no braces, so n8n's {{ }} cannot misread it
 SAYABLE = r".replace(/\b(\w*?)daemon(s?)\b/gi, (w) => ((d) => w[0] === w[0].toLowerCase() ? d : d[0].toUpperCase() + d.slice(1))(w.toLowerCase().replace(/daemon(s?)$/, 'daymon$1')))"
+# DAEMONS T-622: DAEMICOM said DAY-mi-com, SHEWSTONE said show-stone (say.ts, the same rule)
+SAYABLE += r".replace(/\bdaemicom(s?)\b/gi, 'Daymicom$1').replace(/\bshew-?stone(s?)\b/gi, 'Showstone$1')"
 
 
 def node(i, name, typ, ver, pos, params, **extra):

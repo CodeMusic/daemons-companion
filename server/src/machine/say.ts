@@ -6,9 +6,10 @@
 // a voice may spell out letter by letter. Respelled twice it is unchanged. No imports: the phone's hosting reaches ai/.
 // A word that ends in daemon is respelled too, its front kept -- eudaemon, cacodaemon, agathodaemon (the fourth book's
 // words, 2026-11-01) -- but daemonic is left alone.
+// DAEMONS T-622 (the user, 2026-12-07): the DAEMICOM is said DAY-mi-com; and its SHEWSTONE, an old spelling of show, show-stone.
 export function sayable(text: string): string {
   return text.replace(/\b(\w*?)daemon(s?)\b/gi, (w) => {
     const said = w.toLowerCase().replace(/daemon(s?)$/, "daymon$1");
     return w[0] === w[0].toLowerCase() ? said : said[0].toUpperCase() + said.slice(1);
-  });
+  }).replace(/\bdaemicom(s?)\b/gi, (_, s: string) => "Daymicom" + s.toLowerCase()).replace(/\bshew-?stone(s?)\b/gi, (w, s: string) => (w[0] === "s" ? "showstone" : "Showstone") + s.toLowerCase());
 }

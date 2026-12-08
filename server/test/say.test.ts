@@ -18,4 +18,9 @@ describe("a line made sayable", () => {
     expect(sayable("EUDAEMONS and the Agathodaemon")).toBe("Eudaymons and the Agathodaymon");
     expect(sayable(sayable("cacodaemons"))).toBe("cacodaymons");
   });
+  it("respells the DAEMICOM and its SHEWSTONE as they are said (DAEMONS T-622)", () => {
+    expect(sayable("the DAEMICOM shows on the SHEWSTONE")).toBe("the Daymicom shows on the Showstone");
+    expect(sayable("a shew-stone: a stone that shows")).toBe("a showstone: a stone that shows");
+    expect(sayable(sayable("DAEMICOMS"))).toBe("Daymicoms");
+  });
 });

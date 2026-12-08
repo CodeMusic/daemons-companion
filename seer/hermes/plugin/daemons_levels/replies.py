@@ -100,6 +100,7 @@ class Replies:
         if chat in self._busy or len(self._busy) >= MAX_PENDING:
             return                          # one answer per chat at a time, and only so many: a flood is dropped
         self._busy.add(chat)
+        unsure = []
         try:
             loop = asyncio.get_running_loop()
             try:
@@ -114,11 +115,16 @@ class Replies:
                     except Exception:
                         log.exception("daemons_levels: could not text a contact")
                         sent = False
-                    kind, what = "text", texting.told(sent).format(name=what[1])
+                    if callable(sent):
+                        unsure.append((sent, what[1]))
+                        continue
+                    kind, what = "text", (texting.SENT if sent else texting.NOT_SENT).format(name=what[1])
                 if not await self._deliver(adapter, chat, kind, what):
                     break
         finally:
             self._busy.discard(chat)
+        for look, name in unsure:           # minutes, perhaps: the chat is free for other commands meanwhile
+            await texting.settle(look, lambda words: self._deliver(adapter, chat, "text", words), name)
 
     async def _deliver(self, adapter, chat, kind, what) -> bool:
         try:

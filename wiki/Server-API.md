@@ -305,7 +305,7 @@ SETTINGS, Home Assistant card; see [Home Assistant and the BOX-3](Home-Assistant
 | `POST /api/settings/backup/now`, `POST /api/settings/backup/prove` | an exchange with the vault now; PROVE NOW, everything taken back into memory and opened (C-662) -- this machine only |
 | `POST /api/settings/backup/restore` | `{code}` -- C-672: on a `fresh` hub, everything back from the vault beside its database; the server starts again to take it -- this machine only |
 | `GET /api/backup/notice` | C-693: TODAY's notice while the backup is on -- `{notice: null}`, or `{kind: "proof", at, wrong}` when the last proof did not open everything, or `{kind: "quiet", since, error}` after a day without reaching the vault |
-| `POST /api/pair/code` | a six-digit pairing code, good once for ten minutes |
+| `POST /api/pair/code` | a six-digit pairing code, good once for ten minutes. Up to eight can be open at once, so two devices can pair together; five wrong tries from one address pause that address only (C-560) |
 | `POST /api/pair` | `{code, name}` -- pair a phone: answers with its key and the relay's address |
 | `GET /api/pair/phones`, `POST /api/pair/forget` | the paired phones, and forgetting one |
 | `GET /api/version` | the server's commit, and whether the app has changed since a build |

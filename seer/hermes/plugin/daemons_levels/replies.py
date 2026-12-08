@@ -30,7 +30,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from . import texting
+from . import lead, texting
 from .admin import COMMANDS as ADMIN
 from .names import Names, shown_name
 from .perspective import DOWN, ROVERBYTE, labelled
@@ -62,6 +62,7 @@ HELP_OTHERS = ("• call {name}: talk with {name} instead of me",
                "• go home (or end, exit, quit): brings RoverByte back")
 HELP_ADMIN = "• who's waiting: people not on your list, for you to approve"
 HELP_TEXT = "• text Mom: hello: I'll text someone in my contacts"
+HELP_LEAD = "• let me speak with Bootrom, open questions, open a ticket for art: your project's daemons"
 HELP_HERE = "Here now: {names}"
 HELP_ALONE = "No other daemons are here yet. Send one over from your game and you can talk with it."
 HELP_MAKE = "Or just talk to me. I can make pictures, songs and music videos too."
@@ -81,6 +82,7 @@ class Replies:
         self.table = lambda: None           # register(): the hub's command table, for `help`; None: not known
         self.texting = None                 # register(): C-792
         self.admin = None                   # register(): C-765
+        self.lead = None                    # register(): C-767
         self._busy: set[str] = set()        # chats with an answer waiting or running: touched only on the loop
 
     def _executor(self):
@@ -98,6 +100,8 @@ class Replies:
         if not isinstance(level, dict) or not level:
             return
         if chat in self._busy or len(self._busy) >= MAX_PENDING:
+            if cmd == lead.COMMAND:
+                await self._deliver(adapter, chat, "text", lead.MOMENT)
             return                          # one answer per chat at a time, and only so many: a flood is dropped
         self._busy.add(chat)
         unsure = []
@@ -147,6 +151,8 @@ class Replies:
         """What to send, in order: [("voice"|"image"|"text", a path or a line)]."""
         if cmd in ADMIN:                    # C-765: the door sends these only from an owner's own DM
             return [("text", self.admin.answer(chat, cmd, arg))] if self.admin is not None else []
+        if cmd == lead.COMMAND:             # C-767: the same
+            return [("text", self.lead.answer(chat, arg))] if self.lead is not None else []
         if cmd in texting.COMMANDS:
             return self.texting.answer(chat, cmd, arg) if self.texting is not None else []
         species = self.forms.form(chat)
@@ -219,6 +225,8 @@ class Replies:
             out.append(HELP_ADMIN)
             if self.texting is not None:
                 out.append(HELP_TEXT)
+            if self.lead is not None:
+                out.append(HELP_LEAD)
         out.append(HELP_MAKE if level.get("tools", "owner") != "chat" else HELP_TALK)
         return "\n".join(out)
 

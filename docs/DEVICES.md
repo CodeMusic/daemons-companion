@@ -15,7 +15,7 @@
 | **T-Display-S3 Pro** | 480x222 touch | touch, its home key, three buttons | -- | -- | green LED (unused) | -- (light sensor, unused) | charger's voltage | Wi-Fi, USB cable, phone | runs (C-105) |
 | **T5 E-Paper S3 Pro** | 960x540 e-ink, touch (drawn at 480x270, twice as large) | touch, BOOT (a second button unused) | -- | -- | front light (off) | **LoRa**; GPS (unused) | gauge + charger | Wi-Fi, USB cable, phone; **LoRa to other boards** | built, untried on the board (C-691) |
 | **the phone** | -- | touch | its mic | its speaker | -- | -- | -- | Wi-Fi at home, the relay away | runs |
-| **the phone's widget** (`iphone-widget-…`) | home screen, small or medium | FEED, WATER, TEACH | -- | -- | -- | -- | -- | as the phone: Wi-Fi at home, the relay away | built (C-100) |
+| **the phone's widget** (`iphone-widget-…`) | home screen, small or medium | FEED, WATER, LEARN | -- | -- | -- | -- | -- | as the phone: Wi-Fi at home, the relay away | built (C-100) |
 | M5 StickS3, Cores, Tab5 | various | various | yes | yes | -- | -- | PMU | Wi-Fi | C-74, C-75 |
 | **T-Glass** | 126x126 seen (294x126 panel) | one touch button, BOOT | PDM mic (unused) | -- (a vibration motor) | -- | -- (BHI260AP, unused) | voltage only | phone, USB cable; Wi-Fi drains it | built (C-262) |
 | **M5StickC-Plus 1.1** | 240x135 | two buttons | PDM mic | buzzer (tunes only) | -- | **the Thermal HAT: GLOW** | AXP192 | Wi-Fi, USB cable, phone | runs (C-148) |

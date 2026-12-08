@@ -21,7 +21,7 @@ theme, virtue over its shadow, chakra and note -- the season, **the one next ste
 | sleep | hold the top button, press the dial | hold the dial two seconds | hold the crown (longer, it switches off) | hold the ball two seconds |
 | wake | **the top button only** | hold the dial | the crown | hold the ball, or any key |
 
-**The T-Watch S3**'s crown is a press, not a dial (C-161). A double tap on its face opens CARE -- DRINK, FEED, TEACH,
+**The T-Watch S3**'s crown is a press, not a dial (C-161). A double tap on its face opens CARE -- DRINK, FEED, LEARN,
 SLEEP, a tap each (C-163) -- and which face it shows, DAEMON, CLOCK or VIRTUE, is the device's own setting (C-162).
 
 **The T-Display-S3 Pro** (C-105, `env:t-display-pro`) is a touch screen first: swipe to choose, tap to open, hold to go

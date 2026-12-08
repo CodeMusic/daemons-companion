@@ -40,7 +40,7 @@ static void sendComposed() {
 uint8_t keysHeld = 0;                     // C-121: the three buttons down right now (bit 0 A, 1 B, 2 C), lit on the screen
 // C-118: and wake, 4 -- only waking it, from any button while it sleeps
 static const char *CARE_KIND[] = { "feed", "water", "train", "sleep", "wake" },
-                  *CARE_SAID[] = { "Eaten.", "Drank.", "Taught.", "Asleep.", "Awake." };   // DRAFT
+                  *CARE_SAID[] = { "Eaten.", "Drank.", "Learned.", "Asleep.", "Awake." };   // DRAFT
 const int CARE_ORDER[4] = { 1, 0, 2, 3 };       // the CARE list's rows, top down: DRINK, FEED, TRAIN, SLEEP
 void careGive(int kind, const String &detail);
 void careDo(int kind) { careGive(kind, "device"); }

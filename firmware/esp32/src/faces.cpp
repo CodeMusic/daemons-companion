@@ -174,7 +174,7 @@ static void icon(int kind, int cx, int cy) {
   }
 }
 void drawCareGrid(uint16_t day, uint16_t ink) {
-  static const char *WORD[] = { "FEED", "DRINK", "TEACH", "SLEEP", "WAKE", "A MEAL", "A DRINK" };   // DRAFT
+  static const char *WORD[] = { "FEED", "DRINK", "LEARN", "SLEEP", "WAKE", "A MEAL", "A DRINK" };   // DRAFT
   canvas.setTextDatum(MC_DATUM);
   canvas.setTextFont(2); canvas.setTextColor(readable(day));
   canvas.drawString("CARE FOR " + upper(st.daemon.nickname), W / 2, 36);       // DRAFT

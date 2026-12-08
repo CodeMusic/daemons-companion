@@ -15,10 +15,13 @@ export type Site = {
 
 export const SITES: Record<SiteId, Site> = {
   gate: { name: "THE GATE", icon: require("../assets/sites/gate.png"), url: "https://daemons.codemusic.ca/", says: ["gate", "the gate", "front door"] },
+  blog: { name: "THE BLOG", icon: require("../assets/sites/blog.png"), url: "https://blog.daemons.codemusic.ca/", says: ["blog", "the blog"] },
   dashboard: { name: "THE DASHBOARD", icon: require("../assets/sites/dashboard.png"), url: "https://dashboard.daemons.codemusic.ca/", says: ["dashboard", "the dashboard"] },
   eudaimonia: { name: "EUDAIMONIA", icon: require("../assets/sites/eudaimonia.png"), url: "https://eudaimonia.daemons.codemusic.ca/", says: ["eudaimonia"] },
   engine: { name: "THE ENGINE ROOM", icon: require("../assets/sites/engine.png"), hub: "/admin/", keyName: "engine-room.key", says: ["engine room", "the engine room", "engine"] },
   hoard: { name: "THE HOARD", icon: require("../assets/sites/hoard.png"), hub: "/hoard/", keyName: "hoard.key", says: ["hoard", "the hoard"] },
+  downdrift: { name: "DOWNDRIFT", icon: require("../assets/sites/downdrift.png"), url: "https://downdrift.daemons.codemusic.ca/", says: ["downdrift", "down drift", "the downdrift studio"] },
+  projects: { name: "PROJECTS", icon: require("../assets/sites/projects.png"), url: "https://projects.daemons.codemusic.ca/", says: ["projects", "the tickets", "tickets"] },
 };
 
 type Tab = (typeof TABS)[number];

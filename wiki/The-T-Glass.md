@@ -75,7 +75,7 @@ In **PLACES**, on the app and the site, once the companion has heard from a T-Gl
 
 - **What the glasses should show**: a preview, drawn from the same state the glasses read.
 - **SHOW**: HOME, DAEMON or DARK.
-- **CARE**: Drink, Feed and Teach -- tending the daemon as the app's own CARE does, its reaction on the glasses and here.
+- **CARE**: Drink, Feed and Learn -- tending the daemon as the app's own CARE does, its reaction on the glasses and here.
 - **NOTES**: **NEW NOTE** -- the first line, tinted, is the title, so renaming a note is editing that line; Return in
   it moves to the rest. **Tap a note to send it.** Its row stays selected while, and only while, the glasses show it --
   leave the app and come back, it is still selected; send anything else, from the app or the glasses' own button, and

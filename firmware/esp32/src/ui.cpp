@@ -69,7 +69,7 @@ static String hint(String s) {
 // features"): on the watch the daemon's screen is tiles -- CARE (the care grid), INDEX (its entry), TALK, its DREAM;
 // the social ones (C-327 TOGETHER and TRADE, C-328 BATTLE, C-329 a dialogue) join as they are built
 const int DAEMON_TILES = 8;   // C-328 BATTLE   // C-327: TOGETHER (APART while in a space) and SWAP; C-329 IN DIALOGUE
-static const char *CARE_ITEMS[] = { "DRINK", "FEED", "TEACH", "SLEEP", "ITS INDEX ENTRY", "CHOOSE A MEAL", "CHOOSE A DRINK" };   // C-635: the last two   // C-114: SLEEP; C-117: DRINK first, as the buttons (input.cpp CARE_ORDER), DRAFT
+static const char *CARE_ITEMS[] = { "DRINK", "FEED", "LEARN", "SLEEP", "ITS INDEX ENTRY", "CHOOSE A MEAL", "CHOOSE A DRINK" };   // C-635: the last two   // C-114: SLEEP; C-117: DRINK first, as the buttons (input.cpp CARE_ORDER), DRAFT
 // ("\x01" "abc...", two literals: "\x01abcdef" in one is a single hex escape that eats a-f -- seen with SHOT)
 const char WHEEL[] = "\x01" "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 !@#$%^&*()-_=+.,?/:;'\"<>[]{}|\\~`";
 const int WHEEL_N = sizeof(WHEEL) - 1;
@@ -114,7 +114,7 @@ bool keysUnder() { return board.kind == BoardKind::M5Core && st.carrying; }
 // INDEX; in CARE the three cares; in the INDEX entry READ, MORE and HOME
 static const char *keyWord(int k) {
   bool bed = bedKeys();
-  if (screen == CARE_KEYS) return k == 0 ? "DRINK" : k == 1 ? "FEED" : bed ? "SLEEP" : "TEACH";   // DRAFT
+  if (screen == CARE_KEYS) return k == 0 ? "DRINK" : k == 1 ? "FEED" : bed ? "SLEEP" : "LEARN";   // DRAFT
   if (screen == INDEX_ENTRY) return k == 0 ? (talkCan() ? "READ" : "-") : k == 1 ? "MORE" : "HOME";   // DRAFT
   if (st.daemon.tired == "asleep") return "WAKE";                               // DRAFT
   return k == 0 ? "CARE" : k == 1 ? "ROUTINES" : "INDEX";                       // DRAFT
@@ -815,7 +815,7 @@ void draw() {
     canvas.setTextDatum(TL_DATUM);
     if (under) keyLabels(day, ink);
     else { canvas.setTextFont(1); canvas.setTextColor(QUIET); canvas.setTextDatum(BL_DATUM);
-           footer(bedKeys() ? "A drink  B feed  C sleep    hold B: menu" : "A drink  B feed  C teach    hold B: menu"); }   // DRAFT; the user, 2026-12-01
+           footer(bedKeys() ? "A drink  B feed  C sleep    hold B: menu" : "A drink  B feed  C learn    hold B: menu"); }   // DRAFT; the user, 2026-12-01
   } else if (screen == INDEX_ENTRY) {                         // C-36: its INDEX entry, in the edition's voice
     canvas.setTextFont(2); canvas.setTextColor(readable(day)); canvas.setTextDatum(TL_DATUM);
     canvas.drawString("INDEX  " + st.daemon.name, 10, 32);

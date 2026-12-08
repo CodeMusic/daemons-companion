@@ -34,7 +34,7 @@ export const GLASS_WORDS = {
   seen: (row: DeviceRow) => row.here ? `linked ${row.via ?? ""}`.trim() : "not heard lately",       // DRAFT
   onGlass: "On the glasses: a tap turns a note's page, a hold goes HOME, two taps go DARK.",        // DRAFT
 };
-const CARES: [string, string][] = [["water", "Drink"], ["feed", "Feed"], ["train", "Teach"]];   // the boards' order (C-117)
+const CARES: [string, string][] = [["water", "Drink"], ["feed", "Feed"], ["train", "Learn"]];   // the boards' order (C-117)
 const POLL_MS = 3000;
 const GLASS = /^t-glass/;
 

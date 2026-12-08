@@ -10,14 +10,17 @@ import { join } from "node:path";
 import { makeServer } from "../src/api.js";
 import { DEFAULTS } from "../src/shared/config.js";
 import { Store } from "../src/shared/db.js";
+import speciesJson from "../data/species.json" with { type: "json" };
 import { buildSave } from "./build_save.js";
 
-const PIP = 0xdeadbe10, TIDE = 0x00000b22, EMB = 77;   // PIP is carried (the first out); EMB is named; TIDE is at home
+const PIP = 0xdeadbe10, TIDE = 0x00000b22, EMB = 77, PLAIN = 88;   // PLAIN has no nickname of its own: its species' name
+const NAMES = speciesJson as unknown as Record<string, { name: string }>;   // PIP is carried (the first out); EMB is named; TIDE is at home
 const dir = mkdtempSync(join(tmpdir(), "chatvoice-")), savePath = join(dir, "copy.sav");
 const save = (o: { emb?: boolean } = {}) => writeFileSync(savePath, buildSave({ player: "ROVER", trainerId: 7, slots: [{ counter: 1, party: [
   { personality: PIP, otId: 7, species: 1, nickname: "PIP", level: 5, away: true },
   { personality: TIDE, otId: 7, species: 4, nickname: "TIDE", level: 9 },
-  { personality: EMB, otId: 7, species: 7, nickname: "EMBER", level: 40, exp: 64000, away: o.emb !== false }] }, { counter: 0, party: [] }] }));
+  { personality: EMB, otId: 7, species: 7, nickname: "EMBER", level: 40, exp: 64000, away: o.emb !== false },
+  { personality: PLAIN, otId: 7, species: 7, nickname: NAMES["7"].name, level: 4, away: true }] }, { counter: 0, party: [] }] }));
 
 const spoken: { input: string; instructions?: string }[] = [], chatted: any[] = [];
 const wav = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(40), Buffer.from([1, 2, 3])]);
@@ -53,6 +56,8 @@ afterAll(() => { for (const s of [server, tiiny, n8n]) s.close(); rmSync(dir, { 
 beforeEach(() => {
   save(); spoken.length = chatted.length = n8nAsked.length = 0;
   store.setSetting("voice.recipe.1", "PIP-OWN-VOICE"); store.setSetting("voice.recipe.7", "EMBER-OWN-VOICE");
+  store.db.exec("DELETE FROM interactions");
+  store.db.exec("DELETE FROM settings WHERE key LIKE 'evolved.%' OR key LIKE 'voice.recipe.9'");
 });
 const post = async (p: string, b: unknown) => {
   const r = await fetch(base + p, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
@@ -93,7 +98,6 @@ describe("its voice, by name (C-795)", () => {
     expect(spoken.at(-1)?.instructions).not.toContain("smiling as it speaks");
     await post("/api/ai/speak", { text: "A line.", personality: PIP });
     expect(spoken.at(-1)?.instructions).toContain("smiling as it speaks");
-    store.db.exec("DELETE FROM interactions");
   });
   it("home ring: only the house's voices, never n8n", async () => {
     const r = await post("/api/ai/speak", { text: "Said at home.", personality: EMB, ring: "home" });
@@ -116,6 +120,38 @@ describe("its voice, by name (C-795)", () => {
     expect(r.status).toBe(202);
     expect((await later(r.id)).status).toBe("done");
     expect(spoken.at(-1)?.instructions).toContain("EMBER-OWN-VOICE");
+  });
+});
+
+describe("what it has become, until SYNC writes it (C-795)", () => {
+  const became = (p: number, from: number, to: number) => store.setSetting(`evolved.${p}`, JSON.stringify({ from, to, at: new Date().toISOString() }));
+  it("speaks in the voice of the form it became, and shows it so in its chats", async () => {
+    store.setSetting("voice.recipe.9", "BECAME-OWN-VOICE");
+    became(EMB, 7, 9); became(PLAIN, 7, 9);
+    await post("/api/ai/speak", { text: "I am more now.", personality: EMB });
+    expect(spoken.at(-1)?.instructions).toContain("BECAME-OWN-VOICE");
+    const { chats } = await (await fetch(base + "/api/chats")).json();
+    expect(chats.find((x: any) => x.daemon === EMB)).toMatchObject({ species: 9, nickname: "EMBER" });   // a nickname is kept
+    expect(chats.find((x: any) => x.daemon === PLAIN)).toMatchObject({ species: 9, nickname: NAMES["9"].name });   // none: its new name
+    const page = await (await fetch(base + `/api/chat?daemon=${PLAIN}`)).json();
+    expect(page).toMatchObject({ species: 9, nickname: NAMES["9"].name });
+  });
+  it("sings the song of the form it became", async () => {
+    const before = await post("/api/sing/own", { about: "the sea", personality: EMB });
+    became(EMB, 7, 9);
+    const after = await post("/api/sing/own", { about: "the sea", personality: EMB });
+    expect(after.status).toBe(200);
+    expect(after.part).not.toEqual(before.part);
+  });
+});
+
+describe("its own telling, by name (C-795)", () => {
+  it("{own: true, personality} is that daemon's telling in its voice, never the carried one's", async () => {
+    const r = await post("/api/ai/speak", { own: true, personality: EMB });
+    expect(r.status).toBe(200);
+    expect(spoken.at(-1)?.instructions).toContain("EMBER-OWN-VOICE");
+    expect(spoken.at(-1)?.instructions).not.toContain("PIP-OWN-VOICE");
+    expect((await post("/api/ai/speak", { own: true, personality: TIDE })).status).toBe(409);
   });
 });
 

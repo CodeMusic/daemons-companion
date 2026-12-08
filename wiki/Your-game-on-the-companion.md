@@ -187,6 +187,14 @@ back to the shelves.
 - **STREAM** -- every lesson a MARK or a ROOT has opened, read as their pages read them: its first line leading and the
   rest as points, and where it was opened.
 
+**THE DAEMICOM's four books** -- THE LORE OF THE DAEMICOM, THE DAEMICOM USER MANUAL, THE BOOK OF FAMILIARS and THE BOOK
+OF TALISMANS, in the LIBRARY from the start, nothing to find first. What each is: the DAEMONS wiki's
+[Books](https://github.com/CodeMusic/DAEMONS/wiki/Books). Every word DRAFT.
+
+**LISTEN** (C-277), in a book that has a recording, plays the whole book in its own voice, by chapters, and goes on from
+where you left it. A phone fetches it once and keeps it, so it plays with no signal and with the screen locked; **SHARE**
+hands it on. When a newer reading is out, the next LISTEN fetches it. On the DAEMICOM's four it comes with the next app build.
+
 **READ ALOUD** (C-208) is on every chapter of THE SUBTLE LAYER and THE GUIDE and every NOTEBOOK page with words: a
 paragraph at a time, in the INDEX voice, the next asked for while one plays. The voice needs the companion; a phone
 alone has none. A watch reads the same books from its BOOKS ([The T-Watch Ultra](The-T-Watch-Ultra)).

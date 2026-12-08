@@ -9,6 +9,7 @@ import { canThink, mindHere, thinkHere } from "./mind";
 import { endpoint, endpointThink, staysHome } from "./endpoint";
 import { forgetTalk, hubBy, onTalk, ringOf } from "./mesh";
 import { lendOf } from "./lend";
+import { forgetChatVoices } from "./voiceFile";
 
 export { ChatNo, type Chat, type NoCode, type Page } from "./chatClient";
 export { merged, type Turn } from "../state/chatTurns";
@@ -51,7 +52,7 @@ async function live<T>(path: string, body?: unknown): Promise<T> {
     if (ON_PHONE) reached();
     return r;
   } catch (e) {
-    if (ON_PHONE && (e as Error).name === "Unreachable") setOffline(KEPT.at ?? new Date().toISOString());
+    if (ON_PHONE && (e as Error).name === "Unreachable" && !(e as { homeOnly?: boolean }).homeOnly) setOffline(KEPT.at ?? new Date().toISOString());
     throw e;
   }
 }
@@ -115,6 +116,7 @@ const { heard, leave, chatsList, chatPage, sayTo, aloud, forget: forgetChat, hea
     self = null;
     if (ON_PHONE) try { if (dir().exists) dir().delete(); } catch { /* nothing of it is sent this run */ }
   },
+  unvoice: forgetChatVoices,
   id: newId,
 });
 // what is owed goes when the companion is reached again (and shell/sync.ts: each time the app opens or comes back)

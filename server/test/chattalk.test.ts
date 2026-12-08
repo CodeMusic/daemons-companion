@@ -533,16 +533,16 @@ describe("the phone's outbox", () => {
 
 // ---- meshTalk, its minds and ears stood in for ----
 const M = vi.hoisted(() => ({ ring: "anywhere", sent: [] as any[], ears: [] as string[], hub: (async () => ({})) as (p: string, b: any) => Promise<any>,
-  mind: (async () => ({})) as () => Promise<any>, up: true, thinks: true, deaf: false, words: "by apple", end: null as any, ended: [] as any[], only: null as null | (() => Promise<string>), thought: [] as any[], think: async (): Promise<string> => "from the phone" }));
+  far: (async () => "from the endpoint") as () => Promise<string>, speak: (async () => ({})) as () => Promise<any>, mind: (async () => ({})) as () => Promise<any>, up: true, thinks: true, deaf: false, words: "by apple", end: null as any, ended: [] as any[], only: null as null | (() => Promise<string>), thought: [] as any[], think: async (): Promise<string> => "from the phone" }));
 vi.mock("../../app/node_modules/expo-secure-store", () => ({ AFTER_FIRST_UNLOCK: 0, getItemAsync: async (k: string) => (k.startsWith("mind.ring") ? M.ring : null),
   setItemAsync: async () => {}, deleteItemAsync: async () => {} }));
 vi.mock("../../app/platform/net", () => ({ ALONE: false, OFFLINE: null, ON_PHONE: true, homeBase: () => "", authHeader: () => ({}), api: async () => ({}),
   apiLive: async (p: string) => { if (p === "/api/mind") return M.mind(); if (p === "/api/talk/settings" && !M.up) throw new Error("away"); return {}; },
-  apiLater: async (p: string, b: any) => { M.sent.push([p, b]); return p === "/api/ai/speak" ? {} : M.hub(p, b); } }));
+  apiLater: async (p: string, b: any) => { M.sent.push([p, b]); return p === "/api/ai/speak" ? M.speak() : M.hub(p, b); } }));
 vi.mock("../../app/platform/mind", () => ({ canHear: () => !M.deaf, canThink: async () => ({ mind: M.thinks }), mindHere: () => true, sayHere: () => {}, selfText: async () => "self",
   hearHere: async () => { M.ears.push("apple"); return M.words; }, hearOnlyHere: () => M.only,
   thinkHere: async (_s: string, h: any[], said: string) => { M.thought.push({ h, said }); return M.think(); } }));
-vi.mock("../../app/platform/endpoint", () => ({ endpoint: async () => M.end, endpointThink: async (_s: string, h: any[]) => { M.ended.push(h); return "from the endpoint"; }, staysHome: (e: any) => e.home }));
+vi.mock("../../app/platform/endpoint", () => ({ endpoint: async () => M.end, endpointThink: async (_s: string, h: any[]) => { M.ended.push(h); return M.far(); }, staysHome: (e: any) => e.home }));
 vi.mock("../../app/node_modules/expo-audio", () => ({}));
 vi.mock("../../app/platform/voiceFile", () => ({}));
 vi.mock("../../app/sound/ownSong", () => ({ ownSongUri: () => null }));
@@ -556,7 +556,7 @@ describe("meshTalk", () => {
   let mesh: any, kept: any[], past: any[] | null;
   beforeEach(async () => {
     vi.resetModules();
-    Object.assign(M, { mind: async () => ({}), ring: "anywhere", up: true, thinks: true, deaf: false, words: "by apple", end: null, only: null, hub: async () => ({ answer: "from the hub", provider: "tiiny:x", keptFor: 7 }), think: async () => "from the phone" });
+    Object.assign(M, { far: async () => "from the endpoint", speak: async () => ({}), mind: async () => ({}), ring: "anywhere", up: true, thinks: true, deaf: false, words: "by apple", end: null, only: null, hub: async () => ({ answer: "from the hub", provider: "tiiny:x", keptFor: 7 }), think: async () => "from the phone" });
     M.ended.length = M.sent.length = M.ears.length = M.thought.length = begun.length = 0; kept = []; past = null;
     mesh = await app("platform/mesh.ts");
     mesh.onTalk(async () => { begun.push(1); return { turn: "T", lately: () => past, keep: (r: any) => { kept.push(r); return true; } }; });
@@ -620,7 +620,7 @@ describe("meshTalk", () => {
     expect(asked().at(-1)).not.toHaveProperty("history");
   });
   describe("a conversation deleted", () => {
-    const say = (text: string) => mesh.meshTalk({ kind: "talk", name: "PIP", text });
+    const say = async (text: string) => { await (await mesh.meshTalk({ kind: "talk", name: "PIP", text })).voice; };
     let known = 0;
     beforeEach(() => {
       known = 0;
@@ -636,6 +636,35 @@ describe("meshTalk", () => {
       M.end = { url: "x", model: "m", name: "MINE", home: false };
       await say("a secret"); M.mind = async () => ({ forgets: 2 }); await say("after");
       expect(M.ended.at(-1)).toEqual([]);
+    });
+    it("a talk waits on no word of it: not while the last was asked a moment ago, nor the hub out of reach", async () => {
+      let asks = 0;
+      M.mind = async () => { asks++; throw new Error("no"); };
+      M.up = false;
+      for (const text of ["one", "two", "three"]) await say(text);
+      expect(asks).toBe(1);
+    });
+    it("but history goes to an endpoint out in the world only once the hub is asked again; if it is out of reach, as it was", async () => {
+      M.hub = async () => ({ answer: "yes", keptFor: 7 });
+      M.speak = () => new Promise(() => {});                           // the last talk is still being said: its ask is a moment old
+      const talk = () => mesh.meshTalk({ kind: "talk", name: "PIP", text: "after" });
+      await mesh.meshTalk({ kind: "talk", name: "PIP", text: "a secret" });
+      M.end = { url: "x", model: "m", name: "MINE", home: false };
+      await talk();
+      expect(M.ended.at(-1)).toHaveLength(1);
+      M.mind = async () => ({ forgets: 1 });
+      await talk();
+      expect(M.ended.at(-1)).toEqual([]);
+      M.mind = async () => { throw new Error("no"); };
+      await talk(); await talk();
+      expect(M.ended.at(-1).length).toBeGreaterThan(0);
+    });
+    it("the hub is told what was known when the history was taken, not when it is sent", async () => {
+      await say("one");
+      M.end = { url: "x", model: "m", name: "MINE", home: true };
+      M.far = async () => { known = 9; throw new Error("down"); };    // asked first, and heard of meanwhile
+      await say("two");
+      expect(asked().at(-1)).toMatchObject({ text: "two", forgets: 0 });
     });
     it("elsewhere, and not heard of: the hub is told how many this phone knows of", async () => {
       await say("one"); await say("two");
@@ -662,7 +691,7 @@ describe("meshTalk", () => {
     expect((await mesh.meshTalk({ kind: "talk", name: "PIP", ...rec })).heard).toBe("by here");
     for (const only of [null, async () => { throw new Error("cannot"); }]) {
       M.only = only;
-      await expect(mesh.meshTalk({ kind: "talk", name: "PIP", ...rec })).rejects.toThrow(/ONLY THIS PHONE/);
+      await expect(mesh.meshTalk({ kind: "talk", name: "PIP", ...rec })).rejects.toThrow(/set to THIS PHONE/);
     }
     expect([M.ears, M.sent]).toEqual([[], []]);
   });
@@ -683,7 +712,7 @@ describe("meshTalk", () => {
   it("its own song about something is refused under only this phone, and nothing is sent", async () => {
     const { run } = await app("platform/commandsRun.ts"), sing = () => run({ kind: "singOwnAbout", rest: "my secret" }, { name: "PIP", setTab: () => {}, close: () => {} });
     M.ring = "phone";
-    expect((await sing()).line).toMatch(/ONLY THIS PHONE/);
+    expect((await sing()).line).toMatch(/set to THIS PHONE/);
     expect(M.sent).toEqual([]);
     M.ring = "home"; M.hub = async () => { throw new Error("asked"); };
     await expect(sing()).rejects.toThrow("asked");

@@ -23,7 +23,7 @@ describe("heard, by ring", () => {
   });
   it("only this phone: where it cannot, it is refused plainly, and goes nowhere", async () => {
     for (const o of [{ here: BAD }, { here: null }, { can: false }]) {
-      await expect(hearBy("phone", ears(o))).rejects.toThrow(/ONLY THIS PHONE/);
+      await expect(hearBy("phone", ears(o))).rejects.toThrow(/set to THIS PHONE/);
       expect(heard.filter((x) => x !== "here")).toEqual([]);
     }
   });
@@ -66,7 +66,7 @@ describe("said and sung, by ring", () => {
     const x = say("phone");
     await x.c.speak("k", 7, "hi"); await x.c.sing("s", 7, "the sea");
     expect(x.did).toEqual([["phone", "hi"]]);
-    expect(x.why()).toContain("ONLY THIS PHONE");
+    expect(x.why()).toContain("set to THIS PHONE");
     const y = say("phone", { onPhone: null });
     await y.c.speak("k", 7, "hi");
     expect(y.did).toEqual([]);

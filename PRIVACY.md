@@ -38,10 +38,11 @@ you gave it: that one is sent the message and the last few before it. SETTINGS, 
 screen goes through your server, as it is set up.
 
 **Away from home**, the app reaches your server over your own private network, or through a relay on your own n8n, which may keep a
-record of what it carries.
+record of what it carries. With TALK set to AT HOME or THIS PHONE in SETTINGS, THE MIND, what is written in CHAT never goes through the relay.
 
-**Deleting.** CHAT's menu deletes a conversation from your server and its text from your devices. What the daemon already remembers stays, and so do
-backups you made and any recording of an answer the device kept to play again.
+**Deleting.** CHAT's menu deletes a conversation from your server, and its text and the voice recordings made in CHAT from your devices: another device's go when it next hears from
+your server. What the daemon already remembers stays, and so do
+backups you made and the recording of an answer to something you said aloud with TALK.
 
 ## Children
 

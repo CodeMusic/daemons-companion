@@ -53,8 +53,8 @@ everything, and pairing is refused.
 - **Read aloud and talk work away** -- the relay waits up to a minute for a voice. Home is asked a quick question
   first, and only a home that answers is waited on, so a talk away does not sit on a home it cannot reach. A talk's
   answer is fetched once, and its words kept in the daemon's CHAT.
-- **CHAT works away** ([Chat with your daemons](Chat-with-your-daemons), C-795): written through the relay or over the tailnet, or, when
-  neither reaches home, answered by an iPhone that can think for itself and given to the hub later.
+- **CHAT works away** ([Chat with your daemons](Chat-with-your-daemons), C-795): over the tailnet, or through the relay if
+  **SETTINGS, THE MIND** has TALK set to ANYWHERE; or, when home is not reached, answered by an iPhone that can think for itself and given to the hub later.
 - **Trading is not reached through the relay.** THE EXCHANGE answers only the home network and the tailnet
   ([Trading](Trading)).
 - **THE ENGINE ROOM away opens over the tailnet** (C-366). It is never reached through the relay either, so the app

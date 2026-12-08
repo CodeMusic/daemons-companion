@@ -9,7 +9,7 @@ import { singAbout, stopSinging } from "./commandsRun";
 import { ringOf, type Ring } from "./mesh";
 import { hushHere, mindHere, sayHere, sayingHere } from "./mind";
 import { apiLater, homeBase, OFFLINE, ON_PHONE } from "./net";
-import { keepStreamed, keepVoice, keptVoice, voiceUri } from "./voiceFile";
+import { chatVoicesGone, keepStreamed, keepVoice, keptVoice, voiceUri } from "./voiceFile";
 
 export const chatSound = new OneSound();
 export const talkRing = async (): Promise<Ring> => (ON_PHONE ? ringOf("talk") : "anywhere");
@@ -47,8 +47,12 @@ export const { speak, sing } = makeChatSay({
   sound: chatSound, ring: talkRing, play, onPhone: mindHere() ? sayOnPhone : null,
   hubAway: () => ON_PHONE && OFFLINE !== null,
   kept: (words) => (ON_PHONE ? keptVoice(words)?.uri ?? null : null),
-  ask: (daemon, text, ring) => apiLater<Spoke>("/api/ai/speak", { text, personality: daemon, ring, stream: true }),
+  ask: async (daemon, text, ring) => {
+    const since = chatVoicesGone();
+    return { ...await apiLater<Spoke>("/api/ai/speak", { text, personality: daemon, ring, stream: true }), since };
+  },
   uriOf: (words, r) => {
+    if (r.since !== chatVoicesGone()) throw new Error("That conversation was deleted.");   // DRAFT
     if (r.stream) {
       const url = homeBase() + r.stream;
       keepStreamed(words, url).catch(() => {});

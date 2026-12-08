@@ -58,6 +58,7 @@ export type Deps = {
   disk: Disk;
   labels: { load: () => Label[]; write: (l: Label[]) => void };
   forgets?: { load: () => number; write: (n: number) => void };      // deleted() as last heard, kept
+  unvoice?: (daemon?: number) => void;                               // the voices kept of its answers let go, or of everyone's
   clear: () => void;                                                 // all of it off this phone: turns, labels and the self
   id: () => string;
   now?: () => Date;
@@ -106,12 +107,17 @@ export function makeChat(o: Deps) {
   const labelled = () => (labels ??= o.labels.load());
   const relabel = (l: Label[]) => { labels = l.slice(-LABELS_MOST); o.labels.write(labels); };
   let hubLost = 0;                                                   // when the hub last could not be reached
-  const lost = (no: ChatNo) => { if (no.code === "away") hubLost = Date.now(); return no; };
+  let lostHome = false;                                              // not reached at home, and the relay not allowed it (net.ts): the app itself may not be offline
+  const lost = (e: unknown) => {
+    const no = asNo(e);
+    if (no.code === "away") { hubLost = Date.now(); lostHome = !!(e as { homeOnly?: boolean }).homeOnly; }
+    return no;
+  };
 
   // ---- what is owed to the hub ----
   const keep = async (daemon: number, t: Held) => {
-    try { await o.live("/api/chat/keep", { daemon, turn: t.turn, said: t.said, answer: t.answer, at: t.at }); }
-    catch (e) { throw lost(asNo(e)); }
+    try { await o.live("/api/chat/keep", { daemon, turn: t.turn, said: t.said, answer: t.answer, at: t.at }); hubLost = 0; }
+    catch (e) { throw lost(e); }
   };
   async function sendTurns(): Promise<void> { if (o.onPhone && !o.alone()) await turns.send(keep); }
   const sendSoon = () => { sendTurns().catch(() => {}); };
@@ -181,6 +187,7 @@ export function makeChat(o: Deps) {
   /** the hub's own answer to a page, whenever it comes (net.ts liveHeard): what it shows, and what it no longer does, let go here */
   function heard(path: string, answer: unknown, asked: string) {
     const m = /^\/api\/chat\?daemon=(\d+)(&before=\d+)?$/.exec(path), rows = (answer as HubPage | null)?.turns;
+    if (m || path === "/api/chats") hubLost = 0;
     if (m && Array.isArray(rows)) turns.seen(Number(m[1]), rows.flatMap((t) => t.turn ?? []), m[2] ? undefined : asked);
   }
   const shown = ({ sent: _s, ...t }: Held): Turn => t;
@@ -190,8 +197,8 @@ export function makeChat(o: Deps) {
     const ask = askIn(household);
     return async (stop) => {
       let r: HubSaid;
-      try { r = await ask<HubSaid>("/api/chat/say?async=1", { daemon: c.daemon, text: said, turn }); }
-      catch (e) { throw lost(asNo(e)); }
+      try { r = await ask<HubSaid>("/api/chat/say?async=1", { daemon: c.daemon, text: said, turn }); hubLost = 0; }
+      catch (e) { throw lost(e); }
       const job = r.status === "waiting" ? r.id : undefined;
       if (job)
         for (let wait = o.pollMs ?? 400; !r.answer && r.status !== "done"; wait = Math.min(wait + (o.pollMs ?? 200), 1500)) {
@@ -229,7 +236,7 @@ export function makeChat(o: Deps) {
     if (e && (ring === "anywhere" || e.home)) others.push(endpointArm(c, e.name, lately(history, turn, ENDPOINT_TURNS, ENDPOINT_MOST), said));
     others.push(phone);
     // the hub lost a moment ago and nothing heard of it since: the others first, so each message does not wait out its silence
-    return o.offline() && Date.now() - hubLost < LOST_MS ? [...others, hub] : [hub, ...others];
+    return (o.offline() || (lostHome && ring !== "anywhere")) && Date.now() - hubLost < LOST_MS ? [...others, hub] : [hub, ...others];
   }
 
   async function answered(arms: Arm[], said: string): Promise<Thought> {
@@ -300,6 +307,7 @@ export function makeChat(o: Deps) {
   function hear(n: unknown): boolean {
     if (typeof n !== "number" || !Number.isInteger(n) || n < 0 || n === deleted()) return false;
     turns.dropSent();
+    o.unvoice?.();
     o.drop((p) => /^\/api\/chats?(\?|$)/.test(p));
     know(n);
     return true;
@@ -315,6 +323,7 @@ export function makeChat(o: Deps) {
       if (n === deleted() + 1) know(n as number); else hear(n);      // this one is no news; another with it is
       forgot.set(daemon, forgets(daemon) + 1);
       turns.drop(daemon);
+      o.unvoice?.(daemon);
       relabel(labelled().filter((l) => l.daemon !== daemon));
       o.drop((p) => p === "/api/chats" || p === `/api/chat?daemon=${daemon}` || p.startsWith(`/api/chat?daemon=${daemon}&`));
     });
@@ -326,6 +335,7 @@ export function makeChat(o: Deps) {
     household++;
     turns.clear(); labels = []; known = 0; hubLost = 0; selfRead = 0;
     o.clear();
+    o.unvoice?.();
     o.drop((p) => /^\/api\/(chats?|devices)(\?|$)/.test(p));       // devices: whom this phone carries there
   }
 

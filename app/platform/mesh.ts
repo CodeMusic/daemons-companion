@@ -10,7 +10,6 @@
 // The RING says how far a kind of work may go: ANYWHERE, ONLY AT HOME (the hub and an endpoint at home; the hub keeps
 // to its house and n8n's local model), ONLY THIS PHONE. The one talk is kept here, so changing mind keeps the thread.
 // Every word DRAFT.
-import * as SecureStore from "expo-secure-store";
 import { ALONE, api, apiLater, apiLive, OFFLINE, ON_PHONE, homeBase } from "./net";
 import { canHear, canThink, hearHere, hearOnlyHere, mindHere, sayHere, selfText, thinkHere } from "./mind";
 import { endpoint, endpointThink, staysHome } from "./endpoint";
@@ -18,28 +17,12 @@ import { fit, UNFIT, unsaid } from "../../server/src/answersafe";   // C-700
 import type { Spoken } from "../state/types";
 import { deviceName, whoAmI } from "../state/me";   // C-319
 import { lendOf } from "./lend";   // C-360
+import { ringOf, type Kind, type Ring } from "./ring";
 import { hearBy } from "./hearRing";   // C-795
 import type { Aloud } from "./chatClient";   // C-795: a type only -- chat.ts imports this file, and gives it onTalk
 
-export type Ring = "anywhere" | "home" | "phone";
-export type Kind = "talk" | "guide";
-export const RINGS: Record<Kind, Ring[]> = { talk: ["anywhere", "home", "phone"], guide: ["anywhere", "home"] };
+export { RINGS, ringOf, setRing, type Kind, type Ring } from "./ring";
 export const HEDGE_MS = 4000;
-const KEEP = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK };
-
-// ---- the rings, kept on the phone ----
-export async function ringOf(kind: Kind): Promise<Ring> {
-  try {
-    const r = await SecureStore.getItemAsync(`mind.ring.${kind}`);
-    if (r && (RINGS[kind] as string[]).includes(r)) return r as Ring;
-    if (kind === "talk" && (await SecureStore.getItemAsync("mind.thinker")) === "phone") return "phone";   // C-280's THIS PHONE
-  } catch { /* the first ring */ }
-  return "anywhere";
-}
-export async function setRing(kind: Kind, r: Ring) {
-  await SecureStore.setItemAsync(`mind.ring.${kind}`, r, KEEP);
-  if (kind === "talk") await SecureStore.deleteItemAsync("mind.thinker").catch(() => {});
-}
 
 // ---- sensing the arms ----
 export type HubSense = { there: boolean; first?: "tiiny" | "module" | "n8n"; tiiny?: boolean; module?: boolean; n8n?: boolean };
@@ -82,9 +65,14 @@ const hubLikely = (h: HubSense) => h.first === "tiiny" && h.tiiny ? "the Tiiny" 
 
 // each mind's recent speed of thought (the hub's /api/mind, every phone's traces), read once a minute
 let speedSeen: { at: number; s: Record<string, { ms: number; n: number }> } | null = null;
+let mindAsked = 0;
 async function recentSpeeds(): Promise<Record<string, { ms: number; n: number }>> {
-  if (!threads.talk.length && speedSeen && Date.now() - speedSeen.at < 60_000) return speedSeen.s;
+  if (speedSeen && Date.now() - speedSeen.at < 60_000) return speedSeen.s;
+  return askMind();
+}
+async function askMind() {
   let s: Record<string, { ms: number; n: number }> = {};
+  mindAsked++;
   try {
     const m = await within(apiLive<{ speeds?: typeof s; forgets?: number }>("/api/mind"), 2500);
     s = m.speeds ?? {};
@@ -150,7 +138,7 @@ const hubHears = async (audio: () => Promise<string>, ring: Ring, mime = "audio/
 
 export async function meshTalk(o: { kind: Kind; name: string; recording?: string; audioBase64?: () => Promise<string>;
                                     audioMime?: string; text?: string }): Promise<MeshSpoken> {
-  const clearedThen = cleared;
+  const clearedThen = cleared, mindThen = mindAsked;
   const aloud = o.kind === "talk" && begin ? begin().catch(() => null) : null;                                  // C-795: whose, as it is said
   const [ring, s, sp, mine] = await Promise.all([ON_PHONE ? ringOf(o.kind) : Promise.resolve<Ring>("anywhere"), sense(), recentSpeeds(), aloud]);
   const hubOk = s.hub.there && ring !== "phone" && !OFFLINE;
@@ -182,11 +170,18 @@ export async function meshTalk(o: { kind: Kind; name: string; recording?: string
   // THOUGHT: the arms the ring allows, strongest first; this phone covers
   // C-795: what is in CHAT is told only to a mind that stays home -- this phone's, an endpoint in the house. The hub has CHAT
   // itself, and tells its own; it and any other are sent what was said aloud this session
-  const talked = threads[o.kind], history = talked.slice(-4);
-  const inChat = (n: number, most: number) => mine?.lately(n, most) ?? history;
+  const talked = threads[o.kind], history = talked.slice(-4), clearedAt = cleared, forgets = forgotten?.known();
+  const told = () => (o.kind !== "talk" || cleared === clearedAt ? history : []);   // deleted since: none
+  const inChat = (n: number, most: number) => mine?.lately(n, most) ?? told();
+  // out of the house, only once the hub was asked, in this talk, whether any of it was deleted elsewhere. One sent to the hub
+  // itself goes with the count this phone knew, which the hub checks
+  const toldFar = async () => {
+    if (history.length && mindAsked === mindThen && s.hub.there && !OFFLINE) await askMind();
+    return told();
+  };
   const askHub = async (): Promise<Thought> => {
-    const body: Record<string, unknown> = { ...(history.length ? { history } : {}), speak: false, ring, ...(o.kind === "guide" ? { guide: true } : {}),
-                                            ...(mine ? { turn: mine.turn } : {}), ...(o.kind === "talk" && forgotten ? { forgets: forgotten.known() } : {}) };
+    const body: Record<string, unknown> = { ...(told().length ? { history: told() } : {}), speak: false, ring, ...(o.kind === "guide" ? { guide: true } : {}),
+                                            ...(mine ? { turn: mine.turn } : {}), ...(o.kind === "talk" && forgotten ? { forgets } : {}) };
     if (said) body.text = said; else { body.audioBase64 = await o.audioBase64!(); body.audioMime = o.audioMime ?? "audio/mp4"; trail.heard = "by the hub"; }   // DRAFT
     const r = await apiLater<Spoken>("/api/ai/talk", body);
     forgotten?.hear(r.forgets);
@@ -195,7 +190,7 @@ export async function meshTalk(o: { kind: Kind; name: string; recording?: string
   };
   const endpointOk = s.endpoint.set && o.kind === "talk" && (ring === "anywhere" || (ring === "home" && !!s.endpoint.home));
   const askEndpoint = async (): Promise<Thought> =>
-    ({ answer: fit(await endpointThink(await selfText(o.name, "day"), s.endpoint.home ? inChat(4, 1000) : history, said)), by: s.endpoint.name ?? "your endpoint" });
+    ({ answer: fit(await endpointThink(await selfText(o.name, "day"), s.endpoint.home ? inChat(4, 1000) : await toldFar(), said)), by: s.endpoint.name ?? "your endpoint" });
   const askPhone = async (): Promise<Thought> => ({ answer: fit(await thinkHere(await selfText(o.name), inChat(3, 300), said)), by: "this phone" });   // DRAFT
 
   const arms: { tier: number; name: string; go: () => Promise<Thought> }[] = [];
@@ -237,7 +232,7 @@ export async function meshTalk(o: { kind: Kind; name: string; recording?: string
     // the trace, for THE MIND's RECENT THOUGHTS on every phone and the site -- where and how long, never what was said
     api("/api/mind/trace" + (ON_PHONE ? "" : "?from=site"), { kind: o.kind, ring, ...trail, ms, covered: t.covered, failed: t.failed,
                                                                    user: await whoAmI(), device: deviceName() }).catch(() => {});   // C-319: whose
-    speedSeen = null;
+    if (hubOk) speedSeen = null;                                 // C-795: out of reach, it is not waited on again in the next talk
     return v;
   })();
   return { heard, answer: t.answer, provider: t.by, trail, ring, ms, covered: t.covered, failed: t.failed, voice };

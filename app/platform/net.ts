@@ -2,6 +2,7 @@
 // what was kept for when it cannot be reached (C-62), and api() -- every request goes through it.
 import { hold, keepable, NOT_KEPT } from "./press";
 import { refusal } from "./refused";
+import { ringKept } from "./ring";
 import { File, Paths } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
@@ -189,7 +190,8 @@ export function reached() {
   if (KEPT.queue.length) sendHeld();
 }
 
-export class Unreachable extends Error { name = "Unreachable"; }
+// homeOnly: C-795, home was not reached and it may not go by the relay -- which says nothing of the rest
+export class Unreachable extends Error { name = "Unreachable"; constructor(m?: string, readonly homeOnly = false) { super(m); } }
      // by name too: handheld.ts tells it from a NO
 export { keepable, NOT_KEPT };                                       // C-795: in press.ts, plain code a test can run
 
@@ -290,6 +292,15 @@ export async function asThisDevice(path: string): Promise<string> {
   try { MY_ID ??= await WIDGET.widgetId(); } catch { return path; }
   return MY_ID ? `${path}${path.includes("?") ? "&" : "?"}device=${encodeURIComponent(MY_ID)}` : path;
 }
+// C-795: CHAT's words, said, kept, read, or made into a voice or a song, go by the player's relay only under THE MIND's ANYWHERE
+// (its n8n may keep what it carries): else home, the tailnet, or nowhere. Deleting a conversation carries none.
+const chatJobs = new Set<string>();                        // an answer being made of them, asked for later
+const jobOf = (path: string) => /^\/api\/device\/talk\/([^?]+)/.exec(path)?.[1];
+const CHAT_WORDS = /^\/api\/chat(s?(\?|$)|\/(?!forget(\?|$)))/, CHAT_SOUND = /^\/api\/(ai\/speak|sing\/own)(\?|$)/;
+const chatWords = (path: string, body: unknown) => CHAT_WORDS.test(path) || chatJobs.has(jobOf(path) ?? "")
+  || (CHAT_SOUND.test(path) && (body as { personality?: unknown } | null | undefined)?.personality !== undefined);
+const relayBarred = () => ringKept("talk").then((r) => r !== "anywhere", () => true);   // as it is now; not known, not sent
+
 export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
   const household = households;                                          // C-795
   const stillHere = () => { if (household !== households) throw new Unreachable("this phone has left that companion"); };
@@ -299,6 +310,8 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
     if (r.status >= 400) throw new Error((r.body as { error?: string })?.error ?? `the phone answered ${r.status}`);
     return r.body as T;
   }
+  const words = chatWords(path, body), barred = async () => words && await relayBarred();
+  const notHome = () => new Unreachable("The companion was not reached at home or on the tailnet, and THE MIND keeps CHAT off the way from away.", true);   // DRAFT
   const auth = authHeader();
   const init: RequestInit = body === undefined ? { headers: auth }
     : { method: "POST", headers: { "content-type": "application/json", ...auth }, body: JSON.stringify(body) };
@@ -346,6 +359,11 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
     try { r = await homeWithin(slow || 8000)(); }
     catch { throw new Unreachable(`The companion at ${SERVER}${TAILNET ? ` (or ${TAILNET} on the tailnet)` : ""} did not answer. Is this phone on the home Wi-Fi or the tailnet, and the companion running?`); }
   }
+  else if (await barred()) {
+    const away = route.away && Date.now() < route.until;       // the relay answered a moment ago: home is asked briefly
+    try { r = await (slow ? longHome : homeWithin(away ? 2500 : 8000))(); route = { away: false, until: Date.now() + 60000 }; }
+    catch { stillHere(); throw notHome(); }
+  }
   else {
     const home = slow ? longHome : homeWithin(2500);
     const resting = () => new Unreachable("the companion did not answer the relay a moment ago");
@@ -353,6 +371,7 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
       if (Date.now() < relayDownUntil) throw resting();
       while (relayTrial && Date.now() >= relayOkUntil) await relayTrial.catch(() => {});        // C-107
       if (Date.now() < relayDownUntil) throw resting();
+      if (words && await relayBarred()) throw notHome();       // THE MIND's ring changed while home was waited on
       stillHere();
       const ask = fetch(AWAY!, { method: "POST", headers: { "content-type": "application/json", ...auth },
                                  body: JSON.stringify({ method: body === undefined ? "GET" : "POST", path, body }) });
@@ -373,6 +392,7 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
     if (!r || (viaAway && [502, 503, 504].includes(r.status))) {
       try { r = await (slow ? longHome : homeWithin(8000))(); viaAway = false; route = { away: false, until: Date.now() + 60000 }; } catch {}
     }
+    if (!r && await barred()) throw notHome();
     if (!r) throw new Unreachable(`Neither the companion at ${SERVER}${TAILNET ? `, on the tailnet,` : ""} nor the way from away answered.`);
     // C-86: the relay answered, but for the companion -- "not answering", a gateway timeout -- so the companion is
     // out of reach (asleep, or still making a voice): that is being away, and the phone shows what it kept.
@@ -384,6 +404,10 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
   }
   const j = await r.json();
   if (!r.ok) throw refusal(r.status, j);                                  // C-795: with its status and code
+  if (words && j?.status === "waiting" && typeof j.id === "string") {
+    chatJobs.add(j.id);
+    if (chatJobs.size > 100) chatJobs.delete(chatJobs.values().next().value!);
+  }
   return j as T;
 }
 
@@ -456,7 +480,7 @@ export async function apiTruth<T>(path: string, body?: unknown): Promise<T> {
     let servedKept = false;
     const live = liveAndKeep<T>(path, () => servedKept).catch((e) => {
       if (!(e instanceof Unreachable)) throw e;                     // the companion answered "no"
-      setOffline(KEPT.at);
+      if (!e.homeOnly) setOffline(KEPT.at);
       const c = LOCAL?.fromCopy(path);                              // C-666: GOALS from the phone's own copy
       return (c && c.status < 400 ? c.body : KEPT.paths[path]) as T;
     });
@@ -493,7 +517,7 @@ export async function apiTruth<T>(path: string, body?: unknown): Promise<T> {
       if (c.status >= 400) throw new Error((c.body as { error?: string })?.error ?? `the phone answered ${c.status}`);
       return c.body as T;
     }
-    if (body === undefined && !ONE_SHOT.test(path) && path in KEPT.paths) { setOffline(KEPT.at); return KEPT.paths[path] as T; }
+    if (body === undefined && !ONE_SHOT.test(path) && path in KEPT.paths) { if (!e.homeOnly) setOffline(KEPT.at); return KEPT.paths[path] as T; }
     if (body !== undefined && keepable(path)) {
       // the same settings changed twice while away: one change carrying both (the review: {provider} then {first} kept
       // only {first}), the later word for any field changed both times

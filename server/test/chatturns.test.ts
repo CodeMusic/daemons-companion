@@ -209,6 +209,17 @@ describe("which mind answers, by the ring", () => {
     expect((await c.chat.sayTo(PIP, "hi", [])).by).toBe("this phone");
     expect(c.asked).toEqual(["hub", "phone"]);
   });
+  it("home, away: with the relay not allowed it, this phone answers at once while the hub is out of reach that way", async () => {
+    let ring = "home", up = false;
+    const homeOnly = () => Object.assign(new Error("not home"), { name: "Unreachable", homeOnly: true });
+    const c = client({ hub: { say: async () => { if (!up) throw homeOnly(); return { answer: "from the hub", at: at(30), by: "x" }; }, keep: async () => { throw homeOnly(); } },
+      deps: { ring: async () => ring, endpoint: async () => null } });
+    const order = async () => { c.asked.length = 0; await c.chat.sayTo(PIP, "hi", []); return c.asked.join(); };
+    expect([await order(), await order()]).toEqual(["hub,phone", "phone"]);
+    ring = "anywhere"; expect(await order()).toBe("hub,phone");
+    ring = "home"; await c.chat.chatPage(7);                             // the hub gave a page: it is in reach again
+    up = true; expect(await order()).toBe("hub");
+  });
   it("home: an endpoint in the house is", async () => {
     const c = client({ ...down, deps: { ring: async () => "home", endpoint: async () => ({ name: "MINE", home: true }) } });
     await c.chat.sayTo(PIP, "hi", []);
@@ -509,4 +520,13 @@ describe("leaving the household", () => {
     expect(n).toBe(2);
     expect(s.deps.keepSelf).not.toHaveBeenCalled();
   });
+});
+
+it("a conversation's voices go with it: deleted here, its own; heard deleted elsewhere, or the household left, every one", async () => {
+  const unvoice = vi.fn(), c = client({ deps: { unvoice } });
+  await c.chat.forget(7); c.chat.hear(3); c.chat.leave();
+  expect(unvoice.mock.calls).toEqual([[7], [], []]);
+  const d = client({ deps: { unvoice }, hub: { forget: async () => { throw away(); } } });
+  await d.chat.forget(7).catch(() => {});
+  expect(unvoice).toHaveBeenCalledTimes(3);
 });

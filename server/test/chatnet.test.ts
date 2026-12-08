@@ -82,6 +82,80 @@ describe("pairing again", () => {
   });
 });
 
+describe("CHAT's words and the relay", () => {
+  let home: string | null, relayed: string[], onHome: () => void;
+  const away = async (ring: string | null) => {
+    const n = await net("android");
+    n.setConnection({ away: "http://relay/x" });
+    if (ring) on.kept.set("mind.ring.talk", ring);
+    home = null; relayed = []; onHome = () => {};
+    vi.stubGlobal("fetch", async (url: string, init?: any) => {
+      if (url.startsWith("http://relay")) { relayed.push(JSON.parse(init.body).path); return json({ by: "relay", id: "job1", status: "waiting" }); }
+      if (!url.includes("/api/version")) { fetched.push({ url }); onHome(); }
+      if (home === null) throw new Error("no way home");
+      return json({ by: "home", id: home, status: "waiting" });
+    });
+    return n;
+  };
+  const sent = () => relayed.filter((p) => p !== "/api/version");
+  const WORDS: [string, unknown?][] = [["/api/chats"], ["/api/chat?daemon=7"], ["/api/chat?daemon=7&before=3"], ["/api/chat/say?async=1", { text: "x" }],
+    ["/api/chat/keep", { said: "x" }], ["/api/ai/speak?async=1", { text: "x", personality: 7 }], ["/api/sing/own?async=1", { about: "x", personality: 7 }]];
+  const OTHERS: [string, unknown?][] = [["/api/chat/forget", { daemon: 7 }], ["/api/ai/talk?async=1", { text: "x" }], ["/api/ai/hear", {}], ["/api/ai/speak", { text: "x", daemon: true }], ["/api/today"]];
+  for (const ring of ["home", "phone"])
+    it(`${ring}: go home or nowhere, and the app is not called offline for it`, async () => {
+      for (const known of [false, true]) {                            // known: the relay answered a moment ago
+        const n = await away(ring);
+        if (known) { await n.apiLive("/api/today"); relayed.length = 0; }
+        for (const [p, b] of WORDS) {
+          await expect(n.api(p, b)).rejects.toMatchObject({ name: "Unreachable", homeOnly: true });
+          await expect(n.apiLive(p, b)).rejects.toMatchObject({ name: "Unreachable" });
+        }
+        expect([sent(), n.OFFLINE]).toEqual([[], null]);
+        for (const [p, b] of OTHERS) await n.apiLive(p, b);
+        expect(sent()).toEqual(OTHERS.map(([p]) => p));
+        home = "j";
+        for (const [p, b] of WORDS) expect(await n.apiLive(p, b)).toMatchObject({ by: "home" });
+      }
+    });
+  it("anywhere, or never chosen: by the relay, as anything is", async () => {
+    for (const ring of ["anywhere", null]) {
+      const n = await away(ring);
+      for (const [p, b] of WORDS) await n.apiLive(p, b);
+      expect(sent()).toEqual(WORDS.map(([p]) => p));
+    }
+  });
+  it("what cannot be read is not guessed at", async () => {
+    const n = await away("anywhere"), was = on.kept.get;
+    on.kept.get = () => { throw new Error("locked"); };
+    try { await expect(n.apiLive("/api/chats")).rejects.toMatchObject({ name: "Unreachable" }); } finally { on.kept.get = was; }
+    expect(sent()).toEqual([]);
+  });
+  it("an answer waited for goes by the ring too, however it was asked for", async () => {
+    let n = await away("home");
+    home = "job9"; await n.apiLive("/api/chat/say?async=1", { text: "x" });
+    home = null; await expect(n.apiLive("/api/device/talk/job9")).rejects.toMatchObject({ name: "Unreachable" });
+    await n.apiLive("/api/device/talk/another");                      // a talk's
+    expect(sent()).toEqual(["/api/device/talk/another"]);
+    n = await away("anywhere");
+    await n.apiLive("/api/chat/say?async=1", { text: "x" });
+    on.kept.set("mind.ring.talk", "home");
+    await expect(n.apiLive("/api/device/talk/job1")).rejects.toMatchObject({ name: "Unreachable" });
+    expect(sent()).toEqual(["/api/chat/say?async=1"]);
+  });
+  it("the ring changed while home is waited on: not by the relay", async () => {
+    const n = await away("anywhere");
+    onHome = () => on.kept.set("mind.ring.talk", "home");
+    await expect(n.apiLive("/api/chat/keep", { said: "x" })).rejects.toMatchObject({ name: "Unreachable" });
+    expect(sent()).toEqual([]);
+  });
+  it("a page that was kept is shown", async () => {
+    const n = await away("home");
+    n.KEPT.paths["/api/chats"] = { chats: [1] }; n.KEPT.at = "2026-12-08T00:00:00.000Z";
+    expect(await n.api("/api/chats")).toEqual({ chats: [1] });
+    expect([sent(), n.OFFLINE]).toEqual([[], null]);
+  });
+});
+
 it("the hub's answer is told of when it comes, though what was kept was shown first", async () => {
   const n = await net("android"), heard: unknown[] = [];
   n.liveHeard.add((path: string, a: unknown) => heard.push([path, a]));

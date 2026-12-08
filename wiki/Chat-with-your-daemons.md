@@ -52,7 +52,7 @@ If nothing could answer, your message stays with **Edit** and **Try again**. Try
 
 ## Delete a conversation
 
-Open **⋯**, **Delete the conversation**, then **Delete**. It goes for every phone paired with the hub, so the hub must be reached, and a
+Open **⋯**, **Delete the conversation**, then **Delete**. It goes for every phone paired with the hub, with the voices kept of its answers, so the hub must be reached, and a
 daemon still thinking must finish first. It cannot be undone.
 
 What the daemon already remembers stays. For the daemon you carry, **DAEMON, Yours, THE MIND ›, REMEMBERED** lets a memory go.
@@ -73,7 +73,8 @@ besides follows **SETTINGS, THE MIND**, TALK's ring ([THE MIND](The-hub-and-its-
 - **The loudspeaker** with ANYWHERE may use n8n's voice.
 - **Talking aloud** with ANYWHERE, or on the lock screen, may be answered outside your home, as TALK always could, but that mind is never sent what
   you wrote in CHAT.
-- **Away from home**, what you write travels to your hub over your tailnet or [your own relay](Away-from-home). If your n8n keeps its
-  executions, it keeps what the relay carried.
+- **Away from home** with AT HOME or THIS PHONE, your chats travel to your hub only over your tailnet, never
+  [your relay](Away-from-home). Without the tailnet, an iPhone that can think for itself answers, and the hub gets those messages once
+  you are home. With ANYWHERE they may use the relay; if your n8n keeps its executions, it keeps what the relay carried.
 
 How it works inside: [docs/CHAT.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/CHAT.md).

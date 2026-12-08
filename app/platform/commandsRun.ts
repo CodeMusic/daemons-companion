@@ -78,9 +78,9 @@ export async function run(cmd: Command, ctx: Ctx): Promise<Done> {
 export async function singAbout(about: string, named?: { personality: number; ring: Ring }): Promise<Done> {
   stopAll();
   const mine = turn;
-  // what is sung about is the player's own words: the hub is told how far they may go, and nothing under ONLY THIS PHONE
+  // what is sung about is the player's own words: the hub is told how far they may go, and nothing under THIS PHONE
   const ring: Ring = named?.ring ?? await ringOf("talk");
-  if (ring === "phone") return { line: "It sings with the hub, and THE MIND is set to ONLY THIS PHONE." };   // DRAFT
+  if (ring === "phone") return { line: "It sings with the hub, and THE MIND is set to THIS PHONE." };   // DRAFT
   const who = named ? { personality: named.personality } : {};
   const { lines, part, share, sung } = await apiLater<Own>("/api/sing/own", { about, ring, ...who });
   if (turn !== mine) return { line: "" };
@@ -99,7 +99,7 @@ export async function singAbout(about: string, named?: { personality: number; ri
     apiLater<{ audioBase64?: string | null }>("/api/ai/speak", { text, ring, ...(named ? who : { daemon: true }) }).then((r) => r.audioBase64 ?? null).catch(() => null)));
   if (turn !== mine) return { line: "" };
   if (melody) play(melody);
-  voices.forEach((b64, i) => { if (b64 && phrases[i]) play(voiceUri(`sung-${i}`, b64), phrases[i].at); });
+  voices.forEach((b64, i) => { if (b64 && phrases[i]) play(voiceUri(`${named ? "chat-" : ""}sung-${i}`, b64), phrases[i].at); });
   return { line: lines.join("\n"), ms: partMs(part) + 1500 };
 }
 export const stopSinging = stopAll;

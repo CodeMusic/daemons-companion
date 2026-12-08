@@ -22,7 +22,7 @@
           }
         },
         "CFBundleDisplayName": "DAEMONS",
-        "NSSpeechRecognitionUsageDescription": "When you choose THIS PHONE to answer, it hears what you say to your daemon on the phone itself.",
+        "NSSpeechRecognitionUsageDescription": "When you choose THIS PHONE to answer, it hears what you say to your daemon on the phone itself. It hears what you dictate to a daemon in CHAT too. Set to ANYWHERE, a phone that cannot hear by itself may send your speech to Apple.",
         "NSPhotoLibraryUsageDescription": "DAEMONS never looks through your photos. It asks only if you choose to save a page or a picture there.",
         "NSLocalNetworkUsageDescription": "To reach your DAEMONS companion on your computer, at home.",
         "NSMotionUsageDescription": "While your daemon sleeps, picking up your phone stirs it. The app reads only how often the phone moved in the night.",
@@ -81,7 +81,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Hold TALK to speak with your daemon, or record a meeting for it to write up. What is recorded is turned into words on your own companion server."
+          "microphonePermission": "Hold TALK to speak with your daemon, dictate to one in CHAT, or record a meeting for it to write up. What is recorded is turned into words on your own companion server, or by this phone, which may send it to Apple if you set ANYWHERE."
         }
       ],
       "@bacons/apple-targets",

@@ -1,11 +1,11 @@
 // BRAIN: thalamus (relay, gate) -- which voice may say a daemon's written answer, by ring
-// C-795: CHAT's sounds, and how far what they are made from may go. ANYWHERE: any voice the hub has; ONLY AT HOME: the hub is
-// told so; ONLY THIS PHONE: the phone's own voice, and no song, since another mind would write its words. Plain code: the
+// C-795: CHAT's sounds, and how far what they are made from may go. ANYWHERE: any voice the hub has; AT HOME: the hub is
+// told so; THIS PHONE: the phone's own voice, and no song, since another mind would write its words. Plain code: the
 // hub, the phone and the player are given to it (chatVoice.ts), so server/test/chathear.test.ts runs it. Every word DRAFT.
 import type { Hold, OneSound } from "../sound/oneSound";
 import type { Ring } from "./mesh";
 
-export type Spoke = { stream?: string; audioBase64?: string | null; final?: boolean };
+export type Spoke = { stream?: string; audioBase64?: string | null; final?: boolean; since?: number };   // since: what chatVoicesGone() was as it was asked for
 export type SayDeps = {
   sound: OneSound;
   ring: () => Promise<Ring>;
@@ -40,7 +40,7 @@ export function makeChatSay(o: SayDeps) {
     /** its own song, about something */
     sing: (key: string, daemon: number, about: string) => o.sound.toggle(key, async (h) => {
       const ring = await o.ring();
-      if (ring === "phone") throw new Error("It sings with the hub, and THE MIND is set to ONLY THIS PHONE.");
+      if (ring === "phone") throw new Error("It sings with the hub, and THE MIND is set to THIS PHONE.");
       if (h.still()) return o.sing(about, daemon, ring, h);
     }),
   };

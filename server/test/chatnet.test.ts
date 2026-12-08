@@ -99,7 +99,8 @@ describe("CHAT's words and the relay", () => {
   };
   const sent = () => relayed.filter((p) => p !== "/api/version");
   const WORDS: [string, unknown?][] = [["/api/chats"], ["/api/chat?daemon=7"], ["/api/chat?daemon=7&before=3"], ["/api/chat/say?async=1", { text: "x" }],
-    ["/api/chat/keep", { said: "x" }], ["/api/ai/speak?async=1", { text: "x", personality: 7 }], ["/api/sing/own?async=1", { about: "x", personality: 7 }]];
+    ["/api/chat/keep", { said: "x" }], ["/api/ai/speak?async=1", { text: "x", personality: 7 }], ["/api/sing/own?async=1", { about: "x", personality: 7 }],
+    ["/api/ai/hear?async=1", { audioBase64: "x", chat: true }]];
   const OTHERS: [string, unknown?][] = [["/api/chat/forget", { daemon: 7 }], ["/api/ai/talk?async=1", { text: "x" }], ["/api/ai/hear", {}], ["/api/ai/speak", { text: "x", daemon: true }], ["/api/today"]];
   for (const ring of ["home", "phone"])
     it(`${ring}: go home or nowhere, and the app is not called offline for it`, async () => {
@@ -132,8 +133,11 @@ describe("CHAT's words and the relay", () => {
   });
   it("an answer waited for goes by the ring too, however it was asked for", async () => {
     let n = await away("home");
-    home = "job9"; await n.apiLive("/api/chat/say?async=1", { text: "x" });
-    home = null; await expect(n.apiLive("/api/device/talk/job9")).rejects.toMatchObject({ name: "Unreachable" });
+    for (const [p, b] of [["/api/chat/say?async=1", { text: "x" }], ["/api/ai/hear?async=1", { chat: true }]]) {
+      home = `job${p}`.replace(/\W/g, ""); await n.apiLive(p, b);
+      const job = home;
+      home = null; await expect(n.apiLive(`/api/device/talk/${job}`)).rejects.toMatchObject({ name: "Unreachable" });
+    }
     await n.apiLive("/api/device/talk/another");                      // a talk's
     expect(sent()).toEqual(["/api/device/talk/another"]);
     n = await away("anywhere");

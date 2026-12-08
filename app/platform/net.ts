@@ -292,13 +292,14 @@ export async function asThisDevice(path: string): Promise<string> {
   try { MY_ID ??= await WIDGET.widgetId(); } catch { return path; }
   return MY_ID ? `${path}${path.includes("?") ? "&" : "?"}device=${encodeURIComponent(MY_ID)}` : path;
 }
-// C-795: CHAT's words, said, kept, read, or made into a voice or a song, go by the player's relay only under THE MIND's ANYWHERE
+// C-795: CHAT's words, said, kept, read, dictated, or made into a voice or a song, go by the player's relay only under THE MIND's ANYWHERE
 // (its n8n may keep what it carries): else home, the tailnet, or nowhere. Deleting a conversation carries none.
 const chatJobs = new Set<string>();                        // an answer being made of them, asked for later
 const jobOf = (path: string) => /^\/api\/device\/talk\/([^?]+)/.exec(path)?.[1];
-const CHAT_WORDS = /^\/api\/chat(s?(\?|$)|\/(?!forget(\?|$)))/, CHAT_SOUND = /^\/api\/(ai\/speak|sing\/own)(\?|$)/;
+const CHAT_WORDS = /^\/api\/chat(s?(\?|$)|\/(?!forget(\?|$)))/, CHAT_SOUND = /^\/api\/(ai\/speak|sing\/own)(\?|$)/, HEARD = /^\/api\/ai\/hear(\?|$)/;
 const chatWords = (path: string, body: unknown) => CHAT_WORDS.test(path) || chatJobs.has(jobOf(path) ?? "")
-  || (CHAT_SOUND.test(path) && (body as { personality?: unknown } | null | undefined)?.personality !== undefined);
+  || (CHAT_SOUND.test(path) && (body as { personality?: unknown } | null | undefined)?.personality !== undefined)
+  || (HEARD.test(path) && (body as { chat?: unknown } | null | undefined)?.chat === true);
 const relayBarred = () => ringKept("talk").then((r) => r !== "anywhere", () => true);   // as it is now; not known, not sent
 
 export async function apiLive<T>(path: string, body?: unknown): Promise<T> {

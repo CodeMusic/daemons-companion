@@ -3,8 +3,9 @@ import { useEffect, useRef } from "react";
 import { ActivityIndicator, Platform, TextInput, useWindowDimensions } from "react-native";
 import { Text, XStack, YStack } from "tamagui";
 import { ON_PHONE } from "../../platform/net";
+import { GROWS_TO } from "../../shared/ui/chatSize";
 import { saidBy } from "../../state/chatWords";
-import { Round } from "./parts";
+import { Mic, Round } from "./parts";
 import { useColours } from "./useRoom";
 import { useDictation } from "./useDictation";
 
@@ -13,7 +14,7 @@ type Props = { name: string; draft: string; busy: boolean; hint: string; bottom:
 
 export function Composer({ name, draft, busy, hint, bottom, onType, onAdd, onSend }: Props) {
   const c = useColours();
-  const { fontScale } = useWindowDimensions();
+  const fontScale = Math.min(useWindowDimensions().fontScale, GROWS_TO);
   const box = useRef<TextInput>(null);
   useEffect(() => {                                        // the site's grows with its words, as the phone's does by itself
     const el = WEB ? (box.current as unknown as HTMLTextAreaElement | null) : null;
@@ -22,7 +23,8 @@ export function Composer({ name, draft, busy, hint, bottom, onType, onAdd, onSen
   const send = () => { if (draft.trim() && !busy) onSend(); };
   const row = (mic: React.ReactNode) => (
     <XStack alignItems="flex-end" gap={10} width="100%" maxWidth={760} alignSelf="center">
-      <TextInput ref={box} multiline {...(WEB ? { rows: 1 } : {}) as object} value={draft} onChangeText={onType} placeholder={hint} placeholderTextColor={c.soft}
+      <TextInput ref={box} multiline {...(WEB ? { rows: 1 } : {}) as object} value={draft} onChangeText={onType} maxFontSizeMultiplier={GROWS_TO}
+                 placeholder={fontScale > 1.1 ? "Message" : hint} placeholderTextColor={c.soft}
                  accessibilityLabel={saidBy("Message", `to ${name}`)} selectionColor={c.tint}
                  onKeyPress={WEB ? (e) => {                // Return sends on the site; with Shift, a new line
                    const k = e.nativeEvent as unknown as KeyboardEvent;
@@ -38,22 +40,23 @@ export function Composer({ name, draft, busy, hint, bottom, onType, onAdd, onSen
   );
   return (
     <YStack paddingHorizontal={12} paddingTop={8} paddingBottom={8 + bottom} backgroundColor={c.page} borderTopWidth={1} borderTopColor={c.line}>
-      {ON_PHONE ? <WithMic onAdd={onAdd}>{row}</WithMic> : row(null)}
+      {ON_PHONE ? <WithMic draft={draft} onAdd={onAdd}>{row}</WithMic> : row(null)}
     </YStack>
   );
 }
 
 // only on a phone: the recorder is a hook, and the site has none
-function WithMic({ onAdd, children }: { onAdd: (words: string) => void; children: (mic: React.ReactNode) => React.ReactNode }) {
-  const c = useColours(), { state, why, press } = useDictation(onAdd);
+function WithMic({ draft, onAdd, children }: { draft: string; onAdd: (words: string) => void; children: (mic: React.ReactNode) => React.ReactNode }) {
+  const c = useColours(), { state, why, press, clear } = useDictation(onAdd);
+  useEffect(clear, [draft, clear]);                        // typed on, or sent: why it could not be dictated has been read
   return (<>
     {why || state ? <Text fontSize={13} lineHeight={18} color={c.soft} paddingHorizontal={14} paddingBottom={6} accessibilityLiveRegion="polite">
-      {state === "listening" ? "Listening. Tap again when you have said it." : state ? "…" : why}</Text> : null}
+      {state === "listening" ? "Listening. Tap again when you have said it." : state === "starting" ? "Starting. Tap again to cancel." : state ? "…" : why}</Text> : null}
     {children(
-      <Round plain label={state === "listening" ? "Stop dictating" : "Dictate"} off={state === "hearing"} onPress={press}>
-        {state === "hearing" ? <ActivityIndicator size="small" color={c.tint} />
+      <Round plain label={state === "listening" ? "Stop dictating" : state === "starting" ? "Cancel dictating" : "Dictate"} off={state === "hearing"} onPress={press}>
+        {state === "hearing" || state === "starting" ? <ActivityIndicator size="small" color={c.tint} />
           : state === "listening" ? <YStack width={13} height={13} borderRadius={3} backgroundColor={c.tint} />
-          : <Text fontSize={17} allowFontScaling={false}>🎤</Text>}
+          : <Mic />}
       </Round>)}
   </>);
 }

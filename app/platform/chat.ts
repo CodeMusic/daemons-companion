@@ -1,13 +1,16 @@
 // BRAIN: thalamus (relay, gate) -- CHAT's own wiring
 // C-795: CHAT, as the screens use it -- chatClient.ts given this app's connection, minds and disk. A turn's ring is THE
-// MIND's for talk (mesh.ts ringOf). What is held is held on this phone: chats/<daemon>.json, and the carried daemon's self.
+// MIND's for talk (ring.ts chatRing). What is held is held on this phone: chats/<daemon>.json, and the carried daemon's self.
 import { Directory, File, Paths } from "expo-file-system";
 import { makeChat, type Chat, type Row, type Self } from "./chatClient";
 import { twoCopies, uuid, type Held, type Label } from "../state/chatTurns";
 import { ALONE, api, apiLive, dropKept, isAway, KEPT, leaving, liveHeard, OFFLINE, offlineHeard, ON_PHONE, reached, setOffline, WIDGET } from "./net";
 import { canThink, mindHere, thinkHere } from "./mind";
 import { endpoint, endpointThink, staysHome } from "./endpoint";
-import { forgetTalk, hubBy, onTalk, ringOf } from "./mesh";
+import { forgetTalk, hubBy, onTalk } from "./mesh";
+import { chatRing } from "./ring";
+import { unsent } from "../state/chatWords";
+import { placesUnder } from "../state/place";
 import { lendOf } from "./lend";
 import { forgetChatVoices } from "./voiceFile";
 
@@ -82,11 +85,11 @@ const carriedIn = (v: Carries | undefined, me: string | null): number | null =>
   (me ? v?.devices?.find((x) => x.id === me)?.daemon : v?.yours)?.personality ?? null;
 
 let self: Self | null | undefined;
-const { heard, leave, chatsList, chatPage, sayTo, aloud, forget: forgetChat, hear, deleted, sendTurns, newTurn } = makeChat({
+const { heard, leave, chatsList, chatPage, sayTo, aloud, forget: forgetChat, hear, deleted, owed, sendTurns, newTurn } = makeChat({
   onPhone: ON_PHONE, alone: () => ALONE, offline: () => OFFLINE !== null,
   read: api, live, drop: dropKept,
   keptList: () => (KEPT.paths["/api/chats"] as { chats?: Chat[] } | undefined)?.chats ?? [],
-  ring: () => ringOf("talk"), lent: lendOf,
+  ring: chatRing, lent: lendOf,
   endpoint: async () => { const e = await endpoint(); return e && { name: e.name || "your endpoint", home: staysHome(e) }; },   // DRAFT
   askEndpoint: (s, h, said) => endpointThink(s, h, said, 45_000),
   canThink: async () => (mindHere() ? canThink() : { mind: false, why: "this build has no mind of its own" }),   // DRAFT
@@ -126,4 +129,6 @@ if (ON_PHONE) liveHeard.add(heard);
 onTalk(aloud, { hear: (n) => { if (hear(n)) forgetTalk(); }, known: deleted });
 const forget = async (daemon: number) => { await forgetChat(daemon); forgetTalk(); };
 leaving.add({ send: sendTurns, clear: () => { leave(); forgetTalk(); } });                     // what is owed goes home first, then all of it goes
+/** how many messages the hub has not had: the answered ones it is owed, and those not answered (useRoom.ts keeps them) */
+export const unsentNow = (): number => (ON_PHONE ? unsent(owed(), placesUnder("chat")) : 0);
 export { chatsList, chatPage, sayTo, forget, sendTurns, newTurn };

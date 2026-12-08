@@ -17,6 +17,8 @@ export async function ringKept(kind: Kind): Promise<Ring> {
 export async function ringOf(kind: Kind): Promise<Ring> {
   try { return await ringKept(kind); } catch { return "anywhere"; }   // the first ring
 }
+/** what CHAT sends goes by this: one that cannot be read is taken for AT HOME */
+export const chatRing = (): Promise<Ring> => ringKept("talk").catch(() => "home" as const);
 export async function setRing(kind: Kind, r: Ring) {
   await SecureStore.setItemAsync(`mind.ring.${kind}`, r, KEEP);
   if (kind === "talk") await SecureStore.deleteItemAsync("mind.thinker").catch(() => {});

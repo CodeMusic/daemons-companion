@@ -101,7 +101,7 @@ POST /text/<key>/message
 503 { "error": "no mind is answering a text right now" }   // the Tiiny away (the board's fallback: not built)
 
 GET  /text/<key>/who      → { daemons: [{ name, nickname, species, level, kind, box? }] }
-POST /text/<key>/forget   { daemon, from? } → { forgot: <turns> }
+POST /text/<key>/forget   { daemon, from? } → { forgot: <turns> }       // never the app's own (docs/CHAT.md); from "app": 400
 
 GET  /api/text/settings   → { path: "/text/<key>", trainers: <n>, blocked: <n> }    (THE ENGINE ROOM; home only)
 POST /api/text/settings   { trainer: "<handle>" } | { block: "<handle>" } (+ remove: true) | { renew: true }

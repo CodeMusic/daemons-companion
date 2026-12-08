@@ -42,7 +42,8 @@ record of what it carries. With TALK set to AT HOME or THIS PHONE in SETTINGS, T
 
 **Deleting.** CHAT's menu deletes a conversation from your server, and its text and the voice recordings made in CHAT from your devices: another device's go when it next hears from
 your server. What the daemon already remembers stays, and so do
-backups you made and the recording of an answer to something you said aloud with TALK.
+backups you made and the recording of an answer to something you said aloud with TALK. Your server, at home, may also keep the sound of
+an answer it read aloud or a song it sang.
 
 ## Children
 

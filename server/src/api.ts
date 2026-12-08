@@ -1123,8 +1123,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   preferTiiny(house, tiinyNow, () => store.getSetting("voice.recipe.index") || INDEX_VOICE, endpointsNowAll,
               (night) => {                                        // C-543: a night's write goes to those that lend MEMORY too, each once
                 const by = night ? MESH.nighters() : [], ids = new Set(by.map((p) => p.id));
-                return [...by.map((p) => ({ name: p.name, reads: p.reads, night: true, ask: (system: string, user: string, most: number, signal?: AbortSignal) => MESH.thinkOn(p.id, system, user, most, "the night's work", signal, NIGHT_MOST_MS) })),
-                        ...MESH.thinkers().filter((p) => !ids.has(p.id)).map((p) => ({ name: p.name, reads: p.reads, ask: (system: string, user: string, most: number, signal?: AbortSignal) => MESH.thinkOn(p.id, system, user, most, "a thought", signal) }))];
+                return [...by.map((p) => ({ name: p.name, reads: p.reads, far: p.far, night: true, ask: (system: string, user: string, most: number, signal?: AbortSignal, home?: boolean) => MESH.thinkOn(p.id, system, user, most, "the night's work", signal, NIGHT_MOST_MS, home) })),
+                        ...MESH.thinkers().filter((p) => !ids.has(p.id)).map((p) => ({ name: p.name, reads: p.reads, far: p.far, ask: (system: string, user: string, most: number, signal?: AbortSignal, home?: boolean) => MESH.thinkOn(p.id, system, user, most, "a thought", signal, undefined, home) }))];
               },
               (mind) => TASKS.all().filter((t) => t.state === "thinking" && t.mind === mind).length,
               () => store.getSetting("mind.choose") === "1");
@@ -2173,11 +2173,12 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   };
   async function answerText(req: IncomingMessage, res: ServerResponse, sub: string, cfg: Config) {
     const { held, rec } = textHeld(cfg);
+    const isApp = (from: unknown) => typeof from === "string" && from.trim().toLowerCase() === APP;   // C-795: the app's own conversations, which are not this door's
     if (req.method === "GET" && sub === "/who")
       return send(res, 200, { daemons: held.map(({ name, nickname, species, level, kind, box }) => ({ name, nickname, species, level, kind, ...(box !== undefined ? { box } : {}) })) });
     if (req.method === "POST" && sub === "/message") {
       const b = await body(req);
-      if (typeof b.from !== "string" || typeof b.text !== "string" || !b.from.trim() || !b.text.trim() || b.from.trim().toLowerCase() === APP)   // C-795: the app's own name
+      if (typeof b.from !== "string" || typeof b.text !== "string" || !b.from.trim() || !b.text.trim() || isApp(b.from))
         return send(res, 400, { error: "a message needs {from, text}" });
       try {
         return send(res, 200, await switchboard({ texts, held, think: textThink, instructions: store.getSetting("self.instructions") || undefined,
@@ -2189,7 +2190,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     if (req.method === "POST" && sub === "/forget") {
       const b = await body(req), d = held.find((x) => x.name === b.daemon);
       if (!d) return send(res, 404, { error: "no daemon by that name" });   // DRAFT
-      return send(res, 200, { forgot: texts.forget(d.personality, typeof b.from === "string" ? b.from : undefined) });
+      if (isApp(b.from)) return send(res, 400, { error: "that sender's are not forgotten here" });   // DRAFT
+      return send(res, 200, { forgot: texts.forget(d.personality, typeof b.from === "string" ? b.from : undefined, APP) });
     }
     return send(res, 404, { error: "not found" });
   }
@@ -3535,7 +3537,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const b = await body(req);
           // C-360: a phone is known by its own key and named by its own name (C-337), whatever it says
           if (b.phone === true && bearer) Object.assign(b, { id: `phone-${createHash("sha256").update(bearer).digest("hex").slice(0, 10)}`, name: phone.name });
-          const n = MESH.heard(b as { id: string });
+          const n = MESH.heard(b as { id: string }, relayed || outside);   // C-795: it came by the relay, or the public door
           const th = MESH.takeThought(n.id);                     // C-360: a phone's thought, before any processing
           if (th) return send(res, 200, { job: { id: th.id, kind: "think", title: th.title, system: th.system, user: th.user, most: th.most, ms: th.ms } });
           const j = MESH.take(n.id);

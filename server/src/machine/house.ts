@@ -10,6 +10,7 @@
 import { fit } from "../answersafe.js";   // C-700
 import { chat, hear, LATE, listModels, pickModels, speak, type ModuleModel } from "./module.js";
 import type { StackFlow, Thought } from "./stackflow.js";
+import { atHome } from "./endpoints.js";
 import type { WriteJob } from "./tiiny.js";   // C-319 next
 import { GUIDE_SETUP, guideQuestion } from "../library/guideask.js";   // C-209
 import { shortSelf } from "../damagotchi/self.js";   // C-252: the one short self
@@ -301,18 +302,18 @@ export class House {
 
   // C-212: background work -- a meeting heard and written up. It waits its turn rather than going elsewhere: the first
   // module free that can do it, asked again every two seconds for up to `waitMs` while every one is busy.
-  private async turn<T>(can: (h: Held) => boolean, job: (m: ModuleAt, h: Held) => Promise<T>, waitMs = 300000, signal?: AbortSignal): Promise<T | null> {
+  private async turn<T>(can: (h: Held) => boolean, job: (m: ModuleAt, h: Held) => Promise<T>, waitMs = 300000, signal?: AbortSignal, may: (m: ModuleAt) => boolean = () => true): Promise<T | null> {
     const until = this.now() + waitMs;
     for (;;) {
       if (signal?.aborted) return null;
-      for (const m of this.modules()) {
+      for (const m of this.modules().filter(may)) {
         if (this.busy.has(m.url)) continue;
         const h = await this.models(m);
         if (!can(h) || this.busy.has(m.url)) continue;
         this.busy.add(m.url);
         try { return await job(m, h); } finally { this.busy.delete(m.url); }
       }
-      if (!this.modules().some((m) => this.held.get(m.url) && can(this.held.get(m.url)!)) || this.now() > until) return null;
+      if (!this.modules().filter(may).some((m) => this.held.get(m.url) && can(this.held.get(m.url)!)) || this.now() > until) return null;
       await new Promise((r) => setTimeout(r, 2000));
     }
   }
@@ -328,7 +329,7 @@ export class House {
       const said = await chat(m.url, h.llm!, [{ role: "system", content: system }, { role: "user", content: user }], { maxTokens, timeoutMs: 180000, signal: job?.signal });
       if (said.tokens) job?.spent?.({ out: said.tokens });
       return said.text.trim();
-    });
+    }, undefined, undefined, (m) => !(job?.private || job?.ring === "home") || atHome(m.url));   // C-795: a module's address may be given anywhere
   }
 }
 

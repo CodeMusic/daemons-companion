@@ -339,5 +339,5 @@ export function makeChat(o: Deps) {
     o.drop((p) => /^\/api\/(chats?|devices)(\?|$)/.test(p));       // devices: whom this phone carries there
   }
 
-  return { heard, leave, chatsList, chatPage, sayTo, aloud, forget, hear, deleted, sendTurns, newTurn: o.id };
+  return { heard, leave, chatsList, chatPage, sayTo, aloud, forget, hear, deleted, owed: () => turns.owed().map((x) => x.held.turn), sendTurns, newTurn: o.id };
 }

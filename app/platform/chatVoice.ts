@@ -6,13 +6,13 @@ import { OneSound, type Hold } from "../sound/oneSound";
 import { playing } from "../sound/playing";
 import { makeChatSay, type Spoke } from "./chatSay";
 import { singAbout, stopSinging } from "./commandsRun";
-import { ringOf, type Ring } from "./mesh";
 import { hushHere, mindHere, sayHere, sayingHere } from "./mind";
 import { apiLater, homeBase, OFFLINE, ON_PHONE } from "./net";
+import { chatRing, type Ring } from "./ring";
 import { chatVoicesGone, keepStreamed, keepVoice, keptVoice, voiceUri } from "./voiceFile";
 
 export const chatSound = new OneSound();
-export const talkRing = async (): Promise<Ring> => (ON_PHONE ? ringOf("talk") : "anywhere");
+export const talkRing = async (): Promise<Ring> => (ON_PHONE ? chatRing() : "anywhere");
 const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const aloud = () => (ON_PHONE ? setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {}) : Promise.resolve());
 

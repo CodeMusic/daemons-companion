@@ -109,10 +109,10 @@ export class Texts {
     return Number(r?.n ?? 0);
   }
 
-  /** forget a daemon's texts -- all of them, or one sender's */
-  forget(daemon: number, sender?: string): number {
+  /** forget a daemon's texts -- one sender's, or all of them but `but`'s (C-795: the app's own, which is not the door's) */
+  forget(daemon: number, sender: string | undefined, but: string): number {
     const r = sender === undefined
-      ? this.store.db.prepare(`DELETE FROM texts WHERE daemon = ?`).run(String(daemon >>> 0))
+      ? this.store.db.prepare(`DELETE FROM texts WHERE daemon = ? AND sender <> ?`).run(String(daemon >>> 0), this.hash(but))
       : this.store.db.prepare(`DELETE FROM texts WHERE daemon = ? AND sender = ?`).run(String(daemon >>> 0), this.hash(sender));
     return Number(r.changes);
   }

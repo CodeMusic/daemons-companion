@@ -36,6 +36,15 @@ export function whyNot(no: { code?: string; message?: string; status?: number },
 export const readOnly = (name: string, gone: boolean, draft: string): string =>
   (gone ? `${name} is not in your save any more.` : `${name} is home, in the game. SEND ${name} out again to write.`) + (draft.trim() ? " What you wrote is kept." : "");   // DRAFT
 
+/** how many messages the hub has not had: those owed to it, and those not answered in what each conversation keeps (chatRoom.ts Kept) */
+export function unsent(owed: string[], kept: unknown[]): number {
+  const left = kept.flatMap((k) => (k as { unsaid?: { turn: string }[] } | null)?.unsaid ?? []);
+  return new Set([...owed, ...left.map((u) => u.turn)]).size;
+}
+/** what leaving the companion leaves */
+export const leaveSaid = (unsent: number): string => (!unsent ? "Everything stays on the companion"   // DRAFT
+  : `${unsent === 1 ? "1 message in CHAT has" : `${unsent} messages in CHAT have`} not reached the companion, and will be lost unless ${unsent === 1 ? "it reaches" : "they reach"} it first. Everything else stays on it`);
+
 /** what is drawn under a message: its answer, the dots while it is thought about, or why there is none */
 export const drawnAs = (t: Pick<Turn, "answer">, thinking: boolean): "answer" | "dots" | "failed" => (t.answer !== null ? "answer" : thinking ? "dots" : "failed");
 

@@ -418,6 +418,13 @@ describe("the phone's outbox", () => {
     await c.chat.sendTurns();
     expect(c.keeps).toHaveLength(1);
   });
+  it("says which turns the hub has not had", async () => {
+    const c = await client({ down: true });
+    expect(c.chat.owed()).toEqual([]);
+    const a = await c.chat.aloud(); a.keep(mine);
+    (await c.chat.aloud()).keep({ ...mine, kept: 9 }); await tick();
+    expect(c.chat.owed()).toEqual([a.turn]);
+  });
   it("what the hub kept is held as sent, under whose it says; what it would not keep is not kept", async () => {
     const c = await client();
     (await c.chat.aloud()).keep({ ...mine, kept: 9 }); await tick();
@@ -708,6 +715,24 @@ describe("meshTalk", () => {
     M.hub = async () => ({ error: "Nothing was heard." });
     expect((await mesh.meshTalk({ kind: "talk", name: "PIP", ...rec })).error).toMatch(/Nothing was heard/);
     expect(M.ears).toEqual([]);
+  });
+  it("what is dictated in CHAT is marked as CHAT's wherever the hub hears it, and a talk's is not", async () => {
+    M.hub = async () => ({ heard: "by the hub" });
+    for (const [ring, set] of [["home", { only: null }], ["home", { only: async () => "" }], ["anywhere", { deaf: true }], ["anywhere", { words: "" }]] as const) {
+      Object.assign(M, { deaf: false, words: "by apple" }, { ring }, set); M.sent.length = 0;
+      for (const chat of [true, undefined]) expect(await mesh.meshHear("file", rec.audioBase64, chat && { chat })).toBe("by the hub");
+      expect(M.sent.map(([p, b]) => [p, b.ring, b.chat])).toEqual([["/api/ai/hear", ring, true], ["/api/ai/hear", ring, undefined]]);
+    }
+  });
+  it("with the ring not to be read, CHAT's goes no further than home", async () => {
+    const { chatRing, ringOf } = await app("platform/ring.ts");
+    Object.defineProperty(M, "ring", { configurable: true, get() { throw new Error("locked"); } });
+    try {
+      expect([await chatRing(), await ringOf("talk")]).toEqual(["home", "anywhere"]);
+      M.only = null; M.hub = async () => ({ heard: "by the hub" });
+      await mesh.meshHear("file", rec.audioBase64, { chat: true });
+      expect([M.ears, M.sent[0][1].ring]).toEqual([[], "home"]);
+    } finally { Object.defineProperty(M, "ring", { configurable: true, writable: true, value: "anywhere" }); }
   });
   it("its own song about something is refused under only this phone, and nothing is sent", async () => {
     const { run } = await app("platform/commandsRun.ts"), sing = () => run({ kind: "singOwnAbout", rest: "my secret" }, { name: "PIP", setTab: () => {}, close: () => {} });

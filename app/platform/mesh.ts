@@ -17,7 +17,7 @@ import { fit, UNFIT, unsaid } from "../../server/src/answersafe";   // C-700
 import type { Spoken } from "../state/types";
 import { deviceName, whoAmI } from "../state/me";   // C-319
 import { lendOf } from "./lend";   // C-360
-import { ringOf, type Kind, type Ring } from "./ring";
+import { chatRing, ringOf, type Kind, type Ring } from "./ring";
 import { hearBy } from "./hearRing";   // C-795
 import type { Aloud } from "./chatClient";   // C-795: a type only -- chat.ts imports this file, and gives it onTalk
 
@@ -133,8 +133,8 @@ export function onTalk(f: () => Promise<Aloud>, g: typeof forgotten = null) { be
 let cleared = 0;
 export function forgetTalk() { threads.talk.length = 0; cleared++; }
 // the hub's ear alone, told how far the recording may go
-const hubHears = async (audio: () => Promise<string>, ring: Ring, mime = "audio/mp4") =>
-  (await apiLater<{ heard?: string }>("/api/ai/hear", { audioBase64: await audio(), audioMime: mime, ring })).heard ?? "";
+const hubHears = async (audio: () => Promise<string>, ring: Ring, mime = "audio/mp4", chat = false) =>
+  (await apiLater<{ heard?: string }>("/api/ai/hear", { audioBase64: await audio(), audioMime: mime, ring, ...(chat ? { chat } : {}) })).heard ?? "";
 
 export async function meshTalk(o: { kind: Kind; name: string; recording?: string; audioBase64?: () => Promise<string>;
                                     audioMime?: string; text?: string }): Promise<MeshSpoken> {
@@ -239,12 +239,13 @@ export async function meshTalk(o: { kind: Kind; name: string; recording?: string
 }
 
 // C-739: only HEARD -- this phone's ear where it has one, else the hub's (POST /api/ai/hear) -- so TALK's wave can read the
-// first word for a trigger before anything is thought or said. C-795: no further than THE MIND's ring (hearRing.ts)
-export async function meshHear(recording: string, audioBase64: () => Promise<string>): Promise<string> {
-  const [ring, s] = await Promise.all([ringOf("talk"), sense()]), only = hearOnlyHere();
+// first word for a trigger before anything is thought or said. C-795: no further than THE MIND's ring (hearRing.ts); `chat`,
+// dictated in CHAT: by its ring, and marked as its words, which go by the relay only under ANYWHERE (net.ts chatWords)
+export async function meshHear(recording: string, audioBase64: () => Promise<string>, { chat = false } = {}): Promise<string> {
+  const [ring, s] = await Promise.all([chat ? chatRing() : ringOf("talk"), sense()]), only = hearOnlyHere();
   return hearBy(ring, {
     can: s.phone.hear, any: () => hearHere(recording), here: only && (() => only(recording)),
-    hub: !s.hub.there || OFFLINE ? null : () => hubHears(audioBase64, ring),
+    hub: !s.hub.there || OFFLINE ? null : () => hubHears(audioBase64, ring, undefined, chat),
   });
 }
 

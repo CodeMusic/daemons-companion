@@ -1,8 +1,13 @@
 // C-795: CHAT's small keys, in the conversation's own colours. Each is at least 44 points to a finger.
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { ActivityIndicator, PixelRatio, Platform, Pressable, View } from "react-native";
+import { Text, XStack, YStack, type TextProps } from "tamagui";
+import { GROWS_TO, lastLineRoom } from "../../shared/ui/chatSize";
 import { useColours } from "./useRoom";
+
+const ROOM = lastLineRoom(Platform.OS, PixelRatio.get());
+/** a message's words: as large as they are read, and every line of them drawn */
+export const Words = (p: TextProps) => <Text maxFontSizeMultiplier={GROWS_TO} paddingBottom={ROOM} {...p} />;
 
 type KeyProps = { label: string; name?: string; off?: boolean; onPress: () => void };
 /** a word to press */
@@ -63,6 +68,18 @@ export function SpeakKey({ doing, onPress }: { doing: "making" | "sounding" | nu
           </View>
         )}
     </Pressable>
+  );
+}
+/** a microphone */
+export function Mic() {
+  const { tint } = useColours();
+  return (
+    <View style={{ width: 16, height: 20 }}>
+      <View style={{ position: "absolute", left: 4.5, top: 0, width: 7, height: 12, borderRadius: 3.5, backgroundColor: tint }} />
+      <View style={{ position: "absolute", left: 1.5, top: 6, width: 13, height: 9, borderWidth: 1.75, borderTopWidth: 0, borderColor: tint, borderBottomLeftRadius: 6.5, borderBottomRightRadius: 6.5 }} />
+      <View style={{ position: "absolute", left: 7.125, top: 14.5, width: 1.75, height: 4, backgroundColor: tint }} />
+      <View style={{ position: "absolute", left: 4, top: 18, width: 8, height: 1.75, borderRadius: 1, backgroundColor: tint }} />
+    </View>
   );
 }
 const Wave = ({ left, top, size, colour }: { left: number; top: number; size: number; colour: string }) =>

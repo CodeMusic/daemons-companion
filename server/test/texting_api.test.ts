@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { makeServer } from "../src/api.js";
 import { DEFAULTS } from "../src/shared/config.js";
 import { Store } from "../src/shared/db.js";
+import { Texts } from "../src/shared/texts.js";
 import { WHERE_LINE } from "../src/damagotchi/textself.js";
 import { buildSave } from "./build_save.js";
 
@@ -73,5 +74,26 @@ describe("the texting door", () => {
   it("refuses a message without a sender or words", async () => {
     const { path } = await fetch(`${base}/api/text/settings`).then((r) => r.json());
     expect((await post(`${path}/message`, { text: "hi" })).status).toBe(400);
+  });
+  it("cannot write, read or forget the app's own conversation (C-795)", async () => {
+    const { path } = await fetch(`${base}/api/text/settings`).then((r) => r.json()), s = new Store(database), texts = new Texts(s);
+    const kept = () => (s.db.prepare("SELECT said FROM texts ORDER BY id").all() as { said: string }[]).map((r) => r.said);
+    s.db.exec("DELETE FROM texts");
+    texts.keep(99, "app", "app", "in the app", "yes");
+    texts.keep(99, "+1 555 0100", "+1 555 0100", "by text", "yes");
+    for (const from of ["app", " APP "]) {
+      expect((await post(`${path}/forget`, { daemon: "pip", from })).status).toBe(400);
+      expect((await post(`${path}/message`, { from, text: "hi" })).status).toBe(400);
+    }
+    expect(kept()).toEqual(["in the app", "by text"]);
+    await post(`${path}/message`, { from: "+1 555 0100", chat: "app", text: "talk to pip" });
+    await post(`${path}/message`, { from: "+1 555 0100", chat: "app", text: "what did I say?" });
+    expect(JSON.stringify(asked.at(-1).messages)).not.toContain("in the app");
+    expect(await post(`${path}/forget`, { daemon: "pip", from: "+1 555 0100" }).then((r) => r.json())).toEqual({ forgot: 2 });
+    texts.keep(99, "+1 555 0101", "+1 555 0101", "another's", "yes");
+    expect(await post(`${path}/forget`, { daemon: "pip" }).then((r) => r.json())).toEqual({ forgot: 1 });
+    expect(kept()).toEqual(["in the app"]);
+    expect(await post("/api/chat/forget", { daemon: 99 }).then((r) => r.json())).toMatchObject({ forgot: 1 });
+    expect(kept()).toEqual([]);
   });
 });

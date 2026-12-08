@@ -1,8 +1,10 @@
 // This phone hosting alone, and moving to or leaving a companion on a computer (C-111). (C-753: out of Settings.tsx.)
 import { useState } from "react";
 import { XStack, YStack } from "tamagui";
+import { unsentNow } from "../../platform/chat";
 import { ALONE, LOCAL, ON_PHONE, pairAgain, redrawWidgetNow, SERVER } from "../../platform/net";
 import { Action, Card, Eyebrow, Small } from "../../shared/ui/ui";
+import { leaveSaid } from "../../state/chatWords";
 import { Names } from "./SavePath";
 
 // C-350: SYSTEM -- a phone hosting on its own can pair with a companion on a computer instead
@@ -41,7 +43,7 @@ export function AloneSettings({ ink }: { ink: string }) {
 }
 
 // C-111: a phone paired with a companion can leave it -- to host the daemon on this phone alone (Delta's save through
-// Files), or to pair with another. The first tap only asks; nothing on the companion is changed or lost. DRAFT words.
+// Files), or to pair with another. The first tap only asks; nothing on the companion is changed or lost (C-795: what has not reached it is). DRAFT words.
 export function LeaveCompanionCard({ ink }: { ink: string }) {
   const [sure, setSure] = useState(false);
   if (!ON_PHONE) return null;
@@ -50,7 +52,7 @@ export function LeaveCompanionCard({ ink }: { ink: string }) {
       <Eyebrow>THIS PHONE</Eyebrow>
       {!ALONE ? <Names ink={ink} /> : null}
       <Small>{`Paired with ${SERVER}. Leave it to host your daemon on this phone alone, or to pair with another companion. ` +
-        "Everything stays on the companion; pairing back needs a new code from its site (SETTINGS, PAIR A PHONE)."}</Small>
+        `${leaveSaid(unsentNow())}; pairing back needs a new code from its site (SETTINGS, PAIR A PHONE).`}</Small>
       <XStack marginTop={4}>
         <Action label={sure ? "Tap again to leave this companion" : "Leave this companion"} ink={ink}
                 onPress={() => { if (sure) pairAgain(); else { setSure(true); setTimeout(() => setSure(false), 5000); } }} />

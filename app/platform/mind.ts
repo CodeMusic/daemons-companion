@@ -30,6 +30,14 @@ export async function hearHere(recording: string): Promise<string> {
   if (!Mind) throw new Error("this build has no mind of its own");   // DRAFT
   return (await Mind.hear(recording)).trim();
 }
+// C-795: heard on the phone itself or not at all, never sent to Apple: null in a build that cannot promise it
+export function hearOnlyHere(): ((recording: string) => Promise<string>) | null {
+  if (!Mind?.hearOnDevice) return null;
+  return async (recording) => {
+    try { return (await Mind!.hearOnDevice!(recording)).trim(); }
+    catch (e) { throw new Error((e as Error).message.split("Caused by: ").at(-1)); }   // the reason, without Expo's telling of it
+  };
+}
 export async function thinkHere(system: string, history: { said: string; answer: string }[], said: string): Promise<string> {
   if (!Mind) throw new Error("this build has no mind of its own");   // DRAFT
   return (await Mind.think(system, history, said)).trim();

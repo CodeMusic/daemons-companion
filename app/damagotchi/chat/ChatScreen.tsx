@@ -11,7 +11,7 @@ import { canPick } from "../../platform/playerPicture";
 import { chatTheme } from "../../shared/ui/chatTheme";
 import { closeChat, useChatOpen } from "../../state/chatOpen";
 import type { Room, Who } from "../../state/chatRoom";
-import { readOnly, saidBy, singAbout } from "../../state/chatWords";
+import { heardAs, readOnly, saidBy, singAbout } from "../../state/chatWords";
 import { useDark } from "../../state/look";
 import { ChatMenu } from "./ChatMenu";
 import { Composer } from "./Composer";
@@ -83,6 +83,12 @@ function Conversation({ who: asked, begun }: { who: Who; begun: boolean }) {
                 </>)}
               </YStack>
             )}
+          {seen.is === "talk" && seen.why ? (              /* over the box, where it is seen: the messages are read from their end */
+            <XStack alignItems="center" justifyContent="center" flexWrap="wrap" columnGap={14} paddingHorizontal={16} paddingVertical={4} backgroundColor={c.card} borderTopWidth={1} borderTopColor={c.line}>
+              <Text flexShrink={1} fontSize={14} lineHeight={19} color={c.soft} textAlign="center" accessibilityLiveRegion="polite" accessibilityLabel={heardAs(seen.why)}>{seen.why}</Text>
+              <WordKey label="Read again" name="Read the conversation again" onPress={() => { void room.refresh(); }} />
+            </XStack>
+          ) : null}
           <SongStrip song={song} />
           {who.out
             ? <Composer name={who.nickname} draft={seen.draft} busy={seen.thinking !== null} hint={seen.is === "new" ? `Say hello to ${who.nickname}` : "Message"} bottom={bottom}
@@ -106,7 +112,7 @@ function SongStrip({ song }: { song: string }) {
   if (!words && !why) return null;
   return (
     <ScrollView style={{ flexGrow: 0, flexShrink: 0, maxHeight: 150, backgroundColor: c.card, borderTopWidth: 1, borderTopColor: c.line }} contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 10, alignItems: "center" }}>
-      <Text fontSize={why ? 15 : 17} lineHeight={why ? 21 : 25} textAlign="center" color={why ? c.soft : c.text}>{words ?? why}</Text>
+      <Text fontSize={why ? 15 : 17} lineHeight={why ? 21 : 25} textAlign="center" color={why ? c.soft : c.text} accessibilityLabel={heardAs(words ?? why ?? "")}>{words ?? why}</Text>
       {why ? <WordKey label="OK" onPress={chatSound.stop} /> : null}
     </ScrollView>
   );

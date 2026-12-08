@@ -22,6 +22,7 @@ const save = (o: { emb?: boolean } = {}) => writeFileSync(savePath, buildSave({ 
   { personality: EMB, otId: 7, species: 7, nickname: "EMBER", level: 40, exp: 64000, away: o.emb !== false },
   { personality: PLAIN, otId: 7, species: 7, nickname: NAMES["7"].name, level: 4, away: true }] }, { counter: 0, party: [] }] }));
 
+let tiinyDown = false;                 // its thinking alone
 const spoken: { input: string; instructions?: string }[] = [], chatted: any[] = [];
 const wav = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(40), Buffer.from([1, 2, 3])]);
 const listen = (s: Server) => new Promise<string>((r) => s.listen(0, "127.0.0.1", () => r(`http://127.0.0.1:${(s.address() as AddressInfo).port}`)));
@@ -30,6 +31,7 @@ const tiiny = createServer((req, res) => {
   req.on("data", (c) => (b += c)).on("end", () => {
     if (req.url === "/v1/audio/speech") { spoken.push(JSON.parse(b)); res.writeHead(200, { "content-type": "audio/wav" }); return void res.end(wav); }
     if (req.url?.endsWith("/chat/completions")) {
+      if (tiinyDown) { res.writeHead(503); return void res.end("{}"); }
       chatted.push(JSON.parse(b)); res.writeHead(200, { "content-type": "application/json" });
       return void res.end(JSON.stringify({ choices: [{ message: { role: "assistant", content: Array(16).fill("la la la la la la la la").join("\n") } }] }));
     }
@@ -48,7 +50,7 @@ beforeAll(async () => {
   store.setSetting("tiiny.url", `${tiinyAt}/v1`);
   for (const k of ["model", "quick"]) store.setSetting(`tiiny.${k}`, "fake");
   store.setSetting("tiiny.tts", "fake-tts");
-  server = makeServer({ ...DEFAULTS, database: ":memory:", savePath, edition: "CONTEXT" as const,
+  server = makeServer({ ...DEFAULTS, database: join(dir, "c.db"), savePath, edition: "CONTEXT" as const,
                         talk: { url: `${await listen(n8n)}/webhook`, secretEnv: "CHAT_TEST_SECRET" } }, store);
   base = await listen(server);
 });
@@ -171,5 +173,77 @@ describe("its song, by name (C-795)", () => {
     expect([r.status, r.code]).toEqual([409, "home"]);
     expect((await post("/api/sing/own", { about: "the sea", personality: "pip" })).status).toBe(400);
     expect(chatted).toEqual([]);
+  });
+});
+
+// the words a song is made from are the player's own, out of their chat: written at home, sung at home, said at home
+describe("a song's words stay in the house (C-795)", () => {
+  const farAsked: string[] = [], real = globalThis.fetch;
+  const far = createServer((req, res) => {
+    let b = "";
+    req.on("data", (c) => (b += c)).on("end", () => {
+      if (/the sea|my secret/.test(b)) farAsked.push(b);                 // not its trial as it is given
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ data: [{ id: "far" }], choices: [{ message: { role: "assistant", content: Array(16).fill("far far far far far far far far").join("\n") } }] }));
+    });
+  });
+  let id = "";
+  beforeAll(async () => {
+    const r = await post("/api/talk/settings", { endpoint: { name: "FAR", url: `${await listen(far)}/v1`, model: "far", world: true } });
+    id = r.endpoints?.find((e: any) => e.name === "FAR")?.id;
+    expect(id).toBeTruthy();
+    globalThis.fetch = (async (u: any, o: any) => {                     // a singing door, or a Tiiny, given somewhere out in the world
+      if (!String(u).includes(".example.com")) return real(u, o);
+      farAsked.push(`${u} ${o?.body ?? ""}`);
+      return new Response("{}", { status: 500 });
+    }) as typeof fetch;
+  });
+  beforeEach(() => { farAsked.length = 0; tiinyDown = true; });
+  afterAll(async () => { globalThis.fetch = real; tiinyDown = false; store.setSetting("sing.url", null); await post("/api/talk/settings", { forgetEndpoint: id }); far.close(); });
+
+  it("with no ring given and no daemon named, the endpoint out in the world may write them, as before", async () => {
+    expect((await post("/api/sing/own", { about: "the sea" })).status).toBe(200);
+    expect(farAsked.length).toBeGreaterThan(0);
+    farAsked.length = 0;
+    expect((await post("/api/sing/words", { about: "the sea", lines: [8, 8] })).status).toBe(200);
+    expect(farAsked.length).toBeGreaterThan(0);
+  });
+  it("CHAT's, a daemon named: it is never asked, whatever ring is said", async () => {
+    for (const more of [{}, { ring: "home" }, { ring: "anywhere" }]) {
+      expect((await post("/api/sing/own", { about: "my secret", personality: EMB, ...more })).status).toBe(503);
+      expect(farAsked).toEqual([]);
+    }
+  });
+  it("TALK's, only at home: it is never asked", async () => {
+    expect((await post("/api/sing/own", { about: "my secret", ring: "home" })).status).toBe(503);
+    expect(farAsked).toEqual([]);
+  });
+  it("nor are the words sent to a singing door out in the world; one at home, they are said to", async () => {
+    tiinyDown = false;
+    store.setSetting("sing.url", "https://sing.example.com");
+    for (const b of [{ personality: EMB }, { ring: "home" }]) {
+      const r = await post("/api/sing/own", { about: "my secret", ...b });
+      expect([r.status, r.sung]).toEqual([200, null]);
+    }
+    await new Promise((k) => setTimeout(k, 50));
+    expect(farAsked).toEqual([]);
+    expect((await post("/api/sing/own", { about: "the sea" })).sung).not.toBeNull();   // anywhere: as before
+    await new Promise((k) => setTimeout(k, 50));
+    expect(farAsked.some((x) => x.includes("sing.example.com"))).toBe(true);
+  });
+  it("nor said, nor heard, by a Tiiny out in the world, only at home", async () => {
+    const was = store.getSetting("tiiny.url")!;
+    store.setSetting("tiiny.url", "https://tiiny.example.com/v1");
+    try {
+      for (const stream of [false, true]) await post("/api/ai/speak", { text: "my secret song", personality: EMB, ring: "home", stream });
+      expect(farAsked).toEqual([]);
+      expect(n8nAsked).toEqual([]);
+      store.setSetting("tiiny.asr", "fake-asr");
+      const hear = (more: object) => post("/api/ai/hear", { audioBase64: wav.toString("base64"), audioMime: "audio/wav", ...more });
+      await hear({ ring: "home" });
+      expect(farAsked).toEqual([]);
+      await hear({});
+      expect(farAsked.length).toBeGreaterThan(0);                       // anywhere: as before
+    } finally { store.setSetting("tiiny.url", was); store.setSetting("tiiny.asr", null); }
   });
 });

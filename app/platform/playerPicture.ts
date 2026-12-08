@@ -23,7 +23,8 @@ function set(next: string | null) {
   told.forEach((f) => f());
 }
 export const canPick = () => ON_PHONE && !!PICKER;
-export const usePicture = () => useSyncExternalStore((f) => { told.add(f); return () => { told.delete(f); }; }, uri, () => null);
+const listen = (f: () => void) => { told.add(f); return () => { told.delete(f); }; }, none = () => null;
+export const usePicture = () => useSyncExternalStore(listen, uri, none);
 export async function pickPicture(): Promise<void> {
   if (!PICKER) return;
   const d = dir();

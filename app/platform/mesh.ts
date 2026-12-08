@@ -12,12 +12,13 @@
 // Every word DRAFT.
 import * as SecureStore from "expo-secure-store";
 import { ALONE, api, apiLater, apiLive, OFFLINE, ON_PHONE, homeBase } from "./net";
-import { canHear, canThink, hearHere, mindHere, sayHere, selfText, thinkHere } from "./mind";
+import { canHear, canThink, hearHere, hearOnlyHere, mindHere, sayHere, selfText, thinkHere } from "./mind";
 import { endpoint, endpointThink, staysHome } from "./endpoint";
 import { fit, UNFIT, unsaid } from "../../server/src/answersafe";   // C-700
 import type { Spoken } from "../state/types";
 import { deviceName, whoAmI } from "../state/me";   // C-319
 import { lendOf } from "./lend";   // C-360
+import { hearBy } from "./hearRing";   // C-795
 
 export type Ring = "anywhere" | "home" | "phone";
 export type Kind = "talk" | "guide";
@@ -206,14 +207,14 @@ export async function meshTalk(o: { kind: Kind; name: string; recording?: string
 }
 
 // C-739: only HEARD -- this phone's ear where it has one, else the hub's (POST /api/ai/hear) -- so TALK's wave can read the
-// first word for a trigger before anything is thought or said. C-795: under ONLY THIS PHONE the recording never leaves it
+// first word for a trigger before anything is thought or said. C-795: no further than THE MIND's ring (hearRing.ts)
 export async function meshHear(recording: string, audioBase64: () => Promise<string>): Promise<string> {
-  const [ring, s] = await Promise.all([ringOf("talk"), sense()]);
-  if (s.phone.hear) { try { const h = (await hearHere(recording)).trim(); if (h || ring === "phone") return h; } catch (e) { if (ring === "phone") throw e; } }
-  if (ring === "phone") throw new Error("This phone cannot hear it, and THE MIND is set to ONLY THIS PHONE.");   // DRAFT
-  if (!s.hub.there || OFFLINE) throw new Error("Nothing could hear it: this phone cannot, and the hub is out of reach.");   // DRAFT
-  const r = await apiLater<{ heard?: string; error?: string }>("/api/ai/hear", { audioBase64: await audioBase64(), audioMime: "audio/mp4" });
-  return (r.heard ?? "").trim();
+  const [ring, s] = await Promise.all([ringOf("talk"), sense()]), only = hearOnlyHere();
+  return hearBy(ring, {
+    can: s.phone.hear, any: () => hearHere(recording), here: only && (() => only(recording)),
+    hub: !s.hub.there || OFFLINE ? null
+      : async () => (await apiLater<{ heard?: string }>("/api/ai/hear", { audioBase64: await audioBase64(), audioMime: "audio/mp4", ring })).heard ?? "",
+  });
 }
 
 // "heard here · thought on the Tiiny · said by the hub"

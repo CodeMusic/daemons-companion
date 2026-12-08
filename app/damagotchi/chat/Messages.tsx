@@ -12,7 +12,7 @@ const NEAR = 40;                       // this close to the end is at it
 
 type Props = { room: Room; place: (face: ReactNode) => ReactNode; onEarlier: () => void; onAgain: (turn: string) => void; onEdit: (turn: string) => void };
 
-export function Messages({ room: { who, turns, thinking, more, reading, why }, place, onEarlier, onAgain, onEdit }: Props) {
+export function Messages({ room: { who, turns, thinking, more, reading }, place, onEarlier, onAgain, onEdit }: Props) {
   const c = useColours();
   const list = useRef<ScrollView>(null);
   const follow = useFollow(list);
@@ -24,7 +24,6 @@ export function Messages({ room: { who, turns, thinking, more, reading, why }, p
                 maintainVisibleContentPosition={{ minIndexForVisible: 1 }} {...follow.props}>
       <YStack alignItems="center">
         {more ? <WordKey label={reading ? "…" : "Show earlier messages"} off={reading} onPress={() => { follow.end(); onEarlier(); }} /> : null}
-        {why ? <Text fontSize={13} lineHeight={18} color={c.soft} textAlign="center">{why}</Text> : null}
       </YStack>
       {turns.map((t, i) => (
         <YStack key={t.turn} gap={14}>

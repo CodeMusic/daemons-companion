@@ -8,4 +8,5 @@ const heard = new Set<() => void>();
 const tell = () => heard.forEach((f) => f());
 export function openChat(who: Who, begun: boolean) { open = { who, begun }; tell(); }
 export function closeChat() { if (open) { open = null; tell(); } }
-export const useChatOpen = () => useSyncExternalStore((f) => { heard.add(f); return () => { heard.delete(f); }; }, () => open, () => open);
+const listen = (f: () => void) => { heard.add(f); return () => { heard.delete(f); }; }, look = () => open;
+export const useChatOpen = () => useSyncExternalStore(listen, look, look);

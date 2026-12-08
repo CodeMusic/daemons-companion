@@ -1900,8 +1900,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     return row ? voiceRecipe({ types: row.types, category: row.category, species }, null, store.getSetting(`voice.recipe.${species}`) ?? "") : null;
   };
   /** C-739: a line of words for each phrase of a daemon's own song, `counts` syllables long, about what was asked. */
-  const wordsFor = async (who: string, about: string, counts: number[]): Promise<string[]> => {
-    const w = ledgered({ kind: "work", title: `words for ${who}'s own song`, quick: true });   // DRAFT
+  // C-795: `home` -- about what the player said: written by a mind at home or not at all, and not waited for past a minute
+  const wordsFor = async (who: string, about: string, counts: number[], home = false): Promise<string[]> => {
+    const w = ledgered({ kind: "work", title: `words for ${who}'s own song`, quick: true, ...(home ? { ring: "home" as const } : {}) });   // DRAFT
+    const late = home ? setTimeout(w.abort, 60_000) : undefined;
     const system = `You are ${who}, a small creature who lives with the player. You are putting words to your own song's melody. ` +
                    `Write exactly ${counts.length} short lines, one per line, no numbering, no title, about what the player asks. ` +
                    `Line lengths in syllables, in order: ${counts.join(", ")}. Fill each line: whole phrases, never one or two words. ` +
@@ -1913,6 +1915,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       const again = await ask(tooLongOrShort(about, out, counts));
       if (again.length && misfit(again, counts) < misfit(out, counts)) out = again;
     }
+    clearTimeout(late);
     w.end(out.length ? "done" : "failed", out.length ? {} : { error: "no words came" });
     return out;
   };
@@ -3470,10 +3473,12 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const song = singer ? core.songOfDaemon(store, singer, new Date()) : null, part = song && songOf(song.species, song.shiny).at(-1);
         if (!song || !part) return send(res, 404, { error: "It has no song of its own to sing yet." });   // DRAFT
         if (!house.any) return send(res, 503, { error: "Nothing in the house can write words just now." });            // DRAFT
-        const lines = await wordsFor(singer?.nickname ?? "a daemon", about, phrasesOf(part).map((p) => p.notes).slice(0, 16));
+        const home = !!who || b.ring === "home";               // C-795: CHAT's is made from what was said there, so it never leaves the house
+        const lines = await wordsFor(singer?.nickname ?? "a daemon", about, phrasesOf(part).map((p) => p.notes).slice(0, 16), home);
         if (!lines.length) return send(res, 503, { error: "No words came." });   // DRAFT
         const set = setLines(part, song.share, lines), recipe = singRecipe(song.species);
-        const free = !!singDoor((k) => store.getSetting(k)) && sungVerses().list().filter((x) => x.state === "making").length < 4;
+        const door = singDoor((k) => store.getSetting(k));
+        const free = !!door && (!home || atHome(door.base)) && sungVerses().list().filter((x) => x.state === "making").length < 4;
         const x = set && recipe && free
           ? sungVerses().ask({ name: "about", bpm: part.bpm, ring: SONGS.ring ?? 2.5, notes: set.notes, sung: set.sung }, recipe, song.species) : undefined;
         return send(res, 200, { lines: x ? set!.lines : lines, part, share: song.share, sung: sungOut(x) });
@@ -4022,9 +4027,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // An INDEX reading (or any line in the INDEX voice), from where index.voice says -- and each falls back on the
       // other: the module when n8n cannot be reached (n8n() checks first) or its call fails, as it does away from
       // roverbyteseer (the user, 2026-10-28); n8n when the module cannot
-      const fromModule = async (text: string, recipe?: string): Promise<Record<string, unknown> | null> => {
+      const fromModule = async (text: string, recipe?: string, home = false): Promise<Record<string, unknown> | null> => {
         if (!house.any) return null;
-        try { const v = await house.voice(text, recipe); return v && v.audio.length ? { audioBase64: Buffer.from(v.audio).toString("base64"), audioMime: "audio/wav", provider: v.provider } : null; }
+        try { const v = await house.voice(text, recipe, home); return v && v.audio.length ? { audioBase64: Buffer.from(v.audio).toString("base64"), audioMime: "audio/wav", provider: v.provider } : null; }
         catch { return null; }
       };
       // recipe (C-303): a daemon's own voice for what it says of itself; without one, the INDEX's voice.
@@ -4229,7 +4234,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (!house.any) return send(res, 503, { error: "Nothing in the house can hear just now." });                       // DRAFT
         return answer(PRIORITY.inHand, async () => {
           const w = await heardAs(Buffer.from(b.audioBase64, "base64"), String(b.audioMime ?? "audio/mp4"));
-          const heard = ((await house.transcribe(new Uint8Array(Buffer.from(w.audioBase64, "base64"))).catch(() => null)) ?? "").trim();
+          const heard = ((await house.transcribe(new Uint8Array(Buffer.from(w.audioBase64, "base64")), undefined, b.ring === "home").catch(() => null)) ?? "").trim();
           return heard ? { heard } : { error: "Nothing was heard." };                                                       // DRAFT
         });
       }
@@ -4700,7 +4705,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         // sent as it is made: the link at once, the first words in about two seconds. Not through the relay (it carries a
         // whole answer, not a stream), and only the Tiiny streams; anything else is said whole, as below.
         if (b.stream === true && !relayed && (b.daemon === true || b.reader === true || namedText) && typeof b.text === "string" && b.text.trim()) {
-          const t = tiinyNow();
+          const near = (url: string) => b.ring !== "home" || atHome(url);   // C-795: a Tiiny's address may be given anywhere
+          const now = tiinyNow(), t = now && near(now.at.url) ? now : null;
           const recipe = asNamed ?? (b.daemon === true ? voiceFor(ecfg, store, deviceId).recipe : store.getSetting("voice.recipe.index") || INDEX_VOICE);
           // where a voice stream is named (roverbyteseer's forwarder past LiteLLM), all of it at once, streamed straight
           // through; else, or when that will not start, all of it at once through LiteLLM (handed on only when whole).
@@ -4708,7 +4714,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           // new speaker for every request (measured: the same line twice, two voices; a seed does not hold it), so a
           // talk asked a sentence at a time changed voice between sentences
           const whole = b.text.slice(0, 600), at = t?.at;
-          if (at?.tts && at.stream) {
+          if (at?.tts && at.stream && near(at.stream)) {
             const id = streams.open(), enc = mp3Into(streams, id);          // the encoder starting while the Tiiny begins
             const st = await tiinySpeakStream({ ...at, url: at.stream }, whole, recipe, fetch, 20_000);
             if (!st) enc.kill();
@@ -4736,7 +4742,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         // ({reader: true}: the same in the reader's voice -- the GUIDE's answers)
         if ((b.daemon === true || b.reader === true || namedText) && typeof b.text === "string" && b.text.trim()) {
           const text = b.text.replace(/\n/g, " ").slice(0, 600), recipe = asNamed ?? (b.daemon === true ? voiceFor(ecfg, store, deviceId).recipe : undefined);
-          if (b.ring === "home") return answer(PRIORITY.reading, async () => (await fromModule(text, recipe)) ?? { error: "No voice in the house could say it." });   // DRAFT
+          if (b.ring === "home") return answer(PRIORITY.reading, async () => (await fromModule(text, recipe, true)) ?? { error: "No voice in the house could say it." });   // DRAFT
           return answer(PRIORITY.reading, () => readAloud(text, recipe));
         }
         // C-323: {voice} -- whose voice reads the words: "daemon", "player", "index", "entry", "book:<id>"

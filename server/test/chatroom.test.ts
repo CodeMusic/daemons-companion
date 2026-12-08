@@ -6,6 +6,7 @@ const app = (f: string) => import(/* @vite-ignore */ new URL(`../../app/${f}`, i
 const { ChatRoom, SAID_MOST } = await app("state/chatRoom.ts");
 const W = await app("state/chatWords.ts");
 const { OneSound } = await app("sound/oneSound.ts");
+const { playing, LOAD_MS } = await app("sound/playing.ts");
 
 const at = (n: number) => new Date(Date.UTC(2026, 11, 8, 12, n)).toISOString();
 const T = (n: number, more: object = {}) => ({ turn: `t${n}`, said: `said ${n}`, answer: `answer ${n}`, at: at(n), ...more });
@@ -167,6 +168,34 @@ describe("its pages", () => {
   });
 });
 
+describe("one answered after all", () => {
+  it("found on an earlier page, it is its answer that is shown, and it is not owed any more", async () => {
+    const kept = { 7: { draft: "", unsaid: [{ turn: "t1", said: "said 1", at: at(1), why: "no" }] } };
+    const x = room({ page: async (_d: number, before?: number) => (before ? pageOf([T(1)]) : pageOf([T(5)], { more: true, oldest: 5 })) }, PIP, true, kept);
+    await x.r.refresh();
+    expect(x.now().turns[0]).toMatchObject({ turn: "t1", answer: null });
+    await x.r.earlier();
+    expect(x.now().turns[0]).toMatchObject({ turn: "t1", answer: "answer 1" });
+    expect(x.now().turns[0].why).toBeUndefined();
+    expect(x.kept[7]).toBeUndefined();
+  });
+  it("read while it was still being waited for, its words are shown, and are not put back in the box", async () => {
+    const g = gate<any>(), x = room({ say: () => g.p, page: async () => pageOf([{ turn: "id1", said: "hi", answer: "hello", at: at(30) }]) });
+    x.r.type("hi"); x.r.send();
+    await x.r.refresh();
+    expect(x.now()).toMatchObject({ thinking: "id1", turns: [{ turn: "id1", answer: "hello" }] });
+    expect(W.drawnAs(x.now().turns[0], true)).toBe("answer");           // never the dots and the answer both
+    g.bad(no("home"));
+    await tick();
+    expect(x.now()).toMatchObject({ thinking: null, draft: "" });
+  });
+  it("dots while there is no answer and it is thought about; why not, when it is not", () => {
+    expect(W.drawnAs({ answer: null }, true)).toBe("dots");
+    expect(W.drawnAs({ answer: null }, false)).toBe("failed");
+    expect(W.drawnAs({ answer: "yes" }, false)).toBe("answer");
+  });
+});
+
 describe("deleted", () => {
   it("is all gone here, and a page read before it does not bring it back", async () => {
     const g = gate<any>(), pages = [Promise.resolve(pageOf([T(1)], { more: true, oldest: 1 })), g.p], x = room({ page: () => pages.shift()! }, PIP, true);
@@ -265,5 +294,27 @@ describe("one sound at a time", () => {
     expect(s.look()).toEqual({ on: null, failed: { key: "a", why: "no voice" } });
     await s.toggle("b", async () => {});
     expect(s.look().failed).toBeNull();
+  });
+  it("waits for what must be over first, and is not made if it is stopped meanwhile", async () => {
+    const s = new OneSound(), g = gate<void>(), did: string[] = [];
+    s.before.add(() => g.p.then(() => { did.push("recording over"); }));
+    const a = s.toggle("a", async () => { did.push("made"); });
+    expect(s.look().on).toMatchObject({ key: "a", doing: "making" });
+    g.yes(); await a;
+    expect(did).toEqual(["recording over", "made"]);
+    const h = gate<void>(); s.before.clear(); s.before.add(() => h.p);
+    const b = s.toggle("b", async () => { did.push("b"); });
+    s.stop(); h.yes(); await b;
+    expect(did).not.toContain("b");
+  });
+  it("one stopped from outside is over; one only waiting for more of itself is not, yet", () => {
+    const go = { playing: true, buffering: false }, off = { playing: false, buffering: false };
+    const r = playing(0);
+    expect([r({ ...off, at: 0 }, 100), r({ ...go, at: 0.1 }, 200), r({ ...go, at: 1 }, 1000)]).toEqual(["loading", "begun", "going"]);
+    expect(r({ ...off, at: 1 }, 2000)).toBe("going");
+    expect(r({ ...go, at: 1.2 }, 4500)).toBe("going");                  // a short call declined: it goes on
+    expect(r({ playing: false, buffering: true, at: 1.2 }, 12_000)).toBe("going");
+    expect(r({ ...off, at: 1.2 }, 12_100)).toBe("stopped");
+    expect(playing(0)({ ...off, at: 0 }, LOAD_MS + 1)).toBe("failed");
   });
 });

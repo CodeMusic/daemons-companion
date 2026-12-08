@@ -10,6 +10,8 @@ export class OneSound {
   private stops: (() => void)[] = [];
   private now: SoundNow = { on: null, failed: null };
   private told = new Set<() => void>();
+  /** what must be over before a sound is made (a dictation: playing would cut its recording off) */
+  readonly before = new Set<() => Promise<void>>();
   subscribe = (f: () => void) => { this.told.add(f); return () => { this.told.delete(f); }; };
   look = () => this.now;
   private set(n: SoundNow) { this.now = n; [...this.told].forEach((f) => f()); }
@@ -30,6 +32,8 @@ export class OneSound {
     this.set({ on: { key, doing: "making" }, failed: null });
     let why: string | null = null;
     try {
+      if (this.before.size) await Promise.all([...this.before].map((f) => f().catch(() => {})));
+      if (!still()) return;
       await make({
         still,
         begun: (words) => { if (still()) this.set({ on: { key, doing: "sounding", words }, failed: null }); },

@@ -14,6 +14,8 @@ export const inOrder = <T extends { out: boolean }>(chats: T[]): { out: T[]; hom
 export const lastLine = (c: Row): string => (c.last ? oneLine(c.last.answer) : HELLO);
 /** a row, as VoiceOver hears it */
 export const rowSaid = (c: Row): string => sayable(`${c.nickname}, ${c.out ? `level ${c.level}` : "home in the game"}. ${lastLine(c)}`);   // DRAFT
+/** any words, as VoiceOver hears them */
+export const heardAs = (words: string): string => sayable(words);
 /** a message, as VoiceOver hears it */
 export const saidBy = (who: string, words: string): string => sayable(`${who}: ${words}`);
 
@@ -33,6 +35,9 @@ export function whyNot(no: { code?: string; message?: string; status?: number },
 /** why it cannot be written to: instead of the box */
 export const readOnly = (name: string, gone: boolean, draft: string): string =>
   (gone ? `${name} is not in your save any more.` : `${name} is home, in the game. SEND ${name} out again to write.`) + (draft.trim() ? " What you wrote is kept." : "");   // DRAFT
+
+/** what is drawn under a message: its answer, the dots while it is thought about, or why there is none */
+export const drawnAs = (t: Pick<Turn, "answer">, thinking: boolean): "answer" | "dots" | "failed" => (t.answer !== null ? "answer" : thinking ? "dots" : "failed");
 
 /** by whom, where that is worth saying */
 export const answeredBy = (by: string | undefined, device: string): string | null => (by === "this phone" ? `Answered by this ${device}` : null);   // DRAFT

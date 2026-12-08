@@ -4,7 +4,7 @@ import { Animated, Platform } from "react-native";
 import { Text, XStack, YStack } from "tamagui";
 import { chatSound, speak } from "../../platform/chatVoice";
 import { canCopy, copyWords } from "../../platform/copy";
-import { answeredBy, saidBy } from "../../state/chatWords";
+import { answeredBy, drawnAs, saidBy } from "../../state/chatWords";
 import type { Turn } from "../../state/chatTurns";
 import { FACE, GAP, Mine, Sprite } from "./Face";
 import { SpeakKey, WordKey } from "./parts";
@@ -16,13 +16,14 @@ const DEVICE = Platform.OS === "ios" && Platform.isPad ? "iPad" : "iPhone";
 type Props = {
   turn: Turn; daemon: number; species: number; name: string;
   thinking: boolean;
-  out: boolean;                        // it can be heard, and tried again
+  out: boolean;                        // it can be heard, and a message edited or tried again
   place: (face: ReactNode) => ReactNode;   // round its face: where the big picture shrinks to
   onAgain: (turn: string) => void; onEdit: (turn: string) => void;
 };
 
 export const Said = memo(function Said({ turn: t, daemon, species, name, thinking, out, place, onAgain, onEdit }: Props) {
   const c = useColours();
+  const as = drawnAs(t, thinking);
   const face = place(<Sprite species={species} size={FACE} stage={c.stage} />);
   return (
     <YStack gap={14}>
@@ -33,17 +34,19 @@ export const Said = memo(function Said({ turn: t, daemon, species, name, thinkin
           </YStack>
           <Mine />
         </XStack>
-        {t.answer === null && !thinking ? (
+        {as === "failed" ? (
           <YStack alignItems="flex-end" paddingLeft={36}>
             <Text fontSize={15} lineHeight={20} color={c.soft} textAlign="right" accessibilityLiveRegion="polite">{t.why ?? "This was not answered."}</Text>
-            <XStack gap={20} flexWrap="wrap" justifyContent="flex-end">
-              <WordKey label="Edit" name="Edit this message" onPress={() => onEdit(t.turn)} />
-              {out ? <WordKey label="Try again" onPress={() => onAgain(t.turn)} /> : null}
-            </XStack>
+            {out ? (                                       /* at home, there is no box to edit it in */
+              <XStack gap={20} flexWrap="wrap" justifyContent="flex-end">
+                <WordKey label="Edit" name="Edit this message" onPress={() => onEdit(t.turn)} />
+                <WordKey label="Try again" onPress={() => onAgain(t.turn)} />
+              </XStack>
+            ) : null}
           </YStack>
         ) : null}
       </YStack>
-      {thinking ? <XStack alignItems="flex-end" gap={GAP}>{face}<Dots name={name} /></XStack> : null}
+      {as === "dots" ? <XStack alignItems="flex-end" gap={GAP}>{face}<Dots name={name} /></XStack> : null}
       {t.answer !== null ? <Answer id={t.turn} daemon={daemon} name={name} words={t.answer} by={t.by} out={out} face={face} /> : null}
     </YStack>
   );

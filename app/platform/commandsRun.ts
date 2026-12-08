@@ -6,7 +6,7 @@ import type { Command } from "../../server/src/shared/voicecommands";
 import type { SongPart } from "../../server/src/damagotchi/ownsong";
 import { phrasesOf } from "../../server/src/damagotchi/singabout";
 import { api, apiLater, authHeader, homeBase } from "./net";
-import type { Ring } from "./mesh";
+import { ringOf, type Ring } from "./mesh";
 import { voiceUri } from "./voiceFile";
 import { ownSongUri } from "../sound/ownSong";
 import { siteOf, tabOf, SITES, placeName } from "../state/places";
@@ -78,7 +78,10 @@ export async function run(cmd: Command, ctx: Ctx): Promise<Done> {
 export async function singAbout(about: string, named?: { personality: number; ring: Ring }): Promise<Done> {
   stopAll();
   const mine = turn;
-  const { lines, part, share, sung } = await apiLater<Own>("/api/sing/own", { about, ...(named ? { personality: named.personality } : {}) });
+  // what is sung about is the player's own words: the hub is told how far they may go, and nowhere past it under ONLY THIS PHONE
+  const said = named?.ring ?? await ringOf("talk"), ring: Ring = said === "phone" ? "home" : said;
+  const who = named ? { personality: named.personality } : {};
+  const { lines, part, share, sung } = await apiLater<Own>("/api/sing/own", { about, ring, ...who });
   if (turn !== mine) return { line: "" };
   const melody = ownSongUri(part, share);
   // C-740: SUNG on the melody's own notes, when the singing door has made it
@@ -92,7 +95,7 @@ export async function singAbout(about: string, named?: { personality: number; ri
   // else spoken: each line in its voice, made before the melody starts, then said at its phrase
   const phrases = phrasesOf(part);
   const voices = await Promise.all(lines.map((text) =>
-    apiLater<{ audioBase64?: string | null }>("/api/ai/speak", { text, ...(named ?? { daemon: true }) }).then((r) => r.audioBase64 ?? null).catch(() => null)));
+    apiLater<{ audioBase64?: string | null }>("/api/ai/speak", { text, ring, ...(named ? who : { daemon: true }) }).then((r) => r.audioBase64 ?? null).catch(() => null)));
   if (turn !== mine) return { line: "" };
   if (melody) play(melody);
   voices.forEach((b64, i) => { if (b64 && phrases[i]) play(voiceUri(`sung-${i}`, b64), phrases[i].at); });

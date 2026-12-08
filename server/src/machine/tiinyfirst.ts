@@ -82,13 +82,15 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
     try { return await was.talk(a, deadlineMs); } catch (e) { throw Object.assign(e as Error, { unfit }); }   // C-795: the same failure, marked: a chat is never met with silence
   };
   // C-303: a reading is in the INDEX's voice unless it comes with a recipe -- a daemon telling of itself, in its own
-  house.voice = async (text: string, recipe?: string) => {
-    const t = now();
+  // C-795: `home`, and a Tiiny whose address is out in the world neither says nor hears it
+  const near = (home: boolean) => { const t = now(); return t && home && !atHome(t.at.url) ? null : t; };
+  house.voice = async (text: string, recipe?: string, home = false) => {
+    const t = near(home);
     if (t?.at.tts) { const v = await tiinySpeak(t.at, text, recipe || indexRecipe()); if (v) return { audio: v.audio, provider: `tiiny:${t.at.tts}` }; }
     return was.voice(text, recipe);
   };
-  house.transcribe = async (wav: Uint8Array, signal?: AbortSignal) => {   // C-518 night 8: signal stops it, at either ear
-    const t = now();
+  house.transcribe = async (wav: Uint8Array, signal?: AbortSignal, home = false) => {   // C-518 night 8: signal stops it, at either ear
+    const t = near(home);
     if (t?.at.asr) { const heard = await tiinyHear(t.at, wav, fetch, 120_000, signal); if (heard) return heard; }
     if (signal?.aborted) return null;
     const heard = await was.transcribe(wav, signal);

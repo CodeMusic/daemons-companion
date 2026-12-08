@@ -20,7 +20,7 @@ leaving.add({ send: async () => {}, clear: () => { last = null; closeChat(); } }
 export function ChatList({ ink }: { ink: string }) {
   const [found, setFound] = useState<Found | null>(last), [why, setWhy] = useState("");
   const fresh = useFresh(), open = useChatOpen();
-  const load = useCallback(() => chatsList().then((f) => { last = f; setFound(f); setWhy(""); }, (e) => setWhy(whyNot(e, "It", false))), []);
+  const load = useCallback(() => chatsList().then((f) => { last = f; setFound(f); setWhy(""); }, (e) => setWhy(whyNot(e, "The hub", false))), []);
   useEffect(() => { if (!open) load(); }, [load, fresh, open]);      // and again as a conversation is left
   useEffect(() => closeChat, []);                          // the page left, by whatever way: its conversation with it
 

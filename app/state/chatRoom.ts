@@ -70,7 +70,7 @@ export class ChatRoom {
   subscribe = (f: () => void) => { this.told.add(f); return () => { this.told.delete(f); }; };
   look = (): Room => this.seen;
   private draw(typed = false): Room {
-    if (!typed) this.turns = merged([], [...this.above, ...this.newest, ...this.unsaid.map(({ why, ...u }) => ({ ...u, answer: null, ...(u.turn === this.thinking || !why ? {} : { why }) }))]);
+    if (!typed) this.turns = merged([...this.above, ...this.newest], this.unsaid.map(({ why, ...u }) => ({ ...u, answer: null, ...(u.turn === this.thinking || !why ? {} : { why }) })));   // one answered after all is its answer
     const turns = this.turns, is = turns.length ? "talk" : this.read || !this.begun ? "new" : this.why ? "stuck" : "reading";
     return { who: this.who, is, turns, thinking: this.thinking, draft: this.draft, more: this.more, reading: this.above_, gone: this.gone, why: this.why };
   }
@@ -113,8 +113,13 @@ export class ChatRoom {
     this.newest = merged(p.turns, late);
     this.read = true; this.why = null; this.gone = false;
     this.who = { ...this.who, nickname: p.nickname, species: p.species, out: p.out };
-    const left = this.unsaid.filter((u) => !has.has(u.turn));        // answered after all
-    if (left.length !== this.unsaid.length) { this.unsaid = left; this.save(); } else this.tell();
+    if (!this.owedLess(has)) this.tell();
+  }
+  /** these the hub has answered after all: they are owed no more */
+  private owedLess(has: Set<string>): boolean {
+    const left = this.unsaid.filter((u) => !has.has(u.turn)), fewer = left.length !== this.unsaid.length;
+    if (fewer) { this.unsaid = left; this.save(); }
+    return fewer;
   }
   /** the page above what is shown */
   async earlier(): Promise<void> {
@@ -123,7 +128,7 @@ export class ChatRoom {
     this.above_ = true; this.tell();
     try {
       const p = await this.o.page(this.who.daemon, from);
-      if (epoch === this.epoch && this.oldest === from) { this.above = merged(p.turns, this.above); this.more = p.more && p.oldest !== null; this.oldest = p.oldest; }
+      if (epoch === this.epoch && this.oldest === from) { this.above = merged(p.turns, this.above); this.more = p.more && p.oldest !== null; this.oldest = p.oldest; this.owedLess(new Set(p.turns.map((t) => t.turn))); }
     } catch { /* it can be asked for again */ } finally { this.above_ = false; this.tell(); }
   }
 
@@ -172,8 +177,8 @@ export class ChatRoom {
       const no = e as { code?: string; message?: string };
       if (no.code === "home" || no.code === "gone") {                // nobody to say it to: the words go back in the box, for when it is out again
         this.who = { ...this.who, out: false }; this.gone = no.code === "gone";
+        if (this.unsaid.some(mine)) this.draft = join(u.said, this.draft);   // unless a page has shown it answered
         this.unsaid = this.unsaid.filter((x) => !mine(x));
-        this.draft = join(u.said, this.draft);
       } else this.unsaid = this.unsaid.map((x) => (mine(x) ? { ...x, why: whyNot(no, this.who.nickname, this.o.onPhone) } : x));
     } finally {
       if (this.thinking === u.turn) this.thinking = null;

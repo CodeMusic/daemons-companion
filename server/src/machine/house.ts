@@ -290,7 +290,7 @@ export class House {
 
   // Words in a module's voice (the INDEX, when it is set to the module); null when no module can speak. A module has
   // one voice, so a recipe (C-303: a daemon telling of itself) is the Tiiny's to follow (tiinyfirst.ts), not its
-  async voice(text: string, _recipe?: string): Promise<{ audio: Uint8Array; provider: string } | null> {
+  async voice(text: string, _recipe?: string, _home = false): Promise<{ audio: Uint8Array; provider: string } | null> {
     for (const m of this.modules()) {
       const h = await this.models(m);
       if (!h.tts) continue;
@@ -318,7 +318,7 @@ export class House {
   }
   // a recording's words (a part of a meeting: half a minute, 16 kHz); null when no module can hear
   // C-518 night 8: `signal` stops it -- waiting for a free module, or hearing
-  async transcribe(wav: Uint8Array, signal?: AbortSignal): Promise<string | null> {
+  async transcribe(wav: Uint8Array, signal?: AbortSignal, _home = false): Promise<string | null> {
     return this.turn((h) => !!h.stt, async (m, h) => (await hear(m.url, h.stt!, Buffer.from(wav), 120000, signal)).text.trim(), 300000, signal);
   }
   // words written to a prompt, at length (a write-up, a day-dream); null when no module can think

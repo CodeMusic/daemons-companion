@@ -14,7 +14,7 @@ the lock screen are set up. The daemon can also be talked to straight from the l
 - **DAEMON tab.** The care numbers (MOOD, REST, FED, the meals: `CareStats` in `damagotchi/CareStats.tsx`) start
   **collapsed**, behind a SHOW button that turns into HIDE.
 - **A gear at the upper right, above the daemon**, opens **WIDGET SETTINGS** (a modal):
-  - **SLEEP FROM**: the hour the widget's TRAIN key turns into SLEEP. It is 18:00 today (`DUSK_HOUR`).
+  - **SLEEP FROM**: the hour the widget's TEACH key turns into SLEEP. It is 18:00 today (`DUSK_HOUR`).
   - **THE FOURTH KEY**: JOURNEY by default, or any other place in the app. The list comes from one registry, so it
     stays current as places are added.
   - **THE FOUR SITES**: four dropdowns. A site chosen in one is removed from the other three, so no site can sit on two

@@ -147,7 +147,7 @@ export function TodayMore({ goTo, ink, note }: { goTo: (t: (typeof TABS)[number]
   const d = own === undefined ? null : own ?? party?.find((x) => x.away) ?? null;
   // as the DAEMON page and the boards tend it: the day's phrase (C-114), the boards' word, then the daemon's own line (C-196)
   const care = async (c: "feed" | "water" | "train") => {
-    setSaid(c === "feed" ? "Eaten." : c === "water" ? "Drank." : "Trained."); setUnder("");
+    setSaid(c === "feed" ? "Eaten." : c === "water" ? "Drank." : "Taught."); setUnder("");
     if (ON_PHONE && soundLevel() > 0) {
       try { await setAudioModeAsync({ playsInSilentMode: false }); player.replace({ uri: careSound(c, note) }); player.volume = soundLevel(); player.play(); }
       catch { /* quiet is fine */ }
@@ -175,7 +175,7 @@ export function TodayMore({ goTo, ink, note }: { goTo: (t: (typeof TABS)[number]
           <XStack gap={8} flexWrap="wrap" marginTop={6}>
             <Action label="Feed" ink={ink} onPress={() => care("feed")} />
             <Action label="Drink" ink={ink} onPress={() => care("water")} />
-            <Action label="Train" ink={ink} onPress={() => care("train")} />
+            <Action label="Teach" ink={ink} onPress={() => care("train")} />
           </XStack>
           {said ? <Small>{said}</Small> : null}
           <Under words={under} />

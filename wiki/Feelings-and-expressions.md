@@ -69,7 +69,7 @@ on its own, and tending it puts it right again, a day at a time.
 | **REST** | 0 .. 100, 100 rested | the nights it was put to bed, the last counting most; up past 11 and never put down counts too | a night not put to bed shadows its eyes; three in a row, and they are bloodshot |
 | **HUNGER** | 0 .. 100, 0 fed | meal times that ended with nothing eaten, the recent ones most | it is sad and feels further away; day after day of it, it grows thinner |
 | **THIRST** | 0 .. 100, 0 watered | the same, for drinks | sad and further away, as with hunger; its shape does not change |
-| **WEIGHT** | -100 .. 100, 0 its balance | a whole day eaten well with no training makes it a little heavier, each meal missed a little thinner, and every day it settles back toward its balance | wider or narrower about its middle |
+| **WEIGHT** | -100 .. 100, 0 its balance | a whole day eaten well with no teaching makes it a little heavier, each meal missed a little thinner, and every day it settles back toward its balance | wider or narrower about its middle |
 | **COMPANIONSHIP** | 0 .. 100 | how near it feels to you: hunger, thirst, short nights and empty days away from it | -- |
 
 - **Every host draws it the same way**: the body widened or narrowed about its middle, and the shadows and the

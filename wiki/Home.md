@@ -5,7 +5,7 @@ I keep my notes on how in these pages. Start with your phone; it is the easiest 
 
 The companion lets you bring a daemon out of your game of [DAEMONS](https://github.com/CodeMusic/DAEMONS) and into
 the real world: you SEND it from your party in the game, and a device **hosts** it -- your phone and its home-screen
-widget first, and, if you like, a handheld board too. You give it a drink, feed it, train it, put it to bed and talk
+widget first, and, if you like, a handheld board too. You give it a drink, feed it, teach it, put it to bed and talk
 with it, and it helps you with one goal, one next step at a time; as you get things done, it thrives and takes what it
 learned home to the game. Any device can host a daemon, and with more than one device each can host a different daemon
 from your party. It also reads your save, so you as the game draws you, your NOTEBOOK and what you have been taught come
@@ -33,7 +33,7 @@ the nights and dreams, MEETINGS, the LIBRARY, THE MIND, the devices and every se
    by its own name -- [Host on your phone](Host-on-your-phone#4-build-the-app-onto-your-iphone).
 4. **Add the DAEMONS widget** to your home screen and choose the daemon it hosts --
    [Host on your phone](Host-on-your-phone#6-add-the-widget).
-5. **FEED, DRINK, TRAIN** by day and **SLEEP** from dusk (**WAKE** while it sleeps), or **JOURNEY** to your goals,
+5. **FEED, DRINK, TEACH** by day and **SLEEP** from dusk (**WAKE** while it sleeps), or **JOURNEY** to your goals,
    from the home screen, and reach it from anywhere if you want to -- [Away from home](Away-from-home).
 
 The phone can also host on its own, with no computer: the save comes over from Delta through Files and goes back by the

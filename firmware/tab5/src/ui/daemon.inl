@@ -4,7 +4,7 @@
 static void tapSyncGame(lv_event_t *) { netGameSync(); }
 
 // C-118: the care, as the app and the boards have it -- answered at once, then sent (kept if nothing answers, C-87)
-static const char *CARE_KIND[] = { "feed", "water", "train", "sleep", "wake" }, *CARE_SAID[] = { "Eaten.", "Drank.", "Trained.", "Asleep.", "Awake." };   // DRAFT
+static const char *CARE_KIND[] = { "feed", "water", "train", "sleep", "wake" }, *CARE_SAID[] = { "Eaten.", "Drank.", "Taught.", "Asleep.", "Awake." };   // DRAFT
 static String careSaid;
 static void tapCare(lv_event_t *e) {
   int k = (int)(long)lv_event_get_user_data(e);
@@ -630,7 +630,7 @@ static void songLook() {
   String song;
   if (!netTakeSong(song)) return;
   int pct = denTrain(song);
-  if (pct >= 0) { careSaid = "Trained. Its song: " + String(pct) + "%."; drawnAt[P_DAEMON] = 0; }   // DRAFT
+  if (pct >= 0) { careSaid = "Taught. Its song: " + String(pct) + "%."; drawnAt[P_DAEMON] = 0; }   // DRAFT
 }
 
 static void newsLook() {
@@ -716,7 +716,7 @@ static void drawDaemon(lv_obj_t *p) {
     if (tired == "asleep") button(keys, "WAKE", tapCare, (void *)4L);
     else {
       button(keys, "DRINK", tapCare, (void *)1L, false); button(keys, "FEED", tapCare, (void *)0L, false);
-      button(keys, "TRAIN", tapCare, (void *)2L, false); button(keys, "SLEEP", tapCare, (void *)3L, tired == "drowsy");
+      button(keys, "TEACH", tapCare, (void *)2L, false); button(keys, "SLEEP", tapCare, (void *)3L, tired == "drowsy");
     }
     if (careSaid.length()) label(c, careSaid, &lv_font_montserrat_20, QUIET);
     label(c, d["nickname"] | "", &lv_font_montserrat_40, INK);

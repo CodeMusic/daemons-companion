@@ -34,8 +34,8 @@ Nothing to buy. The phone in your pocket is the first host, and the one I would 
    offers your computer by its own name (`http://<name>.local:4730`), so the pairing holds wherever the two of you
    share a Wi-Fi.
 5. **Add the DAEMONS widget** to your home screen. It hosts a daemon of its own -- choose which under PLACES, YOUR
-   DEVICES, This phone's widget -- and its **DRINK**, **FEED**, **TRAIN** and, at bedtime, **SLEEP** work right there,
-   without opening anything. *Drank. Eaten. Trained. Asleep.*
+   DEVICES, This phone's widget -- and its **DRINK**, **FEED**, **TEACH** and, at bedtime, **SLEEP** work right there,
+   without opening anything. *Drank. Eaten. Taught. Asleep.*
 
 Every step, with what you should see: **[Host on your phone](https://github.com/CodeMusic/daemons-companion/wiki/Host-on-your-phone)**.
 
@@ -107,11 +107,11 @@ board's controls, pages, quirks and which ones run today:
 
 ## What a hosted daemon does
 
-- **It keeps its day.** Given a drink, fed, trained, put to bed; a quiet line at a meal time, and one at bedtime. It
+- **It keeps its day.** Given a drink, fed, taught, put to bed; a quiet line at a meal time, and one at bedtime. It
   never nags.
 - **It feels -- and you can see it.** Glad after a meal, sleepy at night, its eyes closing when it sleeps, standing in a
   den that looks like its type. It shows how it has been looked after, too: a night not put to bed shadows its eyes,
-  missed meals thin it and good meals with no training fill it out, and the app's daemon card keeps the bars (C-266).
+  missed meals thin it and good meals with no teaching fill it out, and the app's daemon card keeps the bars (C-266).
   I drew none of that by hand: every host shades and shapes its own sprite, so it works for whichever daemon you bring
   out ([Feelings and expressions](https://github.com/CodeMusic/daemons-companion/wiki/Feelings-and-expressions)).
 - **It helps with yours.** Tell it what you want to get done and it finds **one next step**. Each step you finish is a

@@ -58,6 +58,7 @@ MOMENT = "One moment, I'm still on your last text"
 HELLO = "You're with {who}, who looks after {lane}. Text 'go home' to leave"
 HOMEWARD = "RoverByte again 🐾"
 WORDS_ONLY = "{who} only reads words. Text 'go home' to show me that"
+NO_DAEMON = "No daemon looks after {lane} just now"
 NOBODY = "Nobody else is there to answer"
 NO_QUESTIONS = "Nothing is waiting on you 🐾"
 QUESTIONS = "Text 'question 1' to read one, or 'answer 1: your words'"
@@ -114,7 +115,7 @@ def web(method: str, url: str, body: dict | None = None, key: bool = True, timeo
         with _OPENER.open(req, timeout=timeout) as r:
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
-        if e.code == 401 or (e.code == 404 and url == FIELDS + "/api/turn" and not _said(e)):
+        if e.code == 401:
             raise Wrong(OFF) from None
         raise Wrong(_said(e) or f"it answered {e.code}") from None
     except urllib.error.URLError as e:
@@ -421,7 +422,8 @@ class Lead:
         return "\n\n".join(out) or NOBODY
 
     def _speak(self, chat, a):
-        self._roster()                      # it must be there, and the key good, before anyone is said to be listening
+        if a["who"] not in {r["lane"] for r in self._roster()}:     # it is there, and the key good, before anyone is said to listen
+            return NO_DAEMON.format(lane=a["who"])
         self.home(chat)
         with self._lock:
             self._with[chat] = (self.clock(), a["who"])

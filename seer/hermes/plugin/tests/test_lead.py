@@ -98,6 +98,7 @@ def test_a_1to1_starts_carries_on_and_ends(x):
     assert say(x, "", media=True).startswith("Bootrom only reads words")
     assert "Set T-1 to High" in say(x, "make T-1 high")                     # the commands still work
     assert say(x, "go home") == l.HOMEWARD and say(x, "hm") is None
+    assert say(x, "1:1 with ops") == l.NO_DAEMON.format(lane="ops") and x.lane(CHAT) is None
     say(x, "1:1 with the hub lane")
     x.t[0] += l.ONE_ON_ONE
     assert say(x, "hm") is None
@@ -185,7 +186,7 @@ def test_the_web(monkeypatch, tmp_path):
     for e, method, want in ((http(401), "POST", l.Wrong), (http(409, b'{"error": "busy"}'), "POST", l.Wrong), (urllib.error.URLError(ConnectionRefusedError()), "POST", l.Wrong),
                             (TimeoutError(), "POST", l.Unsure), (urllib.error.URLError(TimeoutError()), "POST", l.Unsure), (TimeoutError(), "GET", l.Wrong)):
         fail[:] = [e]
-        with pytest.raises(want):
+        with pytest.raises(want, match="busy" if getattr(e, "code", 0) == 409 else None):
             l.web(method, l.FIELDS + "/x", {})
 
 

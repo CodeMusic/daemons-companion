@@ -3,7 +3,7 @@
  "builds": [
   {
    "build": 1006,
-   "commit": "848796d0",
+   "commit": "3a10d58a",
    "date": "2026-12-07",
    "sections": [
     {
@@ -137,6 +137,13 @@
      ]
     },
     {
+     "ticket": "C-663",
+     "title": "TRAIN becomes LEARN",
+     "lines": [
+      "The care button TRAIN is LEARN now, everywhere it is read"
+     ]
+    },
+    {
      "ticket": "C-689",
      "title": "THE MIND's queues: work that needs a strong mind waits for it, and THE ENGINE ROOM shows each device's queue",
      "lines": [
@@ -244,19 +251,11 @@
      ]
     },
     {
-     "ticket": "C-663",
-     "title": "TRAIN becomes TEACH: the care action renamed across the app, the site and every device",
-     "lines": [
-      "TEACH in SET UP's widget step, and three of the docs the review found"
-     ]
-    },
-    {
      "ticket": null,
      "title": "ALSO",
      "lines": [
       "T-521: PLAY on the phone says which string or hole each of a song's notes is, and the next one's stands out; the strings' numbers no longer clipped. DRAFT",
       "Items: the LIFT KEY says the CORPUS HIDEOUT (DAEMONS T-745)",
-      "TRAIN is TEACH, everywhere it is read (C-663)",
       "Hold to talk: the review's points (C-684)",
       "The reviews of 7 December, fixed: THE HOARD's folder never moved onto itself (it would have deleted every file) and each copy synced to its drive first; a kind answer to someone in danger never refused (C-700); a talk kept home never falls to n8n's cloud, a body never picks a paid mind (C-781, C-571); endpoints that may cost money tried only when given (C-706); a waiting story neither starved nor sent out (C-689)",
       "The review of 43: a body never learns a word a daemon may not say (C-572); MOVE IT THERE no longer re-checks every file after each one, and an old copy that will not go is not a failed move (C-660)",
@@ -265,7 +264,8 @@
       "Data: the MANSION's logs carry their new dates (DAEMONS T-749; companion_export's notebook.json alone)",
       "T-709: PENUMBRA's pages, from the game's export",
       "DAEMONS T-622 to T-625: the DAEMICOM's four books on the LIBRARY's shelf, for everyone. DRAFT",
-      "The widget's SITES offer THE BLOG, DOWNDRIFT and PROJECTS; the four to begin with are THE GATE, THE BLOG, EUDAIMONIA and THE ENGINE ROOM (C-793)"
+      "The widget's SITES offer THE BLOG, DOWNDRIFT and PROJECTS; the four to begin with are THE GATE, THE BLOG, EUDAIMONIA and THE ENGINE ROOM (C-793)",
+      "Take out C-793's edits, swept in by mistake (C-663)"
      ]
     }
    ]

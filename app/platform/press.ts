@@ -13,3 +13,14 @@ export function hold(queue: Held[], path: string, body: unknown, now = new Date(
   if (!b.press) { b.press = pressId(); b.at = now.toISOString(); }
   return [...queue, { path, body: b }];
 }
+
+// C-87 (the user, 2026-10-08: "the phone doesn't lose any data"): every write that can wait is kept on the phone when
+// the companion cannot be reached, and sent in order when it answers. Only what needs an answer NOW is not kept --
+// talking, a voice, a SYNC of the save, the Mac's own dialogs, pairing, and the handheld told to do something this
+// moment (run a routine, send a remote, join a network) -- and, C-795, a CHAT, whose turns wait in state/chatTurns.ts and
+// whose deleting must not. A setting is kept once: only the latest of each is sent.
+export const NOT_KEPT = /^\/api\/(accounts\/|chat\/|trade\/claim|ai\/|paint$|sync|save\/|games?\/|where\/find|device\/talk\/|art|pair|settings\/(pick|reveal|network|relay)|device\/(run|remote|wifi|network)|networks)/;
+
+// The handheld's own reports through this phone are kept by its bridge (handheld.ts, in order, with the board's id), so
+// they are not kept here as well -- or a tick made away from home would arrive twice.
+export const keepable = (path: string) => !NOT_KEPT.test(path) && (!path.startsWith("/api/device/") || path === "/api/device/settings");

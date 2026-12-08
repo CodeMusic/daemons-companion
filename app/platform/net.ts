@@ -1,6 +1,7 @@
 // The app's way to the companion (C-157: out of App.tsx): where it is and the key (paired), the way from away (the relay),
 // what was kept for when it cannot be reached (C-62), and api() -- every request goes through it.
-import { hold } from "./press";
+import { hold, keepable, NOT_KEPT } from "./press";
+import { refusal } from "./refused";
 import { File, Paths } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
@@ -116,12 +117,20 @@ export async function loadKept() {
 
 export let keepTimer: ReturnType<typeof setTimeout> | null = null;
 
-export function saveKept() {
+export function saveKept(now = false) {
   if (!ON_PHONE) return;
   if (keepTimer) clearTimeout(keepTimer);
-  keepTimer = setTimeout(() => {
-    try { const f = keptFile(); if (!f.exists) f.create(); f.write(JSON.stringify(KEPT)); } catch { /* next time */ }
-  }, 800);
+  const write = () => { try { const f = keptFile(); if (!f.exists) f.create(); f.write(JSON.stringify(KEPT)); } catch { /* next time */ } };
+  if (now) write(); else keepTimer = setTimeout(write, 800);
+}
+
+// C-795: what was kept of these paths let go at once (a conversation deleted) -- and an answer already on its way when they
+// were is shown, not kept, or it would bring them back
+let drops = 0;
+export function dropKept(which: (path: string) => boolean) {
+  drops++;
+  for (const p of Object.keys(KEPT.paths)) if (which(p)) delete KEPT.paths[p];
+  saveKept(true);
 }
 
 export function setOffline(at: string | null) {
@@ -162,17 +171,9 @@ export function keepCopy(soon = false) {
 
 export class Unreachable extends Error { name = "Unreachable"; }
      // by name too: handheld.ts tells it from a NO
-// C-87 (the user, 2026-10-08: "the phone doesn't lose any data"): every write that can wait is kept on the phone when
-// the companion cannot be reached, and sent in order when it answers. Only what needs an answer NOW is not kept --
-// talking, a voice, a SYNC of the save, the Mac's own dialogs, pairing, and the handheld told to do something this
-// moment (run a routine, send a remote, join a network). A setting is kept once: only the latest of each is sent.
-export const NOT_KEPT = /^\/api\/(accounts\/|trade\/claim|ai\/|paint$|sync|save\/|games?\/|where\/find|device\/talk\/|art|pair|settings\/(pick|reveal|network|relay)|device\/(run|remote|wifi|network)|networks)/;
+export { keepable, NOT_KEPT };                                       // C-795: in press.ts, plain code a test can run
 
 export const LATEST_ONLY = /^\/api\/(settings|talk\/settings|device\/settings|profile)$/;
-
-// The handheld's own reports through this phone are kept by its bridge (handheld.ts, in order, with the board's id), so
-// they are not kept here as well -- or a tick made away from home would arrive twice.
-export const keepable = (path: string) => !NOT_KEPT.test(path) && (!path.startsWith("/api/device/") || path === "/api/device/settings");
 
 export const ON_PHONE = Platform.OS !== "web";
 
@@ -354,9 +355,7 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
     }
   }
   const j = await r.json();
-  // the companion's catch-all: a page this app knows and the companion does not yet -- it runs older code
-  if (r.status === 404 && j.error === "not found") throw new Error("The companion doesn't have this yet. Update it (the hub's deploy), then try again.");   // DRAFT
-  if (!r.ok) throw new Error(j.error ?? `the server answered ${r.status}`);
+  if (!r.ok) throw refusal(r.status, j);                                  // C-795: with its status and code
   return j as T;
 }
 
@@ -378,7 +377,8 @@ export const POLLED = /^\/api\/(device\/(link|state|commands)|broadcasts)/;
 export const ONE_SHOT = /^\/api\/(device\/commands|device\/talk\/|paintings\/|save\/|game\/)/;   // C-188: a save is never kept; C-216: nor a testing build; a talk's answer (the review: kept, then served first, mid-talk)
 
 export async function liveAndKeep<T>(path: string, servedKept: () => boolean): Promise<T> {
-  const j = await apiLive<T>(path);
+  const was = drops, j = await apiLive<T>(path);
+  if (was !== drops) return j;                           // C-795
   const changed = JSON.stringify(KEPT.paths[path]) !== JSON.stringify(j);
   KEPT.paths[path] = j; KEPT.at = new Date().toISOString();
   if (changed) saveKept();                               // the review, 2026-10-18: the same answer is not written again
@@ -434,10 +434,11 @@ export async function apiTruth<T>(path: string, body?: unknown): Promise<T> {
     }, KEPT_FIRST_MS));
     return Promise.race([live, kept]);
   }
+  const was = drops;
   try {
     const j = await apiLive<T>(path, body);
     if (ON_PHONE) {
-      if (body === undefined && !path.startsWith("/api/art") && !ONE_SHOT.test(path)) {
+      if (was === drops && body === undefined && !path.startsWith("/api/art") && !ONE_SHOT.test(path)) {
         const changed = JSON.stringify(KEPT.paths[path]) !== JSON.stringify(j);   // the review, 2026-10-18: kept.json
         KEPT.paths[path] = j; KEPT.at = new Date().toISOString();                  // (all the art in it) was written
         if (changed) saveKept();                                                    // after every poll, every 1.5 s

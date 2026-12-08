@@ -1,0 +1,98 @@
+// BRAIN: none -- a conversation's turns, as this phone holds them
+// C-795: CHAT's turns on this phone. A turn is held here from the moment it is answered until the hub is known to have it:
+// one answered off the hub (by this phone, by an endpoint) is owed to it, and sent oldest first, one at a time, until the
+// hub says it has it; one the hub answered is held only until a page shows it, so a page kept from before cannot lose it.
+// Nothing but a hub that has it, or the player deleting the conversation, lets one go. Plain code: the disk and the
+// sending are given to it (platform/chat.ts), so server/test/chatturns.test.ts runs it.
+
+/** a turn as a screen shows it: no answer yet, or `why` there is none; `by`, who answered, where this phone knows */
+export type Turn = { turn: string; said: string; answer: string | null; at: string; why?: string; by?: string };
+/** one held: `sent`, when the hub was known to have it; without it, it is owed */
+export type Held = Turn & { answer: string; sent?: string };
+export type Disk = { load: () => Record<string, Held[]>; write: (daemon: number, turns: Held[]) => void };
+
+const when = (t: { at: string }) => Date.parse(t.at) || 0;
+const inOrder = <T extends { at: string }>(ts: T[]): T[] => [...ts].sort((a, b) => when(a) - when(b));
+
+/** One conversation from two tellings of it: each turn once, the hub's where both have it, in the order they were said */
+export function merged(hub: Turn[], mine: Turn[]): Turn[] {
+  const all = new Map(mine.map((t) => [t.turn, t]));
+  for (const t of hub) {
+    const by = t.by ?? (all.get(t.turn)?.answer === t.answer ? all.get(t.turn)?.by : undefined);
+    all.set(t.turn, by ? { ...t, by } : t);
+  }
+  return inOrder([...all.values()]);
+}
+
+/** what a model is handed of the talk so far: the last `n` answered, oldest first, each cut to `most`; never the one asked */
+export function lately(history: Turn[], asked: string, n: number, most: number): { said: string; answer: string }[] {
+  return inOrder(history.filter((t) => t.answer && t.turn !== asked)).slice(-n)
+    .map((t) => ({ said: t.said.slice(0, most), answer: t.answer!.slice(0, most) }));
+}
+
+/** a turn's id: sixteen random bytes as a UUID (v4) */
+export function uuid(random: Uint8Array): string {
+  const b = [...random.slice(0, 16)];
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  return b.map((x) => x.toString(16).padStart(2, "0")).join("").replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
+}
+
+export class Turns {
+  private all: Record<string, Held[]> | null = null;
+  private going: Promise<void> | null = null;
+  private hushed = 0;
+  constructor(private disk: Disk) {}
+
+  private held() { return (this.all ??= this.disk.load()); }
+  private put(daemon: number, turns: Held[]) {
+    const all = this.held();
+    if (turns.length) all[daemon] = turns; else delete all[daemon];
+    this.disk.write(daemon, turns);
+  }
+  of(daemon: number): Held[] { return this.held()[daemon] ?? []; }
+
+  /** a turn answered; `sent`, when the hub is known to have it already */
+  hold(daemon: number, t: Turn & { answer: string }, sent?: string) {
+    const was = this.of(daemon).find((x) => x.turn === t.turn), at = sent ?? was?.sent;
+    this.put(daemon, inOrder([...this.of(daemon).filter((x) => x !== was), at ? { ...t, sent: at } : t]));
+  }
+  /** A page the hub gave shows these turns: it has them. `asked`, when the conversation's newest page was asked for: one the
+   *  hub had before that and does not show there is gone from it (or long past), and is let go too -- never one it is owed. */
+  seen(daemon: number, shown: string[], asked?: string) {
+    const was = this.of(daemon), left = was.filter((t) => !shown.includes(t.turn) && !(asked && t.sent && t.sent < asked));
+    if (left.length !== was.length) this.put(daemon, left);
+  }
+  drop(daemon: number) { this.put(daemon, []); }
+
+  /** what the hub does not have yet, every daemon's, oldest first */
+  owed(): { daemon: number; held: Held; at: string }[] {
+    return inOrder(Object.entries(this.held()).flatMap(([d, ts]) => ts.filter((t) => !t.sent).map((held) => ({ daemon: Number(d), held, at: held.at }))));
+  }
+  /** What is owed, sent: one at a time, oldest first, one run at a time. A NO about one daemon (gone) or one turn (a 400) is
+   *  passed over for now; anything else waits for the next time. `keep` throws what was not kept. */
+  send(keep: (daemon: number, t: Held) => Promise<unknown>): Promise<void> {
+    if (this.hushed) return Promise.resolve();
+    return (this.going ??= this.run(keep).finally(() => { this.going = null; }));
+  }
+  private async run(keep: (daemon: number, t: Held) => Promise<unknown>) {
+    const gone = new Set<number>(), unread = new Set<string>();
+    while (!this.hushed) {
+      const next = this.owed().find((o) => !gone.has(o.daemon) && !unread.has(o.held.turn));
+      if (!next) return;
+      try { await keep(next.daemon, next.held); }
+      catch (e) {
+        const no = e as { code?: string; status?: number };
+        if (no.code === "gone") gone.add(next.daemon);
+        else if (no.status === 400) unread.add(next.held.turn);
+        else return;
+        continue;
+      }
+      this.put(next.daemon, this.of(next.daemon).map((t) => t.turn === next.held.turn ? { ...t, sent: new Date().toISOString() } : t));
+    }
+  }
+  /** done with nothing being sent: what is on its way first, and nothing after it until this is over */
+  async quietly<T>(go: () => Promise<T>): Promise<T> {
+    this.hushed++;
+    try { await this.going; return await go(); } finally { this.hushed--; }
+  }
+}

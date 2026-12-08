@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Keyboard, ScrollView, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { Text, YStack } from "tamagui";
 import type { Room } from "../../state/chatRoom";
-import { dayHeads } from "../../state/chatWords";
+import { dayHeads, heardAs } from "../../state/chatWords";
 import { Said } from "./Bubble";
 import { WordKey } from "./parts";
 import { useColours } from "./useRoom";
@@ -12,7 +12,7 @@ const NEAR = 40;                       // this close to the end is at it
 
 type Props = { room: Room; place: (face: ReactNode) => ReactNode; onEarlier: () => void; onAgain: (turn: string) => void; onEdit: (turn: string) => void };
 
-export function Messages({ room: { who, turns, thinking, more, reading }, place, onEarlier, onAgain, onEdit }: Props) {
+export function Messages({ room: { who, turns, thinking, more, reading, noEarlier }, place, onEarlier, onAgain, onEdit }: Props) {
   const c = useColours();
   const list = useRef<ScrollView>(null);
   const follow = useFollow(list);
@@ -23,6 +23,7 @@ export function Messages({ room: { who, turns, thinking, more, reading }, place,
                 keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" scrollEventThrottle={16}
                 maintainVisibleContentPosition={{ minIndexForVisible: 1 }} {...follow.props}>
       <YStack alignItems="center">
+        {more && noEarlier ? <Text fontSize={14} lineHeight={19} color={c.soft} textAlign="center" accessibilityLiveRegion="polite" accessibilityLabel={heardAs(noEarlier)}>{noEarlier}</Text> : null}
         {more ? <WordKey label={reading ? "…" : "Show earlier messages"} off={reading} onPress={() => { follow.end(); onEarlier(); }} /> : null}
       </YStack>
       {turns.map((t, i) => (

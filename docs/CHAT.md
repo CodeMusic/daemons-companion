@@ -12,7 +12,8 @@ that daemon: its own care, feelings, dream, bond and memory, whichever device ca
 ## 1. Where a conversation lives
 
 In the hub's `texts` table (`shared/texts.ts`), the one [TEXTING](TEXTING.md) uses, as the rows whose sender **and** chat are
-`app`. CHAT reads no other sender's rows, and the texting door refuses a sender called `app`. The night reads that table
+`app`. CHAT reads no other sender's rows, and the texting door refuses a sender called `app`, to write or to
+forget; forgetting all of a daemon's texts there leaves the app's. The night reads that table
 already, so what is written reaches the daemon's memory.
 
 Two columns are CHAT's:
@@ -52,12 +53,13 @@ INDEX entry. A phone hosting on its own has no CHAT, and nor does an older hub: 
   there. That endpoint is sent the last six turns.
 - **THIS PHONE is about thinking.** The turn is still kept on the hub.
 - **Away from home**, CHAT goes by the relay ([REMOTE](REMOTE.md)) only under ANYWHERE: it is the player's own n8n, which may keep
-  what it carries. Under AT HOME and THIS PHONE, what is said, kept, read, spoken or sung of a chat goes to the hub's home address
+  what it carries. Under AT HOME and THIS PHONE, what is said, kept, read, dictated, spoken or sung of a chat goes to the hub's home address
   or the tailnet, or nowhere (`relayBarred` in `net.ts`, the ring read at each send, the answers waited for too). Out of reach that way is
   the hub out of reach: the phone answers, the turn is owed, kept pages are shown. Deleting carries no words, and may go by the
   relay. A spoken talk goes as TALK always did, but its turn, if the phone keeps it, goes by this rule.
 - **Dictation** (`hearRing.ts`): ANYWHERE, the phone's ear, which may use Apple's servers where the phone cannot do it alone, else
-  the hub's. AT HOME, the phone's only if it hears on the device, else the hub's. THIS PHONE, on the device or not at all.
+  the hub's. AT HOME, the phone's only if it hears on the device, else the hub's. THIS PHONE, on the device or not at all. A recording the hub
+  is asked to hear is marked `chat` (`meshHear`), so that the relay's rule above is kept for it too.
 - **Speak** (`chatSay.ts`): ANYWHERE, any voice the hub has, n8n's too; AT HOME, the house's; THIS PHONE, the phone's own.
 - **A song** about what was said: its words are always written at home. None under THIS PHONE.
 - **What the daemon remembers** of a chat becomes part of its self, and goes where its self goes ([MIND](MIND.md)).
@@ -74,7 +76,8 @@ If the hub's answer was only late, both have the turn: the id is the same, and *
 A message not answered yet, and the box's draft, are kept by `state/chatRoom.ts`. *Try again* sends the same words with the
 same id.
 
-**Leaving the companion** (*Pair again*, *Leave this companion*) gives what is owed four seconds to go home, then clears every conversation and its voices off the phone, sent or not. The next household
+**Leaving the companion** (*Pair again*, *Leave this companion*) gives what is owed four seconds to go home, then clears every conversation and its voices off the phone, sent or not; SETTINGS
+says how many messages that would lose. The next household
 never sees it.
 
 ## 4. Typed and spoken are one conversation
@@ -108,6 +111,9 @@ A turn being thought about at a delete is answered and not kept. Turns another p
 `shared/ui/chatTheme.ts` makes the page, bubbles and words from them, light and dark: lightness moves, hue never does, and every word
 reads at 4.5:1. After a sprite changes, run the tool again; `server/test/daemoncolours.test.ts` fails until it is.
 
+**Size.** A message, the box and the meeting grow to twice their size with the phone's text size (`shared/ui/chatSize.ts`), where the
+app's other words stop at 1.2. A message's words are `parts.tsx` `Words`, which leaves iOS the room to draw the last line.
+
 ## 7. The routes
 
 All are a paired phone's or the site's; a board is refused.
@@ -133,8 +139,9 @@ All are a paired phone's or the site's; a board is refused.
 | `app/platform/chatClient.ts`, `chat.ts` | the rings, the owed turns, deleting, as plain code; and that given the app's connection and disk |
 | `app/platform/mesh.ts`, `hearRing.ts` | a talk as a turn; which ear; the rings are `ring.ts` |
 | `app/platform/chatSay.ts`, `chatVoice.ts` | Speak and Sing, one sound at a time (`app/sound/oneSound.ts`) |
+| `app/sound/dictation.ts` | a dictation, from a tap to its words in the box |
 | `app/platform/playerPicture.ts`, `copy.ts` | the player's picture, on that device only; Copy |
 | `app/state/chatTurns.ts`, `chatRoom.ts`, `chatWords.ts`, `chatOpen.ts` | turns held; one conversation's state; its words; which is open |
 | `app/damagotchi/chat/` | the screens. The app's shell draws the conversation over the companion's column, never the game's |
 
-The tests are in `server/test/`: `chat`, `chathear`, `chatnet`, `chatroom`, `chattalk`, `chatturns`, `chatvoice`, `chatvoicefiles`, `daemoncolours`, `ownself`.
+The tests are in `server/test/`: `chat`, `chatdraw`, `chathear`, `chatnet`, `chatroom`, `chattalk`, `chatturns`, `chatvoice`, `chatvoicefiles`, `daemoncolours`, `ownself`.

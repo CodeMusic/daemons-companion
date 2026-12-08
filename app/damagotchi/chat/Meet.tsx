@@ -3,6 +3,7 @@ import { useState, type RefObject } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 import { Text, YStack } from "tamagui";
 import speciesJson from "../../../server/data/species.json";
+import { GROWS_TO } from "../../shared/ui/chatSize";
 import type { Who } from "../../state/chatRoom";
 import { heardAs } from "../../state/chatWords";
 import { sharp, Sprite } from "./Face";
@@ -11,7 +12,6 @@ import { useColours } from "./useRoom";
 
 const SPECIES = speciesJson as unknown as Record<string, { name?: string; category?: string; types?: string[] }>;
 const UNDER = 100, LINES = 92;         // room for what is under it, and for its words at their usual size
-const BIGGEST = 2;                     // times that, at most: they are a title, and there is a picture to see
 const LEAST = 40;                      // smaller is no picture
 
 /** `picture` is where it is, for the chat to shrink it from */
@@ -19,7 +19,7 @@ export function Meet({ who, picture, singing, onSing }: { who: Who; picture: Ref
   const c = useColours();
   const [most, setMost] = useState<number | null>(null);
   const { fontScale } = useWindowDimensions();
-  const under = UNDER + LINES * Math.min(fontScale, BIGGEST), s = SPECIES[String(who.species)];
+  const under = UNDER + LINES * Math.min(fontScale, GROWS_TO), s = SPECIES[String(who.species)];
   const named = s?.name && s.name !== who.nickname ? `${s.name}, the ${s.category} daemon` : s?.category ? `the ${s.category} daemon` : "";
   const kind = [s?.types?.join(" / "), who.level ? `level ${who.level}` : ""].filter(Boolean).join(" · ");
   return (
@@ -28,9 +28,9 @@ export function Meet({ who, picture, singing, onSing }: { who: Who; picture: Ref
                 onLayout={({ nativeEvent: { layout } }) => setMost(Math.min(layout.width - 48, layout.height - under, 560))}>
       {most === null ? null : (<>
         {most >= LEAST ? <View ref={picture} collapsable={false} style={{ marginBottom: 12 }}><Sprite species={who.species} size={sharp(most)} stage={c.stage} /></View> : null}
-        <Text role="heading" fontFamily="$mono" fontSize={30} lineHeight={38} fontWeight="700" letterSpacing={1} color={c.tint} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={BIGGEST} accessibilityLabel={heardAs(who.nickname)}>{who.nickname}</Text>
-        {named ? <Text fontSize={15} lineHeight={21} color={c.soft} textAlign="center" maxFontSizeMultiplier={BIGGEST} accessibilityLabel={heardAs(named)}>{named}</Text> : null}
-        <Text fontSize={15} lineHeight={21} color={c.soft} textAlign="center" maxFontSizeMultiplier={BIGGEST} accessibilityLabel={heardAs(kind)}>{kind}</Text>
+        <Text role="heading" fontFamily="$mono" fontSize={30} lineHeight={38} fontWeight="700" letterSpacing={1} color={c.tint} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={GROWS_TO} accessibilityLabel={heardAs(who.nickname)}>{who.nickname}</Text>
+        {named ? <Text fontSize={15} lineHeight={21} color={c.soft} textAlign="center" maxFontSizeMultiplier={GROWS_TO} accessibilityLabel={heardAs(named)}>{named}</Text> : null}
+        <Text fontSize={15} lineHeight={21} color={c.soft} textAlign="center" maxFontSizeMultiplier={GROWS_TO} accessibilityLabel={heardAs(kind)}>{kind}</Text>
         {onSing ? <YStack marginTop={14}><SingKey name={who.nickname} doing={singing} onPress={onSing} /></YStack> : null}
       </>)}
     </ScrollView>

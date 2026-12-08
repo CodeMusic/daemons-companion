@@ -21,6 +21,7 @@ export type Room = {
   thinking: string | null;             // the turn being thought about
   draft: string;
   more: boolean; reading: boolean;     // earlier ones to be had; being fetched now
+  noEarlier: string | null;            // why they could not be
   gone: boolean;                       // not in the save any more
   why: string | null;
 };
@@ -47,7 +48,7 @@ export class ChatRoom {
   private thinking: string | null = null;
   private read = false;
   private begun: boolean;              // the list says something was said
-  private more = false; private oldest: number | null = null; private above_ = false;
+  private more = false; private oldest: number | null = null; private above_ = false; private noEarlier: string | null = null;
   private gone = false;
   private why: string | null = null;
   private answered = new Map<string, number>();   // turns answered here, by when: a page asked for before that does not lose one
@@ -72,7 +73,7 @@ export class ChatRoom {
   private draw(typed = false): Room {
     if (!typed) this.turns = merged([...this.above, ...this.newest], this.unsaid.map(({ why, ...u }) => ({ ...u, answer: null, ...(u.turn === this.thinking || !why ? {} : { why }) })));   // one answered after all is its answer
     const turns = this.turns, is = turns.length ? "talk" : this.read || !this.begun ? "new" : this.why ? "stuck" : "reading";
-    return { who: this.who, is, turns, thinking: this.thinking, draft: this.draft, more: this.more, reading: this.above_, gone: this.gone, why: this.why };
+    return { who: this.who, is, turns, thinking: this.thinking, draft: this.draft, more: this.more, reading: this.above_, noEarlier: this.noEarlier, gone: this.gone, why: this.why };
   }
   private tell(typed = false) { this.seen = this.draw(typed); [...this.told].forEach((f) => f()); }
   private save(typed = false) {          // typed: only the box changed, and no message is drawn again
@@ -111,7 +112,7 @@ export class ChatRoom {
       this.above = merged(this.above, was.filter((t) => !has.has(t.turn) && !late.includes(t)));
     } else { this.above = []; this.more = p.more; this.oldest = p.oldest; }
     this.newest = merged(p.turns, late);
-    this.read = true; this.why = null; this.gone = false;
+    this.read = true; this.why = this.noEarlier = null; this.gone = false;
     this.who = { ...this.who, nickname: p.nickname, species: p.species, out: p.out };
     if (!this.owedLess(has)) this.tell();
   }
@@ -125,11 +126,13 @@ export class ChatRoom {
   async earlier(): Promise<void> {
     if (this.above_ || !this.more || this.oldest === null) return;
     const epoch = this.epoch, from = this.oldest;
-    this.above_ = true; this.tell();
+    this.above_ = true; this.noEarlier = null; this.tell();
     try {
       const p = await this.o.page(this.who.daemon, from);
       if (epoch === this.epoch && this.oldest === from) { this.above = merged(p.turns, this.above); this.more = p.more && p.oldest !== null; this.oldest = p.oldest; this.owedLess(new Set(p.turns.map((t) => t.turn))); }
-    } catch { /* it can be asked for again */ } finally { this.above_ = false; this.tell(); }
+    } catch (e) {                                          // said, and it can be asked for again
+      if (epoch === this.epoch) this.noEarlier = whyNot(e as { code?: string; message?: string }, this.who.nickname, false);
+    } finally { this.above_ = false; this.tell(); }
   }
 
   // ---- saying something ----
@@ -191,7 +194,7 @@ export class ChatRoom {
     await this.o.forget(this.who.daemon);
     this.epoch++;
     this.above = []; this.newest = []; this.unsaid = []; this.answered.clear();
-    this.more = false; this.oldest = null; this.read = true; this.begun = false; this.why = null;
+    this.more = false; this.oldest = null; this.read = true; this.begun = false; this.why = this.noEarlier = null;
     this.save();
   }
 }

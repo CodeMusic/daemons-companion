@@ -158,13 +158,33 @@ describe("its pages", () => {
     let bad = true;
     const x = room({ page: async (_d: number, before?: number) => { if (before && bad) throw no("away"); return before ? pageOf([T(1)]) : pageOf([T(2)], { more: true, oldest: 2 }); } });
     await x.r.refresh(); await x.r.earlier();
-    expect(x.now()).toMatchObject({ more: true, reading: false });
+    expect(x.now()).toMatchObject({ more: true, reading: false, noEarlier: "The hub cannot be reached.", why: null });
+    const again = x.r.earlier();
+    expect(x.now()).toMatchObject({ reading: true, noEarlier: null });
+    await again;
+    expect(x.now().noEarlier).toBe("The hub cannot be reached.");
+    await x.r.refresh();                                              // the hub is there again
+    expect(x.now()).toMatchObject({ more: true, noEarlier: null });
     bad = false; await x.r.earlier();
     expect(x.ids()).toEqual(["t1", "t2"]);
+    expect(x.now().noEarlier).toBeNull();
   });
   it("says whether it is home, as the page does, and its name as it is now", async () => {
     const x = room({ page: async () => pageOf([T(1)], { out: false, nickname: "PIPPA" }) }); await x.r.refresh();
     expect(x.now().who).toMatchObject({ out: false, nickname: "PIPPA", level: 5 });
+  });
+});
+
+describe("leaving the companion", () => {
+  it("says what would be lost, and nothing of it when nothing would", () => {
+    expect(W.leaveSaid(0)).toBe("Everything stays on the companion");
+    expect(W.leaveSaid(1)).toMatch(/^1 message in CHAT has not reached the companion, and will be lost/);
+    expect(W.leaveSaid(3)).toMatch(/^3 messages in CHAT have not reached the companion, and will be lost/);
+  });
+  it("counts a message once, whether it is owed, unanswered, or both", () => {
+    const kept = [{ draft: "x", unsaid: [{ turn: "a" }, { turn: "b" }] }, { draft: "only" }, null, "rot"];
+    expect(W.unsent(["a", "c"], kept)).toBe(3);
+    expect(W.unsent([], [])).toBe(0);
   });
 });
 

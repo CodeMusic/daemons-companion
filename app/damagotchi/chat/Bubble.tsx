@@ -7,7 +7,7 @@ import { canCopy, copyWords } from "../../platform/copy";
 import { answeredBy, drawnAs, saidBy } from "../../state/chatWords";
 import type { Turn } from "../../state/chatTurns";
 import { FACE, GAP, Mine, Sprite } from "./Face";
-import { SpeakKey, WordKey } from "./parts";
+import { SpeakKey, WordKey, Words } from "./parts";
 import { useColours } from "./useRoom";
 import { useCalm } from "./Shrink";
 
@@ -30,13 +30,13 @@ export const Said = memo(function Said({ turn: t, daemon, species, name, thinkin
       <YStack gap={4}>
         <XStack justifyContent="flex-end" alignItems="flex-end" gap={GAP} paddingLeft={36}>
           <YStack flexShrink={1} backgroundColor={c.mine} borderRadius={18} paddingHorizontal={14} paddingVertical={9}>
-            <Text fontSize={17} lineHeight={23} color={c.mineText} selectable accessibilityLabel={saidBy("You", t.said)}>{t.said}</Text>
+            <Words fontSize={17} lineHeight={23} color={c.mineText} selectable accessibilityLabel={saidBy("You", t.said)}>{t.said}</Words>
           </YStack>
           <Mine />
         </XStack>
         {as === "failed" ? (
           <YStack alignItems="flex-end" paddingLeft={36}>
-            <Text fontSize={15} lineHeight={20} color={c.soft} textAlign="right" accessibilityLiveRegion="polite">{t.why ?? "This was not answered."}</Text>
+            <Words fontSize={15} lineHeight={20} color={c.soft} textAlign="right" accessibilityLiveRegion="polite">{t.why ?? "This was not answered."}</Words>
             {out ? (                                       /* at home, there is no box to edit it in */
               <XStack gap={20} flexWrap="wrap" justifyContent="flex-end">
                 <WordKey label="Edit" name="Edit this message" onPress={() => onEdit(t.turn)} />
@@ -61,12 +61,12 @@ function Answer({ id, daemon, name, words, by, out, face }: { id: string; daemon
       <XStack alignItems="flex-end" gap={GAP} paddingRight={out ? 0 : 36}>
         {face}
         <YStack flexShrink={1} backgroundColor={c.theirs} borderRadius={18} paddingHorizontal={14} paddingVertical={9}>
-          <Text fontSize={17} lineHeight={24} color={c.theirsText} selectable accessibilityLabel={saidBy(name, words)}>{words}</Text>
+          <Words fontSize={17} lineHeight={24} color={c.theirsText} selectable accessibilityLabel={saidBy(name, words)}>{words}</Words>
         </YStack>
         {out ? <SpeakKey doing={on.on?.key === key ? on.on.doing : null} onPress={() => { void speak(key, daemon, words); }} /> : null}
       </XStack>
       <YStack paddingLeft={FACE + GAP + 2}>
-        {failed ? <Text fontSize={14} lineHeight={19} color={c.soft}>{failed}</Text> : null}
+        {failed ? <Words fontSize={14} lineHeight={19} color={c.soft}>{failed}</Words> : null}
         <XStack gap={16} alignItems="center" flexWrap="wrap">
           {canCopy() ? <Copy words={words} /> : null}
           {who ? <Text fontSize={13} color={c.soft}>{who}</Text> : null}

@@ -28,7 +28,7 @@ Each daemon has one conversation, and every phone paired with your hub sees it.
 ## Write, or speak
 
 - **Write** in the box and tap **↑**. On the site, Return sends and Shift-Return starts a new line.
-- **🎤** (on the phone) takes dictation: tap, speak for up to a minute, tap again. The words go in the box for you to read over;
+- **The microphone** (on the phone) takes dictation: tap, speak for up to a minute, tap again. The words go in the box for you to read over;
   nothing is sent until you tap ↑.
 - **The loudspeaker** beside an answer says it in that daemon's own voice. Tap again to stop.
 - **♪ Sing**: its own song, with new words about the last thing you said ([It sings](Talk-to-your-daemon#it-sings)).

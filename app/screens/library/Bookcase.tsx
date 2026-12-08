@@ -22,7 +22,7 @@ export type CaseBook = {
 export type Shelf = { name: string; books: CaseBook[]; empty?: string };
 
 // each cover's width at 320 tall, as shelfcovers.py draws it (the printed books are A5)
-const WIDE: Record<string, number> = { guide: 264, subtle: 264, hermetic: 299, eudaimon: 305, unity: 394, origin: 305, shadow: 416, school: 260,
+const WIDE: Record<string, number> = { guide: 264, subtle: 264, hermetic: 299, eudaimon: 305, unity: 394, origin: 305, shadow: 416, lore: 333, daemicom: 333, familiars: 333, talismans: 333, school: 260,
                                        notebook: 216, songbook: 216, stream: 216 };   // DAEMONS T-533: origin; C-474: shadow
 const wide = (id: string) => WIDE[id] ?? 226;
 

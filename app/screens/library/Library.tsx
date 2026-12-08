@@ -14,6 +14,7 @@ import { DAWN, EudaimonBook, type EudaimonT } from "../../shared/pages/Eudaimon"
 import { Mending, UNITY, UnityBook, type UnityT } from "../../shared/pages/Unity";   // C-299
 import { ORIGIN, OriginBook, type OriginT } from "./Origin";   // DAEMONS T-533
 import { ShadowBook, SHADOW, type ShadowT } from "./Shadow";   // C-474
+import { DAEMICOM, DaemicomBook, type DaemicomId, type DaemicomT } from "./Daemicom";   // DAEMONS T-622
 import { seeMending, useMendingSeen } from "../../state/mended";   // C-299: the mending, once
 import { ManualBook, manualAbout } from "./Manual";   // C-233
 import { Bookcase, type CaseBook, type Shelf } from "./Bookcase";
@@ -30,7 +31,7 @@ import { StreamBook } from "./Stream";
 import { SharesBook } from "./Shares";
 
 export function LibraryScreen() {
-  type Opened = "manual" | "quick" | "companion" | "watch" | "glass" | "cardputer" | "kodedot" | "embodied" | "site" | "social" | "tiiny" | "word" | "school" | "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | "origin" | "shadow" | "notebook" | "songbook" | "stream" | "shares" | "storybook" | "mentions" | "daemondreams" | `dreams-${string}`;   // C-456: a DREAM-BOOK
+  type Opened = "manual" | "quick" | "companion" | "watch" | "glass" | "cardputer" | "kodedot" | "embodied" | "site" | "social" | "tiiny" | "word" | "school" | "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | "origin" | "shadow" | DaemicomId | "notebook" | "songbook" | "stream" | "shares" | "storybook" | "mentions" | "daemondreams" | `dreams-${string}`;   // C-456: a DREAM-BOOK
   const [book, setBook] = usePlace<Opened | null>("library.book", null);   // C-309: kept through a refresh, and the app opened again
   const [sub] = useApi<SubtleT>(`/api/subtle${previewQuery() ? "?preview=1" : ""}`);   // T-423: THE SUBTLE LAYER, once the save holds it
   const [dreamVols] = useApi<{ authors?: DreamAuthor[] }>("/api/dreambooks");   // C-456: the DREAM-BOOKS; C-483: a book a daemon
@@ -40,6 +41,7 @@ export function LibraryScreen() {
   const [uni] = useApi<UnityT>(`/api/unity${previewQuery() ? "?preview=1" : ""}`);   // C-299: THE UNITY BOOK, the halves mended
   const [sha] = useApi<ShadowT>(`/api/shadow${previewQuery() ? "?preview=1" : ""}`);   // C-474: THE SPELL LEFT RUNNING, once the save holds it
   const [ori] = useApi<OriginT>(`/api/origin${previewQuery() ? "?preview=1" : ""}`);   // DAEMONS T-533: THE ORIGIN OF A DAEMON, as far as the save has it back
+  const [dmc] = useApi<{ books?: DaemicomT[] }>("/api/daemicom");   // DAEMONS T-622: the DAEMICOM's four books
   const mended = !!uni?.held && (uni.how === "game" || bookForced("unity") === true);   // as in the game, the halves leave as the mended book comes
   const mendingSeen = useMendingSeen();                    // C-299: the first time it is found mended, the mending plays once
   const dark = useDark();                                  // T-533: THE ORIGIN OF A DAEMON's header at night, below
@@ -49,7 +51,7 @@ export function LibraryScreen() {
                      onPress={() => setBook(null)}>‹ LIBRARY</Text>;
   // C-309: a book held in the save is opened only once the save has said so; while it is being asked again after a refresh
   // the book stays open and says so, rather than dropping to the shelf and losing the page
-  const asked = { guide: g, subtle: sub, hermetic: her, eudaimon: eud, unity: uni, origin: ori, shadow: sha } as Record<string, { held?: boolean } | null>;
+  const asked = { guide: g, subtle: sub, hermetic: her, eudaimon: eud, unity: uni, origin: ori, shadow: sha, lore: dmc, daemicom: dmc, familiars: dmc, talismans: dmc } as Record<string, object | null>;
   const opening = book && book in asked && !asked[book];
   if (opening) return <YStack gap={14}>{back}<Small>Opening the book where you left it…</Small></YStack>;   // DRAFT
   // C-309: the open book lends the library its look -- its ink on the way back, its glyph and name, its rule
@@ -57,7 +59,7 @@ export function LibraryScreen() {
     const l = LOOKS[book!];
     if (!l) return <YStack gap={14}>{back}{el}</YStack>;
     // T-533: THE ORIGIN OF A DAEMON's ink is the game's dark brown, lost on the night's page -- there its header is bone
-    const ink = book === "origin" && dark ? ORIGIN.page : book === "shadow" && dark ? SHADOW.page : l.ink;   // C-474: the night's ink too
+    const ink = book === "origin" && dark ? ORIGIN.page : book === "shadow" && dark ? SHADOW.page : dmc?.books?.some((d) => d.id === book) && dark ? DAEMICOM.lit : l.ink;   // C-474: the night's ink too
     return (
       <BookLookProvider look={l}>
         <YStack gap={14}>
@@ -94,6 +96,8 @@ export function LibraryScreen() {
   if (book === "unity" && uni?.held) return open(<UnityBook b={uni} />);   // C-299
   if (book === "origin" && ori?.held) return open(<OriginBook b={ori} />);   // DAEMONS T-533
   if (book === "shadow" && sha?.held) return open(<ShadowBook b={sha} />);   // C-474
+  const kit = dmc?.books?.find((d) => d.id === book);   // DAEMONS T-622
+  if (kit) return open(<DaemicomBook b={kit} />);
   if (book === "notebook") return open(<NotebookCard skip="SONGBOOK" />);   // C-156: moved here from YOU
   if (book === "songbook") return open(<SongbookBook />);
   if (book === "stream") return open(<StreamBook />);
@@ -140,6 +144,9 @@ export function LibraryScreen() {
       // never the dawn half's blue -- so it is not taken for THE EUDAIMON LAYER (the user, 2026-11-22)
       { id: "site", title: "THE SITE", about: manualAbout("site"), cloth: "#5a4410", onPress: () => setBook("site") },
     ] },
+    // DAEMONS T-622 to T-625: the DAEMICOM's four, here from the start, as they lie beside the console in the game. DRAFT
+    ...(dmc?.books?.length ? [{ name: "THE DAEMICOM", books: dmc.books.map((d) => ({ id: d.id, title: d.title, about: d.title, cloth: DAEMICOM.boards,
+      onPress: () => setBook(d.id) })) }] : []),
     { name: "HISTORY AND STUDY", books: [
       { id: "word", title: "THE OLD WORD", about: manualAbout("word"), cloth: "#8a6a4a", onPress: () => setBook("word") },
       { id: "school", title: "CALLOW SCHOOL", cloth: "#c4932f", onPress: () => setBook("school"),

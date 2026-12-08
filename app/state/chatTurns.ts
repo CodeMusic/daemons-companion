@@ -37,11 +37,25 @@ export function uuid(random: Uint8Array): string {
   return b.map((x) => x.toString(16).padStart(2, "0")).join("").replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
 }
 
+/** Whose words an answer was, when it was not the hub's: the hub's pages do not say. Never the words, only their sum, since if
+ *  the hub's own answer is the one kept it is not this one's. */
+export type Label = { turn: string; daemon: number; by: string; sum: number };
+export const LABELS_MOST = 300;
+/** a number for some words (FNV-1a) */
+export function sumOf(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+}
+
+const REST_MS = 5 * 60_000, REST_MOST = 60 * 60_000, FAILS = 3;
 export class Turns {
   private all: Record<string, Held[]> | null = null;
   private going: Promise<void> | null = null;
   private hushed = 0;
-  constructor(private disk: Disk) {}
+  // what was passed over, a daemon's ("d7") or one turn's: how often it failed, and when it may be tried again
+  private rests = new Map<string, { fails: number; until: number }>();
+  constructor(private disk: Disk, private now: () => number = Date.now) {}
 
   private held() { return (this.all ??= this.disk.load()); }
   private put(daemon: number, turns: Held[]) {
@@ -68,25 +82,38 @@ export class Turns {
   owed(): { daemon: number; held: Held; at: string }[] {
     return inOrder(Object.entries(this.held()).flatMap(([d, ts]) => ts.filter((t) => !t.sent).map((held) => ({ daemon: Number(d), held, at: held.at }))));
   }
-  /** What is owed, sent: one at a time, oldest first, one run at a time. A NO about one daemon (gone) or one turn (a 400) is
-   *  passed over for now; anything else waits for the next time. `keep` throws what was not kept. */
+  /** all of it let go, unsent: the household was left */
+  clear() { this.all = {}; this.rests.clear(); }
+
+  private failed(key: string, patience: number) {            // passed over once it has failed `patience` times; then longer each time
+    const fails = (this.rests.get(key)?.fails ?? 0) + 1, past = fails - patience;
+    this.rests.set(key, { fails, until: past < 0 ? 0 : this.now() + Math.min(REST_MS * 2 ** past, REST_MOST) });
+  }
+  private resting(key: string) { return (this.rests.get(key)?.until ?? 0) > this.now(); }
+
+  /** What is owed, sent: one at a time, oldest first, one run at a time. A NO about one daemon (gone) or one turn (a 400, or
+   *  the same fault three times) is passed over, and rests; a hub out of reach, or quiet, is waited for. `keep` throws what
+   *  was not kept. */
   send(keep: (daemon: number, t: Held) => Promise<unknown>): Promise<void> {
     if (this.hushed) return Promise.resolve();
     return (this.going ??= this.run(keep).finally(() => { this.going = null; }));
   }
   private async run(keep: (daemon: number, t: Held) => Promise<unknown>) {
-    const gone = new Set<number>(), unread = new Set<string>();
     while (!this.hushed) {
-      const next = this.owed().find((o) => !gone.has(o.daemon) && !unread.has(o.held.turn));
+      const next = this.owed().find((o) => !this.resting(`d${o.daemon}`) && !this.resting(o.held.turn));
       if (!next) return;
+      const { turn } = next.held, daemon = `d${next.daemon}`;
       try { await keep(next.daemon, next.held); }
       catch (e) {
         const no = e as { code?: string; status?: number };
-        if (no.code === "gone") gone.add(next.daemon);
-        else if (no.status === 400) unread.add(next.held.turn);
-        else return;
+        if (no.code === "gone") this.failed(daemon, 1);
+        else if (no.status === 400) this.failed(turn, 1);
+        else if (no.code === "away" || no.code === "old hub" || [401, 403, 503].includes(no.status ?? 0)) return;
+        else this.failed(turn, FAILS);
+        if (!this.resting(daemon) && !this.resting(turn)) return;
         continue;
       }
+      this.rests.delete(daemon); this.rests.delete(turn);
       this.put(next.daemon, this.of(next.daemon).map((t) => t.turn === next.held.turn ? { ...t, sent: new Date().toISOString() } : t));
     }
   }

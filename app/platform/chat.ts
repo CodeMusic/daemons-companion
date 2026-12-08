@@ -3,8 +3,8 @@
 // MIND's for talk (mesh.ts ringOf). What is held is held on this phone: chats/<daemon>.json, and the carried daemon's self.
 import { Directory, File, Paths } from "expo-file-system";
 import { makeChat, type Chat, type Self } from "./chatClient";
-import { uuid, type Held } from "../state/chatTurns";
-import { ALONE, api, apiLive, dropKept, isAway, KEPT, OFFLINE, offlineHeard, ON_PHONE, setOffline, WIDGET } from "./net";
+import { uuid, type Held, type Label } from "../state/chatTurns";
+import { ALONE, api, apiLive, dropKept, isAway, KEPT, leaving, liveHeard, OFFLINE, offlineHeard, ON_PHONE, reached, setOffline, WIDGET } from "./net";
 import { canThink, mindHere, thinkHere } from "./mind";
 import { endpoint, endpointThink, staysHome } from "./endpoint";
 import { hubBy, ringOf } from "./mesh";
@@ -54,7 +54,7 @@ function loadTurns(): Record<string, Held[]> {
 async function live<T>(path: string, body?: unknown): Promise<T> {
   try {
     const r = await apiLive<T>(path, body);
-    if (ON_PHONE) setOffline(null);
+    if (ON_PHONE) reached();
     return r;
   } catch (e) {
     if (ON_PHONE && (e as Error).name === "Unreachable") setOffline(KEPT.at ?? new Date().toISOString());
@@ -81,9 +81,9 @@ function born(c: Chat): string {
 }
 
 let self: Self | null | undefined;
-const { chatsList, chatPage, sayTo, forget, sendTurns, newTurn } = makeChat({
+const { heard, leave, chatsList, chatPage, sayTo, forget, sendTurns, newTurn } = makeChat({
   onPhone: ON_PHONE, alone: () => ALONE, offline: () => OFFLINE !== null,
-  read: api, live, keptPage: (p) => KEPT.paths[p], drop: dropKept,
+  read: api, live, drop: dropKept,
   keptList: () => (KEPT.paths["/api/chats"] as { chats?: Chat[] } | undefined)?.chats ?? [],
   ring: () => ringOf("talk"), lent: lendOf,
   endpoint: async () => { const e = await endpoint(); return e && { name: e.name || "your endpoint", home: staysHome(e) }; },   // DRAFT
@@ -100,8 +100,16 @@ const { chatsList, chatPage, sayTo, forget, sendTurns, newTurn } = makeChat({
   keepSelf: (s) => { if (JSON.stringify(s) !== JSON.stringify(self)) { self = s; writeFile("self", s); } },
   born,
   disk: { load: loadTurns, write: (d, ts) => writeFile(String(d), ts.length ? ts : null) },
+  labels: { load: () => { const l = ON_PHONE ? readFile<Label[]>("answered") : null; return Array.isArray(l) ? l : []; },
+            write: (l) => writeFile("answered", l.length ? l : null) },
+  clear: () => {
+    self = null;
+    if (ON_PHONE) try { if (dir().exists) dir().delete(); } catch { /* nothing of it is sent this run */ }
+  },
   id: newId,
 });
 // what is owed goes when the companion is reached again (and shell/sync.ts: each time the app opens or comes back)
 if (ON_PHONE) offlineHeard.add(() => { if (OFFLINE === null) sendTurns().catch(() => {}); });
+if (ON_PHONE) liveHeard.add(heard);
+leaving.add({ send: sendTurns, clear: leave });                     // what is owed goes home first, then all of it goes
 export { chatsList, chatPage, sayTo, forget, sendTurns, newTurn };

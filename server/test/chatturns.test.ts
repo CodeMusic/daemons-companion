@@ -113,6 +113,37 @@ describe("the turns this phone holds", () => {
     expect(sent).toEqual(["t2"]);
     expect(t.of(7).map((x: any) => x.turn)).toContain("t1");
   });
+  it("one passed over rests before it is tried again, longer each time", async () => {
+    let now = 0;
+    const t = new Turns(disk(), () => now), asked: string[] = [];
+    t.hold(7, T(1)); t.hold(8, T(2));
+    const keep = async (d: number, x: any) => { asked.push(x.turn); throw d === 7 ? no(404, "gone") : no(400); };
+    await t.send(keep); await t.send(keep); await t.send(keep);
+    expect(asked).toEqual(["t1", "t2"]);
+    now += 5 * 60_000; await t.send(keep); await t.send(keep);
+    expect(asked).toHaveLength(4);
+    now += 5 * 60_000; await t.send(keep);
+    expect(asked).toHaveLength(4);
+    now += 5 * 60_000; await t.send(keep);
+    expect(asked).toHaveLength(6);
+  });
+  it("a 500 is waited on, but not for ever: after three, those behind it go", async () => {
+    const t = new Turns(disk()), sent: string[] = [];
+    t.hold(7, T(1)); t.hold(7, T(2));
+    const keep = async (_d: number, x: any) => { if (x.turn === "t1") throw no(500); sent.push(x.turn); };
+    await t.send(keep); await t.send(keep);
+    expect(sent).toEqual([]);
+    await t.send(keep);
+    expect(sent).toEqual(["t2"]);
+    expect(t.owed().map((x: any) => x.held.turn)).toEqual(["t1"]);
+  });
+  it("a hub that is only quiet, or out of reach, is never the turn's fault", async () => {
+    const t = new Turns(disk()), asked: string[] = [];
+    t.hold(7, T(1)); t.hold(7, T(2));
+    for (const e of [no(503, "quiet"), Object.assign(away(), { code: "away" }), no(401), no(404, "old hub"), no(503, "quiet")])
+      await t.send(async (_d: number, x: any) => { asked.push(x.turn); throw e; });
+    expect(asked).toEqual(["t1", "t1", "t1", "t1", "t1"]);
+  });
   it("holds what the hub has until a page shows it, then lets it go", () => {
     const d = disk(), t = new Turns(d);
     t.hold(7, T(1), at(1)); t.hold(7, T(2));
@@ -136,9 +167,11 @@ function client(o: any = {}) {
   let n = 0;
   const hub = { say: async (_b: any): Promise<any> => ({ answer: "from the hub", at: at(30), by: "tiiny:x" }), keep: async (_b: any): Promise<any> => ({ kept: true }),
                 forget: async (): Promise<any> => ({ forgot: 1 }), talk: async (): Promise<any> => ({ status: "done", answer: "later", at: at(30), by: "module:x" }), ...o.hub };
+  let labels: any[] = [];
+  const raw = o.deps?.read ?? (async (p: string) => { if (p === "/api/chats") return { chats: [PIP] }; return { daemon: 7, nickname: "PIP", species: 1, out: true, turns: [], more: false }; });
   const deps = {
+    labels: { load: () => labels, write: (l: any[]) => { labels = l; } }, clear: vi.fn(() => { for (const k of Object.keys(d.files)) delete d.files[k]; labels = []; }),
     onPhone: true, alone: () => false, offline: () => false, waitMs: 60, pollMs: 2,
-    read: async (p: string) => { if (p === "/api/chats") return { chats: [PIP] }; return { daemon: 7, nickname: "PIP", species: 1, out: true, turns: [], more: false }; },
     live: async (p: string, b?: any) => {
       if (p.startsWith("/api/chat/say")) { asked.push("hub"); ids.push(b.turn); return hub.say(b); }
       if (p === "/api/chat/keep") { keeps.push(b); return hub.keep(b); }
@@ -147,7 +180,7 @@ function client(o: any = {}) {
       if (p.startsWith("/api/self")) return { text: `You are PIP ${p.includes("short") ? "short" : "day"}` };
       throw no(404);
     },
-    keptPage: () => undefined, drop: vi.fn(),
+    drop: vi.fn(),
     ring: async () => "anywhere", lent: async () => "charging",
     endpoint: async () => ({ name: "MINE", home: false }),
     askEndpoint: async (self: string, history: any[], said: string) => { asked.push("endpoint"); prompts.push({ self, history, said }); return "from the endpoint"; },
@@ -155,17 +188,20 @@ function client(o: any = {}) {
     askPhone: async (self: string, history: any[], said: string) => { asked.push("phone"); prompts.push({ self, history, said }); return "from the phone"; },
     hubBy: (by: string) => by, carried: async () => null, selfKept: () => null, keepSelf: vi.fn(), born: (c: any) => `born ${c.nickname}`,
     id: () => `id${++n}`, now: () => new Date(at(20)), ...o.deps, disk: d,
+    // as net.ts's api(): the hub's answer is told of (liveHeard); one the phone had kept is not
+    read: async (p: string) => { const asked = new Date().toISOString(), r = await raw(p); if (r !== o.stale) chat.heard(p, r, asked); return r; },
   };
-  return { chat: makeChat(deps), asked, ids, keeps, prompts, files: d.files, deps, hub };
+  const chat = makeChat(deps);
+  return { chat, asked, ids, keeps, prompts, files: d.files, deps, hub };
 }
 const down = { hub: { say: async () => { throw away(); }, keep: async () => { throw away(); } } };
 const broken = async () => { throw new Error("broken"); };
 
 describe("which mind answers, by the ring", () => {
   it("anywhere: the hub, then the endpoint, then this phone", async () => {
-    const c = client({ ...down, deps: { askPhone: broken } });
-    expect((await c.chat.sayTo(PIP, "hi", [])).by).toBe("MINE");
-    expect(c.asked).toEqual(["hub", "endpoint"]);
+    const c = client({ ...down, deps: { askEndpoint: async () => { c.asked.push("endpoint"); throw new Error("broken"); } } });
+    expect((await c.chat.sayTo(PIP, "hi", [])).by).toBe("this phone");
+    expect(c.asked).toEqual(["hub", "endpoint", "phone"]);
   });
   it("home: an endpoint that leaves the house is never asked", async () => {
     const c = client({ ...down, deps: { ring: async () => "home" } });
@@ -293,14 +329,24 @@ describe("losing nothing", () => {
     up = true;
     await c.chat.chatPage(7); await tick();
     expect(c.keeps.map((k) => k.turn)).toEqual([r.turn.turn, r.turn.turn]);
-    expect(c.files[7]?.[0]?.sent ?? "gone").toBeTruthy();
+    expect(c.files[7]).toMatchObject([{ turn: r.turn.turn, sent: expect.any(String) }]);
+    await c.chat.chatPage(7); await tick();
+    expect(c.keeps).toHaveLength(2);                              // and not again
   });
   it("a page kept from before does not lose what was just said", async () => {
     const stale = { daemon: 7, nickname: "PIP", species: 1, out: true, turns: [], more: false };
-    const c = client({ deps: { read: async () => stale, keptPage: () => stale } });
+    const c = client({ stale, deps: { read: async () => stale } });
     await c.chat.sayTo(PIP, "hi", []);
     expect((await c.chat.chatPage(7)).turns.map((t: any) => t.said)).toEqual(["hi"]);
     expect((await c.chat.chatPage(7)).turns).toHaveLength(1);
+  });
+  it("on a slow link, the hub's page is still noticed when it comes", async () => {
+    const stale = { daemon: 7, nickname: "PIP", species: 1, out: true, turns: [], more: false };
+    const c = client({ stale, deps: { read: async () => stale } });
+    await c.chat.sayTo(PIP, "one", [], "t1"); await c.chat.sayTo(PIP, "two", [], "t2");
+    await c.chat.chatPage(7);
+    c.chat.heard("/api/chat?daemon=7", { ...stale, turns: [{ id: 1, turn: "t1", said: "one", answer: "x", at: at(1) }] }, "2099-01-01T00:00:00.000Z");
+    expect(c.files).toEqual({});                                  // t1 is there; t2 was deleted on another phone
   });
   it("with no page at all, this phone's own turns are still shown", async () => {
     const c = client({ ...down, deps: { read: async () => { throw away(); }, keptList: () => [PIP] } });
@@ -387,5 +433,79 @@ describe("who it is, away", () => {
     const c = client({ deps: { ring: async () => "phone" } });
     await c.chat.sayTo(PIP, "hi", [T(1), T(2), T(3), T(4), T(5), T(6)]);
     expect(c.prompts[0].history.map((h: any) => h.said)).toEqual(["said 4", "said 5", "said 6"]);
+  });
+});
+
+describe("who answered", () => {
+  const page = (answer: string) => ({ daemon: 7, nickname: "PIP", species: 1, out: true, more: false, turns: [{ id: 4, turn: "mine", said: "hi", answer, at: at(20) }] });
+  it("is still known when the hub has the turn, and not when the hub's own answer is the one kept", async () => {
+    let answer = "from the phone";
+    const c = client({ deps: { ring: async () => "phone", read: async () => page(answer) } });
+    await c.chat.sayTo(PIP, "hi", [], "mine"); await tick();
+    expect((await c.chat.chatPage(7)).turns[0].by).toBe("this phone");
+    expect(c.files).toEqual({});
+    expect((await c.chat.chatPage(7, 40)).turns[0].by).toBe("this phone");
+    answer = "the hub's";
+    expect((await c.chat.chatPage(7)).turns[0].by).toBeUndefined();
+  });
+  it("is a short list, and goes with the conversation", async () => {
+    const c = client({ deps: { ring: async () => "phone" } });
+    for (let i = 0; i < 305; i++) await c.chat.sayTo({ ...PIP, daemon: i < 300 ? 7 : 8 }, "hi", []);
+    expect(c.deps.labels.load()).toHaveLength(300);
+    await c.chat.forget(7);
+    expect(c.deps.labels.load()).toHaveLength(5);
+    expect(JSON.stringify(c.deps.labels.load())).not.toContain("from the phone");   // whose, never the words
+  });
+});
+
+describe("leaving the household", () => {
+  it("sends what is owed home, then holds nothing of it", async () => {
+    const c = client({ ...down, deps: { selfKept: () => null } });
+    await c.chat.sayTo(PIP, "hi", []); await tick();
+    c.hub.keep = async () => ({ kept: true });
+    await c.chat.sendTurns();
+    expect(c.keeps).toHaveLength(2);
+    c.chat.leave();
+    expect(c.deps.clear).toHaveBeenCalled();
+    expect(c.files).toEqual({});
+    expect(["/api/chats", "/api/chat?daemon=7&before=2", "/api/self"].map(c.deps.drop.mock.calls[0][0])).toEqual([true, true, false]);
+    expect((await c.chat.chatPage(7)).turns).toEqual([]);
+  });
+  it("what was never sent is not sent to the next", async () => {
+    const c = client(down);
+    await c.chat.sayTo(PIP, "hi", []); await tick();
+    c.chat.leave(); c.keeps.length = 0;
+    await c.chat.sendTurns(); await c.chat.chatsList(); await tick();
+    expect(c.keeps).toEqual([]);
+  });
+  it("a send in flight puts nothing back, and sends no more", async () => {
+    let letGo = () => {};
+    const c = client({ hub: { say: async () => { throw away(); }, keep: () => new Promise((ok) => { letGo = () => ok({ kept: true }); }) } });
+    await c.chat.sayTo(PIP, "one", []); await c.chat.sayTo(PIP, "two", []); await tick();
+    c.chat.leave(); letGo(); await tick();
+    expect(c.keeps).toHaveLength(1);
+    expect(c.files).toEqual({});
+  });
+  it("words being thought about are not held, nor asked of the next hub", async () => {
+    let letGo = (_: any) => {};
+    const c = client({ ...down, deps: { ring: async () => "home", offline: () => true, waitMs: 1000, askPhone: () => new Promise((ok) => { letGo = ok; }) } });
+    const first = c.chat.sayTo(PIP, "one", []); await tick(); letGo("yes"); await first;   // the hub is now lost: asked last
+    c.asked.length = 0;
+    const s = c.chat.sayTo(PIP, "two", []); await tick();
+    c.chat.leave(); letGo("");                                     // this phone has no words: the hub would be next
+    await s.catch(() => {});
+    expect(c.asked).toEqual([]);
+    expect(c.files).toEqual({});
+  });
+  it("a page being read, and a self, put nothing back", async () => {
+    let letGo = (_: any) => {}, n = 0;
+    const c = client({ deps: { read: () => new Promise((ok) => { letGo = ok; }) } });
+    const p = c.chat.chatPage(7); await tick();
+    c.chat.leave(); letGo(undefined);
+    await expect(p).rejects.toMatchObject({ code: "away" });
+    const s = client({ deps: { carried: async () => { if (++n === 2) s.chat.leave(); return 7; } } });
+    await s.chat.chatsList(); await tick();
+    expect(n).toBe(2);
+    expect(s.deps.keepSelf).not.toHaveBeenCalled();
   });
 });

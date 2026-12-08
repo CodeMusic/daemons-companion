@@ -13,6 +13,9 @@ export const JINGLES: Record<string, Notes> = {
   "site:eudaimonia": [[0, 140], [2, 140], [4, 140], [7, 140], [9, 140], [12, 320]],           // a sprout opening
   "site:engine": [[-12, 100], [-5, 100], [-12, 100], [-5, 100], [0, 100], [-5, 240]],         // the machinery turning over
   "site:hoard": [[12, 90], [16, 90], [19, 90], [24, 90], [19, 90], [16, 90], [12, 260]],      // the chest's glitter
+  "site:blog": [[7, 90], [5, 90], [7, 90], [9, 140], [7, 90], [12, 260]],                     // a pen across a page
+  "site:downdrift": [[12, 160], [9, 160], [7, 160], [4, 160], [0, 340]],                      // drifting down
+  "site:projects": [[0, 90], [0, 90], [5, 90], [5, 90], [9, 90], [12, 220]],                  // one ticket after another
   // a way back or away: two or three
   close: [[7, 110], [0, 220]],
   home: [[4, 110], [0, 200]],

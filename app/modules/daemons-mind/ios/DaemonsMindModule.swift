@@ -49,9 +49,9 @@ public class DaemonsMindModule: Module {
     }
 
     // What a recording says, heard on the phone (on the device itself where it can be)
-    AsyncFunction("hear") { (uri: String) async throws -> String in try await Self.heard(uri, onlyHere: false) }
+    AsyncFunction("hear") { (uri: String) async throws -> String in try await DaemonsMindModule.heard(uri, onlyHere: false) }
     // C-795: the same, on the device itself or not at all: a recording that may not leave the phone is never sent to Apple
-    AsyncFunction("hearOnDevice") { (uri: String) async throws -> String in try await Self.heard(uri, onlyHere: true) }
+    AsyncFunction("hearOnDevice") { (uri: String) async throws -> String in try await DaemonsMindModule.heard(uri, onlyHere: true) }
 
     // The phone's own voice, when the hub's is out of reach
     Function("say") { (text: String) in

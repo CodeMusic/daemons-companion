@@ -3,6 +3,7 @@
 import ExpoModulesCore
 import ImageIO
 import PhotosUI
+import UIKit
 import UniformTypeIdentifiers
 
 public class DaemonsPhotoModule: Module {

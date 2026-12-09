@@ -101,6 +101,8 @@ function Shell() {
       .catch((e) => setError(ON_PHONE ? e.message : `${e.message} -- is the server running? (./bindCompanion.sh)`));
   }, []);
   useEffect(reload, [reload]);
+  // C-802: while the companion has not answered, asked again every few seconds, so its answer clears the failure by itself
+  useEffect(() => { if (!error) return; const t = setInterval(reload, 5000); return () => clearInterval(t); }, [error, reload]);
   // C-86: a screen first drawn from what the phone kept is drawn again when the companion's fresher answer arrives --
   // C-344: in place (useFresh), never by re-making the page, which emptied every card and made the panels jump
   // the tab already open, tapped again: back to its own first page -- out of a book to the LIBRARY (the user, 2026-10-28)

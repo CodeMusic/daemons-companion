@@ -1,7 +1,7 @@
 // the INDEX -- every entry the save holds, NATIVE, OPUS's margins, LISTEN. (C-157: out of App.tsx.)
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { readingVoice, voiceExt } from "../../platform/voiceFile";
-import { memo, useEffect, useRef, useState, type RefObject } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Text, XStack, YStack } from "tamagui";
 import { api, apiLater, ON_PHONE } from "../../platform/net";
 import { Index, Reading, Spoken } from "../../state/types";
@@ -62,13 +62,15 @@ export function IndexScreen({ ink }: { ink: string }) {
   const busy = voice.reading !== null || own.told !== null || sung.singing !== null;
   // C-802: what a row does, always the latest, in one object that never changes -- so a row is drawn again only when
   // what it shows changes. A song's place moved every 60 ms and every card in the INDEX was drawn again with it.
+  // Set after each render, before anything can be pressed (a ref is not written while drawing).
   const h = useRef<RowHandlers>(null as unknown as RowHandlers);
-  h.current = {
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- on every render, by design; setPaletteOf is handed on, not called
+  useLayoutEffect(() => { h.current = {
     toggle: (n) => setOpen(open === n ? null : n),
     speak: own.speak, palette: setPaletteOf, stopVoice: voice.stop, hush: sung.hush, ownStop: own.stop, ownGone: own.gone,
     listen: (species) => { if (!own.told && !sung.singing) voice.listen(species); },
     sing: (e) => { if (!own.told && !voice.reading) sung.sing(`ix-${e.species}`, songOf(e.species, e.shiny), shares(e), 0, { species: e.species, shiny: !!e.shiny }); },
-  };
+  }; });
   if (error) return <Small>{error}</Small>;
   if (!ix) return <Small>Loading…</Small>;
   return (

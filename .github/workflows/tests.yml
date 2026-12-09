@@ -38,6 +38,13 @@ jobs:
         if: ${{ !cancelled() }}
         run: npx tsc --noEmit
         working-directory: app
+      # C-802: the app's lint, reported and not yet required -- it found 331 errors on main the day it was added
+      # (most of them React Compiler rules about refs and effects), to be brought down before it is made to fail a push
+      - name: the app's lint
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: npx eslint .
+        working-directory: app
       - name: npm test
         if: ${{ !cancelled() }}          # a type error does not hide a failing test
         run: npm test

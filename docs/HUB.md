@@ -187,6 +187,25 @@ alone (it leaks the llm unit's slots): llm-sys, then llm-llm, llm-melotts, llm-w
 **Phase 6 -- LoRa.** The 433 gateway on SPI (CS, IRQ and RST on the module's DIP switches). The hub's own broadcasts are
 registered as its own before it ever transmits, so it never answers itself.
 
+*Built 2026-12-09, not yet run* (`hub/lora433.py`, `hub/lora433_test.py`, `hub/systemd/daemons-companion-lora.service`,
+`hub/phase6.sh`). The LoRa433 v1.1 is a Ra-02 (an SX1278), driven straight over `/dev/spidev0.0` (SPI4) with the
+boards' exact radio (lora.cpp: 125 kHz, SF9, 4/5, sync 0x12, preamble 12, CRC, 10 dBm) at 433 MHz -- an SX1278 reaches
+no other band. **SPI4 has no `cs-gpios`** (read off the hub, 2026-12-09), so the chip select is the bus's own NSS pin:
+the module's CS switch must be set to it. IRQ is not used (the chip's flags are read twice a second) and RST is
+optional (`/var/lib/daemons-companion/lora.json`: `{"rst": {"chip": "gpiochip4", "line": 5}}`, and `relay`, `send`,
+`dbm`). What it does: a broadcast heard on the air (SAY to everyone, ACT, REPLY) is told to the companion as heard by
+LoRa (`/api/device/broadcast`, `via: lora`, as the device `hub-lora433`); a broadcast the companion has that has not
+been on the air -- made on the app, the site or the Tab5, or a board's that came over Wi-Fi -- goes out once with its
+own FROM and ID, so a board that had it by another way drops it, and the companion is told it went by LoRa so it is
+never sent twice (only ones made after the gateway started: a restart never floods the air); a frame with hops left is
+passed on once with one fewer, as the boards' mesh does. Its own frames' echoes are never told or passed on, and it
+answers no act itself. `python3 hub/lora433_test.py` checks it against lora.cpp's frames byte for byte, a stub
+companion and a pretend radio (25 checks). On the hub: `sudo bash /opt/daemons-companion/hub/phase6.sh` -- a udev rule
+gives the daemons user the SPI and GPIO chips, `lora433.py --probe` reads the version register (0x12) and nothing is
+installed if it does not answer; `lora433.py --listen 60` prints what is heard and sends nothing. **Left**: the CS
+switch set and the first run (the user's hands); RELAY frames (8) from our boards out of reach of Wi-Fi -- a board in
+reach tells the companion for them today; the hub would need the list of our tags first.
+
 **Phase 7 -- later.** The 868 module; Node after Node 22's end of life (2027-04-30).
 
 *The 868 module, chosen 2026-10-20:* M5Stack's **LoRaWAN EU868 Module** (SKU M148; an STM32WLE5, the RAK3172). It is

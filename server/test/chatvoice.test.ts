@@ -192,18 +192,19 @@ describe("its song, by name (C-795)", () => {
       expect(got.part.notes.length).toBeGreaterThan(0);
     } finally { thinkMs = 0; }
   });
-  it("asked for later, what cannot be sung is still refused at once, and words that do not come fail it", async () => {
+  it("asked for later, what cannot be sung is still refused at once, and words that do not come leave its melody alone", async () => {
     const no = await post("/api/sing/own?async=1", { about: "the sea", personality: TIDE });
     expect([no.status, no.code]).toEqual([409, "home"]);
     tiinyDown = true;
     try {
       const r = await post("/api/sing/own?async=1", { about: "the sea", personality: EMB });
       let got: any;
-      for (let i = 0; i < 50 && got?.status !== "failed"; i++) {
+      for (let i = 0; i < 50 && got?.status !== "done"; i++) {
         await new Promise((ok) => setTimeout(ok, 100));
         got = await (await fetch(`${base}/api/device/talk/${r.id}`)).json();
       }
-      expect(got).toMatchObject({ status: "failed", error: "No words came." });
+      expect(got).toMatchObject({ status: "done", lines: [], sung: null });
+      expect(got.part.notes.length).toBeGreaterThan(0);
     } finally { tiinyDown = false; }
   });
 });

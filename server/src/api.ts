@@ -3485,8 +3485,11 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (!song || !part) return send(res, 404, { error: "It has no song of its own to sing yet." });   // DRAFT
         if (!house.any) return send(res, 503, { error: "Nothing in the house can write words just now." });            // DRAFT
         const home = !!who || b.ring === "home";               // C-795: CHAT's is made from what was said there, so it never leaves the house
+        const later = url.searchParams.get("async") === "1";
         const make = async () => {
         const lines = await wordsFor(singer?.nickname ?? "a daemon", about, phrasesOf(part).map((p) => p.notes).slice(0, 16), home);
+        // C-801: asked for later, a song whose words did not come is its melody alone -- it hums -- rather than nothing
+        if (!lines.length && later) return { lines: [], part, share: song.share, sung: null };
         if (!lines.length) throw new Error(NO_WORDS);
         const set = setLines(part, song.share, lines), recipe = singRecipe(song.species);
         const door = singDoor((k) => store.getSetting(k));
@@ -3496,7 +3499,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         return { lines: x ? set!.lines : lines, part, share: song.share, sung: sungOut(x) };
         };
         // C-801: the words can take a minute, and the phone lets a request go at 45 s -- asked for later (?async=1), as a talk is
-        if (url.searchParams.get("async") === "1")
+        if (later)
           return send(res, 202, { id: talkJobs.start(validDeviceId(deviceId) ? deviceId : phone ? "phone" : "here", PRIORITY.inHand, make, "a song about what was said"), status: "waiting" });   // DRAFT
         try { return send(res, 200, await make()); }
         catch (e) { if ((e as Error).message === NO_WORDS) return send(res, 503, { error: NO_WORDS }); throw e; }

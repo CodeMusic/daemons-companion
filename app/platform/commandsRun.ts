@@ -93,6 +93,11 @@ export async function singAbout(about: string, named?: { personality: number; ri
     play(melody); singer.play();
     return { line: lines.join("\n"), ms: partMs(part) + 1500 };
   }
+  // C-801: no words came in time -- it hums its own song
+  if (!lines.length) {
+    if (melody) play(melody);
+    return { line: "It hums its own song: no words came in time.", ms: partMs(part) + 1500 };   // DRAFT
+  }
   // else spoken: each line in its voice, made before the melody starts, then said at its phrase
   const phrases = phrasesOf(part);
   // C-801: the voice may be busy -- not made in 20 s, the line is shown and its melody played without it

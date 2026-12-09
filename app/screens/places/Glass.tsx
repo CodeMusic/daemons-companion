@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, TextInput } from "react-native";
 import { Text, XStack, YStack } from "tamagui";
 import { api, HANDHELD } from "../../platform/net";
+import { oneAtATime } from "../../platform/useApi";   // C-802
 import type { Carried, DeviceRow, Life, Today } from "../../state/types";
 import { Action, Art, Card, CareKey, Choice, Eyebrow, Small } from "../../shared/ui/ui";
 
@@ -158,7 +159,8 @@ export function GlassCard({ ink }: { ink: string }) {
   }, []);
   useEffect(() => {
     load();
-    const t = setInterval(() => { api<Glass>("/api/glass").then(setG).catch(() => {}); tick((n) => n + 1); }, POLL_MS);   // the glasses' own button, the clock
+    const ask = oneAtATime(() => api<Glass>("/api/glass").then(setG));   // C-802: never two asks at once
+    const t = setInterval(() => { ask(); tick((n) => n + 1); }, POLL_MS);   // the glasses' own button, the clock
     return () => clearInterval(t);
   }, [load]);
   if (!row || !g) return null;                                // shown once a T-Glass is known

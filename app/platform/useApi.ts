@@ -36,6 +36,17 @@ export function useApi<T>(path: string): [T | null, (v: T | null) => void, strin
   return [data, set, error];
 }
 
+// C-802: a poll that asks again only once its last ask has answered. A companion slow to answer (or not at all, which
+// takes the phone 8 seconds to give up on) had a poll every 2 or 3 seconds pile its asks up behind one another.
+export function oneAtATime(ask: () => Promise<unknown>): () => void {
+  let asking = false;
+  return () => {
+    if (asking) return;
+    asking = true;
+    ask().catch(() => {}).finally(() => { asking = false; });
+  };
+}
+
 // C-752: the same, asked again every `ms` while the screen is shown (null asks nothing) -- for the cards that watch
 // something change elsewhere. An answer the same as the last is not set, so a poll that finds nothing new redraws nothing.
 export function useApiPoll<T>(path: string | null, ms: number): [T | null, (v: T | null) => void, string] {
@@ -45,12 +56,12 @@ export function useApiPoll<T>(path: string | null, ms: number): [T | null, (v: T
   useEffect(() => {
     if (!path) return;
     let gone = false, was = "";
-    const ask = () => api<T>(path).then((v) => {
+    const ask = oneAtATime(() => api<T>(path).then((v) => {
       if (gone) return;
       LAST.set(path, v); setError("");
       const now = JSON.stringify(v);
       if (now !== was) { was = now; setData(v); }
-    }).catch((e) => { if (!gone) setError((e as Error).message); });
+    }).catch((e) => { if (!gone) setError((e as Error).message); }));   // C-802
     ask();
     const t = setInterval(ask, ms);
     return () => { gone = true; clearInterval(t); };

@@ -2340,6 +2340,11 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (!phone && !open) return send(res, 401, { error: "from outside, THE ENGINE ROOM asks for a paired key -- pair this browser first" });   // DRAFT
       }
       const relayed = req.headers[RELAY_HEADER] !== undefined;
+      // C-801: CHAT's say and sing/own reached the hub empty from the user's phone (2026-12-09), and from where cannot be
+      // seen from here: such a refusal is put in THE MIND's ledger with how it came -- never a word of what was said
+      const askedEmpty = (b: Record<string, unknown>) => TASKS.open({ kind: "work", state: "failed", device: phone?.name ?? undefined,
+        title: `${path} refused: ${relayed ? "by the relay" : outside ? "from outside" : "at home or the tailnet"}, ${req.headers["content-length"] ?? "?"} bytes, ` +
+               `${String(req.headers["content-type"] ?? "no type").slice(0, 30)}, fields ${Object.keys(b ?? {}).join(" ").slice(0, 60) || "none"}` });   // DRAFT
       if (relayed) {                                                     // C-56
         if (!same(String(req.headers[RELAY_HEADER]), relaySecret(store)))
           return send(res, 403, { error: "that is not the companion's relay" });
@@ -3474,7 +3479,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
         const who = namedDaemon(ecfg, store, b.personality);   // C-795: {personality} -- that daemon's own song, by its nickname
         if (who && "error" in who) return send(res, who.status, { error: who.error, ...(who.code ? { code: who.code } : {}) });
-        if (!about) return send(res, 400, { error: "What to sing about." });   // DRAFT
+        if (!about) { askedEmpty(b); return send(res, 400, { error: "What to sing about." }); }   // DRAFT
         const singer = who ? who.d : carriedDaemon(ecfg, store, deviceId);
         const song = singer ? core.songOfDaemon(store, singer, new Date()) : null, part = song && songOf(song.species, song.shiny).at(-1);
         if (!song || !part) return send(res, 404, { error: "It has no song of its own to sing yet." });   // DRAFT
@@ -4405,7 +4410,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         }
         if (req.method === "POST" && path === "/api/chat/say") {
           const b = await body(req), p = daemonId(b.daemon), turn = turnId(b.turn), text = saidOf(b.text);
-          if (p === null || !turn || !text) return send(res, 400, { error: "say takes {daemon, text, turn}" });
+          if (p === null || !turn || !text) { askedEmpty(b); return send(res, 400, { error: "say takes {daemon, text, turn}" }); }
           const whose = chats.whose(turn), kept = chats.kept(turn), d = of(p);
           if (whose !== null && whose !== p) return send(res, 400, { error: "that turn is another daemon's" });
           if (kept) return send(res, 200, kept);

@@ -99,13 +99,16 @@ export function useBackgroundSync(reload: () => void, setFresh: (f: (n: number) 
 export function useSiteHeard(reload: () => void, setFresh: (f: (n: number) => number) => void) {
   useEffect(() => {
     if (ON_PHONE) return;
-    let was: string | null | undefined;
+    let was: string | null | undefined, lost = false;
     const t = setInterval(() => {
       api<{ n: number; saved: string | null; player: string; arrivals: Arrival[] }>("/api/sync/heard").then((h) => {
-        if (heardElsewhere(h, was === undefined)) { setFresh((n) => n + 1); reload(); }
+        // C-802: the companion answering again after it did not draws the page again (its "did not answer" goes with it);
+        // the site had kept it until the page was reloaded by hand
+        if (lost) { lost = false; setFresh((n) => n + 1); reload(); }
+        else if (heardElsewhere(h, was === undefined)) { setFresh((n) => n + 1); reload(); }
         else if (was !== undefined && h.saved !== was) reload();
         was = h.saved;
-      }).catch(() => {});
+      }).catch(() => { lost = true; });
     }, 4000);
     return () => clearInterval(t);
   }, [reload]);

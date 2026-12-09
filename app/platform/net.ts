@@ -162,6 +162,7 @@ export const COPY_EVERY_MS = 3 * 60_000;
 const GOALS_WRITE = /^\/api\/(steps\/\d+\/(done|undo)|goal(\/step|\/milestone|\/remove)?|goals)$/;
 const CARRY_WRITE = /^\/api\/devices\/(carry|yours)$/;   // each answered with /api/devices itself
 let copySoon: ReturnType<typeof setTimeout> | null = null, copyEvery: ReturnType<typeof setInterval> | null = null;
+export const SITE_WAIT_MS = 60_000;   // C-802: the longest the site waits on its companion for a read
 export const timedFetch: typeof fetch = async (input, init) => {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 8000);
   try { return await fetch(input, { ...init, signal: stop.signal }); } finally { clearTimeout(t); }
@@ -354,7 +355,11 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
   }
   if (!ON_PHONE) {
     stillHere();
-    r = await fetch(SERVER + path, init).catch(() => { throw new Unreachable(`The companion at ${SERVER} did not answer. Is it running?`); });   // DRAFT; C-795
+    // C-802: the site's reads have a time limit too, a generous one: a companion that hangs said "Loading..." until the
+    // browser gave up, minutes later. A write is waited on as before -- a restore or a backup proved answers only when done
+    const stop = new AbortController(), t = body === undefined ? setTimeout(() => stop.abort(), SITE_WAIT_MS) : undefined;
+    try { r = await fetch(SERVER + path, t ? { ...init, signal: stop.signal } : init).catch(() => { throw new Unreachable(`The companion at ${SERVER} did not answer. Is it running?`); }); }   // DRAFT; C-795
+    finally { clearTimeout(t); }
   }
   else if (!AWAY) {
     try { r = await homeWithin(slow || 8000)(); }

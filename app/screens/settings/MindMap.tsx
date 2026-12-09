@@ -20,6 +20,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Text, XStack, YStack } from "tamagui";
 import { TASK_KINDS, kindSaid, type Task } from "../../../server/src/machine/tasks";   // C-400: the kinds' one table
 import { api } from "../../platform/net";
+import { oneAtATime } from "../../platform/useApi";   // C-802
 import { me, whoAmI } from "../../state/me";
 import { Action, Card, Eyebrow, Pending, Small } from "../../shared/ui/ui";
 import { EngineRoom } from "../../shared/ui/engineRoom";   // C-330
@@ -293,13 +294,14 @@ export function MindAtWork({ ink }: { ink: string }) {
   const [note, setNote] = useState("");
   const [mine, setMine] = useState(me());
   const [mesh, setMesh] = useState<MeshView | null>(null);   // C-360: null where the hub has no mesh to show
-  const read = () => {
-    api<View>("/api/mind/tasks").then(setV).catch((e) => setNote((e as Error).message));
-    api<MeshView>("/api/mesh").then((m) => setMesh(m?.nodes?.length ? m : null)).catch(() => setMesh(null));
-  };
+  const read = () => Promise.all([
+    api<View>("/api/mind/tasks").then(setV).catch((e) => setNote((e as Error).message)),
+    api<MeshView>("/api/mesh").then((m) => setMesh(m?.nodes?.length ? m : null)).catch(() => setMesh(null)),
+  ]);
   useEffect(() => { whoAmI().then(setMine); read(); }, []);
   const anyLive = !!v?.tasks.some(LIVE);
-  useEffect(() => { const id = setInterval(read, anyLive ? 2000 : 5000); return () => clearInterval(id); }, [anyLive]);
+  // C-802: the clock's asks wait for the last to answer (a slow hub had them piling up, two every two seconds)
+  useEffect(() => { const ask = oneAtATime(read); const id = setInterval(ask, anyLive ? 2000 : 5000); return () => clearInterval(id); }, [anyLive]);
   const now = Date.now(), span = WINDOWS.find((x) => x[0] === win)![1];
   const shown = useMemo(() => (v?.tasks ?? []).filter((t) => t.user === mine), [v, mine]);
   const inWindow = shown.filter((t) => t.state !== "scheduled" && (LIVE(t) || Date.parse(t.ended ?? t.at) >= now - span));

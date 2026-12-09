@@ -1,9 +1,23 @@
 {
- "latest": 1007,
+ "latest": 1008,
  "builds": [
   {
+   "build": 1008,
+   "commit": "7842024d",
+   "date": "2026-12-08",
+   "sections": [
+    {
+     "ticket": "C-801",
+     "title": "CHAT's Sing sounds",
+     "lines": [
+      "Sing in CHAT waits for its words instead of giving up, and its daemon sings them"
+     ]
+    }
+   ]
+  },
+  {
    "build": 1007,
-   "commit": "963966de",
+   "commit": "d64d4d5",
    "date": "2026-12-08",
    "sections": [
     {

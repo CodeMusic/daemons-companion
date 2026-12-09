@@ -1,16 +1,45 @@
 {
- "latest": 1008,
+ "latest": 1009,
  "builds": [
   {
+   "build": 1009,
+   "commit": "c3a3782c",
+   "date": "2026-12-09",
+   "sections": [
+    {
+     "ticket": "C-801",
+     "title": "CHAT's Sing sounds",
+     "lines": [
+      "Sing in CHAT waits for its words instead of giving up, and its daemon sings them",
+      "Away from home, what you say and ask it to sing reaches the hub again; if its singing voice is slow, its words are shown on the melody"
+     ]
+    },
+    {
+     "ticket": "C-802",
+     "title": "The app keeps going when something fails: a screen's crash caught, the error banner cleared, the site's fetch timed, polls that wait, the INDEX drawn once a beat, the offline code tested, lint in CI",
+     "lines": [
+      "A page's crash stays on its page, and an answer clears the last failure",
+      "The site waits on its companion for 60 seconds, not for ever",
+      "The INDEX draws a card again only when what it shows changes",
+      "A poll asks again only once its last ask has answered",
+      "The offline code tested, the app's lint reported in CI, and the INDEX's handlers set after drawing",
+      "The site's time limit is for reads only; a write is waited on as before",
+      "The companion answering again clears its failure by itself"
+     ]
+    }
+   ]
+  },
+  {
    "build": 1008,
-   "commit": "7842024d",
+   "commit": "0de2d3a",
    "date": "2026-12-08",
    "sections": [
     {
      "ticket": "C-801",
      "title": "CHAT's Sing sounds",
      "lines": [
-      "Sing in CHAT waits for its words instead of giving up, and its daemon sings them"
+      "Sing in CHAT waits for its words instead of giving up, and its daemon sings them",
+      "Away from home, what you say and ask it to sing reaches the hub again; if its singing voice is slow, its words are shown on the melody"
      ]
     }
    ]

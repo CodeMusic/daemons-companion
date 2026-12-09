@@ -1,9 +1,66 @@
 {
- "latest": 1006,
+ "latest": 1007,
  "builds": [
   {
+   "build": 1007,
+   "commit": "963966de",
+   "date": "2026-12-08",
+   "sections": [
+    {
+     "ticket": "C-795",
+     "title": "CHAT: write to any daemon you have brought out of the game",
+     "lines": [
+      "DAEMON, CHAT: a conversation with each daemon out of the game, in its own colours",
+      "What you write and what you say aloud are one conversation, and it remembers",
+      "Away from home the iPhone's own AI answers, and the hub hears of it later"
+     ],
+     "setup": {
+      "title": "CHAT",
+      "where": "DAEMON › CHAT",
+      "needs": [
+       "the hub, up to date (a phone hosting on its own has no CHAT)",
+       "a daemon out of the game",
+       "a Tiiny, an AI board or an endpoint at home to answer; or an iPhone with iOS 26 and Apple Intelligence"
+      ],
+      "steps": [
+       "Update the hub. Until then, CHAT says the hub needs an update.",
+       "In the game, open a daemon's menu and choose SEND. Close the game, then SYNC on DAEMON, Yours.",
+       "Open DAEMON, then CHAT, tap the daemon and say hello.",
+       "To keep what you write from any endpoint on the internet, set TALK to AT HOME in SETTINGS, THE MIND."
+      ],
+      "wiki": "Chat-with-your-daemons",
+      "book": "companion",
+      "draft": true
+     }
+    },
+    {
+     "ticket": "C-796",
+     "title": "The app opens on iOS 27",
+     "lines": [
+      "Made ready for iOS 27"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "THE GAME",
+     "lines": [
+      "Patches.json lists v11.425.1 and v11.423.1 (companion_export)"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "ALSO",
+     "lines": [
+      "DAEMONS T-622: the DAEMICOM's four books read aloud in their own voices; DAEMICOM and SHEWSTONE as they are said",
+      "DAEMONS T-625: THE BOOK OF TALISMANS read in quill (the user)",
+      "The DAEMICOM's four books heard in the LIBRARY: LISTEN on each, in its own voice (DAEMONS T-622 to T-625) (DRAFT)"
+     ]
+    }
+   ]
+  },
+  {
    "build": 1006,
-   "commit": "3a10d58a",
+   "commit": "fbc57b8",
    "date": "2026-12-07",
    "sections": [
     {

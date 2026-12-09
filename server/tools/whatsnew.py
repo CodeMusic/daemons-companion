@@ -29,12 +29,18 @@ PATHS = ["app", "server/src", "server/data"]          # what reaches a build: th
 FIRST = 930                                           # the first TestFlight build
 # C-210 names most builds' commits in its own words; these it names another way
 KNOWN = {932: "a449dbc", 951: "0b6a659", 987: "1258a4f", 998: "3e65c32", 999: "ec81aac",
-         1003: "4620546", 1004: "d62d227", 1005: "31fce68"}   # 998, 999: recorded in prose; 987: C-210 names a commit no longer in history (C-739);
-# 1003 to 1005: recorded only in C-210's notes, which the mirror's row does not carry, so each later build dropped them
+         1003: "4620546", 1004: "d62d227", 1005: "31fce68", 1006: "fbc57b8"}   # 998, 999: recorded in prose; 987: C-210 names a commit no longer in history (C-739);
+# 1003 to 1006: recorded only in C-210's notes, which the mirror's row does not carry, so each later build dropped them
 # a ticket whose title the user's later word overtook, and the lines that would tell the old one (C-663, 2026-12-07)
 TITLES = {"C-663": "TRAIN becomes LEARN"}
 OVERTAKEN = {"TRAIN is TEACH, everywhere it is read (C-663)", "TEACH is LEARN, everywhere it is read (C-663)",
              "C-663: TEACH in SET UP's widget step, and three of the docs the review found"}
+# a ticket told in these words instead of its commits' (which end in its id): its title, and its lines (DRAFT)
+WORDS = {"C-795": ("CHAT: write to any daemon you have brought out of the game",
+                   ["DAEMON, CHAT: a conversation with each daemon out of the game, in its own colours",
+                    "What you write and what you say aloud are one conversation, and it remembers",
+                    "Away from home the iPhone's own AI answers, and the hub hears of it later"]),
+         "C-796": ("The app opens on iOS 27", ["Made ready for iOS 27"])}
 # a build's own notes commit ("WHAT'S NEW for build N") is the notes, never a line in them (C-210, build 990)
 SKIP = re.compile(r"^(C-210|TODO|TestFlight|README|wiki|LAYOUT|TEMPORARY|WHAT'S NEW)\b|\buploaded\b|\barchived\b", re.I)
 
@@ -74,6 +80,11 @@ def sections_for(commits: list[tuple[str, str]], titles: dict[str, str]) -> list
             continue
         if subj in OVERTAKEN:
             subj = "C-663: The care button TRAIN is LEARN now, everywhere it is read"
+        told = re.search(r"\((C-\d+)\)$", subj)
+        if told and told.group(1) in WORDS:
+            t = told.group(1)
+            by.setdefault(t, {"ticket": t, "title": WORDS[t][0], "lines": list(WORDS[t][1])})
+            continue
         m = re.match(r"^~?~?(C-\d+)", subj)
         if m:
             key = m.group(1)

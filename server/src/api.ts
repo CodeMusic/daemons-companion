@@ -1210,6 +1210,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const PRIVATE_KINDS = new Set(["journal", "meeting", "memory", "dream", "research", "hoard", "story"]);   // C-633: a story is told from its memories   // C-454: a study is the person's own too; C-605: so is a person's file
     // C-480: the person's own words, or their daemon's nights
   const ledgered = (o: { kind: TaskKind; title: string; user?: string; device?: string; retry?: boolean; mind?: string; parent?: string; plan?: string;
+                         hedgeMs?: number;  // C-801: how long the first mind has before the next is asked too
                          quick?: boolean;   // C-338: quick -- someone stands waiting: the quick thinker, thinking off
                          ring?: "home" | "world" }) => {   // C-518 night 8: THE BRAIN's ring -- "home": home minds only, choosing on or off
     const ctl = new AbortController(), own = PRIVATE_KINDS.has(o.kind) || o.ring === "home";
@@ -1218,7 +1219,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     RUNNING.set(task.id, ctl);
     let sizeIn = 0, sizeOut = 0;
     const job: WriteJob = { signal: ctl.signal, spent: (t) => { TASKS.update(task.id, { tokens: t }); },
-                            by: (m) => TASKS.hop(task.id, m), fell: (e) => TASKS.fell(task.id, e), quick: o.quick,
+                            by: (m) => TASKS.hop(task.id, m), fell: (e) => TASKS.fell(task.id, e), quick: o.quick, hedgeMs: o.hedgeMs,
                             private: own,   // C-480: the person's own -- home minds only, choosing on or off (C-670)
                             ring: o.ring, night: o.kind === "memory" || o.kind === "dream",   // C-543
                             // C-689: a story needs a strong mind -- it waits in a busy one's queue rather than fall to a weak one
@@ -1902,8 +1903,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   };
   /** C-739: a line of words for each phrase of a daemon's own song, `counts` syllables long, about what was asked. */
   // C-795: `home` -- about what the player said: written by a mind at home or not at all, and not waited for past a minute
+  const NO_WORDS = "No words came.";   // DRAFT
   const wordsFor = async (who: string, about: string, counts: number[], home = false): Promise<string[]> => {
-    const w = ledgered({ kind: "work", title: `words for ${who}'s own song`, quick: true, ...(home ? { ring: "home" as const } : {}) });   // DRAFT
+    const w = ledgered({ kind: "work", title: `words for ${who}'s own song`, quick: true, hedgeMs: 8000, ...(home ? { ring: "home" as const } : {}) });   // DRAFT
     const late = home ? setTimeout(w.abort, 60_000) : undefined;
     const system = `You are ${who}, a small creature who lives with the player. You are putting words to your own song's melody. ` +
                    `Write exactly ${counts.length} short lines, one per line, no numbering, no title, about what the player asks. ` +
@@ -1911,8 +1913,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
                    `Plain words, warm, a little playful.`;
     const ask = async (what: string) => ((await w.write(system, what, 300).catch(() => null)) ?? "").split("\n")
       .map((l) => l.replace(/^[\s\d.)*-]+/, "").replace(/\s*\([^)]*\)\s*$/, "").trim()).filter(Boolean).slice(0, counts.length);
+    const began = Date.now();
     let out = await ask(about);
-    if (out.length && misfit(out, counts) > OFF) {             // C-740: too short or too long to sing -- told so, once, and the closer kept
+    if (out.length && Date.now() - began < 15_000 && misfit(out, counts) > OFF) {             // C-740: too short or too long to sing -- told so, once, and the closer kept
       const again = await ask(tooLongOrShort(about, out, counts));
       if (again.length && misfit(again, counts) < misfit(out, counts)) out = again;
     }
@@ -3477,14 +3480,21 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (!song || !part) return send(res, 404, { error: "It has no song of its own to sing yet." });   // DRAFT
         if (!house.any) return send(res, 503, { error: "Nothing in the house can write words just now." });            // DRAFT
         const home = !!who || b.ring === "home";               // C-795: CHAT's is made from what was said there, so it never leaves the house
+        const make = async () => {
         const lines = await wordsFor(singer?.nickname ?? "a daemon", about, phrasesOf(part).map((p) => p.notes).slice(0, 16), home);
-        if (!lines.length) return send(res, 503, { error: "No words came." });   // DRAFT
+        if (!lines.length) throw new Error(NO_WORDS);
         const set = setLines(part, song.share, lines), recipe = singRecipe(song.species);
         const door = singDoor((k) => store.getSetting(k));
         const free = !!door && (!home || atHome(door.base)) && sungVerses().list().filter((x) => x.state === "making").length < 4;
         const x = set && recipe && free
           ? sungVerses().ask({ name: "about", bpm: part.bpm, ring: SONGS.ring ?? 2.5, notes: set.notes, sung: set.sung }, recipe, song.species) : undefined;
-        return send(res, 200, { lines: x ? set!.lines : lines, part, share: song.share, sung: sungOut(x) });
+        return { lines: x ? set!.lines : lines, part, share: song.share, sung: sungOut(x) };
+        };
+        // C-801: the words can take a minute, and the phone lets a request go at 45 s -- asked for later (?async=1), as a talk is
+        if (url.searchParams.get("async") === "1")
+          return send(res, 202, { id: talkJobs.start(validDeviceId(deviceId) ? deviceId : phone ? "phone" : "here", PRIORITY.inHand, make, "a song about what was said"), status: "waiting" });   // DRAFT
+        try { return send(res, 200, await make()); }
+        catch (e) { if ((e as Error).message === NO_WORDS) return send(res, 503, { error: NO_WORDS }); throw e; }
       }
       if (req.method === "GET" && path === "/api/songs") return send(res, 200, { songs: songs().list() });
       // C-413: a song's small cover (256px JPEG), for a page that shows many -- the painting itself when none can be made

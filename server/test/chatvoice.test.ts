@@ -22,6 +22,7 @@ const save = (o: { emb?: boolean } = {}) => writeFileSync(savePath, buildSave({ 
   { personality: EMB, otId: 7, species: 7, nickname: "EMBER", level: 40, exp: 64000, away: o.emb !== false },
   { personality: PLAIN, otId: 7, species: 7, nickname: NAMES["7"].name, level: 4, away: true }] }, { counter: 0, party: [] }] }));
 
+let thinkMs = 0;
 let tiinyDown = false;                 // its thinking alone
 const spoken: { input: string; instructions?: string }[] = [], chatted: any[] = [];
 const wav = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(40), Buffer.from([1, 2, 3])]);
@@ -33,7 +34,7 @@ const tiiny = createServer((req, res) => {
     if (req.url?.endsWith("/chat/completions")) {
       if (tiinyDown) { res.writeHead(503); return void res.end("{}"); }
       chatted.push(JSON.parse(b)); res.writeHead(200, { "content-type": "application/json" });
-      return void res.end(JSON.stringify({ choices: [{ message: { role: "assistant", content: Array(16).fill("la la la la la la la la").join("\n") } }] }));
+      return void setTimeout(() => res.end(JSON.stringify({ choices: [{ message: { role: "assistant", content: Array(16).fill("la la la la la la la la").join("\n") } }] })), thinkMs);
     }
     res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ data: [{ id: "fake" }, { id: "fake-tts" }] }));
   });
@@ -173,6 +174,37 @@ describe("its song, by name (C-795)", () => {
     expect([r.status, r.code]).toEqual([409, "home"]);
     expect((await post("/api/sing/own", { about: "the sea", personality: "pip" })).status).toBe(400);
     expect(chatted).toEqual([]);
+  });
+  // C-801: its words can take a minute, and the phone lets a request go at 45 seconds
+  it("asked for later (?async=1) answers at once, and the song is fetched when it is written", async () => {
+    thinkMs = 600;
+    try {
+      const began = Date.now(), r = await post("/api/sing/own?async=1", { about: "the sea", personality: EMB });
+      expect(Date.now() - began).toBeLessThan(500);
+      expect([r.status, typeof r.id]).toEqual([202, "string"]);
+      let got: any;
+      for (let i = 0; i < 50 && got?.status !== "done"; i++) {
+        await new Promise((ok) => setTimeout(ok, 100));
+        got = await (await fetch(`${base}/api/device/talk/${r.id}`)).json();
+      }
+      expect(got).toMatchObject({ status: "done", sung: null });
+      expect(got.lines.length).toBeGreaterThan(0);
+      expect(got.part.notes.length).toBeGreaterThan(0);
+    } finally { thinkMs = 0; }
+  });
+  it("asked for later, what cannot be sung is still refused at once, and words that do not come fail it", async () => {
+    const no = await post("/api/sing/own?async=1", { about: "the sea", personality: TIDE });
+    expect([no.status, no.code]).toEqual([409, "home"]);
+    tiinyDown = true;
+    try {
+      const r = await post("/api/sing/own?async=1", { about: "the sea", personality: EMB });
+      let got: any;
+      for (let i = 0; i < 50 && got?.status !== "failed"; i++) {
+        await new Promise((ok) => setTimeout(ok, 100));
+        got = await (await fetch(`${base}/api/device/talk/${r.id}`)).json();
+      }
+      expect(got).toMatchObject({ status: "failed", error: "No words came." });
+    } finally { tiinyDown = false; }
   });
 });
 

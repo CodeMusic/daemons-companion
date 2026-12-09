@@ -95,8 +95,10 @@ export async function singAbout(about: string, named?: { personality: number; ri
   }
   // else spoken: each line in its voice, made before the melody starts, then said at its phrase
   const phrases = phrasesOf(part);
-  const voices = await Promise.all(lines.map((text) =>
-    apiLater<{ audioBase64?: string | null }>("/api/ai/speak", { text, ring, ...(named ? who : { daemon: true }) }).then((r) => r.audioBase64 ?? null).catch(() => null)));
+  // C-801: the voice may be busy -- not made in 20 s, the line is shown and its melody played without it
+  const soon = <T,>(p: Promise<T>) => Promise.race([p, new Promise<null>((ok) => setTimeout(() => ok(null), 20000))]);
+  const voices = await Promise.all(lines.map((text) => soon(
+    apiLater<{ audioBase64?: string | null }>("/api/ai/speak", { text, ring, ...(named ? who : { daemon: true }) }).then((r) => r.audioBase64 ?? null).catch(() => null))));
   if (turn !== mine) return { line: "" };
   if (melody) play(melody);
   voices.forEach((b64, i) => { if (b64 && phrases[i]) play(voiceUri(`${named ? "chat-" : ""}sung-${i}`, b64), phrases[i].at); });

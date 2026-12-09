@@ -41,6 +41,7 @@ const headers = (at: TiinyAt, json = true): Record<string, string> =>
 export type WriteJob = { signal?: AbortSignal; spent?: (t: { in?: number; out?: number }) => void; by?: (mind: string) => void;
                          fell?: (error: string) => void;   // C-319 later: the mind just tried failed, and the write goes on
                          named?: (mind: string) => void;   // C-402: the mind just tried, by its own name (which module of the house)
+                         hedgeMs?: number;                  // C-801: quick: how long the first mind has before the next is asked too
                          quick?: boolean;                   // C-338: someone is waiting -- the quick thinker, thinking off
                          private?: boolean;                 // C-480: the person's own (a journal, a meeting): home minds only, choosing on or off (C-670)
                          night?: boolean;                   // C-543: a memory or a dream: the computers that lend MEMORY may write it

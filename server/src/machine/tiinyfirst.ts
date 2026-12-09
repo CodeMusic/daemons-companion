@@ -161,7 +161,7 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
     }
     try {
       return (await think(minds, {
-        hedgeMs: job?.quick ? HEDGE_QUICK_MS : undefined,
+        hedgeMs: job?.quick ? job.hedgeMs ?? HEDGE_QUICK_MS : undefined,
         tried: (name) => job?.by?.(name),
         fell: (_n, e) => { if (!job?.signal?.aborted) job?.fell?.((e as Error)?.message?.slice(0, 80) || "failed"); },
         stopped: () => !!job?.signal?.aborted,

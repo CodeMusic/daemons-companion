@@ -12,7 +12,7 @@
 // The best is asked first and the next follows if it fails; when someone is waiting (a quick write) and the best has
 // not answered in HEDGE_MS, the next is asked too and the first answer wins. Every word DRAFT.
 
-import { candidates, Cerebellum, relayThrough, type Host, type Ring, type Signal } from "./brain/signal.js";
+import { candidates, Cerebellum, relayThrough, type Host, type Region, type Ring, type Signal } from "./brain/signal.js";
 
 export const MIND_POWER = { tiiny: 40, endpoint: 30, host: 16, phone: 8, module: 2 } as const;
 export const HEDGE_QUICK_MS = 25_000;
@@ -62,8 +62,8 @@ export function order(minds: Mind[], holds: (name: string) => number): Mind[] {
 // [] back: no mind fits now -- the caller waits for one (tiinyfirst.ts). Every word DRAFT.
 export const COOL_MS = 10 * 60_000, BIG_WRITE = 6000;
 export type Want = { quick?: boolean; size: number; private?: boolean };
-const resting = (name: string, at: number) => { const h = cerebellum.recent(name, WRITE);
-  return h.length >= 3 && h.slice(-3).every((x) => !x) && at - (cerebellum.lastFailed(name, WRITE) ?? 0) < COOL_MS; };
+const resting = (name: string, at: number, region: Region = WRITE) => { const h = cerebellum.recent(name, region);
+  return h.length >= 3 && h.slice(-3).every((x) => !x) && at - (cerebellum.lastFailed(name, region) ?? 0) < COOL_MS; };
 export function choose(minds: Mind[], holds: (name: string) => number, want: Want, at = Date.now()): Mind[] {
   const gate = new Set(through(want.private ? "home" : "world", minds, holds).map((h) => h.mind));   // the ring: private stays home
   const fit = minds.filter((m) => gate.has(m) && !resting(m.name, at));
@@ -91,4 +91,37 @@ export async function think(minds: Mind[], o: { hedgeMs?: number; tried?: (name:
   if (r.ok) return { text: r.body as string, by: r.by };
   if (halted) throw new Error("stopped");
   throw lastError;
+}
+
+// C-360, voices and hearing (the ticket: "one router for every kind of work -- thinking, voices, hearing ..."): a voice
+// and an ear were asked in a fixed order, the Tiiny and then the house's module, so a Tiiny whose voice or ear kept
+// failing cost every reading and every hearing its whole wait (up to two minutes for an ear) before the module was
+// asked. Now each is a signal through the same thalamus as a write -- a voice cortex.motor's, a hearing
+// cortex.auditory's -- scored power x reliability x free from the same cerebellum, and one whose last three failed
+// rests COOL_MS: it goes after the others rather than first, and is still asked if they have nothing. An organ answers
+// null when it has nothing (never throws); a null, a throw or a slow-and-stopped all count as it failing, except when
+// the caller stopped it. Every word DRAFT.
+export type Sense = "voice" | "hear";
+const SENSES: Record<Sense, { region: Region; verb: string }> = {
+  voice: { region: "cortex.motor", verb: "voice" }, hear: { region: "cortex.auditory", verb: "hear" } };
+export type Organ<T> = { name: string; power: number; ask: () => Promise<T | null> };
+export function senseOrder<T>(kind: Sense, organs: Organ<T>[], holds: (name: string) => number = () => 0, at = Date.now()): Organ<T>[] {
+  const { region, verb } = SENSES[kind];
+  const s: Signal = { id: kind, region, verb, mode: "expression", ring: "world", from: "hub", at: new Date(at).toISOString() };
+  const hosts = organs.map((o) => ({ name: o.name, at: "home" as Ring, regions: { [region]: { power: o.power } }, holds: holds(o.name), organ: o }));
+  const ranked = (candidates(s, hosts, cerebellum) as typeof hosts).map((h) => h.organ);
+  return [...ranked.filter((o) => !resting(o.name, at, region)), ...ranked.filter((o) => resting(o.name, at, region))];
+}
+export async function sense<T>(kind: Sense, organs: Organ<T>[], o: { stopped?: () => boolean; holds?: (name: string) => number;
+                                                                    now?: () => number } = {}): Promise<{ value: T; by: string } | null> {
+  const now = o.now ?? Date.now, { region } = SENSES[kind];
+  for (const organ of senseOrder(kind, organs, o.holds, now())) {
+    if (o.stopped?.()) return null;
+    const t0 = now();
+    const value = await organ.ask().catch(() => null);
+    if (o.stopped?.()) return null;                        // stopped by the caller: no fault of the organ's
+    cerebellum.learn(organ.name, region, value != null ? now() - t0 : null, value != null, now());
+    if (value != null) return { value, by: organ.name };
+  }
+  return null;
 }

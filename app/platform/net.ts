@@ -301,6 +301,16 @@ const CHAT_WORDS = /^\/api\/chat(s?(\?|$)|\/(?!forget(\?|$)))/, CHAT_SOUND = /^\
 const chatWords = (path: string, body: unknown) => CHAT_WORDS.test(path) || chatJobs.has(jobOf(path) ?? "")
   || (CHAT_SOUND.test(path) && (body as { personality?: unknown } | null | undefined)?.personality !== undefined)
   || (HEARD.test(path) && (body as { chat?: unknown } | null | undefined)?.chat === true);
+// C-801: a 502/503/504 through the relay is the relay's own failure only when it is not the companion's own answer -- the
+// hub answers 503 for its own reasons ("the save could not be read just now"), and that rested the relay for 30 s, so the
+// next CHAT away failed at once without asking it (2026-12-09). The relay's own: not JSON (the tunnel's page), no error,
+// or the relay's words when the companion did not answer it.
+const RELAY_OWN = "the companion is not answering";
+const relayFailed = async (r: Response) => {
+  if (![502, 503, 504].includes(r.status)) return false;
+  const j = await r.clone().json().catch(() => null) as { error?: unknown } | null;
+  return !j || typeof j.error !== "string" || j.error.startsWith(RELAY_OWN);
+};
 const relayBarred = () => ringKept("talk").then((r) => r !== "anywhere", () => true);   // as it is now; not known, not sent
 
 export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
@@ -382,7 +392,7 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
       const ask = fetch(AWAY!, { method: "POST", headers: { "content-type": "application/json", ...auth },
                                  body: JSON.stringify({ method: body === undefined ? "GET" : "POST", path, body }) });
       const down = () => { relayDownUntil = Date.now() + RELAY_REST_MS; relayOkUntil = 0; route = { away: false, until: 0 }; };
-      const heard = ask.then((r) => { if ([502, 503, 504].includes(r.status)) down(); else relayOkUntil = Date.now() + 60000; }, down);
+      const heard = ask.then(async (r) => { if (await relayFailed(r)) down(); else relayOkUntil = Date.now() + 60000; }, down);
       if (Date.now() >= relayOkUntil) relayTrial = heard.finally(() => { relayTrial = null; });
       return ask;
     };
@@ -395,14 +405,15 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
     // C-109 (the user, 2026-10-11, at home: the widget's FEED was "kept until home answers"): home is asked briefly
     // first so a phone away does not wait on it -- but at home a slow answer (a .local name looked up) lost that race
     // and the relay could not reach the companion either. When the relay fails, home is asked once more, in full.
-    if (!r || (viaAway && [502, 503, 504].includes(r.status))) {
+    const relayOwn = !!r && viaAway && await relayFailed(r);
+    if (!r || relayOwn) {
       try { r = await (slow ? longHome : homeWithin(8000))(); viaAway = false; route = { away: false, until: Date.now() + 60000 }; } catch {}
     }
     if (!r && await barred()) throw notHome();
     if (!r) throw new Unreachable(`Neither the companion at ${SERVER}${TAILNET ? `, on the tailnet,` : ""} nor the way from away answered.`);
     // C-86: the relay answered, but for the companion -- "not answering", a gateway timeout -- so the companion is
     // out of reach (asleep, or still making a voice): that is being away, and the phone shows what it kept.
-    if (viaAway && [502, 503, 504].includes(r.status)) {
+    if (viaAway && relayOwn) {
       const why = await r.json().catch(() => ({}));
       route = { away: false, until: 0 };                                                        // C-107
       throw new Unreachable(why.error ?? "the companion did not answer the relay");

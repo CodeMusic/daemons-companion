@@ -1906,7 +1906,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const NO_WORDS = "No words came.";   // DRAFT
   const wordsFor = async (who: string, about: string, counts: number[], home = false): Promise<string[]> => {
     const w = ledgered({ kind: "work", title: `words for ${who}'s own song`, quick: true, hedgeMs: 8000, ...(home ? { ring: "home" as const } : {}) });   // DRAFT
-    const late = home ? setTimeout(w.abort, 60_000) : undefined;
+    // C-801: CHAT's (home) is waited on by someone holding the phone -- 25 s, then it hums (the Tiiny is sometimes minutes)
+    const late = home ? setTimeout(w.abort, 25_000) : undefined;
     const system = `You are ${who}, a small creature who lives with the player. You are putting words to your own song's melody. ` +
                    `Write exactly ${counts.length} short lines, one per line, no numbering, no title, about what the player asks. ` +
                    `Line lengths in syllables, in order: ${counts.join(", ")}. Fill each line: whole phrases, never one or two words. ` +

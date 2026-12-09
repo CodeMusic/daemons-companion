@@ -82,7 +82,8 @@ Home Assistant's address and token are not in this file, and neither is THE WEAT
   your own model or OpenRouter), with AN AI BOARD ON YOUR NETWORK, THE TIINY, THE VOICES and THE INDEX READS IN
   ([The hub and its AI](The-hub-and-its-AI)).
 - **SETTINGS, THE MIND** (C-307) -- every mind the app can reach, each with its dot: THIS PHONE, THE HUB and AN
-  ENDPOINT OF YOUR OWN; how far each kind of work may go (ANYWHERE, AT HOME, THIS PHONE); TRY IT, RECENT THOUGHTS; and
+  ENDPOINT OF YOUR OWN; how far each kind of work may go (ANYWHERE, AT HOME, THIS PHONE; TALK's is
+  [CHAT](Chat-with-your-daemons)'s too); TRY IT, RECENT THOUGHTS; and
   at its foot **THE HUB'S ENDPOINTS** (C-280). Under it, **THE MIND AT WORK** (C-319): every task the house's mind has
   in hand, with STOP, TRY AGAIN and FORGET ([The hub and its AI](The-hub-and-its-AI#the-mind-c-307)).
 - **SETTINGS, YOUR SAVES** -- every save the companion knows, and which it reads; tap one to read it

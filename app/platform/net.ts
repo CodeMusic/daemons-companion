@@ -1,6 +1,8 @@
 // The app's way to the companion (C-157: out of App.tsx): where it is and the key (paired), the way from away (the relay),
 // what was kept for when it cannot be reached (C-62), and api() -- every request goes through it.
-import { hold } from "./press";
+import { hold, keepable, NOT_KEPT } from "./press";
+import { refusal } from "./refused";
+import { ringKept } from "./ring";
 import { File, Paths } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
@@ -79,15 +81,28 @@ export let relayTrial: Promise<unknown> | null = null;
 // C-61: pairing again -- the stored address and key are dropped and the app goes back to PAIR THIS PHONE.
 export let unpaired: () => void = () => {};
 
+// C-795: what is held here of the household this phone is paired with and no one else's (CHAT's turns): `send`, what it is
+// owed, home before the phone leaves; `clear`, all of it let go. And each leaving is counted: a request begun in one household
+// goes no further once the phone has left it, or its words would reach the next one's hub.
+export const leaving = new Set<{ send: () => Promise<unknown>; clear: () => void }>();
+const SEND_HOME_MS = 4000;
+let households = 0;
+function leave() { households++; leaving.forEach((l) => l.clear()); }
+
 export async function pairAgain() {
+  if (ON_PHONE && TOKEN && !ALONE)
+    await Promise.race([Promise.allSettled([...leaving].map((l) => l.send())), new Promise((ok) => setTimeout(ok, SEND_HOME_MS))]);
   if (ON_PHONE && LOCAL && TOKEN && !ALONE) {                // C-666: what the copy holds goes home first, then the copy goes
     await LOCAL.keepInStep(homeBase(), TOKEN, null, timedFetch).catch(() => {});
     LOCAL.dropCopy();
     await VAULT?.forgetKeys();                                 // C-477: and the household's keys with it
   }
-  if (ON_PHONE) for (const k of ["server", "token", "away", "alone"]) await SecureStore.deleteItemAsync(k, KEEP).catch(() => {});
+  leave();                                                     // before the pairing goes: an app closed halfway holds nothing
+  if (ON_PHONE) for (const k of ["server", "token", "away", "tailnet", "alone"]) await SecureStore.deleteItemAsync(k, KEEP).catch(() => {});
   else webStore.set(null);                                     // C-170: the site's key
   TOKEN = null; AWAY = null; route = { away: false, until: 0 }; ALONE = false;
+  TAILNET = null; near = null; tailnetAsked = false;           // C-795: the old hub's other address, never the new one's words
+  leave();                                                     // and what came meanwhile
   WIDGET?.shareWithWidget(null);
   unpaired();
 }
@@ -116,12 +131,20 @@ export async function loadKept() {
 
 export let keepTimer: ReturnType<typeof setTimeout> | null = null;
 
-export function saveKept() {
+export function saveKept(now = false) {
   if (!ON_PHONE) return;
   if (keepTimer) clearTimeout(keepTimer);
-  keepTimer = setTimeout(() => {
-    try { const f = keptFile(); if (!f.exists) f.create(); f.write(JSON.stringify(KEPT)); } catch { /* next time */ }
-  }, 800);
+  const write = () => { try { const f = keptFile(); if (!f.exists) f.create(); f.write(JSON.stringify(KEPT)); } catch { /* next time */ } };
+  if (now) write(); else keepTimer = setTimeout(write, 800);
+}
+
+// C-795: what was kept of these paths let go at once (a conversation deleted) -- and an answer already on its way when they
+// were is shown, not kept, or it would bring them back
+let drops = 0;
+export function dropKept(which: (path: string) => boolean) {
+  drops++;
+  for (const p of Object.keys(KEPT.paths)) if (which(p)) delete KEPT.paths[p];
+  saveKept(true);
 }
 
 export function setOffline(at: string | null) {
@@ -137,6 +160,7 @@ export function setOffline(at: string | null) {
 // away. Only at home or on the tailnet (the relay never carries PRAXIS), each request given a time limit, one at a time.
 export const COPY_EVERY_MS = 3 * 60_000;
 const GOALS_WRITE = /^\/api\/(steps\/\d+\/(done|undo)|goal(\/step|\/milestone|\/remove)?|goals)$/;
+const CARRY_WRITE = /^\/api\/devices\/(carry|yours)$/;   // each answered with /api/devices itself
 let copySoon: ReturnType<typeof setTimeout> | null = null, copyEvery: ReturnType<typeof setInterval> | null = null;
 export const timedFetch: typeof fetch = async (input, init) => {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 8000);
@@ -160,19 +184,18 @@ export function keepCopy(soon = false) {
   copySoon = setTimeout(() => { copySoon = null; go(); }, soon ? 1500 : 0);
 }
 
-export class Unreachable extends Error { name = "Unreachable"; }
+// C-795: the companion has just answered: what waited for it goes
+export function reached() {
+  setOffline(null);
+  if (KEPT.queue.length) sendHeld();
+}
+
+// homeOnly: C-795, home was not reached and it may not go by the relay -- which says nothing of the rest
+export class Unreachable extends Error { name = "Unreachable"; constructor(m?: string, readonly homeOnly = false) { super(m); } }
      // by name too: handheld.ts tells it from a NO
-// C-87 (the user, 2026-10-08: "the phone doesn't lose any data"): every write that can wait is kept on the phone when
-// the companion cannot be reached, and sent in order when it answers. Only what needs an answer NOW is not kept --
-// talking, a voice, a SYNC of the save, the Mac's own dialogs, pairing, and the handheld told to do something this
-// moment (run a routine, send a remote, join a network). A setting is kept once: only the latest of each is sent.
-export const NOT_KEPT = /^\/api\/(accounts\/|trade\/claim|ai\/|paint$|sync|save\/|games?\/|where\/find|device\/talk\/|art|pair|settings\/(pick|reveal|network|relay)|device\/(run|remote|wifi|network)|networks)/;
+export { keepable, NOT_KEPT };                                       // C-795: in press.ts, plain code a test can run
 
 export const LATEST_ONLY = /^\/api\/(settings|talk\/settings|device\/settings|profile)$/;
-
-// The handheld's own reports through this phone are kept by its bridge (handheld.ts, in order, with the board's id), so
-// they are not kept here as well -- or a tick made away from home would arrive twice.
-export const keepable = (path: string) => !NOT_KEPT.test(path) && (!path.startsWith("/api/device/") || path === "/api/device/settings");
 
 export const ON_PHONE = Platform.OS !== "web";
 
@@ -269,13 +292,27 @@ export async function asThisDevice(path: string): Promise<string> {
   try { MY_ID ??= await WIDGET.widgetId(); } catch { return path; }
   return MY_ID ? `${path}${path.includes("?") ? "&" : "?"}device=${encodeURIComponent(MY_ID)}` : path;
 }
+// C-795: CHAT's words, said, kept, read, dictated, or made into a voice or a song, go by the player's relay only under THE MIND's ANYWHERE
+// (its n8n may keep what it carries): else home, the tailnet, or nowhere. Deleting a conversation carries none.
+const chatJobs = new Set<string>();                        // an answer being made of them, asked for later
+const jobOf = (path: string) => /^\/api\/device\/talk\/([^?]+)/.exec(path)?.[1];
+const CHAT_WORDS = /^\/api\/chat(s?(\?|$)|\/(?!forget(\?|$)))/, CHAT_SOUND = /^\/api\/(ai\/speak|sing\/own)(\?|$)/, HEARD = /^\/api\/ai\/hear(\?|$)/;
+const chatWords = (path: string, body: unknown) => CHAT_WORDS.test(path) || chatJobs.has(jobOf(path) ?? "")
+  || (CHAT_SOUND.test(path) && (body as { personality?: unknown } | null | undefined)?.personality !== undefined)
+  || (HEARD.test(path) && (body as { chat?: unknown } | null | undefined)?.chat === true);
+const relayBarred = () => ringKept("talk").then((r) => r !== "anywhere", () => true);   // as it is now; not known, not sent
+
 export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
+  const household = households;                                          // C-795
+  const stillHere = () => { if (household !== households) throw new Unreachable("this phone has left that companion"); };
   path = await asThisDevice(path);
   if (ALONE && LOCAL) {                                                  // C-111: answered here, by the same rules
     const r = await LOCAL.localApi(path, body);
     if (r.status >= 400) throw new Error((r.body as { error?: string })?.error ?? `the phone answered ${r.status}`);
     return r.body as T;
   }
+  const words = chatWords(path, body), barred = async () => words && await relayBarred();
+  const notHome = () => new Unreachable("The companion was not reached at home or on the tailnet, and THE MIND keeps CHAT off the way from away.", true);   // DRAFT
   const auth = authHeader();
   const init: RequestInit = body === undefined ? { headers: auth }
     : { method: "POST", headers: { "content-type": "application/json", ...auth }, body: JSON.stringify(body) };
@@ -285,15 +322,16 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
   // a talk or a voice answers only once it is whole -- the module setting a daemon up, hearing it, thinking: seconds more
   // than 8 on LTE, and the watch's talk through the phone came back "the phone did not answer" (the user, 2026-10-28).
   // Never cut short and tried again by the relay either: that would ask the same talk twice.
-  const slow = /^\/api\/ai\//.test(path) ? 45000 : 0;
+  const slow = /^\/api\/(ai\/|sing\/own)/.test(path) ? 45000 : 0;
   const homeAt = async (base: string, ms: number) => {
+    stillHere();
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), ms);
     try { return await fetch(base + path, { ...init, signal: stop.signal }); } finally { clearTimeout(t); }
   };
   const homeWithin = (ms: number) => async () => {                      // at the paired address, then on the tailnet
     let failed: unknown;
     for (const b of homeBases()) {
-      try { const r = await homeAt(b, ms); near = { base: b, until: Date.now() + 60000 }; return r; } catch (e) { failed = e; }
+      try { const r = await homeAt(b, ms); if (household === households) near = { base: b, until: Date.now() + 60000 }; return r; } catch (e) { failed = e; }
     }
     throw failed;
   };
@@ -303,6 +341,7 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
     for (const b of homeBases()) {
       const stop = new AbortController(), t = setTimeout(() => stop.abort(), 2500);
       try { await fetch(`${b}/api/version`, { headers: auth, signal: stop.signal }); } catch { continue; } finally { clearTimeout(t); }
+      stillHere();
       near = { base: b, until: Date.now() + 60000 };
       return homeAt(b, slow);
     }
@@ -311,12 +350,20 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
   // a phone paired before the hub said its tailnet address learns it once a run, by whichever way answers
   if (ON_PHONE && !TAILNET && !tailnetAsked && path !== "/api/version") {
     tailnetAsked = true;
-    apiLive<{ tailnet?: string | null }>("/api/version").then((v) => keepTailnet(v.tailnet)).catch(() => { tailnetAsked = false; });
+    apiLive<{ tailnet?: string | null }>("/api/version").then((v) => { stillHere(); return keepTailnet(v.tailnet); }).catch(() => { tailnetAsked = false; });
   }
-  if (!ON_PHONE) r = await fetch(SERVER + path, init);
+  if (!ON_PHONE) {
+    stillHere();
+    r = await fetch(SERVER + path, init).catch(() => { throw new Unreachable(`The companion at ${SERVER} did not answer. Is it running?`); });   // DRAFT; C-795
+  }
   else if (!AWAY) {
     try { r = await homeWithin(slow || 8000)(); }
     catch { throw new Unreachable(`The companion at ${SERVER}${TAILNET ? ` (or ${TAILNET} on the tailnet)` : ""} did not answer. Is this phone on the home Wi-Fi or the tailnet, and the companion running?`); }
+  }
+  else if (await barred()) {
+    const away = route.away && Date.now() < route.until;       // the relay answered a moment ago: home is asked briefly
+    try { r = await (slow ? longHome : homeWithin(away ? 2500 : 8000))(); route = { away: false, until: Date.now() + 60000 }; }
+    catch { stillHere(); throw notHome(); }
   }
   else {
     const home = slow ? longHome : homeWithin(2500);
@@ -325,6 +372,8 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
       if (Date.now() < relayDownUntil) throw resting();
       while (relayTrial && Date.now() >= relayOkUntil) await relayTrial.catch(() => {});        // C-107
       if (Date.now() < relayDownUntil) throw resting();
+      if (words && await relayBarred()) throw notHome();       // THE MIND's ring changed while home was waited on
+      stillHere();
       const ask = fetch(AWAY!, { method: "POST", headers: { "content-type": "application/json", ...auth },
                                  body: JSON.stringify({ method: body === undefined ? "GET" : "POST", path, body }) });
       const down = () => { relayDownUntil = Date.now() + RELAY_REST_MS; relayOkUntil = 0; route = { away: false, until: 0 }; };
@@ -344,6 +393,7 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
     if (!r || (viaAway && [502, 503, 504].includes(r.status))) {
       try { r = await (slow ? longHome : homeWithin(8000))(); viaAway = false; route = { away: false, until: Date.now() + 60000 }; } catch {}
     }
+    if (!r && await barred()) throw notHome();
     if (!r) throw new Unreachable(`Neither the companion at ${SERVER}${TAILNET ? `, on the tailnet,` : ""} nor the way from away answered.`);
     // C-86: the relay answered, but for the companion -- "not answering", a gateway timeout -- so the companion is
     // out of reach (asleep, or still making a voice): that is being away, and the phone shows what it kept.
@@ -354,9 +404,11 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
     }
   }
   const j = await r.json();
-  // the companion's catch-all: a page this app knows and the companion does not yet -- it runs older code
-  if (r.status === 404 && j.error === "not found") throw new Error("The companion doesn't have this yet. Update it (the hub's deploy), then try again.");   // DRAFT
-  if (!r.ok) throw new Error(j.error ?? `the server answered ${r.status}`);
+  if (!r.ok) throw refusal(r.status, j);                                  // C-795: with its status and code
+  if (words && j?.status === "waiting" && typeof j.id === "string") {
+    chatJobs.add(j.id);
+    if (chatJobs.size > 100) chatJobs.delete(chatJobs.values().next().value!);
+  }
   return j as T;
 }
 
@@ -364,6 +416,10 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
 // kept answers from the phone if the companion has not answered within KEPT_FIRST_MS, and the live answer, when it
 // comes, is kept and -- if it differs -- tells the app to draw the screen again (freshHeard).
 export const KEPT_FIRST_MS = 1200;
+
+// C-795: told each answer the companion gives a GET that is kept, when it comes (`asked`, when it was asked for) -- however
+// late, and whether or not what was kept was shown first
+export const liveHeard = new Set<(path: string, answer: unknown, asked: string) => void>();
 
 export const freshHeard = new Set<() => void>();
 
@@ -378,9 +434,11 @@ export const POLLED = /^\/api\/(device\/(link|state|commands)|broadcasts)/;
 export const ONE_SHOT = /^\/api\/(device\/commands|device\/talk\/|paintings\/|save\/|game\/)/;   // C-188: a save is never kept; C-216: nor a testing build; a talk's answer (the review: kept, then served first, mid-talk)
 
 export async function liveAndKeep<T>(path: string, servedKept: () => boolean): Promise<T> {
-  const j = await apiLive<T>(path);
+  const was = drops, asked = new Date().toISOString(), j = await apiLive<T>(path);
+  if (was !== drops) return j;                           // C-795
   const changed = JSON.stringify(KEPT.paths[path]) !== JSON.stringify(j);
   KEPT.paths[path] = j; KEPT.at = new Date().toISOString();
+  liveHeard.forEach((f) => f(path, j, asked));
   if (changed) saveKept();                               // the review, 2026-10-18: the same answer is not written again
   setOffline(null);
   if (KEPT.queue.length) sendHeld();
@@ -423,7 +481,7 @@ export async function apiTruth<T>(path: string, body?: unknown): Promise<T> {
     let servedKept = false;
     const live = liveAndKeep<T>(path, () => servedKept).catch((e) => {
       if (!(e instanceof Unreachable)) throw e;                     // the companion answered "no"
-      setOffline(KEPT.at);
+      if (!e.homeOnly) setOffline(KEPT.at);
       const c = LOCAL?.fromCopy(path);                              // C-666: GOALS from the phone's own copy
       return (c && c.status < 400 ? c.body : KEPT.paths[path]) as T;
     });
@@ -434,13 +492,18 @@ export async function apiTruth<T>(path: string, body?: unknown): Promise<T> {
     }, KEPT_FIRST_MS));
     return Promise.race([live, kept]);
   }
+  const was = drops, asked = new Date().toISOString();
   try {
     const j = await apiLive<T>(path, body);
     if (ON_PHONE) {
-      if (body === undefined && !path.startsWith("/api/art") && !ONE_SHOT.test(path)) {
+      if (was === drops && body === undefined && !path.startsWith("/api/art") && !ONE_SHOT.test(path)) {
         const changed = JSON.stringify(KEPT.paths[path]) !== JSON.stringify(j);   // the review, 2026-10-18: kept.json
+        liveHeard.forEach((f) => f(path, j, asked));
         KEPT.paths[path] = j; KEPT.at = new Date().toISOString();                  // (all the art in it) was written
         if (changed) saveKept();                                                    // after every poll, every 1.5 s
+      }
+      if (was === drops && CARRY_WRITE.test(path) && Array.isArray((j as { devices?: unknown } | null)?.devices)) {   // C-795: whom it carries now
+        KEPT.paths["/api/devices"] = j; saveKept();
       }
       setOffline(null);
       if (KEPT.queue.length) sendHeld();
@@ -455,7 +518,7 @@ export async function apiTruth<T>(path: string, body?: unknown): Promise<T> {
       if (c.status >= 400) throw new Error((c.body as { error?: string })?.error ?? `the phone answered ${c.status}`);
       return c.body as T;
     }
-    if (body === undefined && !ONE_SHOT.test(path) && path in KEPT.paths) { setOffline(KEPT.at); return KEPT.paths[path] as T; }
+    if (body === undefined && !ONE_SHOT.test(path) && path in KEPT.paths) { if (!e.homeOnly) setOffline(KEPT.at); return KEPT.paths[path] as T; }
     if (body !== undefined && keepable(path)) {
       // the same settings changed twice while away: one change carrying both (the review: {provider} then {first} kept
       // only {first}), the later word for any field changed both times
@@ -512,6 +575,7 @@ export async function keepEverything() {
   let moved = false;
   for (const p of ["/api/today", "/api/goal", "/api/goals", "/api/party", "/api/profile", "/api/index", "/api/meetings", "/api/daemon/life", "/api/walk",
                    "/api/settings", "/api/talk/settings", "/api/device/settings",   // C-92: SETTINGS opens away too
+                   "/api/devices",                    // C-795: whom this phone carries, so what is said to it away is kept as its
                    "/api/notebook", "/api/progress", "/api/broadcasts", "/api/guide"]) {   // C-125, C-128/129, C-134, C-145: PROFILE, LIBRARY, NEARBY away
     const before = JSON.stringify(KEPT.paths[p]);
     await liveAndKeep(p, () => false).catch(() => {});

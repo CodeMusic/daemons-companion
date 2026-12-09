@@ -11,7 +11,7 @@ import type { House, TalkAnswer, TalkAsk } from "./house.js";
 import { persona } from "./house.js";
 import { homeModel, STOPPED, tiinyChat, tiinyHear, tiinySpeak, type TiinyAt, type WriteJob } from "./tiiny.js";
 import { INDEX_VOICE, voiceRecipe } from "../psyche/voices.js";   // C-387: the INDEX's voice is a character, kept with the others
-import { fit } from "../answersafe.js";   // C-700
+import { fit, UNFIT } from "../answersafe.js";   // C-700
 import { TIERS } from "./endpointprobe.js";   // C-706
 import { atHome, chatOn, type EndpointNow } from "./endpoints.js";   // C-280 (1)
 import { MindQueue } from "./mindqueue.js";   // C-689
@@ -27,7 +27,8 @@ export type EndpointsNow = (homeOnly: boolean) => EndpointNow[];
 // C-360: the household's phones that lend their thinking (THE MESH), each asked through the hub; and how many thoughts a
 // mind holds now (THE MIND AT WORK's ledger), so a busy mind is passed for a freer one
 // C-543: `reads`, the longest writing it can be given (a phone's model: PHONE_WRITE_MOST); `night`, those that lend MEMORY
-export type PhonesNow = (night: boolean) => { name: string; reads?: number; night?: boolean; ask: (system: string, user: string, most: number, signal?: AbortSignal) => Promise<string> }[];
+// C-795: `far`, out of the house just now (it would be reached by the relay); `home`, what must not be taken if it has gone out since
+export type PhonesNow = (night: boolean) => { name: string; reads?: number; night?: boolean; far?: boolean; ask: (system: string, user: string, most: number, signal?: AbortSignal, home?: boolean) => Promise<string> }[];
 export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => string = () => INDEX_VOICE,
                             others: EndpointsNow = () => [], phones: PhonesNow = () => [], holds: (mind: string) => number = () => 0,
                             choosing: () => boolean = () => false): House {   // C-480: THE MIND's "let the daemon choose its mind"
@@ -46,9 +47,10 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
   };
 
   house.talk = async (a: TalkAsk, deadlineMs?: number | null): Promise<TalkAnswer> => {
+    let unfit = false;                                          // C-795: words came, and were not fit to say
     const t = now(), th = thinker(!!a.home), eps = others(!!a.home);   // t hears and speaks, th thinks
     if (t || eps.length) try {
-      const heard = !a.text?.trim() && a.wav ? (t?.at.asr ? await tiinyHear(t.at, a.wav) : null) ?? hearAs(await was.transcribe(a.wav)) : null;   // C-369
+      const heard = !a.text?.trim() && a.wav ? (t?.at.asr && near(!!a.home) ? await tiinyHear(t.at, a.wav) : null) ?? hearAs(await was.transcribe(a.wav)) : null;   // C-369
       const text = (a.text?.trim() || heard || "").trim();
       if (text) {
         const system = a.fixed ? a.fixed.setup : a.guide ? GUIDE_SETUP : persona(a, text, true);   // C-303: the record and its own telling, both
@@ -69,24 +71,27 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
         for (const m of minds) {
           const start = Date.now();
           let answer: string;
-          try { answer = fit(await m.ask()); } catch { continue; }   // C-700: unfit to say is a failure too
+          try { answer = fit(await m.ask()); } catch (e) { unfit ||= (e as Error)?.message === UNFIT; continue; }   // C-700: unfit to say is a failure too
           // the Tiiny's voice if it has one; an endpoint's words said by the house (the Tiiny's voice first, then a board's)
           const v = !a.speak ? null : m.provider.startsWith("tiiny:") ? (t?.at.tts ? await tiinySpeak(t.at, answer, recipe) : null)
-                                    : await house.voice(answer, recipe).catch(() => null);
+                                    : await house.voice(answer, recipe, !!a.home).catch(() => null);
           return { answer, heard, audio: v?.audio ?? null, provider: m.provider, firstMs: Date.now() - start };
         }
       }
     } catch { /* the house's boards, as before */ }
-    return was.talk(a, deadlineMs);
+    if (!unfit) return was.talk(a, deadlineMs);
+    try { return await was.talk(a, deadlineMs); } catch (e) { throw Object.assign(e as Error, { unfit }); }   // C-795: the same failure, marked: a chat is never met with silence
   };
   // C-303: a reading is in the INDEX's voice unless it comes with a recipe -- a daemon telling of itself, in its own
-  house.voice = async (text: string, recipe?: string) => {
-    const t = now();
+  // C-795: `home`, and a Tiiny whose address is out in the world neither says nor hears it
+  const near = (home: boolean) => { const t = now(); return t && home && !atHome(t.at.url) ? null : t; };
+  house.voice = async (text: string, recipe?: string, home = false) => {
+    const t = near(home);
     if (t?.at.tts) { const v = await tiinySpeak(t.at, text, recipe || indexRecipe()); if (v) return { audio: v.audio, provider: `tiiny:${t.at.tts}` }; }
     return was.voice(text, recipe);
   };
-  house.transcribe = async (wav: Uint8Array, signal?: AbortSignal) => {   // C-518 night 8: signal stops it, at either ear
-    const t = now();
+  house.transcribe = async (wav: Uint8Array, signal?: AbortSignal, home = false) => {   // C-518 night 8: signal stops it, at either ear
+    const t = near(home);
     if (t?.at.asr) { const heard = await tiinyHear(t.at, wav, fetch, 120_000, signal); if (heard) return heard; }
     if (signal?.aborted) return null;
     const heard = await was.transcribe(wav, signal);
@@ -185,8 +190,8 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
       minds.push({ name: n.e.name, power: MIND_POWER.endpoint, home: n.home, paid: !n.home,
                    strong: !n.e.probe || n.e.probe.tier === "M" || n.e.probe.tier === "L",   // C-706: one its trial found small is no strong mind
                    ask: () => chatOn(n.e, n.model, system, [], user, fetch, 120_000, maxTokens, false, job) });
-    for (const p of phones(!!job?.night)) if (system.length + user.length <= (p.reads ?? PHONE_WRITE_MOST))   // a phone's on-device model holds about this much
-      minds.push({ name: p.name, power: p.night ? MIND_POWER.host : MIND_POWER.phone, ask: () => p.ask(system, user, maxTokens, job?.signal) });
+    for (const p of phones(!!job?.night)) if (!(p.far && homeOnly(job)) && system.length + user.length <= (p.reads ?? PHONE_WRITE_MOST))   // a phone's on-device model holds about this much
+      minds.push({ name: p.name, power: p.night ? MIND_POWER.host : MIND_POWER.phone, ask: () => p.ask(system, user, maxTokens, job?.signal, homeOnly(job)) });
     // the module's window is small: a write longer than it holds is never sent to fail there ("The input content exceeds
     // the maximum length supported by the model", a dream's telling, 2026-11-12)
     const fits = system.length + user.length <= MODULE_WRITE_MOST;

@@ -49,26 +49,9 @@ public class DaemonsMindModule: Module {
     }
 
     // What a recording says, heard on the phone (on the device itself where it can be)
-    AsyncFunction("hear") { (uri: String) async throws -> String in
-      let status = await withCheckedContinuation { (c: CheckedContinuation<SFSpeechRecognizerAuthorizationStatus, Never>) in
-        SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0) }
-      }
-      guard status == .authorized else { throw MindException("speech recognition is off for this app (Settings, then DAEMONS)") }
-      guard let url = URL(string: uri), let ear = SFSpeechRecognizer(), ear.isAvailable else {
-        throw MindException("this phone cannot hear just now")
-      }
-      let ask = SFSpeechURLRecognitionRequest(url: url)
-      ask.shouldReportPartialResults = false
-      if ear.supportsOnDeviceRecognition { ask.requiresOnDeviceRecognition = true }
-      return try await withCheckedThrowingContinuation { (c: CheckedContinuation<String, Error>) in
-        var done = false
-        ear.recognitionTask(with: ask) { result, error in
-          if done { return }
-          if let error = error { done = true; c.resume(throwing: MindException(error.localizedDescription)); return }
-          if let result = result, result.isFinal { done = true; c.resume(returning: result.bestTranscription.formattedString) }
-        }
-      }
-    }
+    AsyncFunction("hear") { (uri: String) async throws -> String in try await DaemonsMindModule.heard(uri, onlyHere: false) }
+    // C-795: the same, on the device itself or not at all: a recording that may not leave the phone is never sent to Apple
+    AsyncFunction("hearOnDevice") { (uri: String) async throws -> String in try await DaemonsMindModule.heard(uri, onlyHere: true) }
 
     // The phone's own voice, when the hub's is out of reach
     Function("say") { (text: String) in
@@ -76,6 +59,31 @@ public class DaemonsMindModule: Module {
       try? AVAudioSession.sharedInstance().setActive(true)
       self.voice.stopSpeaking(at: .immediate)
       self.voice.speak(AVSpeechUtterance(string: text))
+    }
+    // C-795: CHAT's message said aloud, stopped; and whether one is being said
+    Function("hush") { () -> Void in _ = self.voice.stopSpeaking(at: .immediate) }
+    Function("saying") { () -> Bool in self.voice.isSpeaking }
+  }
+
+  private static func heard(_ uri: String, onlyHere: Bool) async throws -> String {
+    let status = await withCheckedContinuation { (c: CheckedContinuation<SFSpeechRecognizerAuthorizationStatus, Never>) in
+      SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0) }
+    }
+    guard status == .authorized else { throw MindException("speech recognition is off for this app (Settings, then DAEMONS)") }
+    guard let url = URL(string: uri), let ear = SFSpeechRecognizer(), ear.isAvailable else {
+      throw MindException("this phone cannot hear just now")
+    }
+    let ask = SFSpeechURLRecognitionRequest(url: url)
+    ask.shouldReportPartialResults = false
+    if ear.supportsOnDeviceRecognition { ask.requiresOnDeviceRecognition = true }
+    else if onlyHere { throw MindException("this phone has no speech recognition of its own for this language") }
+    return try await withCheckedThrowingContinuation { (c: CheckedContinuation<String, Error>) in
+      var done = false
+      ear.recognitionTask(with: ask) { result, error in
+        if done { return }
+        if let error = error { done = true; c.resume(throwing: MindException(error.localizedDescription)); return }
+        if let result = result, result.isFinal { done = true; c.resume(returning: result.bestTranscription.formattedString) }
+      }
     }
   }
 }

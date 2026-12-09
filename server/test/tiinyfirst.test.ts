@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { House } from "../src/machine/house.js";
 import { preferTiiny } from "../src/machine/tiinyfirst.js";
+import { forgetHistory } from "../src/machine/thoughtroute.js";
 import type { TiinyAt } from "../src/machine/tiiny.js";
 
 const at: TiinyAt = { url: "http://tiiny.test/v1", key: "k", model: "tiiny-35b", quick: "", tts: "tiiny-voice", asr: "", voice: "" };
@@ -71,6 +72,22 @@ describe("the Tiiny first", () => {
     const r = await preferTiiny(boards(), () => ({ at, model: "m" })).talk({ text: "hi", history: [], daemon: { nickname: "PING" }, speak: true });
     expect(r.answer).toBe("from the board");
     expect(sent.some((x) => x.u.endsWith("/audio/speech"))).toBe(false);
+  });
+  it("what must stay home is not given to a phone that is away, a module or a Tiiny out in the world, nor on failing over (C-795)", async () => {
+    const asked: string[] = [], phone = (name: string, far: boolean) => ({ name, far, ask: async (_s: string, _u: string, _m: number, _x?: AbortSignal, home?: boolean) => { asked.push(`${name}${home ? " home" : ""}`); throw new Error("no"); } });
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => { asked.push(u); throw new Error("down"); }));
+    const out = { e: { id: "e", name: "Cloud", url: "https://cloud.example/v1", key: "", model: "m" }, model: "m", home: false };
+    for (const choosing of [false, true]) for (const job of [{ private: true }, { ring: "home" as const }, { private: true, strong: true }]) {
+      asked.length = 0; forgetHistory();
+      const h = new House(() => [{ url: "https://far.example", name: "far" }]);
+      const t = preferTiiny(h, () => ({ at: { ...at, url: "https://tiiny.example/v1" }, model: "m" }), undefined, (home) => (home ? [] : [out]),
+        () => [phone("near", false), phone("away", true)], () => 0, () => choosing);
+      await t.write("s", "u", 100, job).catch(() => null);
+      expect(asked).toEqual(["near home"]);
+    }
+    asked.length = 0;
+    await preferTiiny(new House(() => []), () => null, undefined, () => [], () => [phone("near", false), phone("away", true)]).write("s", "u", 100);
+    expect(asked.sort()).toEqual(["away", "near"]);
   });
   it("gives a write-up whole to whichever mind takes it (C-777)", async () => {
     tiinyUp();

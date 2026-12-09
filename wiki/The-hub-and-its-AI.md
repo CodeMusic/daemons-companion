@@ -88,15 +88,16 @@ itself with its key kept in the phone's Keychain. The strongest that can answer 
 answers instead. Each has a dot; **TRY IT** sends a typed line through it, and **RECENT THOUGHTS** says where each talk
 was heard, thought and said, and how long each took -- never what was said.
 
-**How far each may go** -- three rings, for TALK and THE GUIDE on a phone:
+**How far each may go** -- three rings, for TALK (and [CHAT](Chat-with-your-daemons), C-795) and THE GUIDE on a phone:
 
 | ring | what may answer |
 |---|---|
 | **ANYWHERE** | every mind, an endpoint on the internet too |
 | **AT HOME** | nothing leaves the house: the phone, the hub, the Tiiny, the AI boards, an endpoint inside your home |
-| **THIS PHONE** | nothing leaves the phone -- TALK only, on a phone that can think |
+| **THIS PHONE** | this phone alone thinks, hears and speaks -- TALK and CHAT only, on a phone that can think. The conversation is still kept on the hub |
 
-THE GUIDE is kept on the hub, so it cannot be thought on the phone alone.
+THE GUIDE is kept on the hub, so it cannot be thought on the phone alone. The hub answers CHAT only with minds at home, whatever
+the ring.
 
 **Your own write-ups are always thought about at home** (C-670): the journal, meetings, memories, dreams, studies,
 stories and files, whatever the rings say. With no mind at home answering, they wait or fail rather than leave. A

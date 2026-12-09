@@ -10,6 +10,7 @@
 import { fit } from "../answersafe.js";   // C-700
 import { chat, hear, LATE, listModels, pickModels, speak, type ModuleModel } from "./module.js";
 import type { StackFlow, Thought } from "./stackflow.js";
+import { atHome } from "./endpoints.js";
 import type { WriteJob } from "./tiiny.js";   // C-319 next
 import { GUIDE_SETUP, guideQuestion } from "../library/guideask.js";   // C-209
 import { shortSelf } from "../damagotchi/self.js";   // C-252: the one short self
@@ -290,7 +291,7 @@ export class House {
 
   // Words in a module's voice (the INDEX, when it is set to the module); null when no module can speak. A module has
   // one voice, so a recipe (C-303: a daemon telling of itself) is the Tiiny's to follow (tiinyfirst.ts), not its
-  async voice(text: string, _recipe?: string): Promise<{ audio: Uint8Array; provider: string } | null> {
+  async voice(text: string, _recipe?: string, _home = false): Promise<{ audio: Uint8Array; provider: string } | null> {
     for (const m of this.modules()) {
       const h = await this.models(m);
       if (!h.tts) continue;
@@ -301,24 +302,24 @@ export class House {
 
   // C-212: background work -- a meeting heard and written up. It waits its turn rather than going elsewhere: the first
   // module free that can do it, asked again every two seconds for up to `waitMs` while every one is busy.
-  private async turn<T>(can: (h: Held) => boolean, job: (m: ModuleAt, h: Held) => Promise<T>, waitMs = 300000, signal?: AbortSignal): Promise<T | null> {
+  private async turn<T>(can: (h: Held) => boolean, job: (m: ModuleAt, h: Held) => Promise<T>, waitMs = 300000, signal?: AbortSignal, may: (m: ModuleAt) => boolean = () => true): Promise<T | null> {
     const until = this.now() + waitMs;
     for (;;) {
       if (signal?.aborted) return null;
-      for (const m of this.modules()) {
+      for (const m of this.modules().filter(may)) {
         if (this.busy.has(m.url)) continue;
         const h = await this.models(m);
         if (!can(h) || this.busy.has(m.url)) continue;
         this.busy.add(m.url);
         try { return await job(m, h); } finally { this.busy.delete(m.url); }
       }
-      if (!this.modules().some((m) => this.held.get(m.url) && can(this.held.get(m.url)!)) || this.now() > until) return null;
+      if (!this.modules().filter(may).some((m) => this.held.get(m.url) && can(this.held.get(m.url)!)) || this.now() > until) return null;
       await new Promise((r) => setTimeout(r, 2000));
     }
   }
   // a recording's words (a part of a meeting: half a minute, 16 kHz); null when no module can hear
   // C-518 night 8: `signal` stops it -- waiting for a free module, or hearing
-  async transcribe(wav: Uint8Array, signal?: AbortSignal): Promise<string | null> {
+  async transcribe(wav: Uint8Array, signal?: AbortSignal, _home = false): Promise<string | null> {
     return this.turn((h) => !!h.stt, async (m, h) => (await hear(m.url, h.stt!, Buffer.from(wav), 120000, signal)).text.trim(), 300000, signal);
   }
   // words written to a prompt, at length (a write-up, a day-dream); null when no module can think
@@ -328,7 +329,7 @@ export class House {
       const said = await chat(m.url, h.llm!, [{ role: "system", content: system }, { role: "user", content: user }], { maxTokens, timeoutMs: 180000, signal: job?.signal });
       if (said.tokens) job?.spent?.({ out: said.tokens });
       return said.text.trim();
-    });
+    }, undefined, undefined, (m) => !(job?.private || job?.ring === "home") || atHome(m.url));   // C-795: a module's address may be given anywhere
   }
 }
 

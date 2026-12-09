@@ -377,6 +377,24 @@
    "wiki": "Running-the-companion",
    "book": "companion",
    "draft": true
+  },
+  "C-795": {
+   "title": "CHAT",
+   "where": "DAEMON › CHAT",
+   "needs": [
+    "the hub, up to date (a phone hosting on its own has no CHAT)",
+    "a daemon out of the game",
+    "a Tiiny, an AI board or an endpoint at home to answer; or an iPhone with iOS 26 and Apple Intelligence"
+   ],
+   "steps": [
+    "Update the hub. Until then, CHAT says the hub needs an update.",
+    "In the game, open a daemon's menu and choose SEND. Close the game, then SYNC on DAEMON, Yours.",
+    "Open DAEMON, then CHAT, tap the daemon and say hello.",
+    "To keep what you write from any endpoint on the internet, set TALK to AT HOME in SETTINGS, THE MIND."
+   ],
+   "wiki": "Chat-with-your-daemons",
+   "book": "companion",
+   "draft": true
   }
  }
 }

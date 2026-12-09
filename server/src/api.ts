@@ -50,8 +50,10 @@ const WHOLE_MOST = 8000;   // a whole piece's voice: about ten minutes of it, at
 import type { Config } from "./shared/config.js";
 import { Store } from "./shared/db.js";
 import { readAway, readBoxes, readSave, type PartyDaemon } from "./game/save/reader.js";
-import { textables, type Textable } from "./damagotchi/textself.js";   // TEXTING (docs/TEXTING.md)
+import { ownFacts } from "./damagotchi/ownself.js";   // C-795
+import { textables, textSelf, type Textable } from "./damagotchi/textself.js";   // TEXTING (docs/TEXTING.md)
 import { switchboard } from "./damagotchi/texting.js";
+import { APP, askedShort, Chats, daemonId, isOut, Once, saidOf, thinkChat, turnId, type ChatMind } from "./damagotchi/chat.js";   // C-795
 import { Texts } from "./shared/texts.js";
 import { HermesBook, ROVERBYTE, type HType } from "./damagotchi/hermesbook.js";   // C-744
 import { sha1 } from "./game/hash.js";
@@ -63,7 +65,7 @@ import { wireFlags } from "./game/save/mailbox.js";
 import { denyOf, keepWireSettings, lineAsk, lineFor, runNight, wireQueue, wireSettings, type DayShapes } from "./game/wire.js";   // C-569: THE WIRE
 import { aim, DeviceHub, type Via } from "./devices/device.js";
 import { Devices, validDeviceId } from "./devices/devices.js";
-import { assign, carrying, carryView, setYours, yoursOf } from "./damagotchi/carry.js";
+import { assign, carryView, setYours, yoursOf } from "./damagotchi/carry.js";
 import { SharedNetworks } from "./devices/networks.js";
 import { SharedRemotes } from "./devices/remotes.js";
 import { hostname, networkInterfaces } from "node:os";
@@ -79,7 +81,7 @@ import { keepSave, listSaves } from "./game/saves.js";   // C-215
 import { recordSave, savedBytes, trail } from "./game/savehistory.js";   // C-364
 import { StackFlow } from "./machine/stackflow.js";
 import { keepLoaded, keepOf } from "./machine/tiinykeep.js";   // C-375
-import { homeModel, pickQuick, pickThinker, standIn, unloaded, tiinyChat, tiinyEnhance, tiinyWhy, tiinyHear, tiinyIn, tiinyModels, tiinySpeak, tiinySpeakStream, tiinyUrl, tiinyView, STOPPED, type WriteJob } from "./machine/tiiny.js";   // C-249
+import { homeModel, pickQuick, pickThinker, standIn, unloaded, tiinyChat, tiinyEnhance, tiinyWhy, tiinyHear, tiinyIn, tiinyModels, tiinySpeak, tiinySpeakStream, tiinyUrl, tiinyView, STOPPED, type WriteJob, type Turn } from "./machine/tiiny.js";   // C-249
 import { ENTRY_VOICE, INDEX_VOICE, voiceGeneration, voiceRecipe } from "./psyche/voices.js";   // C-251; C-303: the voices' generation; C-387: the INDEX's and the entry's too
 import { speakerNamed, voiceOf } from "./psyche/voiceof.js";   // C-323: a voice by name, from what is known of its speaker
 import { SAY_HOW, metOf, sayLine } from "./damagotchi/hermessay.js";   // C-762
@@ -133,7 +135,7 @@ import { beatsSaid, paintingCreation, sleepCreation, songCreation, uidOf, type C
 import { BookRecordings } from "./library/bookrecordings.js";   // C-331 (1)
 import { GameMusic } from "./gamemusic.js";   // C-332
 import { FirmwareImages } from "./devices/firmwareimages.js";   // C-335
-import { dayOf as dayBefore, dreamAsk, dreamById, dreamerSaid, dreamsOf, dreamTwice, keepDreamSigns, keepLenses, rewriteDream, titleOf, type Clarity, type Dreamer } from "./damagotchi/dreams.js";   // C-200; C-283: the day, the journal; C-293: the dreamer
+import { dayOf as dayBefore, dreamAsk, dreamById, dreamerSaid, dreamsOf, dreamTwice, freshDream, keepDreamSigns, keepLenses, rewriteDream, titleOf, type Clarity, type Dreamer } from "./damagotchi/dreams.js";   // C-200; C-283: the day, the journal; C-293: the dreamer
 import { checkModules, House, modulesIn, setModules, type TalkAsk } from "./machine/house.js";
 import { MEET_SETUP, meetOnTheirOwn, meetQuestion, setMeetTalker } from "./together.js";
 import { checkCommand, COMMAND_SETUP, commandPatch, commandQuestion, commandSaid, commandWords, ruleCommand } from "./commands.js";   // C-244   // C-220
@@ -173,6 +175,7 @@ import { createSocket } from "node:dgram";
 import { DEFAULT_MODEL, OLLAMA_VERSION, QUIET, chatReply, heard, modelOf, ollamaKey, pick, show, tags, type AgentDaemon } from "./machine/ollama.js";
 import { kindOf } from "./devices/deviceid.js";
 import { casinoAdmin, casinoForCable, houseTake } from "./game/casino.js";          // C-158, C-167
+import { genderOf } from "./psyche/gender.js";
 import { weatherNow, weatherToday } from "./psyche/context.js";
 import { adoptMemory, ADOPTED, consolidate, dayMaterial, forgetRemembered, gameDay, gameNow, heldDayMaterial, keepRemembered, memoryDue, memoryKey, quietDay, readGame, rememberedOf, RETRY_MIN, type GameNow, type Remembered } from "./psyche/memory.js";   // C-253
 import { buildPersona, personaFresh, readPersona, signatureOf, skyLine, todayOf, TODAY_SYSTEM, withToday, type DayPersonaFacts, type Persona } from "./psyche/persona.js";   // C-338
@@ -185,7 +188,7 @@ import { guidePages, guidePassages, keptToPage } from "./library/guideask.js";  
 import { answerOf, dayOf, groundedIn, guideAside, keepAnswer, subtleLine, subtlePages, todaysQuestion } from "./library/subtleask.js";   // C-229, C-230
 import { ackSpellcraft, readHermetic } from "./library/hermetic.js";   // C-238
 import { trickOrTreat } from "./psyche/halloween.js";   // C-240
-import { bondAdd } from "./damagotchi/evolve.js";   // C-176: a meeting by touch, the bond's
+import { bondAdd, evolvedOf } from "./damagotchi/evolve.js";   // C-176: a meeting by touch, the bond's
 import { forgetVoiceNote, newVoiceNote, noteHeard, voiceNotesOf } from "./lifemanagement/voicenotes.js";   // C-199 (5)
 import { journalOf, writeChapter, writeSigns } from "./lifemanagement/journal.js";   // C-298; C-356 the signs
 import { inventoryList, readDreamSigns, signsOfDream, symbolAgain } from "./psyche/dreamsigns.js";   // C-484
@@ -378,29 +381,41 @@ function talkWho(ecfg: Config, store: Store, deviceId: string) {
 }
 // C-252: who the daemon carried is, as self.ts says it -- the save's friendship and its week's trend (one snapshot a day,
 // kept in the store), its life and feelings, last night's dream, and the trainer and the box from this machine's settings
-function selfFacts(ecfg: Config, store: Store, deviceId: string, now = new Date()): SelfFacts {
+export function selfFacts(ecfg: Config, store: Store, deviceId: string, now = new Date()): SelfFacts {
   const st = deviceState(ecfg, store, now, deviceId), d = st.daemon as Record<string, any> | null, w = talkWho(ecfg, store, deviceId);
-  let trend: SelfFacts["bondTrend"] = null;
-  if (d && typeof d.friendship === "number") {
-    const today = now.toLocaleDateString("en-CA");
-    let days: Record<string, number> = {};
-    try { days = JSON.parse(store.getSetting("self.bondDays") ?? "{}"); } catch { /* a fresh start */ }
-    trend = bondTrend(days, today, d.friendship);
-    if (days[today] === undefined) store.setSetting("self.bondDays", JSON.stringify(keepBondDay(days, today, d.friendship)));
-  }
   const kind = validDeviceId(deviceId) ? kindOf(deviceId) : "";
   // C-338: the persona of the day, as it stands -- what it wrote at wake of meeting today, and the forecast (read, never built here)
   const carried = d ? carriedDaemon(ecfg, store, deviceId) : null;
   const today = carried ? todayOf(readPersona(store.getSetting(`persona.${carried.personality >>> 0}`)), now) : null;
+  // C-795: the night's dream (freshDream, the newest) unless another daemon dreamt it -- then its own, or none
+  const dreamer = dreamsOf(store)[0]?.personality;
+  const dream = (carried && dreamer != null && dreamer >>> 0 !== carried.personality >>> 0 ? freshDream(store, now, carried.personality)?.text
+                                                                                          : (w.daemon as { dream?: string }).dream) ?? null;
   return { ...w.daemon, nickname: w.daemon.nickname, box: store.getSetting("self.box") || undefined,
            device: kind ? (store.getSetting(`self.device.${kind}`) || kind.toUpperCase()) : undefined,
            trainer: store.getSetting("self.trainer") || undefined,
-           friendship: d && typeof d.friendship === "number" ? d.friendship : null, bondTrend: trend,
-           life: d?.life ?? null, feelings: d ? core.daemonFeelings(store, now) : null,
-           dream: (w.daemon as { dream?: string }).dream ?? null,
+           friendship: d && typeof d.friendship === "number" ? d.friendship : null, bondTrend: d && carried ? trendFor(ecfg, store, carried.personality, d.friendship, now) : null,
+           life: d?.life ?? null, feelings: d ? core.daemonFeelings(store, now, null, core.caresFor(store, carried?.personality)) : null,   // C-795: its own
+           dream,
            ...(carried ? (({ yesterday, month, kept }) => ({ yesterday, month, kept }))(memoryOf(ecfg, store, carried.personality)) : {}),   // its own
            day: w.day, season: w.season, goal: w.goal, sky: skyLine(weatherToday(store, now)) || null, today,
            spirits: d ? spiritsSaid(carried?.spirits?.class ?? null, spiritTotalsNow(store, now)) : null };
+}
+// C-795: the bond's week, each daemon's own (self.bondDays.<personality>): its trend, and today's snapshot kept. The days
+// kept before they were kept apart (self.bondDays) go to the trainer's own daemon, once.
+function trendFor(ecfg: Config, store: Store, personality: number, friendship: unknown, now: Date): SelfFacts["bondTrend"] {
+  if (typeof friendship !== "number") return null;
+  const p = personality >>> 0, key = `self.bondDays.${p}`, today = now.toLocaleDateString("en-CA"), old = store.getSetting("self.bondDays");
+  let kept = store.getSetting(key);
+  if (kept === null && old !== null && (yoursOf(store, awayNow(ecfg))?.daemon.personality ?? -1) >>> 0 === p) {
+    kept = old;
+    store.setSetting(key, old);
+    store.setSetting("self.bondDays", null);
+  }
+  let days: Record<string, number> = {};
+  try { days = JSON.parse(kept ?? "{}"); } catch { /* a fresh start */ }
+  if (days[today] === undefined) store.setSetting(key, JSON.stringify(keepBondDay(days, today, friendship)));
+  return bondTrend(days, today, friendship);
 }
 // Per-daemon memory (docs/TEXTING.md ticket 5): what a daemon remembers, by its personality -- the memory made before it
 // was kept apart adopted, once, by the trainer's own daemon (memory.ts adoptMemory)
@@ -412,6 +427,34 @@ function adoptOnce(ecfg: Config, store: Store) {
 function memoryOf(ecfg: Config, store: Store, daemon: number): Remembered {
   adoptOnce(ecfg, store);
   return rememberedOf((k) => store.getSetting(k), daemon);
+}
+// C-795: what is the household's and no one daemon's -- whose home it is, the day, the season, the sky and the goal
+function householdFacts(ecfg: Config, store: Store, now = new Date()) {
+  const { day, season, goal } = talkWho(ecfg, store, "");
+  return { trainer: store.getSetting("self.trainer") || undefined, box: store.getSetting("self.box") || undefined,
+           day, season, goal, sky: skyLine(weatherToday(store, now)) || null };
+}
+// who a daemon held in the game is, from the save and the INDEX
+function heldWho(ecfg: Config, d: Textable, rec: PartyDaemon | undefined): SelfFacts {
+  const row = SPECIES[String(d.species)];
+  return { nickname: d.nickname, name: rec?.name, types: (row?.types ?? []).join("/"), category: row?.category,
+           entry: row?.entry?.[ecfg.edition] ?? undefined, said: row?.said || undefined, level: d.level };
+}
+// C-795: the whole self of any daemon out. Carried -- by a device, or the trainer's own -- it is selfFacts as it stands
+// there; carried by none, its own care, feelings, dream, day and memory, by its personality (ownself.ts), over who it is
+// and the household's day
+export function factsOfDaemon(cfg: Config, store: Store, d: Textable, rec: PartyDaemon | undefined, now = new Date()): SelfFacts {
+  const p = d.personality >>> 0, away = awayNow(cfg);
+  const dev = Object.entries(carryView(store, away).byDevice).find(([id, x]) => validDeviceId(id) && x.personality >>> 0 === p)?.[0];
+  if (dev !== undefined) return selfFacts(cfg, store, dev, now);
+  const yours = yoursOf(store, away)?.daemon;
+  if (yours && yours.personality >>> 0 === p) return selfFacts(cfg, store, "", now);
+  const who = core.caresFor(store, p), { yesterday, month, kept } = memoryOf(cfg, store, p);
+  return ownFacts({ ...heldWho(cfg, d, rec), gender: genderOf(d.species, p), ...householdFacts(cfg, store, now),
+                    today: todayOf(readPersona(store.getSetting(`persona.${p}`)), now),
+                    bondTrend: trendFor(cfg, store, p, rec?.friendship, now) },
+                  { life: core.daemonLife(store, now, who), feelings: core.daemonFeelings(store, now, null, who),
+                    dream: freshDream(store, now, p)?.text ?? null, friendship: rec?.friendship ?? null, yesterday, month, kept });
 }
 const NO_MEMORY: Remembered = { yesterday: null, month: null, kept: [], day: null };
 // C-296: the four running totals, from four weeks of the companion's own log
@@ -439,9 +482,36 @@ const wordsVoice = (store: Store, species: number) => {
 function voiceFor(ecfg: Config, store: Store, deviceId: string, now = new Date()) {
   const d = deviceState(ecfg, store, now, deviceId).daemon as Record<string, any> | null;
   if (!d) return { species: null as number | null, recipe: voiceRecipe({}, null), own: "" };
-  const own = store.getSetting(`voice.recipe.${d.species}`) ?? "";
-  return { species: d.species as number, own, recipe: voiceRecipe({ types: d.types, category: d.category, species: d.species }, core.daemonFeelings(store, now), own) };
+  return voiceShaded(store, d.species, d.types, d.category, null, now);
 }
+// C-795: a voice as it is now -- the trainer's own recipe for its species, else its type's, shaded by how it feels: the
+// carried daemon's by the day's feelings (who null), any other daemon's by its OWN (who: its personality)
+function voiceShaded(store: Store, species: number, types: unknown, category: string | undefined, who: number | null, now = new Date()) {
+  const own = store.getSetting(`voice.recipe.${species}`) ?? "";
+  return { species, own, recipe: voiceRecipe({ types: types as string[] | string, category, species }, core.daemonFeelings(store, now, null, who), own) };
+}
+// C-795: {personality} on a voice or a song -- the daemon out of the game that is asked for. A number that is no
+// personality is 400, a daemon not out now 409 (DRAFT), both before any work is queued; absent is no one (null)
+// C-795: a daemon out of the game as it is shown until SYNC writes what it became (core.ts deviceState): the species it
+// evolved to here (read only, evolvedOf), and, if it had no nickname of its own, that species' name. The one place CHAT
+// reads a daemon out: the party and boxes it lists, and the daemon a voice or a song is asked of
+function evolvedAs<T extends { personality: number; species: number; name?: string; nickname: string }>(store: Store, d: T): T {
+  const e = evolvedOf(store, d.personality);
+  if (!e || e.to === d.species) return d;
+  const name = SPECIES[String(e.to)]?.name as string | undefined;
+  return { ...d, species: e.to, ...(name ? { name } : {}), nickname: d.nickname === d.name ? name ?? d.nickname : d.nickname };
+}
+function namedDaemon(ecfg: Config, store: Store, raw: unknown): { d: ReturnType<typeof awayNow>[number] } | { error: string; status: number; code?: string } | null {
+  if (raw === undefined || raw === null) return null;
+  const p = typeof raw === "number" || (typeof raw === "string" && raw.trim()) ? Number(raw) : NaN;
+  if (!Number.isInteger(p) || p < 0 || p > 0xffffffff) return { error: "personality is a daemon's number", status: 400 };   // DRAFT
+  const d = awayNow(ecfg).find((x) => x.personality >>> 0 === p);
+  return d ? { d: evolvedAs(store, d) } : { error: "That daemon is not out of the game now.", status: 409, code: "home" };   // DRAFT
+}
+const namedVoice = (store: Store, d: ReturnType<typeof awayNow>[number], now = new Date()) => {
+  const row = SPECIES[String(d.species)];
+  return voiceShaded(store, d.species, row?.types, row?.category, core.caresFor(store, d.personality >>> 0), now).recipe;
+};
 // C-334: the carried daemon as its sleep sounds are made from it -- its INDEX self, its feelings, its care (sleepsound.ts)
 // One read of the state, not selfFacts: that reads it three times and walks four weeks of the log for the spirits, and
 // /api/sleep took seven seconds -- past the watch's four, so the Ultra heard nothing and asked for nothing (2026-11-11)
@@ -1053,8 +1123,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   preferTiiny(house, tiinyNow, () => store.getSetting("voice.recipe.index") || INDEX_VOICE, endpointsNowAll,
               (night) => {                                        // C-543: a night's write goes to those that lend MEMORY too, each once
                 const by = night ? MESH.nighters() : [], ids = new Set(by.map((p) => p.id));
-                return [...by.map((p) => ({ name: p.name, reads: p.reads, night: true, ask: (system: string, user: string, most: number, signal?: AbortSignal) => MESH.thinkOn(p.id, system, user, most, "the night's work", signal, NIGHT_MOST_MS) })),
-                        ...MESH.thinkers().filter((p) => !ids.has(p.id)).map((p) => ({ name: p.name, reads: p.reads, ask: (system: string, user: string, most: number, signal?: AbortSignal) => MESH.thinkOn(p.id, system, user, most, "a thought", signal) }))];
+                return [...by.map((p) => ({ name: p.name, reads: p.reads, far: p.far, night: true, ask: (system: string, user: string, most: number, signal?: AbortSignal, home?: boolean) => MESH.thinkOn(p.id, system, user, most, "the night's work", signal, NIGHT_MOST_MS, home) })),
+                        ...MESH.thinkers().filter((p) => !ids.has(p.id)).map((p) => ({ name: p.name, reads: p.reads, far: p.far, ask: (system: string, user: string, most: number, signal?: AbortSignal, home?: boolean) => MESH.thinkOn(p.id, system, user, most, "a thought", signal, undefined, home) }))];
               },
               (mind) => TASKS.all().filter((t) => t.state === "thinking" && t.mind === mind).length,
               () => store.getSetting("mind.choose") === "1");
@@ -1404,6 +1474,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // that was texted, from its texts and the game's day; each keeps its own memory (memory.ts memoryKey). An away daemon
   // with nothing of its own in the day has a quiet day, written without a model.
   const texts = new Texts(store);   // TEXTING: the texts kept (shared/texts.ts) -- the door's, and the night's to read
+  const chats = new Chats(texts, (k) => store.getSetting(k), (k, v) => store.setSetting(k, v));   // C-795: the app's CHAT, kept with the texts
+  const spokenTurns = new Once<Record<string, unknown>>((r) => typeof r.answer === "string" && !!r.answer && !r.error);       // C-795: a spoken turn sent twice (home, then the relay) is thought once
   const hermes = new HermesBook(store, texts);   // C-744: who may text the Hermes agent, and at what level
   let remembering = false, memoryFailedAt = 0;
   const get = (k: string) => store.getSetting(k), put = (k: string, v: string | null) => store.setSetting(k, v);
@@ -1829,8 +1901,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     return row ? voiceRecipe({ types: row.types, category: row.category, species }, null, store.getSetting(`voice.recipe.${species}`) ?? "") : null;
   };
   /** C-739: a line of words for each phrase of a daemon's own song, `counts` syllables long, about what was asked. */
-  const wordsFor = async (who: string, about: string, counts: number[]): Promise<string[]> => {
-    const w = ledgered({ kind: "work", title: `words for ${who}'s own song`, quick: true });   // DRAFT
+  // C-795: `home` -- about what the player said: written by a mind at home or not at all, and not waited for past a minute
+  const wordsFor = async (who: string, about: string, counts: number[], home = false): Promise<string[]> => {
+    const w = ledgered({ kind: "work", title: `words for ${who}'s own song`, quick: true, ...(home ? { ring: "home" as const } : {}) });   // DRAFT
+    const late = home ? setTimeout(w.abort, 60_000) : undefined;
     const system = `You are ${who}, a small creature who lives with the player. You are putting words to your own song's melody. ` +
                    `Write exactly ${counts.length} short lines, one per line, no numbering, no title, about what the player asks. ` +
                    `Line lengths in syllables, in order: ${counts.join(", ")}. Fill each line: whole phrases, never one or two words. ` +
@@ -1842,6 +1916,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       const again = await ask(tooLongOrShort(about, out, counts));
       if (again.length && misfit(again, counts) < misfit(out, counts)) out = again;
     }
+    clearTimeout(late);
     w.end(out.length ? "done" : "failed", out.length ? {} : { error: "no words came" });
     return out;
   };
@@ -2051,26 +2126,22 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   };
   // who can be texted -- the party and the boxes, from the save copy -- each with the save's own record of it
   const textHeld = (cfg: Config) => {
-    const bytes = hostOf(cfg).save.read();
-    if (!bytes) return { held: [] as Textable[], rec: new Map<number, PartyDaemon>() };
+    let bytes: Uint8Array | null = null, read = true;         // C-795: read, the whole of it: a daemon not here is gone
+    try { bytes = hostOf(cfg).save.read(); } catch { /* not opened */ }
+    if (!bytes) return { held: [] as Textable[], rec: new Map<number, PartyDaemon>(), read: false };
     let party: PartyDaemon[] = [], boxed: (PartyDaemon & { box: number })[] = [];
-    try { party = readSave(bytes).party; } catch { /* no party read */ }
-    try { boxed = readBoxes(bytes); } catch { /* no boxes read */ }
-    return { held: textables(party, boxed), rec: new Map([...party, ...boxed].map((d) => [d.personality >>> 0, d])) };
+    try { party = readSave(bytes).party; } catch { read = false; /* no party read */ }
+    try { boxed = readBoxes(bytes); } catch { read = false; /* no boxes read */ }
+    const out = <T extends PartyDaemon>(d: T): T => d.away ? evolvedAs(store, d) : d;   // C-795: one that is out, as it is shown
+    party = party.map(out); boxed = boxed.map(out);
+    return { held: textables(party, boxed), rec: new Map([...party, ...boxed].map((d) => [d.personality >>> 0, d])), read };
   };
-  // the facts a daemon is given for a text: AWAY, its whole self as the device carrying it has it (the trainer's own
-  // daemon when no device does); otherwise who it is from the save and the INDEX, on the day as it is (textself.ts)
+  // the facts a daemon is given for a text: AWAY, its whole self, carried or not (C-795, factsOfDaemon); otherwise who it
+  // is from the save and the INDEX, on the day as it is (textself.ts)
   const textFacts = (cfg: Config, d: Textable, rec: PartyDaemon | undefined): SelfFacts => {
-    if (d.kind === "away") {
-      const dev = Object.entries(carrying(store)).find(([, p]) => (p >>> 0) === d.personality)?.[0];
-      const f = selfFacts(cfg, store, dev ?? "");
-      if (dev || carriedDaemon(cfg, store, "")?.personality === d.personality) return f;
-    }
-    const row = SPECIES[String(d.species)], base = selfFacts(cfg, store, "");
-    return { nickname: d.nickname, name: rec?.name, types: (row?.types ?? []).join("/"), category: row?.category,
-             entry: row?.entry?.[cfg.edition] ?? undefined, said: row?.said || undefined, level: d.level,
-             friendship: rec?.friendship ?? null, trainer: base.trainer, box: base.box, day: base.day, season: base.season,
-             ...(({ yesterday, month, kept }) => ({ yesterday, month, kept }))(memoryOf(cfg, store, d.personality)) };   // its own memory: its texts
+    if (d.kind === "away") return factsOfDaemon(cfg, store, d, rec);
+    const { trainer, box, day, season } = householdFacts(cfg, store), { yesterday, month, kept } = memoryOf(cfg, store, d.personality);
+    return { ...heldWho(cfg, d, rec), friendship: rec?.friendship ?? null, trainer, box, day, season, yesterday, month, kept };   // its own memory: its texts
   };
   // the one hot model: the Tiiny's quick thinker, through LiteLLM or straight -- a text waits for no other
   const textThink = async (system: string, history: { said: string; answer: string }[], said: string) => {
@@ -2082,13 +2153,32 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         return safeAnswer(raw) ?? unsaid(said, raw);
       }, () => ({ by: "tiiny" }));
   };
+  // C-795: the minds a chat may ask, all at home (C-781): the Tiiny, by a name that stays there, then the house's boards;
+  // never n8n. A board is given the short self every talk gives it -- steady through the day, so it is set up once -- and
+  // the last of what was said folded into what it is asked
+  const chatMinds = (cfg: Config, d: Textable, rec: PartyDaemon | undefined, said: string): ChatMind[] => {
+    const facts = factsOfDaemon(cfg, store, d, rec), history = chats.history(d.personality).map(({ said, answer }) => ({ said, answer }));
+    return [async () => {
+      const at = tiinyIn((k) => store.getSetting(k)), held = TALK_HEALTH.tiiny?.models ?? [];
+      const model = at && atHome(at.url) ? homeModel(pickQuick(at, held), held) : "";
+      if (!at || !model) return null;
+      const system = textSelf(facts, "away", { instructions: store.getSetting("self.instructions") || undefined });
+      return { words: await tiinyChat(at, model, system, history, said, fetch, 45_000, TEXT_TOKENS), by: `tiiny:${model}` };
+    }, async () => {
+      if (!house.any) return null;
+      const r = await house.talk({ text: askedShort(history, said), history: [], speak: false, home: true, daemon: { ...facts, dream: facts.dream ?? undefined },
+                                   day: facts.day, season: facts.season, goal: facts.goal }, null);
+      return { words: r.answer, by: r.provider };
+    }];
+  };
   async function answerText(req: IncomingMessage, res: ServerResponse, sub: string, cfg: Config) {
     const { held, rec } = textHeld(cfg);
+    const isApp = (from: unknown) => typeof from === "string" && from.trim().toLowerCase() === APP;   // C-795: the app's own conversations, which are not this door's
     if (req.method === "GET" && sub === "/who")
       return send(res, 200, { daemons: held.map(({ name, nickname, species, level, kind, box }) => ({ name, nickname, species, level, kind, ...(box !== undefined ? { box } : {}) })) });
     if (req.method === "POST" && sub === "/message") {
       const b = await body(req);
-      if (typeof b.from !== "string" || typeof b.text !== "string" || !b.from.trim() || !b.text.trim())
+      if (typeof b.from !== "string" || typeof b.text !== "string" || !b.from.trim() || !b.text.trim() || isApp(b.from))
         return send(res, 400, { error: "a message needs {from, text}" });
       try {
         return send(res, 200, await switchboard({ texts, held, think: textThink, instructions: store.getSetting("self.instructions") || undefined,
@@ -2100,7 +2190,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     if (req.method === "POST" && sub === "/forget") {
       const b = await body(req), d = held.find((x) => x.name === b.daemon);
       if (!d) return send(res, 404, { error: "no daemon by that name" });   // DRAFT
-      return send(res, 200, { forgot: texts.forget(d.personality, typeof b.from === "string" ? b.from : undefined) });
+      if (isApp(b.from)) return send(res, 400, { error: "that sender's are not forgotten here" });   // DRAFT
+      return send(res, 200, { forgot: texts.forget(d.personality, typeof b.from === "string" ? b.from : undefined, APP) });
     }
     return send(res, 404, { error: "not found" });
   }
@@ -2900,7 +2991,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       if (req.method === "GET" && path === "/api/mind") {
         const ts = traces((k) => store.getSetting(k));
-        return send(res, 200, { traces: ts.slice(0, 20), speeds: speeds(ts) });
+        return send(res, 200, { traces: ts.slice(0, 20), speeds: speeds(ts), forgets: chats.deleted() });   // forgets: C-795, a phone hears of a deletion
       }
       // C-319: THE MIND AT WORK -- the ledger, the talks phones reported and the hub's talk queue as one list, with the
       // users and minds in it; ?user= keeps one user's, ?since= what began after it
@@ -3377,15 +3468,20 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (req.method === "POST" && path === "/api/sing/own") {
         const b = await body(req);
         const about = typeof b.about === "string" ? b.about.replace(/\s+/g, " ").trim().slice(0, 200) : "";
-        if (!about) return send(res, 400, { error: "What to sing about." });   // DRAFT
         const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
-        const song = core.songNow(hostOf(ecfg), store, deviceId, new Date()), part = song && songOf(song.species, song.shiny).at(-1);
+        const who = namedDaemon(ecfg, store, b.personality);   // C-795: {personality} -- that daemon's own song, by its nickname
+        if (who && "error" in who) return send(res, who.status, { error: who.error, ...(who.code ? { code: who.code } : {}) });
+        if (!about) return send(res, 400, { error: "What to sing about." });   // DRAFT
+        const singer = who ? who.d : carriedDaemon(ecfg, store, deviceId);
+        const song = singer ? core.songOfDaemon(store, singer, new Date()) : null, part = song && songOf(song.species, song.shiny).at(-1);
         if (!song || !part) return send(res, 404, { error: "It has no song of its own to sing yet." });   // DRAFT
         if (!house.any) return send(res, 503, { error: "Nothing in the house can write words just now." });            // DRAFT
-        const lines = await wordsFor(carriedDaemon(ecfg, store, deviceId)?.nickname ?? "a daemon", about, phrasesOf(part).map((p) => p.notes).slice(0, 16));
+        const home = !!who || b.ring === "home";               // C-795: CHAT's is made from what was said there, so it never leaves the house
+        const lines = await wordsFor(singer?.nickname ?? "a daemon", about, phrasesOf(part).map((p) => p.notes).slice(0, 16), home);
         if (!lines.length) return send(res, 503, { error: "No words came." });   // DRAFT
         const set = setLines(part, song.share, lines), recipe = singRecipe(song.species);
-        const free = !!singDoor((k) => store.getSetting(k)) && sungVerses().list().filter((x) => x.state === "making").length < 4;
+        const door = singDoor((k) => store.getSetting(k));
+        const free = !!door && (!home || atHome(door.base)) && sungVerses().list().filter((x) => x.state === "making").length < 4;
         const x = set && recipe && free
           ? sungVerses().ask({ name: "about", bpm: part.bpm, ring: SONGS.ring ?? 2.5, notes: set.notes, sung: set.sung }, recipe, song.species) : undefined;
         return send(res, 200, { lines: x ? set!.lines : lines, part, share: song.share, sung: sungOut(x) });
@@ -3441,7 +3537,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const b = await body(req);
           // C-360: a phone is known by its own key and named by its own name (C-337), whatever it says
           if (b.phone === true && bearer) Object.assign(b, { id: `phone-${createHash("sha256").update(bearer).digest("hex").slice(0, 10)}`, name: phone.name });
-          const n = MESH.heard(b as { id: string });
+          const n = MESH.heard(b as { id: string }, relayed || outside);   // C-795: it came by the relay, or the public door
           const th = MESH.takeThought(n.id);                     // C-360: a phone's thought, before any processing
           if (th) return send(res, 200, { job: { id: th.id, kind: "think", title: th.title, system: th.system, user: th.user, most: th.most, ms: th.ms } });
           const j = MESH.take(n.id);
@@ -3880,7 +3976,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       };
       // C-180: a talk on the module, answered in n8n's shape; LATE (none free, no first words in time) or a module that
       // fails goes to n8n, and when n8n cannot be reached either (no internet) the module is waited on after all
-      const thought = async (p: ReturnType<typeof talkPayload>): Promise<Record<string, unknown>> => {
+      // C-795: `chat`, the carried daemon's CHAT, for a spoken turn of it: in place of the history sent, and only for a mind
+      // known to stay home, whatever the ring. n8n, and anything that may lead out of the house, has what was sent (p.history)
+      const thought = async (p: ReturnType<typeof talkPayload>, chat?: () => Turn[]): Promise<Record<string, unknown>> => {
         const asked = (p as { guide?: unknown }).guide;           // C-209: the GUIDE is answered on the hub's module only (n8n knows the daemon)
         if (asked && ((p.provider !== "module" && p.provider !== "tiiny") || !house.any)) return { error: "Asking the GUIDE needs the hub." };   // DRAFT
         const learned = robot && !asked ? learnedFor(ecfg, store, deviceId) : null, speech = learned ? speechLine(learned.l) : undefined;   // C-572
@@ -3892,20 +3990,24 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           voice: voiceFor(ecfg, store, deviceId).recipe };                         // its own voice, wherever it is answered
         const shaped = (r: Awaited<ReturnType<House["talk"]>>) => ({ answer: r.answer, heard: r.heard, provider: r.provider,
           ...(r.audio ? { audioBase64: Buffer.from(r.audio).toString("base64"), audioMime: "audio/wav" } : {}) });
+        const past = (home: boolean) => (home && chat ? chat() : ask.history);   // none said yet is none, never another's talk
+        const inHouse = () => ({ ...ask, history: past(!!ask.home) });   // only told to stay home does the House never go out
         const away = ask.home ? "local" : "auto";               // C-781: kept home, n8n's own model and never the cloud's
         const tiiny = tiinyIn((k) => store.getSetting(k));
         if (p.provider === "tiiny" && tiiny && !asked) {          // C-249: the Tiiny, with the daemon's whole self; else as before
           try {
             // heard by the Tiiny's own hearing model when one is chosen, else on the house's board (near, and quick)
-            const onBoard = async (w: Uint8Array) => house.any ? await house.transcribe(w).catch(() => null) : null;
-            const said = ask.text ?? (!ask.wav ? null : tiiny.asr ? (await tiinyHear(tiiny, ask.wav)) ?? await onBoard(ask.wav)
-                                                          : (await onBoard(ask.wav)) ?? await tiinyHear(tiiny, ask.wav));
+            // C-795: kept home, never by a Tiiny whose address is off the house's networks
+            const onBoard = async (w: Uint8Array) => house.any ? await house.transcribe(w, undefined, ask.home).catch(() => null) : null;
+            const byTiiny = async (w: Uint8Array) => ask.home && !atHome(tiiny.url) ? null : await tiinyHear(tiiny, w);
+            const said = ask.text ?? (!ask.wav ? null : tiiny.asr ? (await byTiiny(ask.wav)) ?? await onBoard(ask.wav)
+                                                          : (await onBoard(ask.wav)) ?? await byTiiny(ask.wav));
             if (said) {
               const held = TALK_HEALTH.tiiny?.models ?? [], quick = pickQuick(tiiny, held);   // the foreground thinker: someone is waiting
               const model = !ask.home ? quick : atHome(tiiny.url) ? homeModel(quick, held) : "";                        // C-781: kept home, by a name that stays there
               if (!model) throw new Error("no thinker there stays home");
               // a spoken answer kept to a few sentences: every word is a moment of voice to make (2026-11-03: 220 tokens, 20 s)
-              const answer = fit(await tiinyChat(tiiny, model, selfText(ecfg, store, deviceId, "full") + (speech ? `\n${speech}` : ""), ask.history, said, fetch, 30_000, TALK_TOKENS));   // C-700
+              const answer = fit(await tiinyChat(tiiny, model, selfText(ecfg, store, deviceId, "full") + (speech ? `\n${speech}` : ""), past(atHome(tiiny.url) && homeModel(model, held) === model), said, fetch, 30_000, TALK_TOKENS));   // C-700
               // its own voice model if one is chosen, else the house board speaks the Tiiny's words -- never silent
               const v = !p.speak ? null : (await tiinySpeak(tiiny, answer, voiceFor(ecfg, store, deviceId).recipe))
                 ?? (house.any ? await house.voice(answer).then((x) => x && x.audio.length ? { audio: x.audio, mime: "audio/wav" } : null).catch(() => null) : null);
@@ -3920,23 +4022,23 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (p.provider !== "module" || !house.any) {              // n8n first -- and, C-211, the module when n8n cannot answer
           const r = await n8n(ecfg, "daemon/talk", p.provider === "module" ? { ...p, provider: away } : p);
           if (!r.error || !house.any || asked) return r;
-          try { return shaped(await house.talk(ask, null)); } catch { return r; }
+          try { return shaped(await house.talk(inHouse(), null)); } catch { return r; }
         }
-        try { return shaped(await house.talk(ask)); }
+        try { return shaped(await house.talk(inHouse())); }
         catch (e) {
           const other = await n8n(ecfg, "daemon/talk", { ...p, provider: away });
           if (!other.error) return other;
           // the module waited on: its own failure said, not n8n's (out of reach) -- unless the module was never there
-          try { return shaped(await house.talk(ask, null)); }
+          try { return shaped(await house.talk(inHouse(), null)); }
           catch (e2) { const m = (e2 as Error).message; return m === LATE ? other : { error: `The hub's AI board: ${m}` }; }   // DRAFT
         }
       };
       // An INDEX reading (or any line in the INDEX voice), from where index.voice says -- and each falls back on the
       // other: the module when n8n cannot be reached (n8n() checks first) or its call fails, as it does away from
       // roverbyteseer (the user, 2026-10-28); n8n when the module cannot
-      const fromModule = async (text: string, recipe?: string): Promise<Record<string, unknown> | null> => {
+      const fromModule = async (text: string, recipe?: string, home = false): Promise<Record<string, unknown> | null> => {
         if (!house.any) return null;
-        try { const v = await house.voice(text, recipe); return v && v.audio.length ? { audioBase64: Buffer.from(v.audio).toString("base64"), audioMime: "audio/wav", provider: v.provider } : null; }
+        try { const v = await house.voice(text, recipe, home); return v && v.audio.length ? { audioBase64: Buffer.from(v.audio).toString("base64"), audioMime: "audio/wav", provider: v.provider } : null; }
         catch { return null; }
       };
       // recipe (C-303): a daemon's own voice for what it says of itself; without one, the INDEX's voice.
@@ -3966,7 +4068,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         return m ? { ...m, final: false, generation } : r;
       };
       // C-700: what any mind answered, as it may be said; n8n's comes here unread, and its voice is made of its own words
-      const talkOn = async (p: ReturnType<typeof talkPayload>) => fitTalk(await thought(p), async (line) => {
+      const talkOn = async (p: ReturnType<typeof talkPayload>, chat?: () => Turn[]) => fitTalk(await thought(p, chat), async (line) => {
         if (!p.speak) return {};
         const v = await readAloud(line, voiceFor(ecfg, store, deviceId).recipe);
         return typeof v.audioBase64 === "string" ? { audioBase64: v.audioBase64, audioMime: v.audioMime ?? "audio/wav" } : {};
@@ -4006,15 +4108,36 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       // who is talking: the device by its own name (C-80), else the phone, else this machine
       const who = validDeviceId(deviceId) ? deviceId : phone ? "phone" : "here";
-      const remember = (b: Record<string, any>, r: Record<string, unknown>) => {
+      const deleted = chats.deleted();                           // C-795: a conversation deleted while this is thought about: it is not told again
+      const remember = (b: Record<string, any>, r: Record<string, unknown>, hold = true) => {   // hold: C-795, false for a turn in mind already
         const said = typeof r.heard === "string" && r.heard ? r.heard : typeof b.text === "string" ? b.text : "";
-        if (typeof r.answer === "string" && r.provider !== "written") talks.add(who, said, r.answer);   // C-700: the written line is not its own words
-        if (typeof r.answer === "string" && said) try { workingMind(ecfg, store, deviceId)?.fromTalk(said); } catch { /* not held */ }   // C-469
+        if (typeof r.answer === "string" && r.provider !== "written" && chats.deleted() === deleted) talks.add(who, said, r.answer);   // C-700: the written line is not its own words
+        if (hold && typeof r.answer === "string" && said) try { workingMind(ecfg, store, deviceId)?.fromTalk(said); } catch { /* not held */ }   // C-469
         if (robot && typeof r.answer === "string" && said) {                                     // C-572: in a body, it learns from what is said to it
           const w = learnedFor(ecfg, store, deviceId);
           if (w) w.keep(heardIn(w.l, said, r.answer, new Date().toLocaleDateString("en-CA")));
         }
         return r;
+      };
+      // C-795: a spoken turn kept for the daemon carried as it was said -- `keptFor`, whose it is; null, no daemon is carried, so
+      // none is kept; absent, the save could not be read, or there was no answer: the phone keeps it by /api/chat/keep
+      const keepsTalk = (turn: string, b: Record<string, any>) => {
+        try {
+          const at = new Date().toISOString(), { held, read } = textHeld(ecfg), p = read ? carriedDaemon(ecfg, store, deviceId)?.personality : undefined;
+          const d = p === undefined ? undefined : held.find((x) => x.personality === p >>> 0 && isOut(x)), was = d && chats.forgets(d.personality);
+          const past = d && (() => { try { return chats.history(d.personality, turn).map(({ said, answer }) => ({ said, answer })); } catch { return []; } });
+          const keep = (r: Record<string, unknown>): Record<string, unknown> => {
+            const said = saidOf(r.heard || b.text);
+            if (!read || r.error || !said || typeof r.answer !== "string" || !r.answer.trim()) return remember(b, r);
+            if (!d) return { ...remember(b, r), keptFor: null };
+            if (chats.forgets(d.personality) !== was) return { ...r, keptFor: null };   // deleted while it was thought about: answered, and let go
+            let fresh = true;
+            try { chats.meet(d); fresh = chats.keep(d.personality, turn, said, r.answer, at); }
+            catch { return remember(b, r); }                     // a talk is never lost to its keeping
+            return { ...remember(b, r, fresh), keptFor: chats.whose(turn) };
+          };
+          return { past, keep };
+        } catch { return null; }
       };
       // A handheld's answer: the words, and its voice as a link to 16 kHz PCM it streams into its speaker (ai/voice.ts).
       const forDevice = async (r: Record<string, unknown>) => {
@@ -4125,12 +4248,21 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       if (req.method === "POST" && path === "/api/ai/talk") {
         const b = await body(req);
-        return answer(PRIORITY.inHand, async () => {
+        // C-795: a phone's `turn`, its id -- what is said aloud to the daemon it carries is kept in that daemon's CHAT, once.
+        // A board's is not, even one a phone carries (?via=phone), nor what is asked of the GUIDE or a book
+        const turn = phone && asked !== "phone" && !b.guide && !b.book ? turnId(b.turn) : null, kept = turn ? keepsTalk(turn, b) : null;   // kept null: it only talks
+        const work = async (): Promise<Record<string, unknown>> => {
           if (typeof b.audioBase64 === "string" && b.audioBase64)
             Object.assign(b, await heardAs(Buffer.from(b.audioBase64, "base64"), String(b.audioMime ?? "audio/mp4")));
           if (b.guide === true && !asGuide(b)) return { error: "Find the GUIDE first." };            // C-209, DRAFT
-          return b.guide ? withAside(b, await toPage(b, await talkOn(talkPayload(b)))) : remember(b, await talkOn(talkPayload(b)));
-        });
+          if (b.guide) return withAside(b, await toPage(b, await talkOn(talkPayload(b))));
+          // C-795: the talk it sent may be of a conversation deleted since, which it has not heard of: ours in its place. An older app, with neither, has no CHAT
+          if ((b.turn !== undefined || b.forgets !== undefined) && Number(b.forgets ?? 0) !== chats.deleted()) delete b.history;
+          const r = await talkOn(talkPayload(b), kept?.past);
+          return kept ? kept.keep(r) : remember(b, r);
+        };
+        const once = turn && kept ? () => spokenTurns.do(`${who} ${turn}`, work) : work;
+        return answer(PRIORITY.inHand, b.turn === undefined ? once : async () => { const r = await once(); return { ...r, forgets: chats.deleted() }; });
       }
       // C-739: only HEARD -- what was said, put right against the lexicon (hotwords.ts), nothing thought or spoken and never
       // kept in the daemon's talk. TALK's wave asks this where the phone cannot hear for itself, so it can read the first
@@ -4141,7 +4273,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (!house.any) return send(res, 503, { error: "Nothing in the house can hear just now." });                       // DRAFT
         return answer(PRIORITY.inHand, async () => {
           const w = await heardAs(Buffer.from(b.audioBase64, "base64"), String(b.audioMime ?? "audio/mp4"));
-          const heard = ((await house.transcribe(new Uint8Array(Buffer.from(w.audioBase64, "base64"))).catch(() => null)) ?? "").trim();
+          const heard = ((await house.transcribe(new Uint8Array(Buffer.from(w.audioBase64, "base64")), undefined, b.ring === "home").catch(() => null)) ?? "").trim();
           return heard ? { heard } : { error: "Nothing was heard." };                                                       // DRAFT
         });
       }
@@ -4227,6 +4359,58 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           }
           return { error: "No thinker in the house answered." };                                       // DRAFT
         });
+      }
+      // C-795: CHAT (damagotchi/chat.ts) -- a written conversation with each daemon out. A paired phone's or the site's
+      if (path === "/api/chats" || path === "/api/chat" || path.startsWith("/api/chat/")) {
+        if (board) return send(res, 403, { error: "a chat is the paired phone's and the site's" });   // DRAFT
+        const { held, rec, read } = textHeld(ecfg), of = (p: number) => held.find((d) => d.personality === p);
+        const quiet = { error: "no mind is answering right now", code: "quiet" };                    // DRAFT
+        const gone = () => read ? send(res, 404, { error: "that daemon is not with you", code: "gone" })   // DRAFT
+          : send(res, 503, { ...quiet, error: "the save could not be read just now" });               // DRAFT: only a save that was read says who is gone
+        if (req.method === "GET" && path === "/api/chats") return send(res, 200, { chats: chats.list(held, read) });
+        if (req.method === "GET" && path === "/api/chat") {
+          const num = (k: string) => { const v = url.searchParams.get(k); return v !== null && /^\d{1,15}$/.test(v) ? Number(v) : null; };
+          const p = daemonId(num("daemon")), before = num("before");
+          if (p === null || (before === null && url.searchParams.has("before"))) return send(res, 400, { error: "a chat is read by {daemon, before?}" });
+          const d = of(p) ?? (read ? null : p);
+          return d !== null ? send(res, 200, chats.page(d, before ?? undefined)) : gone();
+        }
+        if (req.method === "POST" && path === "/api/chat/forget") {
+          const p = daemonId((await body(req)).daemon);
+          if (p === null) return send(res, 400, { error: "forget takes {daemon}" });
+          talks.clear();                                         // and what was said aloud lately, to any: a device may have changed whose it is since
+          const forgot = chats.forget(p);
+          return send(res, 200, { forgot, forgets: chats.deleted() });
+        }
+        if (req.method === "POST" && path === "/api/chat/keep") {
+          const b = await body(req), p = daemonId(b.daemon), turn = turnId(b.turn), said = saidOf(b.said);
+          if (p === null || !turn || !said || typeof b.answer !== "string" || !b.answer.trim()) return send(res, 400, { error: "keep takes {daemon, turn, said, answer, at}" });
+          const d = of(p);
+          if (!d) return gone();
+          chats.meet(d);
+          const kept = chats.keep(p, turn, said, b.answer, b.at);
+          if (kept && typeof b.at === "string" && new Date(b.at).toDateString() === new Date().toDateString())   // held in mind, if it was today's
+            try { store.workingMemory(p).fromTalk(said); } catch { /* not held */ }
+          return send(res, 200, { kept });
+        }
+        if (req.method === "POST" && path === "/api/chat/say") {
+          const b = await body(req), p = daemonId(b.daemon), turn = turnId(b.turn), text = saidOf(b.text);
+          if (p === null || !turn || !text) return send(res, 400, { error: "say takes {daemon, text, turn}" });
+          const whose = chats.whose(turn), kept = chats.kept(turn), d = of(p);
+          if (whose !== null && whose !== p) return send(res, 400, { error: "that turn is another daemon's" });
+          if (kept) return send(res, 200, kept);
+          if (whose === null && !d) return gone();
+          if (whose === null && !isOut(d!)) return send(res, 409, { error: "it is home, in the game", code: "home" });   // DRAFT
+          if (d) chats.meet(d);
+          const work = async (): Promise<Record<string, unknown>> =>
+            await chats.say(p, turn, text, async () => d ? thinkChat(chatMinds(ecfg, d, rec.get(p), text), text) : null,
+                            () => store.workingMemory(p).fromTalk(text))
+              ?? quiet;
+          if (later) return send(res, 202, { id: talkJobs.start(who, PRIORITY.inHand, work), status: "waiting" });
+          const r = await seen(TASKS, { kind: "talk", title: "a daemon asked in writing", device: phone?.name ?? "a site" }, work, (x) => ({ by: x.by, error: x.error }));   // DRAFT
+          return send(res, r.code === "quiet" ? 503 : 200, r);
+        }
+        return send(res, 404, { error: "not found" });
       }
       // C-329: words dictated on a watch -- its recording heard, and the words handed back, nothing answered (the opening of
       // a dialogue between two daemons, said on the wrist rather than typed)
@@ -4552,19 +4736,30 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       if (req.method === "POST" && path === "/api/ai/speak") {       // C-65: an INDEX entry (or a line) in the INDEX voice
         const b = await body(req);
+        // C-795: {text, personality} -- said in that daemon's own voice, shaded by its own feelings; it wins over daemon, reader
+        // and voice, and is checked before anything is queued
+        const who = namedDaemon({ ...cfg, savePath: savePathOf(cfg, store) }, store, b.personality);
+        if (who && "error" in who) return send(res, who.status, { error: who.error, ...(who.code ? { code: who.code } : {}) });
+        const asNamed = who ? namedVoice(store, who.d) : null, namedText = asNamed !== null && typeof b.text === "string" && !!b.text.trim();
+        if (who && asNamed !== null && b.own === true && !namedText) {   // {own: true, personality}: what that daemon says of itself
+          const said = SPECIES[String(who.d.species)]?.said;
+          if (!said) return send(res, 404, { error: "It has nothing to say of itself yet." });   // DRAFT
+          return answer(PRIORITY.reading, async () => ({ ...await readAloud(String(said), asNamed), answer: String(said) }));
+        }
         // C-317 (the user, 2026-11-10: "look into the 23 s voice"): {stream: true} -- a talk's answer in the Tiiny's voice,
         // sent as it is made: the link at once, the first words in about two seconds. Not through the relay (it carries a
         // whole answer, not a stream), and only the Tiiny streams; anything else is said whole, as below.
-        if (b.stream === true && !relayed && (b.daemon === true || b.reader === true) && typeof b.text === "string" && b.text.trim()) {
-          const t = tiinyNow();
-          const recipe = b.daemon === true ? voiceFor(ecfg, store, deviceId).recipe : store.getSetting("voice.recipe.index") || INDEX_VOICE;
+        if (b.stream === true && !relayed && (b.daemon === true || b.reader === true || namedText) && typeof b.text === "string" && b.text.trim()) {
+          const near = (url: string) => b.ring !== "home" || atHome(url);   // C-795: a Tiiny's address may be given anywhere
+          const now = tiinyNow(), t = now && near(now.at.url) ? now : null;
+          const recipe = asNamed ?? (b.daemon === true ? voiceFor(ecfg, store, deviceId).recipe : store.getSetting("voice.recipe.index") || INDEX_VOICE);
           // where a voice stream is named (roverbyteseer's forwarder past LiteLLM), all of it at once, streamed straight
           // through; else, or when that will not start, all of it at once through LiteLLM (handed on only when whole).
           // C-323 (the user, 2026-11-11: "Tiiny only for now"): never in parts -- the Tiiny's voice-design model makes a
           // new speaker for every request (measured: the same line twice, two voices; a seed does not hold it), so a
           // talk asked a sentence at a time changed voice between sentences
           const whole = b.text.slice(0, 600), at = t?.at;
-          if (at?.tts && at.stream) {
+          if (at?.tts && at.stream && near(at.stream)) {
             const id = streams.open(), enc = mp3Into(streams, id);          // the encoder starting while the Tiiny begins
             const st = await tiinySpeakStream({ ...at, url: at.stream }, whole, recipe, fetch, 20_000);
             if (!st) enc.kill();
@@ -4590,9 +4785,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         // C-307: {text, daemon: true} -- a talk's answer thought elsewhere (this phone, an endpoint), said in the carried daemon's
         // own voice; {ring: "home"}: only the house's voices (the Tiiny, the boards), never n8n's
         // ({reader: true}: the same in the reader's voice -- the GUIDE's answers)
-        if ((b.daemon === true || b.reader === true) && typeof b.text === "string" && b.text.trim()) {
-          const text = b.text.replace(/\n/g, " ").slice(0, 600), recipe = b.daemon === true ? voiceFor(ecfg, store, deviceId).recipe : undefined;
-          if (b.ring === "home") return answer(PRIORITY.reading, async () => (await fromModule(text, recipe)) ?? { error: "No voice in the house could say it." });   // DRAFT
+        if ((b.daemon === true || b.reader === true || namedText) && typeof b.text === "string" && b.text.trim()) {
+          const text = b.text.replace(/\n/g, " ").slice(0, 600), recipe = asNamed ?? (b.daemon === true ? voiceFor(ecfg, store, deviceId).recipe : undefined);
+          if (b.ring === "home") return answer(PRIORITY.reading, async () => (await fromModule(text, recipe, true)) ?? { error: "No voice in the house could say it." });   // DRAFT
           return answer(PRIORITY.reading, () => readAloud(text, recipe));
         }
         // C-323: {voice} -- whose voice reads the words: "daemon", "player", "index", "entry", "book:<id>"

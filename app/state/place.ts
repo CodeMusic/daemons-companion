@@ -46,6 +46,8 @@ export function setPlace<T>(key: string, v: T) {
   if (v === null || v === undefined) delete all()[key]; else all()[key] = v;
   keep();
 }
+/** what is kept at every place under a name */
+export const placesUnder = (prefix: string): unknown[] => Object.entries(all()).flatMap(([k, v]) => (k.startsWith(`${prefix}.`) ? [v] : []));
 // every place under a name ("library" forgets the open book and every page in every book)
 export function forgetPlaces(prefix: string) {
   const p = all();

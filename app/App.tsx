@@ -17,6 +17,7 @@ import { AccentBand } from "./shared/ui/accentBand";   // C-349
 import { api, KEYED, KEPT, loadConnection, OFFLINE, ON_PHONE, onUnpaired } from "./platform/net";
 import { bumpFresh } from "./platform/useApi";   // C-344
 import { DaemonScreen } from "./damagotchi/Daemon";
+import { ChatOver } from "./damagotchi/chat/ChatScreen";   // C-795
 import { useNews } from "./damagotchi/news";
 import { openWhatsNew, useWhatsNewDue, WhatsNewOverlay } from "./shared/ui/whatsnew";   // C-318
 import { JourneyScreen } from "./lifemanagement/Journey";   // C-298: GOALS and the JOURNAL
@@ -194,6 +195,7 @@ function Shell() {
             </YStack>
           </XStack>
         ) : null}
+        <ChatOver />{/* C-795: a conversation, over this column alone -- never the game's */}
       </YStack>
       {logs.showLogs ? <LogsDivider drag={logs.dragLogs} putAway={() => logs.logsPutAway(true)} /> : null}
       {logs.showLogs ? <YStack width={logs.logsWidth} backgroundColor="$color1" paddingTop={24}><Logs /></YStack> : null}

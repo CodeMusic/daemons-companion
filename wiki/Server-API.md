@@ -200,7 +200,7 @@ Every device's state carries the last ten minutes' broadcasts as `casts`.
 | `POST /api/device/listen` | a board's last Bluetooth listen, for the check |
 | `POST /api/device/met` | `{species, peer, how?, hops?}` -- a meeting nearby, by Bluetooth, LoRa, a card, or a T-Watch Ultra's TOUCH (`how: nfc`: the bond grows a little) |
 | `POST /api/device/message` | a wave or a word over LoRa, heard or sent (eighty letters at most) |
-| `GET /api/meetings` | C-60: who the daemon met nearby and whether a SYNC has written each in, and the latest waves and words. A meeting recorded on a watch is [below](#meetings-and-voice-notes-c-212-c-199) |
+| `GET /api/meetings` | C-60: who the daemon met nearby and whether a SYNC has written each in, and the latest waves and words. A meeting recorded on a watch is [below](#meetings-and-voice-notes-c-212-c-199-c-316) |
 | `GET /api/device/greet` | the hosted daemon's hello, from its written lines (C-196) |
 | `GET /api/remotes` | the names of the remotes every board shares |
 | `POST /api/device/card` | `{uid, op}` -- a card held to a board: `read` what each holds, `put` the board's daemon on it, `take` the card's, or `swap` |
@@ -214,18 +214,18 @@ Every device's state carries the last ten minutes' broadcasts as `casts`.
 | route | what it does |
 |---|---|
 | `POST /api/device/talk` | a board's recording (a WAV, raw): the daemon's answer, and a link to its voice. With `?async=1` (and on `/api/ai/talk`), answered at once with an `id` |
-| `GET /api/device/talk/<id>` | that answer, when it is ready: `waiting`, then the words and the voice. Fetched once; the phone never keeps it |
+| `GET /api/device/talk/<id>` | that answer (or a CHAT's, below), when it is ready: `waiting`, then the words and the voice. Fetched once; the phone never keeps it |
 | `POST /api/device/speak` | the hosted daemon's INDEX entry -- or `{species}`, any entry -- aloud: a link to its voice. `{text, as: "daemon"}` (C-331): those words in the carried daemon's own voice, for a dream heard again on the watch |
 | `GET /api/device/voice/:id` | that voice, as 16 kHz 16-bit mono samples, for a board to stream (kept ten minutes) |
-| `POST /api/ai/talk` | `{text}` or `{audioBase64, audioMime}` -- the phone's push to talk: the answer, what was heard, and the voice as mp3 |
-| `POST /api/ai/hear` | `{audioBase64, audioMime}` -- only what was heard, `{heard}` (C-739): TALK reads it for a trigger word before anything is said to the daemon |
+| `POST /api/ai/talk` | `{text}` or `{audioBase64, audioMime}` -- the phone's push to talk: the answer, what was heard, and the voice as mp3. `{ring: "home"}` keeps it to minds at home. C-795: a paired phone's `{turn, forgets}` -- the turn's UUID, and the count of deletions it last heard -- keeps it in the carried daemon's [CHAT](#chat-c-795), once. The answer then has `forgets`, and `keptFor`: the daemon it was kept for, null for none, absent when the phone should send it to `/api/chat/keep`. A `history` sent with an out-of-date `forgets` is ignored |
+| `POST /api/ai/hear` | `{audioBase64, audioMime, ring?}` -- only what was heard, `{heard}` (C-739): TALK reads it for a trigger word before anything is said to the daemon. C-795: CHAT's dictation too; with `ring: "home"`, heard only at home (its `chat: true` is for the phone, which then sends it by the relay only under ANYWHERE) |
 | `POST /api/sing/words` | `{about, lines}` -- new words for the daemon's own song, one line a phrase, each line's length its phrase's notes (C-739: "sing your song about ...") |
-| `POST /api/sing/own` | `{about}` -- the same, sung: the carried daemon's own part, its new words, and their voice on the part's own notes (C-740); `GET /api/sung/<id>` says when the voice is ready |
-| `POST /api/ai/speak` | `{species}` or `{text}` -- an INDEX entry or a line in the INDEX voice, as mp3; with `{stream: true}` (C-317), a `{stream}` link as soon as the first part is made |
+| `POST /api/sing/own` | `{about, personality?, ring?}` -- the same, sung: the carried daemon's own part, its new words, and their voice on the part's own notes (C-740); `GET /api/sung/<id>` says when the voice is ready. C-795: `personality` is another daemon out of the game, sung by name (400 for no number, 409 `home` for one not out); with it, or `ring: "home"`, the words and the singing are made at home only |
+| `POST /api/ai/speak` | `{species}` or `{text}` -- an INDEX entry or a line in the INDEX voice, as mp3; with `{stream: true}` (C-317), a `{stream}` link as soon as the first part is made. C-795: `{text, personality}` -- in the voice of that daemon, out of the game (`{own: true, personality}`: what it says of itself; 400 and 409 as above). `{ring: "home"}`: only the house's voices, for a daemon's or the reader's words |
 | `GET /api/ai/voice/<id>` | C-317: that streamed voice, as mp3, played as it arrives (an id nobody can guess, kept ten minutes) |
 | `POST /api/ai/say` | E-29: `{species, nickname?, how, about?, ask?, tokens?}` -- any daemon's words in its own persona (its species' telling and record, `personaOf`), told how to answer and what it knows; thought by the house's own thinkers only (the Tiiny, then the hub's board), never n8n, never kept in a talk. EUDAIMONIA's dashboard asks it, then voices the words with `/api/ai/speak` `{voice: "daemon:<species>"}` |
 | `GET`/`POST /api/talk/settings` | who answers: the provider (`tiiny`, `module`, `auto`, `local` or `openrouter`), who answers first, THE TIINY, the AI boards' addresses, THE HUB'S ENDPOINTS (C-280; a key is never sent back) and DREAMS' ring (C-307) |
-| `GET /api/mind` | C-307: THE MIND's RECENT THOUGHTS -- where each talk was heard, thought and said, and how long each took -- and each mind's recent speed |
+| `GET /api/mind` | C-307: THE MIND's RECENT THOUGHTS -- where each talk was heard, thought and said, and how long each took -- and each mind's recent speed. C-795: `forgets`, how many CHAT conversations were ever deleted |
 | `POST /api/mind/trace` | a phone's talk, reported to RECENT THOUGHTS and THE MIND AT WORK |
 | `GET /api/mind/tasks` | C-319: THE MIND AT WORK -- every task (`?user=`, `?since=`), the users and minds in it, and the talk queue's load |
 | `POST /api/mind/tasks` | `{id, act: "stop" \| "retry" \| "forget"}`, or `{act: "clear", user?}` for the finished ones |
@@ -236,6 +236,21 @@ Every device's state carries the last ten minutes' broadcasts as `casts`.
 | `GET /api/brain/connectome` | C-533: every machine's minds, and what each can do -- names only, never an address or a key. For a paired phone or this machine |
 | `POST /api/brain/signal` | C-533: a device asks the house's brain with a signal ([docs/BRAIN.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/BRAIN.md), section 3). For a paired phone, a linked board at home, or this machine (not through a proxy). It serves `cortex.language` `speak` (`{said, system?, most?}`) and `cortex.auditory` `hear` (`{wav}`, base64); any other region is 501. The hub uses only its home minds. At most two at once for each key and six for all devices (429), two minutes each (504), and 3 MB a request (413). No device sends one yet |
 | `POST /api/ai/modules` | the AI boards to ask, set by hand (AN AI BOARD ON YOUR NETWORK) or from the hub's own search ([The hub and its AI](The-hub-and-its-AI)) |
+
+## CHAT (C-795)
+
+A written conversation with each daemon out of the game ([Chat with your daemons](Chat-with-your-daemons);
+[docs/CHAT.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/CHAT.md)). For a paired phone or the site; a board is refused (403).
+A `daemon` is its personality, a whole number; a `turn` is a UUID the app makes, so one sent twice is kept once. A NO may carry a `code`:
+`home` (409, it is in the game), `gone` (404, it is not in the save) or `quiet` (503, no mind answered, or the save could not be read).
+
+| route | what it does |
+|---|---|
+| `GET /api/chats` | `{chats: [{daemon, nickname, species, level, out, last}]}` -- every daemon out, and any other with something said, the newest first. `last` is `{said, answer, at}` or null |
+| `GET /api/chat?daemon=` | a page of one, oldest first: `{daemon, nickname, species, out, turns: [{id, turn, said, answer, at}], more}`, forty turns. `&before=<id>` is the page above that row |
+| `POST /api/chat/say` | `{daemon, text, turn}` -- something said, thought about at home and kept: `{answer, at, by}`. At most 2,000 characters. With `?async=1`, `{id, status: "waiting"}` (202), fetched from `/api/device/talk/<id>`; home, gone and a turn already kept are answered at once |
+| `POST /api/chat/keep` | `{daemon, turn, said, answer, at}` -- a turn answered elsewhere, kept with its own date if that is within thirty days: `{kept}`, false when it was here already |
+| `POST /api/chat/forget` | `{daemon}` -- the conversation deleted: `{forgot, forgets}`, how many turns went and how many conversations were ever deleted |
 
 ## Meetings and voice notes (C-212, C-199, C-316)
 

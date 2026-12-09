@@ -20,6 +20,7 @@
 - [Nights and dreams](Nights-and-dreams)
 - [Away from home](Away-from-home)
 - [Talk to your daemon](Talk-to-your-daemon)
+- [Chat with your daemons](Chat-with-your-daemons)
 - [Texting RoverByte](Texting-RoverByte)
 - [Meeting others nearby](Meeting-others-nearby)
 - [Trading](Trading)

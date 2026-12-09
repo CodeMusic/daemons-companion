@@ -23,6 +23,10 @@ export function voiceFile(prefix: string, b64: string): File {
   return f;
 }
 
+/** C-795: the same, as something to play: a file on the phone, the voice itself on the site */
+export const voiceUri = (prefix: string, b64: string): string =>
+  ON_PHONE ? voiceFile(prefix, b64).uri : `data:audio/${voiceExt(b64) === "wav" ? "wav" : "mpeg"};base64,${b64}`;
+
 export const KEEP_BYTES = 150 * 1024 * 1024;   // about five hours of the hub's 64 kbit MP3
 
 // FNV-1a over the words, two ways, as hex: a file name that is the same for the same words, and short
@@ -38,16 +42,31 @@ export function keyOf(words: string): string {
 
 const kept = () => { const d = new Directory(Paths.document, "voices"); if (!d.exists) d.create({ intermediates: true, idempotent: true }); return d; };
 
+// C-795: an answer in CHAT (chatSay.ts) is named for whose it is, so it can go when its conversation is deleted
+const nameOf = (words: string) => { const d = /^chat:(\d+):/.exec(words)?.[1]; return (d ? `chat-${d}-` : "") + keyOf(words); };
+let gone = 0;
+export const chatVoicesGone = () => gone;                  // how often they went, this run: one being made then is not kept
+/** one daemon's, or every one's, and what CHAT played once */
+export function forgetChatVoices(daemon?: number) {
+  if (!ON_PHONE) return;
+  gone++;
+  const drop = (dir: () => Directory, which: (name: string) => boolean) => {
+    try { for (const f of dir().list()) if (f instanceof File && which(f.name)) try { f.delete(); } catch { /* playing, or gone */ } } catch { /* none */ }
+  };
+  drop(kept, (n) => n.startsWith(daemon === undefined ? "chat-" : `chat-${daemon}-`));
+  drop(() => new Directory(Paths.cache), (n) => /^chat-(sung-\d+-)?\d+\.(mp3|wav)$/.test(n));
+}
+
 // A voice already kept for these words, or null
 export function keptVoice(words: string): File | null {
-  const k = keyOf(words);
+  const k = nameOf(words);
   for (const ext of ["mp3", "wav"]) { const f = new File(kept(), `${k}.${ext}`); if (f.exists) return f; }
   return null;
 }
 
 // Keep a voice for these words, and make room by forgetting the oldest
 export function keepVoice(words: string, b64: string): File {
-  const f = new File(kept(), `${keyOf(words)}.${voiceExt(b64)}`);
+  const f = new File(kept(), `${nameOf(words)}.${voiceExt(b64)}`);
   if (f.exists) f.delete();
   f.create(); f.write(b64, { encoding: "base64" });
   try { tidy(); } catch { /* a full tidy next time */ }
@@ -59,9 +78,10 @@ export function keepVoice(words: string, b64: string): File {
 export async function keepStreamed(words: string, url: string): Promise<File | null> {
   if (!ON_PHONE) return null;
   try {
-    const f = new File(kept(), `${keyOf(words)}.mp3`);
+    const f = new File(kept(), `${nameOf(words)}.mp3`), since = gone;
     if (f.exists) f.delete();
     const got = await File.downloadFileAsync(url, f);
+    if (since !== gone && words.startsWith("chat:")) { got.delete(); return null; }
     try { tidy(); } catch { /* a full tidy next time */ }
     return got.exists && (got.size ?? 0) > 0 ? got : null;
   } catch { return null; }

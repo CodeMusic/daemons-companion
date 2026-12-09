@@ -45,7 +45,8 @@ export type Life = { vesselUnder?: string | null;   // C-357 (5): CONTAINER, onc
 // C-303: `final` says the voice is the one meant (the Tiiny's); a fallback is played once and never kept on the phone.
 // `generation` is the voices' generation the hub made it under (platform/voiceFile.ts keeps voices by it).
 export type Spoken = { answer?: string | null; heard?: string | null; provider?: string | null; error?: string | null; audioBase64?: string | null;
-                       final?: boolean; generation?: string };
+                       final?: boolean; generation?: string;
+                       keptFor?: number | null; forgets?: number };   // C-795: the daemon whose CHAT the hub kept it in; null, none is carried
 
 // C-60: who the daemon has met nearby (C-15). Each meeting: the species as the INDEX draws it, when, and whether a SYNC
 // has written it into the save yet. Below, quietly, the user's own check that the radios listen: the board's last

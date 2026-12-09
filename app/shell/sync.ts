@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
 import { AppState, Linking } from "react-native";
 import { ALONE, api, freshHeard, HANDHELD, isAway, KEEP, keepEverything, LOCAL, MEETING, offlineHeard, ON_PHONE, SERVER, setConnection, TOKEN, WIDGET } from "../platform/net";
+import { sendTurns } from "../platform/chat";   // C-795
 import { paletteHeard, setPalette } from "../state/look";
 import { sendTodaysSteps } from "../screens/settings/Pair";
 import { heardElsewhere } from "../shared/ui/received";   // C-261
@@ -59,7 +60,7 @@ export function useBackgroundSync(reload: () => void, setFresh: (f: (n: number) 
     // C-86: a screen first drawn from what the phone kept is drawn again when the companion's fresher answer arrives
     const g = () => { setFresh((n) => n + 1); reload(); };
     offlineHeard.add(f); freshHeard.add(g); paletteHeard.add(f);
-    keepEverything().then(f);
+    keepEverything().then(f).then(() => sendTurns()).catch(() => {});   // C-795: and CHAT's turns the hub is owed
     api<{ palette?: string }>("/api/device/settings").then((s) => setPalette(s.palette)).catch(() => {});   // C-90
     return () => { offlineHeard.delete(f); freshHeard.delete(g); paletteHeard.delete(f); };
   }, [reload]);
@@ -88,7 +89,7 @@ export function useBackgroundSync(reload: () => void, setFresh: (f: (n: number) 
     sync(); widget();
     // C-87: each time the app comes back to the front, what the phone holds is brought up to date (and anything kept
     // on it is sent), so a phone opened away from home shows the freshest it could get
-    const sub = AppState.addEventListener("change", (s) => { if (s === "active") { sync(); widget(); keepEverything().catch(() => {}); HANDHELD?.nudge(); MEETING?.nudge(); } });
+    const sub = AppState.addEventListener("change", (s) => { if (s === "active") { sync(); widget(); keepEverything().then(() => sendTurns()).catch(() => {}); HANDHELD?.nudge(); MEETING?.nudge(); } });
     return () => sub.remove();
   }, [reload]);
 }

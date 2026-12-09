@@ -47,6 +47,17 @@ describe("the house's minds, in order", () => {
     mesh.thought(j.id, "study", true, "it rained");
     await expect(p).resolves.toBe("it rained");
   });
+  it("C-795: a thought that must stay home is not taken by a phone that has gone out since", async () => {
+    const mesh = new ProcMesh(null, { speed: 1 });
+    mesh.heard({ id: "phone-1", caps: ["think"] });
+    const ctl = new AbortController(), p = mesh.thinkOn("phone-1", "s", "u", 10, "t", ctl.signal, undefined, true);
+    expect(mesh.heard({ id: "phone-1", caps: ["think"] }, true).far).toBe(true);
+    expect(mesh.thinkers()).toEqual([{ id: "phone-1", name: "phone-1", far: true }]);
+    expect(mesh.takeThought("phone-1")).toBeNull();
+    mesh.heard({ id: "phone-1" });
+    expect(mesh.takeThought("phone-1")).toMatchObject({ user: "u" });
+    ctl.abort(); await expect(p).rejects.toThrow("stopped");
+  });
   it("lets a stopped thought go at once", async () => {
     const mesh = new ProcMesh(null, { speed: 1 });
     mesh.heard({ id: "phone-1", caps: ["think"] });

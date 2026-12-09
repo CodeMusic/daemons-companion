@@ -94,6 +94,14 @@ describe("the site", () => {
   });
 });
 
+it("the site waits on a write as before: a restore answers only when it is done", async () => {
+  const n = await net("web");
+  let signal: AbortSignal | undefined = new AbortController().signal;
+  answer = async (_url, init) => { signal = init.signal; return json({ restored: true }); };
+  expect(await n.api("/api/settings/backup/restore", {})).toEqual({ restored: true });
+  expect(signal).toBeUndefined();
+});
+
 describe("a poll", () => {
   it("asks again only once its last ask has answered, a failed one too", async () => {
     vi.resetModules(); on.OS = "android";

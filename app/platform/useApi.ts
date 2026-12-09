@@ -43,7 +43,7 @@ export function oneAtATime(ask: () => Promise<unknown>): () => void {
   return () => {
     if (asking) return;
     asking = true;
-    ask().catch(() => {}).finally(() => { asking = false; });
+    try { ask().catch(() => {}).finally(() => { asking = false; }); } catch { asking = false; }
   };
 }
 

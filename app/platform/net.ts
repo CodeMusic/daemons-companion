@@ -162,6 +162,7 @@ export const COPY_EVERY_MS = 3 * 60_000;
 const GOALS_WRITE = /^\/api\/(steps\/\d+\/(done|undo)|goal(\/step|\/milestone|\/remove)?|goals)$/;
 const CARRY_WRITE = /^\/api\/devices\/(carry|yours)$/;   // each answered with /api/devices itself
 let copySoon: ReturnType<typeof setTimeout> | null = null, copyEvery: ReturnType<typeof setInterval> | null = null;
+export const SITE_WAIT_MS = 60_000;   // C-802: the longest the site waits on its companion
 export const timedFetch: typeof fetch = async (input, init) => {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 8000);
   try { return await fetch(input, { ...init, signal: stop.signal }); } finally { clearTimeout(t); }
@@ -354,7 +355,11 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
   }
   if (!ON_PHONE) {
     stillHere();
-    r = await fetch(SERVER + path, init).catch(() => { throw new Unreachable(`The companion at ${SERVER} did not answer. Is it running?`); });   // DRAFT; C-795
+    // C-802: the site's ask has a time limit too, a generous one (it is on the companion's own network, and a backup or
+    // a voice may take a while): a companion that hangs said "Loading..." until the browser gave up, minutes later
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), SITE_WAIT_MS);
+    try { r = await fetch(SERVER + path, { ...init, signal: stop.signal }).catch(() => { throw new Unreachable(`The companion at ${SERVER} did not answer. Is it running?`); }); }   // DRAFT; C-795
+    finally { clearTimeout(t); }
   }
   else if (!AWAY) {
     try { r = await homeWithin(slow || 8000)(); }

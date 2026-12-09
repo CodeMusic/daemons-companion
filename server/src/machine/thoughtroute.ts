@@ -99,12 +99,15 @@ export async function think(minds: Mind[], o: { hedgeMs?: number; tried?: (name:
 // asked. Now each is a signal through the same thalamus as a write -- a voice cortex.motor's, a hearing
 // cortex.auditory's -- scored power x reliability x free from the same cerebellum, and one whose last three failed
 // rests COOL_MS: it goes after the others rather than first, and is still asked if they have nothing. An organ answers
-// null when it has nothing (never throws); a null, a throw or a slow-and-stopped all count as it failing, except when
-// the caller stopped it. Every word DRAFT.
+// null when it failed and NOTHING when it answered with nothing in it (a silent recording: C-360's review). A null, a
+// throw or a slow-and-stopped count as it failing, except when the caller stopped it; NOTHING counts as it answering,
+// and the next is still asked. A throw is swallowed here as a null, deliberately: the callers (api.ts's speak and hear)
+// see only that nothing came, never a module's error message. Every word DRAFT.
+export const NOTHING: unique symbol = Symbol("answered, and nothing in it");
 export type Sense = "voice" | "hear";
 const SENSES: Record<Sense, { region: Region; verb: string }> = {
   voice: { region: "cortex.motor", verb: "voice" }, hear: { region: "cortex.auditory", verb: "hear" } };
-export type Organ<T> = { name: string; power: number; ask: () => Promise<T | null> };
+export type Organ<T> = { name: string; power: number; ask: () => Promise<T | null | typeof NOTHING> };
 export function senseOrder<T>(kind: Sense, organs: Organ<T>[], holds: (name: string) => number = () => 0, at = Date.now()): Organ<T>[] {
   const { region, verb } = SENSES[kind];
   const s: Signal = { id: kind, region, verb, mode: "expression", ring: "world", from: "hub", at: new Date(at).toISOString() };
@@ -120,8 +123,8 @@ export async function sense<T>(kind: Sense, organs: Organ<T>[], o: { stopped?: (
     const t0 = now();
     const value = await organ.ask().catch(() => null);
     if (o.stopped?.()) return null;                        // stopped by the caller: no fault of the organ's
-    cerebellum.learn(organ.name, region, value != null ? now() - t0 : null, value != null, now());
-    if (value != null) return { value, by: organ.name };
+    cerebellum.learn(organ.name, region, value != null ? now() - t0 : null, value != null, now());   // NOTHING: it answered
+    if (value != null && value !== NOTHING) return { value: value as T, by: organ.name };
   }
   return null;
 }

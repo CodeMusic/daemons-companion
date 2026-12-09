@@ -258,7 +258,11 @@ export function lastHearing(text: string): string {
   return [parts[w], ...parts.slice(w + 1)].join(" ");
 }
 
-export async function tiinyHear(at: TiinyAt, wav: Uint8Array, f: typeof fetch = fetch, ms = 30_000, outer?: AbortSignal): Promise<string | null> {   // C-518 night 8: outer stops it
+export async function tiinyHear(at: TiinyAt, wav: Uint8Array, f: typeof fetch = fetch, ms = 30_000, outer?: AbortSignal): Promise<string | null> {
+  return (await tiinyHeard(at, wav, f, ms, outer)) || null;
+}
+// C-360's review: "" when the Tiiny answered and heard nothing, null when it failed -- the router counts only a failure
+export async function tiinyHeard(at: TiinyAt, wav: Uint8Array, f: typeof fetch = fetch, ms = 30_000, outer?: AbortSignal): Promise<string | null> {   // C-518 night 8: outer stops it
   if (!at.asr) return null;
   try {
     return await timed(ms, async (signal) => {
@@ -269,8 +273,7 @@ export async function tiinyHear(at: TiinyAt, wav: Uint8Array, f: typeof fetch = 
       const r = await f(`${at.url}/audio/transcriptions`, { method: "POST", headers: headers(at, false), body: form, signal });
       if (!r.ok) { await noteRefusal(at.asr, r); return null; }
       noteHeld(at.asr);
-      const text = hearAs(lastHearing(String((await r.json())?.text ?? "")));   // C-369: the game's words put right
-      return text || null;
+      return hearAs(lastHearing(String((await r.json())?.text ?? "")));   // C-369: the game's words put right
     }, outer);
   } catch { return null; }
 }

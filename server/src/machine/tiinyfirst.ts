@@ -9,13 +9,13 @@ import { hearAs } from "./hotwords.js";
 import { GUIDE_SETUP, guideQuestion } from "../library/guideask.js";
 import type { House, TalkAnswer, TalkAsk } from "./house.js";
 import { persona } from "./house.js";
-import { homeModel, STOPPED, tiinyChat, tiinyHear, tiinySpeak, type TiinyAt, type WriteJob } from "./tiiny.js";
+import { homeModel, STOPPED, tiinyChat, tiinyHear, tiinyHeard, tiinySpeak, type TiinyAt, type WriteJob } from "./tiiny.js";
 import { INDEX_VOICE, voiceRecipe } from "../psyche/voices.js";   // C-387: the INDEX's voice is a character, kept with the others
 import { fit, UNFIT } from "../answersafe.js";   // C-700
 import { TIERS } from "./endpointprobe.js";   // C-706
 import { atHome, chatOn, type EndpointNow } from "./endpoints.js";   // C-280 (1)
 import { MindQueue } from "./mindqueue.js";   // C-689
-import { choose, MIND_POWER, order, sense, think, type Mind, type Organ, HEDGE_QUICK_MS } from "./thoughtroute.js";   // C-360; C-480
+import { choose, MIND_POWER, NOTHING, order, sense, think, type Mind, type Organ, HEDGE_QUICK_MS } from "./thoughtroute.js";   // C-360; C-480
 
 export type TiinyNow = () => { at: TiinyAt; model: string; quick?: string; held?: string[] } | null;   // null: not set up, or not answering now
 // model: the background thinker; quick: the foreground one (tiiny.ts), the background one when not given
@@ -97,10 +97,13 @@ export function preferTiiny(house: House, now: TiinyNow, indexRecipe: () => stri
   };
   house.transcribe = async (wav: Uint8Array, signal?: AbortSignal, home = false) => {   // C-518 night 8: signal stops it, at either ear
     const t = near(home), organs: Organ<string>[] = [];
-    if (t?.at.asr) organs.push({ name: "the Tiiny's ear", power: MIND_POWER.tiiny, ask: async () => (await tiinyHear(t.at, wav, fetch, 120_000, signal)) || null });   // nothing heard: the next ear
+    // silence is an answer, not a fault (C-360's review): NOTHING asks the next ear without counting against this one
+    if (t?.at.asr) organs.push({ name: "the Tiiny's ear", power: MIND_POWER.tiiny, ask: async () => {
+      const heard = await tiinyHeard(t.at, wav, fetch, 120_000, signal);
+      return heard == null ? null : heard || NOTHING; } });
     organs.push({ name: "the house's ear", power: MIND_POWER.module, ask: async () => {
       const heard = await was.transcribe(wav, signal);
-      return heard ? hearAs(heard) : null; } });                // C-369: whichever ear heard it
+      return heard == null ? null : heard ? hearAs(heard) : NOTHING; } });   // C-369: whichever ear heard it
     return (await sense("hear", organs, { stopped: () => !!signal?.aborted }))?.value ?? null;
   };
   const MODULE_WRITE_MOST = 1800, PHONE_WRITE_MOST = 9000;   // characters, system and user together

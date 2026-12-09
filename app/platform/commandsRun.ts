@@ -29,10 +29,10 @@ type Sung = { id: string; state: "making" | "ready" | "failed"; file: string | n
 type Own = { lines: string[]; part: SongPart; share: number; sung: Sung | null };
 
 // C-740: the sung voice, loaded and ready to start with the melody -- null when it failed or is not made in a minute
-async function sungVoice(first: Sung, wanted: () => boolean): Promise<AudioPlayer | null> {
+async function sungVoice(first: Sung, wanted: () => boolean, most = 60000): Promise<AudioPlayer | null> {
   const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
   let s = first;
-  for (const until = Date.now() + 60000; s.state === "making" && wanted() && Date.now() < until;) {
+  for (const until = Date.now() + most; s.state === "making" && wanted() && Date.now() < until;) {
     await pause(1000);
     s = await api<{ sung: Sung }>(`/api/sung/${s.id}`).then((r) => r.sung).catch(() => s);
   }
@@ -86,7 +86,8 @@ export async function singAbout(about: string, named?: { personality: number; ri
   if (turn !== mine) return { line: "" };
   const melody = ownSongUri(part, share);
   // C-740: SUNG on the melody's own notes, when the singing door has made it
-  const singer = sung && melody ? await sungVoice(sung, () => turn === mine) : null;
+  // C-801: the singing door can take minutes when the Tiiny is busy (2026-12-09: 2 min 34 s) -- CHAT waits 25 s for it
+  const singer = sung && melody ? await sungVoice(sung, () => turn === mine, 25000) : null;
   if (turn !== mine) { singer?.release(); return { line: "" }; }
   if (singer && melody) {
     players.push(singer);
@@ -97,6 +98,12 @@ export async function singAbout(about: string, named?: { personality: number; ri
   if (!lines.length) {
     if (melody) play(melody);
     return { line: "It hums its own song: no words came in time.", ms: partMs(part) + 1500 };   // DRAFT
+  }
+  // C-801: the words came but its singing voice did not -- the voice is the same busy one, so it is not asked again:
+  // the words are shown on the melody
+  if (sung) {
+    if (melody) play(melody);
+    return { line: lines.join("\n"), ms: partMs(part) + 1500 };
   }
   // else spoken: each line in its voice, made before the melody starts, then said at its phrase
   const phrases = phrasesOf(part);

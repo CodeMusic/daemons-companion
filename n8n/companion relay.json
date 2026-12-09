@@ -79,7 +79,7 @@
             }
           ]
         },
-        "sendBody": "={{ $json.method === 'POST' }}",
+        "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.body) }}",
         "options": {

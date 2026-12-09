@@ -1,9 +1,9 @@
 {
- "latest": 1009,
+ "latest": 1010,
  "builds": [
   {
-   "build": 1009,
-   "commit": "c3a3782c",
+   "build": 1010,
+   "commit": "1ee69a5c",
    "date": "2026-12-09",
    "sections": [
     {
@@ -11,7 +11,24 @@
      "title": "CHAT's Sing sounds",
      "lines": [
       "Sing in CHAT waits for its words instead of giving up, and its daemon sings them",
-      "Away from home, what you say and ask it to sing reaches the hub again; if its singing voice is slow, its words are shown on the melody"
+      "Away from home, what you say and ask it to sing reaches the hub again; if its singing voice is slow, its words are shown on the melody",
+      "Away, one refusal from the companion no longer stops the next try; a song whose words are slow hums after 25 seconds, not a minute"
+     ]
+    }
+   ]
+  },
+  {
+   "build": 1009,
+   "commit": "2a7de1e",
+   "date": "2026-12-09",
+   "sections": [
+    {
+     "ticket": "C-801",
+     "title": "CHAT's Sing sounds",
+     "lines": [
+      "Sing in CHAT waits for its words instead of giving up, and its daemon sings them",
+      "Away from home, what you say and ask it to sing reaches the hub again; if its singing voice is slow, its words are shown on the melody",
+      "Away, one refusal from the companion no longer stops the next try; a song whose words are slow hums after 25 seconds, not a minute"
      ]
     },
     {
@@ -39,7 +56,8 @@
      "title": "CHAT's Sing sounds",
      "lines": [
       "Sing in CHAT waits for its words instead of giving up, and its daemon sings them",
-      "Away from home, what you say and ask it to sing reaches the hub again; if its singing voice is slow, its words are shown on the melody"
+      "Away from home, what you say and ask it to sing reaches the hub again; if its singing voice is slow, its words are shown on the melody",
+      "Away, one refusal from the companion no longer stops the next try; a song whose words are slow hums after 25 seconds, not a minute"
      ]
     }
    ]

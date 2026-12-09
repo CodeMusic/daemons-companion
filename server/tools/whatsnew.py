@@ -29,7 +29,7 @@ PATHS = ["app", "server/src", "server/data"]          # what reaches a build: th
 FIRST = 930                                           # the first TestFlight build
 # C-210 names most builds' commits in its own words; these it names another way
 KNOWN = {932: "a449dbc", 951: "0b6a659", 987: "1258a4f", 998: "3e65c32", 999: "ec81aac",
-         1003: "4620546", 1004: "d62d227", 1005: "31fce68", 1006: "fbc57b8", 1007: "d64d4d5", 1008: "0de2d3a"}   # 998, 999: recorded in prose; 987: C-210 names a commit no longer in history (C-739);
+         1003: "4620546", 1004: "d62d227", 1005: "31fce68", 1006: "fbc57b8", 1007: "d64d4d5", 1008: "0de2d3a", 1009: "2a7de1e"}   # 998, 999: recorded in prose; 987: C-210 names a commit no longer in history (C-739);
 # 1003 to 1006: recorded only in C-210's notes, which the mirror's row does not carry, so each later build dropped them
 # a ticket whose title the user's later word overtook, and the lines that would tell the old one (C-663, 2026-12-07)
 TITLES = {"C-663": "TRAIN becomes LEARN"}
@@ -42,7 +42,8 @@ WORDS = {"C-795": ("CHAT: write to any daemon you have brought out of the game",
                     "Away from home the iPhone's own AI answers, and the hub hears of it later"]),
          "C-796": ("The app opens on iOS 27", ["Made ready for iOS 27"]),
          "C-801": ("CHAT's Sing sounds", ["Sing in CHAT waits for its words instead of giving up, and its daemon sings them",
-                                         "Away from home, what you say and ask it to sing reaches the hub again; if its singing voice is slow, its words are shown on the melody"])}
+                                         "Away from home, what you say and ask it to sing reaches the hub again; if its singing voice is slow, its words are shown on the melody",
+                                         "Away, one refusal from the companion no longer stops the next try; a song whose words are slow hums after 25 seconds, not a minute"])}
 # a build's own notes commit ("WHAT'S NEW for build N") is the notes, never a line in them (C-210, build 990)
 SKIP = re.compile(r"^(C-210|TODO|TestFlight|README|wiki|LAYOUT|TEMPORARY|WHAT'S NEW)\b|\buploaded\b|\barchived\b", re.I)
 

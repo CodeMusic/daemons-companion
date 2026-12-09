@@ -38,6 +38,7 @@ How the app *navigates* (tabs, the iPad split, the game view mounted once) is in
 | `art/` | species sprites (`speciesArt.ts`, written by `tools/species-art.py`), the two colours each daemon's sprite leads with (`daemonColours.ts`, written by `tools/daemon-colours.py`, C-795), device sprites, the casino's dress |
 | `game/` | the game's ROM and its gate, its save on this device and the companion's mirror of it (`save.ts`), and the page it plays in (`page.ts`) (C-753) |
 | `modules/` | native modules, one folder each (`daemons-beacon`, `-copy` (C-795: text to the pasteboard), `-hide` (C-739: the site pane's close), `-menu`, `-mind`, `-night`, `-pad`, `-photo` (C-795: one picture picked), `-pixels`) |
+| `plugins/` | what `expo prebuild` changes in the iOS project it makes (`withScenes.js`: the scenes iOS 27 asks for, C-796) |
 | `targets/` | the home-screen widget's Swift (`widget/`) |
 | `tools/`, `assets/` | the app's generators; its icons and splash |
 | `tamagui.config.ts`, `app.json`, `metro.config.js` | stay at `app/`'s root (Tamagui, Expo and Metro look for them there) |

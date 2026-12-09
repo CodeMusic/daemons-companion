@@ -57,6 +57,7 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "./plugins/withScenes",
       "expo-secure-store",
       "expo-apple-authentication",
       [

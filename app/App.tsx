@@ -33,6 +33,7 @@ import { ProfileScreen } from "./screens/you/You";
 import config, { DAYS, RAINBOW_COLOURS, WEEK_COLOURS } from "./tamagui.config";
 import { SHOWN_TABS, TABS, Today } from "./state/types";
 import { DayContext, InkContext, onColour, Stuck } from "./shared/ui/ui";
+import { PageCatch } from "./shared/ui/catch";   // C-802
 import { voiceFor } from "./sound/tuneSound";
 import { muteAway } from "./state/away";
 import { useDev } from "./state/dev";       // C-268
@@ -94,8 +95,10 @@ function Shell() {
   const [today, setToday] = useState<Today | null>(null);
   const [error, setError] = useState("");
   const reload = useCallback(() => {
-    api<Today>("/api/today").then((t) => { setToday(t); voiceFor(t.edition); })   // T-425: the save's own instrument
-      .catch((e) => setError(`${e.message} -- is the server running? (./bindCompanion.sh)`));
+    // C-802: an answer clears the last failure (it stood over every tab until the app was closed); the hint about
+    // starting the server is for the site's own computer, never a phone's
+    api<Today>("/api/today").then((t) => { setToday(t); setError(""); voiceFor(t.edition); })   // T-425: the save's own instrument
+      .catch((e) => setError(ON_PHONE ? e.message : `${e.message} -- is the server running? (./bindCompanion.sh)`));
   }, []);
   useEffect(reload, [reload]);
   // C-86: a screen first drawn from what the phone kept is drawn again when the companion's fresher answer arrives --
@@ -181,7 +184,7 @@ function Shell() {
         {tab !== "game" ? <ScrollView key={again} ref={(r: any) => { SCREEN.scroller = r; }} contentContainerStyle={{ padding: 20, width: pageWidth, alignSelf: "center" }}
                                       scrollEventThrottle={100} onScroll={(e) => keepScroll(tab, e.nativeEvent.contentOffset.y)}>
           {error ? <Stuck error={error} ink={ink} /> : null}
-          <Fragment key={tab}>{TAB_VIEW[tab]({ ink, today, reload, setTab, devOn: dev.on })}</Fragment>
+          <Fragment key={tab}><PageCatch ink={ink} onHome={() => setTab("today")}>{TAB_VIEW[tab]({ ink, today, reload, setTab, devOn: dev.on })}</PageCatch></Fragment>{/* C-802 */}
         </ScrollView> : null}
         {newsBanner}
         {showToast ? (

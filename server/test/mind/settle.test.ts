@@ -131,6 +131,13 @@ describe("healing (T-831)", () => {
     expect(settle(settle(m, 14 * D, DEFAULT_CONFIG), 28 * D, DEFAULT_CONFIG).drift.N).toBe(0);
   });
 
+  it("starts the healing clock on drift with no stamp (an old or damaged record), rather than healing at once", () => {
+    const m = { ...mindNew(zero, 0), drift: { ...zero, N: 2 } };
+    const s = settle(m, H, DEFAULT_CONFIG);
+    expect(s.drift.N).toBe(2);
+    expect(s.drifted.N).toBe(H);
+  });
+
   it("does not heal while the mood that drove it is still at its extreme", () => {
     let m = held("afraid", 9);
     for (let day = 1; day <= 40; day++) m = settle(m, day * D, LONG);

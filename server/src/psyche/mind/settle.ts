@@ -188,15 +188,15 @@ function driftAlong(next: Mind, c: C, now: number): void {
 function heal(next: Mind, c: C, now: number): void {
   const { heal: gap } = ms(c);
   for (const t of TRAITS) {
+    if (next.drift[t] !== 0 && next.drifted[t] === undefined) next.drifted[t] = now; // no stamp: its clock starts now
     for (let guard = 0; guard < 40 && next.drift[t] !== 0; guard++) {
-      const last = next.drifted[t] ?? -Infinity;
-      const when = Number.isFinite(last) ? last + gap : -Infinity;
+      const when = next.drifted[t]! + gap;
       if (!(when <= now)) break;
       const out = Math.sign(next.drift[t]);
       const pushed = next.extreme.some((e) => DRIFT.some((r) => r.axis === e.axis && r.sign === e.sign && r.moves[t] === out));
       if (pushed) break;
       next.drift[t] -= out;
-      next.drifted[t] = Number.isFinite(when) ? when : now;
+      next.drifted[t] = when;
     }
   }
 }

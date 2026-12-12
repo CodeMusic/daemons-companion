@@ -71,4 +71,18 @@ describe("mindDay (T-831)", () => {
     expect(d.moods[2][1]).toBe(2 * H);
     expect(d.causes).toHaveLength(1);
   });
+
+  it("puts the past where it was: a push at 10 h is felt at 10 h, not at the span's start", () => {
+    const m = mindPush(mindNew(zero, 0), { kind: "chat", shifts: { glad: 3 }, why: "x", at: 10 * H }, 10 * H, cfg);
+    const d = mindDay(m, 0, 12 * H, cfg);
+    expect(d.moods[0][0].glad).toBe(0);              // before it, its rest: nothing older is known
+    expect(d.moods[10][1]).toBe(10 * H);
+    expect(d.moods[10][0].glad).toBeCloseTo(3);
+    expect(d.moods[12][0].glad).toBeCloseTo(1.5);
+  });
+
+  it("never throws on a damaged record", () => {
+    expect(() => mindDay({ causes: [null] } as never, 0, H, cfg)).not.toThrow();
+    expect(() => mindDay(null as never, 0, H, cfg)).not.toThrow();
+  });
 });

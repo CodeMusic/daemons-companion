@@ -3,7 +3,7 @@
 // daemon's own base (the user, 2026-12-12): a timid species is not always frightened on a face, only more than usual.
 // Valence, arousal and the blends are plan calls, DRAFT. Pure. MIND.
 import { AXES, type Axis, type Blend, type Cause, type Mind, type MindConfig, type Mood, type State } from "./types.js";
-import { HOUR, clamp, sane } from "./curve.js";
+import { HOUR, clamp, isTime, mindNormalize, sane } from "./curve.js";
 import { baseOf, natureOf } from "./nature.js";
 import { strength } from "./push.js";
 import { moodValue, restlessAt } from "./restless.js";
@@ -40,9 +40,14 @@ export function mindRead(mind: Mind, now: number, config: MindConfig): State {
 /** How a span went, for the social feed (its minimal form): the moods each hour from the first stamp, and its causes. */
 export function mindDay(mind: Mind, from: number, to: number, config: MindConfig): { from: number; to: number; moods: [Mood, number][]; causes: Cause[] } {
   const c = sane(config);
-  const m = mindSettle(mind, from, c);
-  const first = Math.max(from, Math.min(...AXES.map((a) => mind.m?.[a]?.at ?? from)));
+  const m = mindNormalize(mind, isTime(from) ? from : 0, baseOf); // never settled backwards: the past stays where it was
+  const first = Math.max(from, Math.min(...AXES.map((a) => m.m[a].at)));
   const moods: [Mood, number][] = [];
-  for (let t = first; t <= to && moods.length < 24 * 31; t += HOUR) moods.push([moodNow(m, t, c), t]);
-  return { from, to, moods, causes: (mind.causes ?? []).filter((x) => x.at >= from && x.at <= to).map((x) => ({ ...x })) };
+  const base = baseOf(m);
+  for (let t = first; t <= to && moods.length < 24 * 31; t += HOUR) {
+    const now = moodNow(m, t, c);
+    for (const a of AXES) if (t < m.m[a].at) now[a] = base[a]; // before its stamp nothing older is known: its rest
+    moods.push([now, t]);
+  }
+  return { from, to, moods, causes: m.causes.filter((x) => x.at >= from && x.at <= to) };
 }

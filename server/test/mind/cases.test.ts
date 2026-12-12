@@ -17,7 +17,7 @@ describe("ONE MIND's shared cases (T-831)", () => {
       for (const [i, s] of c.steps.entries()) {
         mind = mindSettle(mind, s.at, cfg);
         if (s.event) mind = mindPush(mind, s.event, s.at, cfg);
-        if (s.roundTrip) mind = mindUnpack(mindPack(mind, s.at, cfg, { beautyTop: 0, fillerBit0: 0 }), c.species, Math.floor(s.at / TICK), s.at, cfg);
+        if (s.roundTrip) mind = mindUnpack(mindPack(mind, s.at, Math.floor(s.at / TICK), cfg, { beautyTop: 0, fillerBit0: 0 }), c.species, Math.floor(s.at / TICK), s.at, cfg);
         const state = mindRead(mind, s.at, cfg);
         for (const [path, want] of Object.entries(s.expect ?? {})) {
           const got = at(state, path);

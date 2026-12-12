@@ -74,7 +74,7 @@ export function mindPush(mind: Mind, e: MindEvent, now: number, config: MindConf
 
   // 4. together, and a trauma (never from talk)
   if (e.together ?? row?.together) next.together = Math.max(next.together, at);
-  const shaken = Object.fromEntries(made.map((x) => [x.axis, x.d]));
-  if ((e.trauma ?? row?.trauma) && e.kind !== "chat" && made.length) return applyTrauma(next, shaken, at, cfg);
+  // its row is chosen from the shifts as they were, so a trauma told late still marks it
+  if ((e.trauma ?? row?.trauma) && e.kind !== "chat" && Object.keys(bent).length) return applyTrauma(next, bent, at, cfg);
   return next;
 }

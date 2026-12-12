@@ -116,6 +116,11 @@ describe("a trauma (T-831)", () => {
     expect(m.drift.N).toBe(1);
   });
 
+  it("still moves a trait when the trauma arrives too late for its mood to be felt", () => {
+    const m = mindPush(mindNew(zero, 0), { kind: "abandoned", at: 72 * H }, 80 * H, DEFAULT_CONFIG);
+    expect(m.drift.N).toBe(1); // sad 3 and belonging -3 tie: the first axis in order, sad, wins
+  });
+
   it("comes in through an event marked trauma, and never through talk", () => {
     expect(mindPush(mindNew(zero, 0), { kind: "traded", at: 0 }, 0, DEFAULT_CONFIG).drift).toMatchObject({ N: 1, E: -1 });
     expect(mindPush(mindNew(zero, 0), { kind: "chat", shifts: { afraid: 3 }, trauma: true, at: 0 }, 0, DEFAULT_CONFIG).drift.N).toBe(0);

@@ -31,7 +31,7 @@ export const SYMBOLS: Record<string, { semis: number; means: string }> = {
   "🍀": { semis: 9, means: "good luck" }, "🎵": { semis: 7, means: "a song" }, "🌸": { semis: 9, means: "spring" },
   "🌻": { semis: 4, means: "summer" }, "🍂": { semis: 10, means: "autumn" }, "⛄": { semis: 14, means: "winter" },
   "🎉": { semis: 16, means: "celebrate" }, "🫶": { semis: 4, means: "thank you" }, "😊": { semis: 7, means: "happy" },
-  "💪": { semis: 7, means: "you can do it" }, "🌱": { semis: 2, means: "growing" }, "🕊️": { semis: 11, means: "peace" },
+  "💪": { semis: 16, means: "you can do it" }, "🌱": { semis: 2, means: "growing" }, "🕊️": { semis: 11, means: "peace" },
   "🍎": { semis: 2, means: "hungry" }, "💧": { semis: 5, means: "thirsty" }, "😴": { semis: -3, means: "sleepy" },
   "📖": { semis: 2, means: "to learn something" }, "🥺": { semis: 3, means: "missing you" }, "🫂": { semis: 8, means: "a hug" },
   "💤": { semis: -5, means: "dreaming" }, "📣": { semis: 12, means: "news" }, "💬": { semis: 7, means: "something to say" },
@@ -68,12 +68,13 @@ const localDay = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDat
 const SKY: Record<NonNullable<BubbleInput["sky"]>, string> = { clear: "☀️", cloudy: "☁️", fog: "🌫️", rain: "🌧️", snow: "❄️", storm: "⛈️" };
 const SEASON: Record<Season, string> = { spring: "🌸", summer: "🌻", autumn: "🍂", winter: "⛄" };
 
-// What it needs now, if anything, and only in a meal's own time (the cue's rule): the first unmet
+// What it needs now, if anything, and food or drink only in a meal's own time (the cue's rule, life.ts MEALS): the first unmet
+const MEALTIMES: [number, number][] = [[6, 10], [11, 14], [17, 21]];
 function needNow(i: BubbleInput, hour: number): string[] | null {
-  const l = i.life;
+  const l = i.life, meal = MEALTIMES.some(([a, b]) => hour >= a && hour < b);
   if (l.tired === "asleep") return null;
-  if (l.fed.today < l.fed.due) return ["🍎"];
-  if (l.watered.today < l.watered.due) return ["💧"];
+  if (meal && l.fed.today < l.fed.due) return ["🍎"];
+  if (meal && l.watered.today < l.watered.due) return ["💧"];
   if (l.tired === "drowsy" && hour >= 20) return ["😴", "🌙"];
   if (!l.trained && hour >= 15 && hour < 20) return ["📖", "✨"];
   return null;

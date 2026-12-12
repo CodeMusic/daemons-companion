@@ -1,9 +1,23 @@
 {
- "latest": 1010,
+ "latest": 1011,
  "builds": [
   {
+   "build": 1011,
+   "commit": "2be231a2",
+   "date": "2026-12-09",
+   "sections": [
+    {
+     "ticket": null,
+     "title": "SMALL FIXES",
+     "lines": [
+      "Nothing new to see: fixes, or what Apple asked for."
+     ]
+    }
+   ]
+  },
+  {
    "build": 1010,
-   "commit": "1ee69a5c",
+   "commit": "2be231a2",
    "date": "2026-12-09",
    "sections": [
     {

@@ -8,7 +8,7 @@ import SwiftUI
 import WidgetKit
 
 struct Entry: TimelineEntry {
-  let date: Date
+  var date: Date
   let snapshot: Snapshot?
   let paired: Bool
   var spot: Double = 0.5      // C-113: where in the den it stands, 0 (left) to 1 (right)
@@ -18,6 +18,32 @@ struct Entry: TimelineEntry {
   var served = true           // false: the empty one fading away
   var sung: Double? = nil     // C-418: TRAIN -- how far into the part it is learning it has sung, in seconds
   var back: Double? = nil     //        then how far back the error has come, 0..1
+  var bubble: WBubble? = nil  // C-803: what it is saying now (Bubble.swift)
+  var popped = 0              //        how many of its symbols have popped in
+  var glow = false            //        a 📣's glow, on and off
+}
+
+// C-803: the hour's entries with its bubbles laid in -- each comes, pops its symbols one by one, glows, and goes on time.
+// While one shows, the daemon stands in the den's left third turned to it (on the right), and hops once as it looks up.
+func withBubbles(_ base: [Entry], _ s: Snapshot?, from start: Date, until end: Date) -> [Entry] {
+  guard let first = base.first else { return base }
+  let times = Set(base.map(\.date) + Bubbles.edges(s, from: start, until: end)).sorted()
+  var out: [Entry] = []
+  for t in times {
+    var e = base.last(where: { $0.date <= t }) ?? first
+    e.date = t
+    if let b = Bubbles.showing(s, at: t) {
+      e.bubble = b
+      e.popped = Bubbles.popped(b, at: t)
+      if s?.tired != "asleep" {
+        e.spot = 0.2; e.facesRight = true
+        e.hop = e.hop || abs(t.timeIntervalSince(b.fromDate)) < 0.01
+      }
+      if b.kind == "announce" { e.glow = Int((t.timeIntervalSince(b.fromDate) - 1.2) / 0.9) % 2 == 1 || t.timeIntervalSince(b.fromDate) > 9 }
+    }
+    out.append(e)
+  }
+  return out
 }
 
 // C-113: the hour's wandering, as timeline entries. Each stop is a few minutes long and it turns to face the way it went;
@@ -78,14 +104,14 @@ struct Provider: TimelineProvider {
       // A button was just pressed: it answers with a hop, and its words stay a minute before the companion is asked again.
       if let s = Shared.snapshot, s.said != nil, now.timeIntervalSince(s.at) < 60 {
         let back = s.at.addingTimeInterval(60)
-        return completion(Timeline(entries: wander(s, paired: Shared.paired, from: now, until: back, react: now.timeIntervalSince(s.at) < 10),
+        return completion(Timeline(entries: withBubbles(wander(s, paired: Shared.paired, from: now, until: back, react: now.timeIntervalSince(s.at) < 10), s, from: now, until: back),
                                    policy: .after(back)))
       }
       let s = await Companion.refresh()
       // C-300: drawn again when it would change by itself -- it wakes (a nap's end, noon), or dusk or dawn turns the key
       var end = min(now.addingTimeInterval(30 * 60), nextTurn(after: now))
       if let w = s?.wakesAt, w > now { end = min(end, w.addingTimeInterval(5)) }
-      completion(Timeline(entries: wander(s, paired: Shared.paired, from: now, until: end, react: false), policy: .after(end)))
+      completion(Timeline(entries: withBubbles(wander(s, paired: Shared.paired, from: now, until: end, react: false), s, from: now, until: end), policy: .after(end)))
     }
   }
 }
@@ -159,7 +185,14 @@ struct Stage: View {
             .animation(.linear(duration: max(0.5, SongMath.seconds(song.part!) / 24)), value: entry.sung)
             .animation(.easeIn(duration: 0.5), value: entry.back)
         }
-        if let mark = s.expr?.mark, !(s.said != nil && entry.date.timeIntervalSince(s.at) < 60) {   // C-119: zz, a heart, a drop
+        // C-803: what it is saying, in a bubble up on the right, its tail toward it
+        if let b = entry.bubble {
+          BubbleView(b: b, popped: entry.popped, glow: entry.glow, side: side, room: g.size, at: entry.date)
+            .transition(.scale(scale: 0.4, anchor: .bottomLeading).combined(with: .opacity))
+        }
+        if entry.bubble != nil {
+          // its mark gives way to the bubble
+        } else if let mark = s.expr?.mark, !(s.said != nil && entry.date.timeIntervalSince(s.at) < 60) {   // C-119: zz, a heart, a drop
           PixelMark(mark: mark).frame(width: max(12, side * 0.2), height: max(12, side * 0.2)).position(above)
         } else if asleep && s.expr == nil {
           Text("z  z").font(.system(size: max(9, side * 0.13), weight: .bold, design: .monospaced))
@@ -172,9 +205,76 @@ struct Stage: View {
         }
       }
       .animation(.smooth(duration: 1.1), value: entry.spot)
+      .animation(.spring(duration: 0.45, bounce: 0.45), value: entry.bubble?.id)
+      .animation(.spring(duration: 0.35, bounce: 0.55), value: entry.popped)
       .animation(.spring(duration: 0.45, bounce: 0.5), value: entry.hop)
       .animation(.easeOut(duration: 0.35), value: entry.served)
     }
+  }
+}
+
+// C-803: the bubble -- white paper, dark ink, the den's light round a 📣 that waits to be heard. A tap hears it
+// (BubbleTapIntent); ✕ closes it (BubbleCloseIntent). Its words show for a minute after a tap, where there is room.
+struct BubbleView: View {
+  let b: WBubble
+  let popped: Int
+  let glow: Bool
+  let side: CGFloat
+  let room: CGSize
+  let at: Date
+  var body: some View {
+    let e = max(13, min(26, side * 0.17)), paper = Color(red: 0.984, green: 0.973, blue: 0.937), ink = Color(red: 0.106, green: 0.102, blue: 0.133)
+    let opened = Bubbles.opened.map { $0.id == b.id && at.timeIntervalSince($0.at) < 60 } ?? false
+    let words = opened && room.height > 120 ? b.text : nil
+    let speak = b.kind == "speak"
+    ZStack(alignment: .topTrailing) {
+      Button(intent: BubbleTapIntent(id: b.id)) {
+        VStack(alignment: .leading, spacing: 3) {
+          HStack(spacing: e * 0.2) {
+            ForEach(Array((speak ? ["💬"] : b.emoji).enumerated()), id: \.offset) { i, sym in
+              if i < max(1, popped) || speak {
+                Text(sym).font(.system(size: e))
+                  .background {
+                    if sym == "📣" && b.voice == true {
+                      Circle().fill(Color(red: 1, green: 0.83, blue: 0.3).opacity(glow ? 0.65 : 0.25)).scaleEffect(glow ? 1.35 : 1.05)
+                    }
+                  }
+                  .transition(.scale(scale: 0.2).combined(with: .opacity))
+              }
+            }
+            if speak || (b.kind == "announce" && b.voice == true) {
+              Image(systemName: "play.fill").font(.system(size: e * 0.45, weight: .black)).foregroundStyle(ink)
+            }
+          }
+          if let words {
+            Text(words).font(.system(size: max(9, e * 0.48))).foregroundStyle(ink).lineLimit(3).minimumScaleFactor(0.8)
+              .frame(maxWidth: room.width * 0.55, alignment: .leading)
+          }
+        }
+        .padding(.vertical, e * 0.22).padding(.leading, e * 0.35).padding(.trailing, e * 0.8)
+        .background(RoundedRectangle(cornerRadius: e * 0.6).fill(b.kind == "dream" ? paper.opacity(0.85) : paper))
+        .overlay(RoundedRectangle(cornerRadius: e * 0.6).stroke(ink, style: StrokeStyle(lineWidth: 1.5, dash: b.kind == "dream" ? [3, 2] : [])))
+        .overlay(alignment: .bottomLeading) {
+          if b.kind == "dream" {
+            Circle().fill(paper).overlay(Circle().stroke(ink, lineWidth: 1.2)).frame(width: e * 0.3, height: e * 0.3).offset(x: -e * 0.15, y: e * 0.3)
+          } else {
+            Rectangle().fill(paper).frame(width: e * 0.42, height: e * 0.42)
+              .overlay(alignment: .bottomLeading) { Path { p in p.move(to: CGPoint(x: 0, y: 0)); p.addLine(to: CGPoint(x: 0, y: e * 0.42)); p.addLine(to: CGPoint(x: e * 0.42, y: e * 0.42)) }.stroke(ink, lineWidth: 1.5) }
+              .rotationEffect(.degrees(45)).offset(x: e * 0.35, y: e * 0.2)
+          }
+        }
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(b.text ?? b.meaning)
+      Button(intent: BubbleCloseIntent(id: b.id)) {
+        Image(systemName: "xmark").font(.system(size: max(7, e * 0.32), weight: .black)).foregroundStyle(ink)
+          .frame(width: max(14, e * 0.62), height: max(14, e * 0.62))
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("Close")   // DRAFT
+    }
+    .fixedSize()
+    .position(x: room.width - min(room.width * 0.32, e * 2.6), y: max(e * 0.9, room.height * 0.24))
   }
 }
 

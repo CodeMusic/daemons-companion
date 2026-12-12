@@ -30,6 +30,8 @@ import { WidgetSettings } from "./WidgetSettings";   // C-739
 import { jingle } from "../sound/jingles";   // C-739
 import NIGHT from "../modules/daemons-night/index";                       // C-284: the phone's own night   // C-269: as </> sets its mood and care (C-275: in the </> tab)
 import { CareStats } from "./CareStats";
+import { useBubble } from "../platform/bubbles";            // C-803: THE DAEMON SPEAKS
+import { SpeakKey, SpeechBubble } from "./Bubble";
 import { TalkCard } from "./TalkCard";
 import type { Talk } from "./useTalk";
 import { HEARD_MARKS, THINKING_MARKS } from "../../server/src/damagotchi/talkmarks";
@@ -81,6 +83,7 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
   const [shownMore, setShownMore] = useState(false);       // C-739: its numbers folded away until asked for
   const [gear, setGear] = useState(false);                 // C-739: WIDGET SETTINGS
   useDev();                                                 // C-269: drawn again as </> moves its sliders
+  const bubble = useBubble();                               // C-803: what it says now, if anything
   useEffect(() => {
     api<Life>("/api/daemon/life").then(setL).catch(() => {});
     api<Today>("/api/today").then((t) => { setNote(t.day.note); setSky({ edition: t.edition, mended: t.mended === true, both: t.both === true }); }).catch(() => {});
@@ -186,7 +189,10 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
                  onLongPress={talk?.start} delayLongPress={350} onPressOut={talk?.stop} pressRetentionOffset={80}
                  accessibilityHint={talk ? "Hold to talk" : undefined}
                  accessibilityLabel={witching ? "as above, so below" : halloween.on ? "the mask" : undefined}>{/* C-237: in the hour, a touch; C-240: the mask */}
-      <DenStage species={daemon.species} asleep={l.tired === "asleep"} hop={hop} serving={serving} singing={singing} expression={talkMark ? { ...(masked ? null : shown.expression), mark: talkMark } as Drawn : masked ? null : shown.expression} thrive={l.thrive} witching={witching || halloween.on} shimmer={witching ? shimmer : 1} dawn={dawn.level} aurora={aurora ? sky.edition : null} both={sky.both} veiled={l.mask && !masked ? (l.maskEyes ?? []) : null} spiral={reverie.playing ? { eyes: l.eyes ?? null, colour: KIND_COLOUR[reverie.kind as keyof typeof KIND_COLOUR] ?? KIND_COLOUR.sleep, trend: reverie.trend, beat: reverie.beat ?? 6 } as Spiral : null}   // C-113, C-119; C-240: Halloween shimmers all day; C-357: THE MASK
+      <DenStage species={daemon.species} asleep={l.tired === "asleep"} hop={hop} serving={serving} singing={singing} expression={talkMark ? { ...(masked ? null : shown.expression), mark: talkMark } as Drawn : masked ? null : shown.expression} thrive={l.thrive} witching={witching || halloween.on} shimmer={witching ? shimmer : 1} dawn={dawn.level} aurora={aurora ? sky.edition : null} both={sky.both} veiled={l.mask && !masked ? (l.maskEyes ?? []) : null}
+                look={!!bubble && l.tired !== "asleep" && !together?.daemon}
+                overlay={bubble ? (bubble.kind === "speak" ? <SpeakKey key={bubble.id} b={bubble} height={180} onLook={() => setHop((n) => n + 1)} />
+                                                          : <SpeechBubble key={bubble.id} b={bubble} height={180} onLook={() => { if (l.tired !== "asleep") setHop((n) => n + 1); }} />) : null} spiral={reverie.playing ? { eyes: l.eyes ?? null, colour: KIND_COLOUR[reverie.kind as keyof typeof KIND_COLOUR] ?? KIND_COLOUR.sleep, trend: reverie.trend, beat: reverie.beat ?? 6 } as Spiral : null}   // C-113, C-119; C-240: Halloween shimmers all day; C-357: THE MASK
                 art={<Art key={`${l.expression?.name ?? "awake"}${mouth ? "-open" : ""}`}   // C-213: the mouth, open on the beat
                           path={masked ? `/art/species/${halloween.costume!.species}.png` : `/art/party/${daemon.slot}.png${artQuery(l.expression?.name, mouth)}`} size={together?.daemon ? 108 : 144} />} height={180}
                 together={together?.daemon ? { mine: together.side, art: <Art key={together.daemon.artKey} path={together.daemon.art} size={108} /> } : null} />

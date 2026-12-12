@@ -125,6 +125,7 @@ plays at). A big win is a broadcast act, `JACKPOT` or `BIGWIN`.
 | `GET /api/daemon/bubble` | C-803, THE DAEMON SPEAKS: `{now, next}` -- the bubble showing now (one to three symbols, a MIDI note each, what they mean, `from` and `until`) and those in the next hours; an announcement's or a speech's `text`, and `voice: true` once the hub has made it in the daemon's voice (a speech key is offered only then; *alone too*, without voices) |
 | `GET /api/daemon/bubble/voice?id=` | C-803: a bubble's words in the daemon's own voice, made ahead: `{audioBase64}` (MP3) |
 | `POST /api/daemon/bubble/close`, `POST /api/daemon/bubble/played` | C-803: `{id}` -- closed with its ✕, or its words heard (*alone too*) |
+| `POST /api/daemon/bubble/news` | C-803: `{text}` -- news for the daemon to announce with a 📣 in its own voice, in the first slot that leaves the hub ten minutes to voice it (*alone too*, unvoiced) |
 | `GET /api/daemon/bubbles` | C-803: everything it has said in its bubbles, newest first (*alone too*) |
 | `POST /api/daemon/feed` (`water`, `train`, `sleep`, `wake`) | tend it -- `water` is DRINK on the screens; `sleep` puts it to bed, `wake` only wakes it (*alone too*) |
 

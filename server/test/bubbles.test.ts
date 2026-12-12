@@ -114,3 +114,16 @@ describe("never pestering (C-803)", () => {
     }
   });
 });
+
+import { newsWith, readNews } from "../src/damagotchi/bubbles.js";
+describe("news given (C-803)", () => {
+  it("is announced in the first slot that leaves ten minutes to voice it", () => {
+    const given = at(13, 41), news = newsWith([], "  The new song is out.  ", given);
+    expect(readNews(JSON.stringify(news))[0].text).toBe("The new song is out.");
+    const b = bubbleInSlot(base({ news }), at(14, 0));
+    expect(b?.kind).toBe("announce");
+    expect(b?.text).toBe("The new song is out.");
+    expect(bubbleInSlot(base({ news }), at(13, 20))?.kind).not.toBe("announce");
+    expect(newsWith(news, "   ", given)).toBe(news);
+  });
+});

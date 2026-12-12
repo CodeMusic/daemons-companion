@@ -49,8 +49,19 @@ export type BubbleInput = {
   holiday?: string | null;     // its name, a day that is not quiet
   season?: Season | null;
   songReady?: boolean;         // its song is whole and it has a form to become
-  news?: { key: string; text: string }[];   // anything else worth a 📣 (a new build, a book found), most wanted first
+  news?: News[];               // anything else worth a 📣, newest first (POST /api/daemon/bubble/news)
 };
+
+export type News = { key: string; text: string; at: string };
+export const NEWS_MOST = 20;
+/** news given now, said in the first slot that leaves the hub ten minutes to voice it */
+export function newsWith(list: News[], text: string, now: Date): News[] {
+  const t = text.replace(/\s+/g, " ").trim().slice(0, 280);
+  return t ? [{ key: String(now.getTime()), text: t, at: now.toISOString() }, ...list].slice(0, NEWS_MOST) : list;
+}
+export function readNews(json: string | null): News[] {
+  try { const v = JSON.parse(json ?? "[]"); return Array.isArray(v) ? v.filter((n) => typeof n?.text === "string" && typeof n?.at === "string") : []; } catch { return []; }
+}
 
 export const SLOT_MIN = 40;    // a bubble may come once in each forty minutes
 const SHOWN_MIN = 9;           // and stays nine, unless closed
@@ -112,9 +123,11 @@ function speechNow(i: BubbleInput, hour: number, r: () => number): string {
 function newsNow(i: BubbleInput): { key: string; emoji: string[]; text: string } | null {
   if (i.holiday) return { key: `holiday:${i.holiday}`, emoji: ["📣", "🎉"], text: `Happy ${i.holiday}! I wanted to be the first to say it.` };   // DRAFT
   if (i.songReady) return { key: "song", emoji: ["📣", "🎵"], text: "I know my whole song now. Something is changing in me. Sing it with me when you can." };   // DRAFT
-  const n = i.news?.[0];
-  return n ? { key: `news:${n.key}`, emoji: ["📣", "✨"], text: n.text } : null;
+  return null;
 }
+// news given: in the first slot starting ten minutes or more after it was given
+const newsIn = (i: BubbleInput, slotStart: Date) =>
+  i.news?.find((n) => slotOf(new Date(Date.parse(n.at) + 10 * MS + (SLOT_MIN * MS - 1))).getTime() === slotStart.getTime()) ?? null;
 
 function make(i: BubbleInput, kind: BubbleKind, emoji: string[], start: Date, text?: string): Bubble {
   const root = i.root ?? 60;
@@ -136,6 +149,8 @@ export function bubbleInSlot(i: BubbleInput, slotStart: Date): Bubble | null {
   if (need && turn && roll < 0.75) return make(i, "need", need, at);
   if (lonelyNow(i) && turn && roll < 0.6) return make(i, "lonely", pick(r, [["🥺"], ["🥺", "🫂"], ["🫂", "❤️"]]), at);
   // an announcement: at most once a slot in four, and only in a slot the day picks for it (newsSlot)
+  const given = newsIn(i, slotStart);
+  if (given) return make(i, "announce", ["📣", "✨"], at, given.text);
   const news = newsNow(i);
   if (news && slotStart.getTime() === newsSlot(i, at)) return make(i, "announce", news.emoji, at, news.text);
   if (roll < 0.08) return make(i, "speak", ["💬"], at, speechNow(i, hour, r));

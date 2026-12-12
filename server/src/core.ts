@@ -30,7 +30,7 @@ import { giftOf, giftToWrite, giftWritten, HANDSHAKE, offerGift } from "./damago
 import { bondAdd, bondOf, bondScore, bondSeen, evolvedOf, evolutionWritten, judgeEvolution, AT_HOME } from "./damagotchi/evolve.js";
 import { lesson, shareOf, shinyOf, songOf, TRAINS_A_DAY, triedFor, triesOf, type Lesson } from "./damagotchi/ownsong.js";   // C-418; C-482: shinyOf
 import { carriedFor } from "./damagotchi/carry.js";
-import { bubblesAhead, heardWith, markHeard as markBubble_, readHeard, showingAt, type Bubble, type BubbleInput, type Heard } from "./damagotchi/bubbles.js";   // C-803
+import { bubblesAhead, heardWith, markHeard as markBubble_, newsWith, readNews, readHeard, showingAt, type Bubble, type BubbleInput, type Heard } from "./damagotchi/bubbles.js";   // C-803
 import { validDeviceId } from "./devices/deviceid.js";
 import { shareCare, togetherView } from "./devices/household.js";
 import { askedOf } from "./game/battles.js";   // C-328   // C-327
@@ -456,7 +456,8 @@ export function bubbleInput(h: Host, store: Store, deviceId = "", now = new Date
   return { personality: d.personality, nickname: d.nickname || d.name, root: 60 + (at < 0 ? 0 : at),
            life: { fed: l.fed, watered: l.watered, trained: l.trained, tired: l.tired, quietDays: l.quietDays, companionship: l.care?.companionship },
            hoursQuiet: last ? (now.getTime() - last) / 3600000 : null, sky: weatherNow(store, now)?.kind ?? null,
-           holiday: hol && !hol.quiet ? hol.name : null, season: t.season, songReady: !!song?.ready };
+           holiday: hol && !hol.quiet ? hol.name : null, season: t.season, songReady: !!song?.ready,
+           news: readNews(store.getSetting("bubbles.news")).filter((n) => now.getTime() - Date.parse(n.at) < 3 * 3600_000) };
 }
 // The bubble showing now and those to come in the next hours, each said once into its daemon's history as it is first
 // shown. `voiced`: whether the hub has the words of one already in its voice -- a speech key is offered only then.
@@ -473,6 +474,13 @@ export function bubblesNow(h: Host, store: Store, deviceId = "", now = new Date(
     if (kept !== heard) store.setSetting(key, JSON.stringify(kept));
   }
   return { now: shown, next: all.filter((b) => Date.parse(b.from) > now.getTime()) };
+}
+// news for every daemon's 📣, said in its own voice (POST /api/daemon/bubble/news {text})
+export function giveNews(store: Store, text: string, now = new Date()): boolean {
+  const was = readNews(store.getSetting("bubbles.news")), kept = newsWith(was, text, now);
+  if (kept === was) return false;
+  store.setSetting("bubbles.news", JSON.stringify(kept));
+  return true;
 }
 // a bubble closed with its x, or its words heard: kept in its daemon's history (the id begins with the daemon's personality)
 export function markBubble(store: Store, id: string, mark: "closed" | "played"): boolean {

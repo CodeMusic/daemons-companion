@@ -1,0 +1,542 @@
+{
+ "version": 1,
+ "about": "T-831: ONE MIND's shared cases. Each case's mind is born at `start` (0 if absent). Every port of the core (the companion's TypeScript, the game's C) runs these. Each step first settles the mind at its `at`; an `event` is pushed at that `at`; `expect` compares dotted paths into State to within 0.01; `roundTrip` packs the mind and unpacks it at the same moment, its tick floor(at / 600000). A case marked full needs what the compact mind does not keep.",
+ "cases": [
+  {
+   "name": "a push fades in a straight line to base over four hours",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "kind": "won",
+      "at": 0
+     }
+    },
+    {
+     "at": 0,
+     "expect": {
+      "mood.glad": 0.8
+     }
+    },
+    {
+     "at": 7200000,
+     "expect": {
+      "mood.glad": 0.4
+     }
+    },
+    {
+     "at": 14400000,
+     "expect": {
+      "mood.glad": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "a late event comes in with the fade it would have had",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "steps": [
+    {
+     "at": 7200000,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 2
+      }
+     }
+    },
+    {
+     "at": 7200000,
+     "expect": {
+      "mood.sad": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "a neurotic daemon takes an unpleasant push half again as hard",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 10
+   },
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 2
+      }
+     }
+    },
+    {
+     "at": 0,
+     "expect": {
+      "mood.sad": 3,
+      "base.afraid": 3,
+      "base.glad": -3
+     }
+    }
+   ]
+  },
+  {
+   "name": "a strong mood with a why becomes a thought, held, then talked through",
+   "full": true,
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 10
+   },
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 3
+      },
+      "why": "left"
+     }
+    },
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 3
+      },
+      "why": "left"
+     }
+    },
+    {
+     "at": 39600000,
+     "expect": {
+      "mood.sad": 9,
+      "thought.axis": "sad"
+     }
+    },
+    {
+     "at": 39600000,
+     "event": {
+      "kind": "chat",
+      "at": 39600000,
+      "shifts": {},
+      "resolved": true
+     }
+    },
+    {
+     "at": 39600000,
+     "expect": {
+      "thought": null
+     }
+    },
+    {
+     "at": 46800000,
+     "expect": {
+      "mood.sad": 4.5
+     }
+    }
+   ]
+  },
+  {
+   "name": "six hours of sadness at 9 moves neuroticism a point",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 3
+      },
+      "why": "x"
+     }
+    },
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 3
+      },
+      "why": "x"
+     }
+    },
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 3
+      },
+      "why": "x"
+     }
+    },
+    {
+     "at": 21240000.0,
+     "expect": {
+      "nature.N": 0
+     }
+    },
+    {
+     "at": 21600000,
+     "expect": {
+      "nature.N": 1,
+      "species.N": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "a trauma moves a trait at once",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "kind": "traded",
+      "at": 0
+     }
+    },
+    {
+     "at": 0,
+     "expect": {
+      "nature.N": 1,
+      "nature.E": -1,
+      "mood.afraid": 1.5
+     }
+    }
+   ]
+  },
+  {
+   "name": "a trait drifted by a trauma heals back after fourteen days",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "kind": "traded",
+      "at": 0
+     }
+    },
+    {
+     "at": 1123200000,
+     "expect": {
+      "nature.N": 1
+     }
+    },
+    {
+     "at": 1209600000,
+     "expect": {
+      "nature.N": 0,
+      "nature.E": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "RESTLESS builds with nothing done together and drags engagement down",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "steps": [
+    {
+     "at": 10800000,
+     "expect": {
+      "restless": 1.2
+     }
+    },
+    {
+     "at": 32400000,
+     "expect": {
+      "restless": 8.4,
+      "mood.engagement": -2
+     }
+    },
+    {
+     "at": 32400000,
+     "event": {
+      "kind": "feed",
+      "at": 32400000
+     }
+    },
+    {
+     "at": 32400000,
+     "expect": {
+      "restless": 0,
+      "mood.engagement": 0,
+      "mood.glad": 1.2
+     }
+    }
+   ]
+  },
+  {
+   "name": "valence and arousal",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "glad": 3
+      }
+     }
+    },
+    {
+     "at": 0,
+     "expect": {
+      "valence": 0.1,
+      "arousal": -0.3333
+     }
+    }
+   ]
+  },
+  {
+   "name": "mad and sad together are hurt",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "mad": 3,
+       "sad": 3
+      }
+     }
+    },
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "mad": 3,
+       "sad": 3
+      }
+     }
+    },
+    {
+     "at": 0,
+     "expect": {
+      "blend": "hurt"
+     }
+    }
+   ]
+  },
+  {
+   "name": "sad and lonely are homesick",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 3,
+       "companionship": -3
+      }
+     }
+    },
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 3,
+       "companionship": -3
+      }
+     }
+    },
+    {
+     "at": 0,
+     "expect": {
+      "blend": "homesick"
+     }
+    }
+   ]
+  },
+  {
+   "name": "afraid and absorbed are in awe",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "afraid": 3,
+       "engagement": 3
+      }
+     }
+    },
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "afraid": 3,
+       "engagement": 3
+      }
+     }
+    },
+    {
+     "at": 0,
+     "expect": {
+      "blend": "in awe"
+     }
+    }
+   ]
+  },
+  {
+   "name": "a clock that goes back keeps the mood where it had faded to",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "steps": [
+    {
+     "at": 36000000,
+     "event": {
+      "kind": "chat",
+      "at": 36000000,
+      "shifts": {
+       "glad": 3
+      }
+     }
+    },
+    {
+     "at": 18000000,
+     "expect": {
+      "mood.glad": 3
+     }
+    },
+    {
+     "at": 25200000,
+     "expect": {
+      "mood.glad": 1.5
+     }
+    }
+   ]
+  },
+  {
+   "name": "a pack and unpack keeps the whole values and the fade",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "glad": 3
+      }
+     }
+    },
+    {
+     "at": 3600000,
+     "roundTrip": true
+    },
+    {
+     "at": 3600000,
+     "expect": {
+      "mood.glad": 2
+     }
+    },
+    {
+     "at": 10800000,
+     "expect": {
+      "mood.glad": 1
+     }
+    }
+   ]
+  }
+ ]
+}

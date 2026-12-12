@@ -41,6 +41,7 @@ struct Snapshot: Codable {
   var wakesAt: Date? = nil          // C-300: asleep -- when it would wake by itself, so the widget is drawn again then
   var sky: Sky? = nil               // C-312: what the aurora waits on (the book mended; both editions met)
   var song: SongSnap? = nil         // C-418: its own song, and the part it is learning -- TRAIN sings it
+  var bubbles: [WBubble]? = nil     // C-803: what it says now and in the hours to come (Bubble.swift)
 }
 
 // C-418 (DAEMONS T-594): a daemon's own song as GET /api/daemon/song gives it -- where it stands (the share of its part
@@ -300,13 +301,15 @@ enum Companion {
   // try at home. A press is never sent quick -- one given up on that had in fact arrived would be sent, and counted, twice.
   // C-738: `press` is a kept press's own id, sent with it, so the companion counts it once even when it is sent again.
   // C-584: `at`, when it was pressed, so one sent late counts for when it was made.
-  static func call<T: Decodable>(_ path: String, post: Bool = false, quick: Bool = false, press: String? = nil, at: String? = nil) async throws -> T {
+  static func call<T: Decodable>(_ path: String, post: Bool = false, quick: Bool = false, press: String? = nil, at: String? = nil,
+                                 body extra: [String: String] = [:]) async throws -> T {   // C-803: {id} for a bubble
     guard let server = Shared.string("server"), let token = Shared.string("token"), let device = Shared.string("device"),
           let homeURL = URL(string: server + path + (path.contains("?") ? "&" : "?") + "device=\(device)")
     else { throw Unreachable() }
     let full = path + (path.contains("?") ? "&" : "?") + "device=\(device)"
     var sent: [String: Any] = [:]
     if let press { sent["press"] = press; if let at { sent["at"] = at } }
+    for (k, v) in extra { sent[k] = v }
     let wait: Double = Shared.string("away") == nil ? (quick ? 4 : 8) : (quick ? 2 : 2.5)
     var home = URLRequest(url: homeURL, timeoutInterval: wait)
     home.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
@@ -402,6 +405,7 @@ enum Companion {
       let png = old?.artKey == key ? old?.png : nil
       async let art: Art? = fetched(png != nil ? nil : "/api/art?party=\(d.slot)" + (look == "awake" ? "" : "&expression=\(look)"))
       async let song: SongSnap? = fetched("/api/daemon/song")   // C-418: an older companion has none, and TRAIN hops as before
+      async let said: BubbleAnswer? = fetched("/api/daemon/bubble")   // C-803: an older companion has none: no bubbles
       var s = Snapshot(carries: true, name: d.nickname.isEmpty ? d.name : d.nickname, level: d.level, word: d.life.word,
                        fed: d.life.fed.today, watered: d.life.watered.today, trained: d.life.trained, tired: d.life.tired,
                        cue: d.life.cue, png: png, artKey: key, said: nil, den: d.den, expr: d.expression, at: Date(),
@@ -409,6 +413,7 @@ enum Companion {
                        wakesAt: isoDate(d.life.wakesAt), sky: st.sky)
       if s.png == nil { s.png = await art?.png }
       s.song = await song
+      if let b = await said { s.bubbles = (b.now.map { [$0] } ?? []) + b.next } else { s.bubbles = old?.bubbles }
       if let now = Shared.snapshot, now.said != nil, now.at > asked { return now }   // pressed meanwhile: the press stands
       s = Shared.countedOn(s, Shared.kept)                   // presses the companion has not had yet, still counted
       Shared.snapshot = s

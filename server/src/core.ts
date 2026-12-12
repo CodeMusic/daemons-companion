@@ -30,6 +30,7 @@ import { giftOf, giftToWrite, giftWritten, HANDSHAKE, offerGift } from "./damago
 import { bondAdd, bondOf, bondScore, bondSeen, evolvedOf, evolutionWritten, judgeEvolution, AT_HOME } from "./damagotchi/evolve.js";
 import { lesson, shareOf, shinyOf, songOf, TRAINS_A_DAY, triedFor, triesOf, type Lesson } from "./damagotchi/ownsong.js";   // C-418; C-482: shinyOf
 import { carriedFor } from "./damagotchi/carry.js";
+import { bubblesAhead, heardWith, markHeard as markBubble_, readHeard, showingAt, type Bubble, type BubbleInput, type Heard } from "./damagotchi/bubbles.js";   // C-803
 import { validDeviceId } from "./devices/deviceid.js";
 import { shareCare, togetherView } from "./devices/household.js";
 import { askedOf } from "./game/battles.js";   // C-328   // C-327
@@ -441,6 +442,50 @@ export function tendedBy(h: Host, store: Store, deviceId = ""): number | null {
 export function daemonLife(store: Store, now = new Date(), who: number | null = null): Life {
   const r = readingOf(store, now, who);
   return r.life ??= life(store.interactionsSince(new Date(now.getTime() - 14 * 86400000), who), now);
+}
+
+// C-803: THE DAEMON SPEAKS -- what the bubbles of the daemon a device tends are read from: its day, the sky, the season,
+// a holiday, its song; the day's note is their root (tunes.h dayRoot: Sunday C ... Saturday B)
+export function bubbleInput(h: Host, store: Store, deviceId = "", now = new Date(), given?: ReturnType<typeof awayNow>[number]): BubbleInput | null {
+  const d = given ?? carriedDaemon(h, store, deviceId) ?? awayNow(h)[0];
+  if (!d) return null;
+  const who = caresFor(store, d.personality), l = daemonLife(store, now, who), t = today(h, store, now);
+  const last = store.interactionsSince(new Date(now.getTime() - 86400000), who).map((e) => Date.parse(e.at)).sort((a, b) => b - a)[0];
+  const hol = holiday(t.edition, now), song = songOfDaemon(store, d, now);
+  const note = String((t.day as { note?: string }).note ?? "C"), at = "C D EF G A B".indexOf(note);
+  return { personality: d.personality, nickname: d.nickname || d.name, root: 60 + (at < 0 ? 0 : at),
+           life: { fed: l.fed, watered: l.watered, trained: l.trained, tired: l.tired, quietDays: l.quietDays, companionship: l.care?.companionship },
+           hoursQuiet: last ? (now.getTime() - last) / 3600000 : null, sky: weatherNow(store, now)?.kind ?? null,
+           holiday: hol && !hol.quiet ? hol.name : null, season: t.season, songReady: !!song?.ready };
+}
+// The bubble showing now and those to come in the next hours, each said once into its daemon's history as it is first
+// shown. `voiced`: whether the hub has the words of one already in its voice -- a speech key is offered only then.
+export function bubblesNow(h: Host, store: Store, deviceId = "", now = new Date(), voiced: (b: Bubble) => boolean = () => false) {
+  const i = bubbleInput(h, store, deviceId, now);
+  if (!i) return { now: null as (Bubble & { voice: boolean }) | null, next: [] as (Bubble & { voice: boolean })[] };
+  const key = `bubbles.heard.${i.personality >>> 0}`, heard = readHeard(store.getSetting(key));
+  const closed = new Set(heard.filter((x) => x.closed).map((x) => x.id));
+  const all = bubblesAhead(i, now).map((b) => ({ ...b, voice: !!b.text && voiced(b) }))
+    .filter((b) => b.kind !== "speak" || b.voice);                  // the speech key only once its voice is made
+  const shown = all.find((b) => showingAt(b, now) && !closed.has(b.id)) ?? null;
+  if (shown) {
+    const kept = heardWith(heard, shown, now, shown.voice);
+    if (kept !== heard) store.setSetting(key, JSON.stringify(kept));
+  }
+  return { now: shown, next: all.filter((b) => Date.parse(b.from) > now.getTime()) };
+}
+// a bubble closed with its x, or its words heard: kept in its daemon's history (the id begins with the daemon's personality)
+export function markBubble(store: Store, id: string, mark: "closed" | "played"): boolean {
+  const p = /^(\d+):\d+$/.exec(id)?.[1];
+  if (!p) return false;
+  const key = `bubbles.heard.${p}`, heard = readHeard(store.getSetting(key));
+  if (!heard.some((x) => x.id === id)) return false;
+  store.setSetting(key, JSON.stringify(markBubble_(heard, id, mark)));
+  return true;
+}
+export function bubblesHeard(h: Host, store: Store, deviceId = ""): Heard[] {
+  const d = carriedDaemon(h, store, deviceId) ?? awayNow(h)[0];
+  return d ? readHeard(store.getSetting(`bubbles.heard.${d.personality >>> 0}`)) : [];
 }
 
 // C-472 (C-329's remainder; the user, 2026-11-11: "care/goal/dream ... all of that would form the persona"): a daemon's OWN

@@ -122,6 +122,10 @@ plays at). A big win is a broadcast act, `JACKPOT` or `BIGWIN`.
 | route | what it does |
 |---|---|
 | `GET /api/daemon/life` | the hosted daemon's life: mood, fed, watered, trained, drowsy or asleep, a cue at a meal time or bedtime, its expression, and `care` (C-266: rest, hunger, thirst, weight and companionship over two weeks, and whether its eyes are shadowed or bloodshot) (*alone too*) |
+| `GET /api/daemon/bubble` | C-803, THE DAEMON SPEAKS: `{now, next}` -- the bubble showing now (one to three symbols, a MIDI note each, what they mean, `from` and `until`) and those in the next hours; an announcement's or a speech's `text`, and `voice: true` once the hub has made it in the daemon's voice (a speech key is offered only then; *alone too*, without voices) |
+| `GET /api/daemon/bubble/voice?id=` | C-803: a bubble's words in the daemon's own voice, made ahead: `{audioBase64}` (MP3) |
+| `POST /api/daemon/bubble/close`, `POST /api/daemon/bubble/played` | C-803: `{id}` -- closed with its ✕, or its words heard (*alone too*) |
+| `GET /api/daemon/bubbles` | C-803: everything it has said in its bubbles, newest first (*alone too*) |
 | `POST /api/daemon/feed` (`water`, `train`, `sleep`, `wake`) | tend it -- `water` is DRINK on the screens; `sleep` puts it to bed, `wake` only wakes it (*alone too*) |
 
 **SLEEP SOUNDS** (C-334, DRAFT), made for the carried daemon ([Nights and dreams](Nights-and-dreams#sleep-sounds-c-334)):

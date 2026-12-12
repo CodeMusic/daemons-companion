@@ -86,13 +86,14 @@ function ShapeView({ s, ink }: { s: Shape; ink: string }) {
 
 // C-119: the expression the server describes -- its pose moves the daemon here (still, a slower breath, a shake, lower and
 // squashed), its eye patches and its mark are drawn over the sprite in the sprite's own pixels; the shade is in `art`.
-export function DenStage({ species, art, asleep, hop, height = 180, expression, thrive, witching, shimmer = 1, dawn = 0, serving = null, singing = null, aurora = null, both = false, together = null, veiled = null, spiral = null }:
+export function DenStage({ species, art, asleep, hop, height = 180, expression, thrive, witching, shimmer = 1, dawn = 0, serving = null, singing = null, aurora = null, both = false, together = null, veiled = null, spiral = null, look = false, overlay = null }:
   { species: number; art: React.ReactNode; asleep: boolean; hop: number; height?: number; expression?: Drawn | null; thrive?: Thrive | null;
     witching?: boolean; shimmer?: number; dawn?: number; serving?: Serving | null; singing?: Singing | null; aurora?: string | null; both?: boolean;
-    together?: Together | null; veiled?: [number, number, number, number][] | null; spiral?: Spiral | null }) {   // C-555: a reverie plays -- spirals in its eyes   // C-357, THE MASK: a week unanswered, a small mask over its eyes   // C-327: another household device's daemon in the same space   // C-305: the edition whose line the sky takes; C-306: both lines   // C-302: what it was just given   // T-519: the shimmer as strong as the hour is now; the creator's hour's light   // C-236, C-237: in the witching hour no shadow; the hour's pie behind it, its shimmer about it
+    together?: Together | null; veiled?: [number, number, number, number][] | null; spiral?: Spiral | null;
+    look?: boolean; overlay?: React.ReactNode }) {   // C-803: it stops in the den's left third and turns to its bubble, drawn over the den   // C-555: a reverie plays -- spirals in its eyes   // C-357, THE MASK: a week unanswered, a small mask over its eyes   // C-327: another household device's daemon in the same space   // C-305: the edition whose line the sky takes; C-306: both lines   // C-302: what it was just given   // T-519: the shimmer as strong as the hour is now; the creator's hour's light   // C-236, C-237: in the witching hour no shadow; the hour's pie behind it, its shimmer about it
   // C-418: it stands where it is to sing, and the notes stream toward the open side of the den
   const [singOn, setSingOn] = useState(false), [ahead, setAhead] = useState<1 | -1>(-1);
-  const pose = expression?.pose, still = (pose ? pose.still : asleep) || singOn || !!spiral;   // C-555: entranced, it stands still
+  const pose = expression?.pose, still = (pose ? pose.still : asleep) || singOn || !!spiral || look;   // C-555: entranced, it stands still
   const [w, setW] = useState(0);
   const d = useMemo(() => denOf(SPECIES[String(species)]?.types ?? []), [species]);
   const shapes = useMemo(() => (w ? motif(d.motif, w, height) : []), [d.motif, w, height]);
@@ -103,6 +104,11 @@ export function DenStage({ species, art, asleep, hop, height = 180, expression, 
 
   const shake = useRef(new Animated.Value(0)).current;
   useEffect(() => {                                           // it walks: one leg, then back, facing the way it goes
+    if (look) {                                               // C-803: to the left third, facing its bubble on the right
+      x.stopAnimation(); setRight(true);
+      Animated.timing(x, { toValue: 0.2, duration: 700, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }).start();
+      return;
+    }
     if (still) { if (!singOn) x.setValue(0.5); return; }   // singing, it stops where it is
     let on = true, to = 1;
     const leg = () => {
@@ -121,7 +127,7 @@ export function DenStage({ species, art, asleep, hop, height = 180, expression, 
       Animated.timing(shake, { toValue: -1.5, duration: 70, useNativeDriver: NATIVE })])) : null;
     tremble?.start();
     return () => { on = false; x.stopAnimation(); breath.stop(); tremble?.stop(); shake.setValue(0); };
-  }, [still, pose?.bob, pose?.shake, x, bob, shake]);
+  }, [still, look, pose?.bob, pose?.shake, x, bob, shake]);
 
   useEffect(() => {                                           // C-418: stopped where it is (read once, as it stops)
     if (!singing?.lesson.part) return;
@@ -143,7 +149,7 @@ export function DenStage({ species, art, asleep, hop, height = 180, expression, 
   const ink = d.glow, faintInk = d.glow;
   return (
     <View onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}
-          style={{ height, borderRadius: 10, overflow: "hidden", backgroundColor: d.deep }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          style={{ height, borderRadius: 10, overflow: "hidden", backgroundColor: d.deep }} accessibilityElementsHidden={!overlay} importantForAccessibility={overlay ? "auto" : "no-hide-descendants"}>
       {Array.from({ length: 16 }, (_, i) => (                 // the wall over its deep, in bands
         <View key={i} style={{ position: "absolute", left: 0, right: 0, top: (fy * i) / 16, height: fy / 16 + 1, backgroundColor: mix(d.wall, d.deep, i / 15) }} />
       ))}
@@ -191,6 +197,7 @@ export function DenStage({ species, art, asleep, hop, height = 180, expression, 
           <Served serving={serving} px={px} style={{ left: w / 2 - 6 * px, top: fy - 12 * px + side * 0.06 }} />
         </>
       ) : null}
+      {overlay ? <View style={StyleSheet.absoluteFill} pointerEvents="box-none">{overlay}</View> : null}
     </View>
   );
 }

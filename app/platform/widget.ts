@@ -130,3 +130,20 @@ export function widgetSoundReport(): string | null {
   if (!ON_IOS) return null;
   return (shared.get("careSound") as string | undefined) ?? null;
 }
+
+// C-803: THE DAEMON SPEAKS -- the voice of a bubble with words, handed to the widget as soon as the phone has it, so its 📣
+// plays at once there too (Bubble.swift); only the newest few are kept. And a bubble closed here is closed there.
+export function shareBubbleVoice(id: string, b64: string) {
+  if (!ON_IOS) return;
+  let kept: { id: string; b64: string }[] = [];
+  try { kept = JSON.parse((shared.get("bubbleVoices") as string | undefined) ?? "[]"); } catch { kept = []; }
+  kept = [{ id, b64 }, ...kept.filter((k) => k.id !== id)].slice(0, 3);
+  shared.set("bubbleVoices", JSON.stringify(kept));
+}
+export function closeBubbleOnWidget(id: string) {
+  if (!ON_IOS) return;
+  let ids: string[] = [];
+  try { ids = JSON.parse((shared.get("bubblesClosed") as string | undefined) ?? "[]"); } catch { ids = []; }
+  shared.set("bubblesClosed", JSON.stringify([id, ...ids.filter((x) => x !== id)].slice(0, 40)));
+  ExtensionStorage.reloadWidget();
+}

@@ -157,6 +157,7 @@ import { accountsRelay } from "./commons/accountslink.js";   // C-226
 import { BATTLE_PATHS, battleRoute } from "./game/battleroute.js";   // C-328
 import { fileURLToPath } from "node:url";
 import * as core from "./core.js";
+import { bubblesAhead, type Bubble } from "./damagotchi/bubbles.js";   // C-803
 import { boardSong, SONGS, songOf } from "./damagotchi/ownsong.js";   // C-479: a board's TRAIN, sung on the board
 import { misfit, phrasesOf, setLines, OFF, tooLongOrShort } from "./damagotchi/singabout.js";   // C-740
 import { gameDream, mindNow } from "./damagotchi/mind.js";   // C-254: the mind portal
@@ -1769,6 +1770,37 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   };
   setTimeout(speakAhead, 5 * 60_000).unref();
   setInterval(speakAhead, 3 * 3600_000).unref();
+  // C-803: THE DAEMON SPEAKS -- a bubble with words (an announcement, a speech key) is offered only once its voice is made:
+  // the words of every such bubble in the next hours of every daemon out are said here ahead, one at a time, in its own
+  // unshaded voice (wordsVoice), and kept as MP3 by their words, voice and the voices' generation
+  const bubbleBank = process.env.VITEST ? null : new VoiceBank(join(dirname(cfg.database), "bubblevoices"));
+  const bubbleWords = new Map<string, { text: string; species: number }>();     // id -> what it says, as made ahead
+  const bubbleKey = (text: string, species: number) => VoiceBank.key(text, wordsVoice(store, species), voiceGeneration((k) => store.getSetting(k)));
+  const bubbleVoiced = (species: number) => (b: Bubble) => !!b.text && !!bubbleBank?.has(bubbleKey(b.text, species));
+  let bubblesBusy = false;
+  const voiceBubbles = async () => {
+    if (bubblesBusy || !bubbleBank) return;
+    bubblesBusy = true;
+    try {
+      const h = hostOf({ ...cfg, savePath: savePathOf(cfg, store) }), now = new Date();
+      for (const d of core.awayNow(h)) {
+        const i = core.bubbleInput(h, store, "", now, d);
+        if (!i) continue;
+        const species = evolvedOf(store, d.personality)?.to ?? d.species;
+        for (const b of bubblesAhead(i, now, 4).filter((x) => x.text)) {
+          bubbleWords.set(b.id, { text: b.text!, species });
+          const key = bubbleKey(b.text!, species);
+          if (bubbleBank.has(key)) continue;
+          await musicIdle();
+          const v = await house.voice(sayable(b.text!), wordsVoice(store, species)).catch(() => null);
+          if (!v?.audio?.length) break;                                   // no voice in the house now: next round
+          const mp3 = await phoneAudio({ audioBase64: Buffer.from(v.audio).toString("base64"), audioMime: "audio/wav" });
+          bubbleBank.put(key, Buffer.from(String(mp3.audioBase64 ?? ""), "base64"), v.provider);
+        }
+      }
+    } catch { /* the next round */ } finally { bubblesBusy = false; }
+  };
+  if (bubbleBank) { setTimeout(voiceBubbles, 60_000).unref(); setInterval(voiceBubbles, 10 * 60_000).unref(); }
   const SING_AGAIN_MS = 30_000, SING_TRIES = 4;   // C-383: after the music, a moment for the Tiiny's thinker before a try again
   const musicIdle = () => Promise.all([sleepTracks().idle(), songs().idle()]);
   let songWrites: Promise<unknown> = Promise.resolve();
@@ -2813,6 +2845,25 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const r = route(hostOf(ecfg), store, { method: "POST", path: "/api/research/source", deviceId, query: {},
           body: { study: b.study, sort: "file", name, mime, size: bytes.length, blob: hash, text: read.text } });
         return reply(res, r.status === 200 ? { ...r, body: { ...(r.body as object), read: { chars: read.text.length, how: read.how } } } : r);
+      }
+      // C-803: the daemon's bubbles, with the hub's voices: a speech key only once its words are said ahead (above)
+      if (req.method === "GET" && path === "/api/daemon/bubble") {
+        const h = hostOf(ecfg), d = carriedDaemon(ecfg, store, deviceId) ?? core.awayNow(h)[0];
+        const species = d ? evolvedOf(store, d.personality)?.to ?? d.species : 0;
+        const r = core.bubblesNow(h, store, deviceId, new Date(), bubbleVoiced(species));
+        void voiceBubbles();
+        return send(res, 200, r);
+      }
+      if (req.method === "GET" && path === "/api/daemon/bubble/voice") {   // ?id= -- its words in its voice, made already
+        const id = url.searchParams.get("id") ?? "", p = Number(/^(\d+):/.exec(id)?.[1] ?? NaN);
+        const h = hostOf(ecfg), d = core.awayNow(h).find((x) => x.personality >>> 0 === p);
+        const told = bubbleWords.get(id) ?? (() => {
+          const was = core.bubblesHeard(h, store, deviceId).find((x) => x.id === id);
+          return was?.text && d ? { text: was.text, species: evolvedOf(store, d.personality)?.to ?? d.species } : null;
+        })();
+        const kept = told && bubbleBank ? bubbleBank.get(bubbleKey(told.text, told.species)) : null;
+        if (!kept) return send(res, 404, { error: "Its voice for that is not made." });   // DRAFT
+        return send(res, 200, { audioBase64: Buffer.from(kept.audio).toString("base64"), audioMime: "audio/mpeg", text: told!.text, final: true });
       }
       // C-111: what a phone hosting on its own answers too -- the same answers, from routes.ts
       if (handles(req.method ?? "", path) && path !== "/api/subtle/ask"   // C-229: answered below, with the module and the voice

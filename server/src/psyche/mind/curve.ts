@@ -2,7 +2,7 @@
 // T-831: ported from the Tiiny (C-794, the-tiiny-daemons app/src/mind/curve.ts). The shared arithmetic of a mind: what a
 // damaged one is made into, and the curve a mood follows. Pure; no clock. The base is handed in: it comes from the
 // daemon's nature (nature.ts), and is never stored. MIND.
-import { AXES, TRAITS, type Axis, type Cause, type Mind, type Mood, type Nature } from "./types.js";
+import { AXES, DEFAULT_CONFIG, TRAITS, type Axis, type Cause, type Mind, type MindConfig, type Mood, type Nature } from "./types.js";
 
 export const HOUR = 3_600_000;
 export const DAY = 24 * HOUR;
@@ -123,4 +123,18 @@ export function extremeSpans(segs: Seg[], sign: 1 | -1, extreme: number, lo: num
     else out.push(span);
   }
   return out.map(([x, y]) => [Math.round(x), Math.round(y)] as [number, number]).filter(([x, y]) => y > x);
+}
+
+/** The config as numbers that can be used: out of range or missing becomes the default or the nearest limit. */
+export function sane(cfg: Partial<MindConfig> | null | undefined): MindConfig {
+  const c = obj(cfg), d = DEFAULT_CONFIG;
+  const num = (k: keyof MindConfig, lo: number, hi: number) => (finite(c[k]) ? Math.min(hi, Math.max(lo, c[k])) : (d[k] as number));
+  return {
+    returnHours: num("returnHours", 0.01, 720), eventMost: num("eventMost", 0, 10), ruminate: c.ruminate !== false,
+    maxRounds: Math.round(num("maxRounds", 0, 10)), thoughtAt: num("thoughtAt", 1, 20), thoughtEndWithin: num("thoughtEndWithin", 0, 10),
+    drift: c.drift !== false, driftAt: num("driftAt", 1, 10), driftHours: num("driftHours", 0.01, 72), driftDays: num("driftDays", 0.1, 14),
+    driftEvery: num("driftEvery", 0.1, 14), driftMost: num("driftMost", 0, FENCE), healDays: num("healDays", 0.1, 365),
+    restlessAfterH: num("restlessAfterH", 0, 48), restlessPerH: num("restlessPerH", 0, 10), restlessDragAt: num("restlessDragAt", 0, 10),
+    restlessDragPerH: num("restlessDragPerH", 0, 10), causesKept: Math.round(num("causesKept", 0, MAX_CAUSES)), blendAt: num("blendAt", 0, 20),
+  };
 }

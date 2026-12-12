@@ -447,7 +447,7 @@ export const POLLED = /^\/api\/(device\/(link|state|commands)|broadcasts)/;
    // the review, 2026-10-18: news and the handheld's polls too
 // An answer the companion gives once and then forgets -- the board's waiting commands (taken as they are answered): never
 // kept, never served from what was kept, or an old command reaches the board again (the review, 2026-10-18)
-export const ONE_SHOT = /^\/api\/(device\/commands|device\/talk\/|paintings\/|save\/|game\/)/;   // C-188: a save is never kept; C-216: nor a testing build; a talk's answer (the review: kept, then served first, mid-talk)
+export const ONE_SHOT = /^\/api\/(device\/commands|device\/talk\/|daemon\/bubble\/voice|paintings\/|save\/|game\/)/;   // C-188: a save is never kept; C-216: nor a testing build; a talk's answer (the review: kept, then served first, mid-talk)   // C-803: nor a bubble's voice (kept as a file, bubbles.ts)
 
 export async function liveAndKeep<T>(path: string, servedKept: () => boolean): Promise<T> {
   const was = drops, asked = new Date().toISOString(), j = await apiLive<T>(path);

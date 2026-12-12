@@ -129,9 +129,11 @@ export function bubbleInSlot(i: BubbleInput, slotStart: Date): Bubble | null {
   const hour = at.getHours() + at.getMinutes() / 60, roll = r();
   if (i.life.tired === "asleep") return roll < 0.18 ? make(i, "dream", ["💤", pick(r, ["🌙", "⭐", "✨", "🌈"])], at) : null;
   if (hour < 6) return null;                                         // nobody is asked anything before morning
+  // a need, or missing you, is said gently: in one slot of three at most (two hours), never every time it looks up
+  const turn = (Math.floor((slotStart.getHours() * 60 + slotStart.getMinutes()) / SLOT_MIN) + (i.personality >>> 0)) % 3 === 0;
   const need = needNow(i, hour);
-  if (need && roll < 0.55) return make(i, "need", need, at);
-  if (lonelyNow(i) && roll < 0.45) return make(i, "lonely", pick(r, [["🥺"], ["🥺", "🫂"], ["🫂", "❤️"]]), at);
+  if (need && turn && roll < 0.75) return make(i, "need", need, at);
+  if (lonelyNow(i) && turn && roll < 0.6) return make(i, "lonely", pick(r, [["🥺"], ["🥺", "🫂"], ["🫂", "❤️"]]), at);
   // an announcement: at most once a slot in four, and only in a slot the day picks for it (newsSlot)
   const news = newsNow(i);
   if (news && slotStart.getTime() === newsSlot(i, at)) return make(i, "announce", news.emoji, at, news.text);

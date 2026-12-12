@@ -104,3 +104,13 @@ describe("the bubbles' requests (C-803)", () => {
     expect(ask(store, "POST", "/api/daemon/bubble/close", now!, { id: "nope" }).status).toBe(404);
   });
 });
+
+describe("never pestering (C-803)", () => {
+  it("says a need about two hours apart at most", () => {
+    for (const p of [1, 2, 3, 1507599514]) {
+      const i = base({ personality: p, life: { ...base().life, fed: { today: 0, due: 3 } } });
+      const needs = day(i).filter((b) => b.kind === "need").map((b) => Date.parse(b.from));
+      for (let k = 1; k < needs.length; k++) expect(needs[k] - needs[k - 1]).toBeGreaterThanOrEqual(85 * 60000);
+    }
+  });
+});

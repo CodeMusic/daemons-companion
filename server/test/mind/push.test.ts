@@ -53,6 +53,19 @@ describe("mindPush (T-831)", () => {
     expect(read(m, "sad", 2 * H)).toBeCloseTo(1);
   });
 
+  it("a night eases the thought by its rounds, and ends it with none left (the dreams plan, call A)", () => {
+    let m = mindNew({ ...zero, N: 10 }, 0);
+    m = push(m, { kind: "chat", shifts: { sad: 3 }, why: "left" });
+    m = push(m, { kind: "chat", shifts: { sad: 3 }, why: "left" });
+    const eased = push(m, { kind: "dreamt", shifts: {}, eases: 1 }, H);
+    expect(eased.thought).toMatchObject({ axis: "sad", why: "left", rounds: 2, since: m.thought!.since });
+    const ended = push(m, { kind: "dreamt", shifts: {}, eases: 3 }, H);
+    expect(ended.thought).toBeNull();
+    expect(read(ended, "sad", H)).toBeGreaterThanOrEqual(9);
+    const none = push(mindNew(zero, 0), { kind: "dreamt", shifts: {}, eases: 1 }, H);
+    expect(none.thought).toBeNull();
+  });
+
   it("ruminates on a strong mood with a cause, and lets go when it is talked through", () => {
     let m = mindNew({ ...zero, N: 10 }, 0);
     m = push(m, { kind: "chat", shifts: { sad: 3 }, why: "left" });

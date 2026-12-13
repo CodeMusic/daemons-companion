@@ -52,6 +52,7 @@ export type MindEvent = {
   trauma?: boolean;
   resolved?: boolean;
   novel?: boolean;
+  eases?: number;     // the dreams plan (call A, DRAFT): rounds taken off the thought, as a VIVID night's sleep does
 };
 
 export type Blend = "homesick" | "in awe" | "hurt";

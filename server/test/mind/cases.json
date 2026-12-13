@@ -537,6 +537,120 @@
      }
     }
    ]
+  },
+  {
+   "name": "a night eases a thought by one round (the dreams plan, call A)",
+   "full": true,
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 10
+   },
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 3
+      },
+      "why": "left"
+     }
+    },
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 3
+      },
+      "why": "left"
+     }
+    },
+    {
+     "at": 3600000,
+     "event": {
+      "kind": "dreamt",
+      "at": 3600000,
+      "shifts": {},
+      "eases": 1
+     }
+    },
+    {
+     "at": 25200000,
+     "expect": {
+      "mood.sad": 9,
+      "thought.axis": "sad"
+     }
+    },
+    {
+     "at": 36000000,
+     "expect": {
+      "mood.sad": 4.5
+     }
+    }
+   ]
+  },
+  {
+   "name": "a night that eases every round ends the thought, fading from where it stood",
+   "full": true,
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 10
+   },
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 3
+      },
+      "why": "left"
+     }
+    },
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 3
+      },
+      "why": "left"
+     }
+    },
+    {
+     "at": 3600000,
+     "event": {
+      "kind": "dreamt",
+      "at": 3600000,
+      "shifts": {},
+      "eases": 3
+     }
+    },
+    {
+     "at": 3600000,
+     "expect": {
+      "thought": null,
+      "mood.sad": 9
+     }
+    },
+    {
+     "at": 10800000,
+     "expect": {
+      "mood.sad": 4.5
+     }
+    }
+   ]
   }
  ]
 }

@@ -2097,7 +2097,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     return { nickname: f.nickname, name: f.name, types: f.types, category: f.category, entry: f.entry, said: f.said, trainer: f.trainer,
              feelings: f.state ? feelingsSaid(f.state) : null, care,
              bond: f.friendship != null ? Math.max(0, Math.min(255, f.friendship)) / 255 * 100 : null, bondTrend: f.bondTrend ?? null,
-             goal: f.goal ? `${f.goal.goal} (next, ${f.goal.step})` : null, yesterday: f.yesterday ?? null, season: f.season ?? null };
+             goal: f.goal ? `${f.goal.goal} (next, ${f.goal.step})` : null, yesterday: f.yesterday ?? null, season: f.season ?? null , state: f.state ?? null };
   };
   const tellDream = (ecfg: Config, dream: { id: number; from: string; to: string; hours: number; stirs: number; tucked: boolean; by: string }, deviceId: string) => {
     const d = core.carriedDaemon(hostOf(ecfg), store, deviceId);

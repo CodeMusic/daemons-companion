@@ -11,6 +11,7 @@
 import type { DreamSigns } from "../psyche/dreamsigns.js";   // C-484
 import type { Store } from "../shared/store.js";
 import type { Side, View } from "../psyche/lean.js";   // C-486
+import type { Axis, State, Trait } from "../psyche/mind/index.js";   // T-831: the dreams plan
 
 export type Night = { from: string; to: string; hours: number; stirs: number; tucked: boolean };
 export type Quality = "vivid" | "quiet" | "broken";
@@ -146,7 +147,43 @@ export type Dreamer = {
   care?: { rest: number; hunger: number; thirst: number; companionship: number; weight: number } | null;   // care.ts
   bond?: number | null; bondTrend?: string | null;             // the friendship, 0..100, and its week
   goal?: string | null; yesterday?: string | null; season?: string | null;
+  state?: State | null;                                       // T-831 (the dreams plan, Task 2): ONE MIND's State
 };
+// T-831 (the dreams plan, Task 2; the design approved by the user 2026-12-13): what stands out is named, and nothing else.
+// A trait 4 or more from 0 says how it dreams; a mood 4 or more from its base says the night's weather. DRAFT, every word.
+export const STANDS_OUT = 4;
+const TRAIT_DREAM: Record<Trait, [string, string]> = {   // [low, high]
+  O: ["yesterday comes back almost as it was, told in order", "things become other things, all at once"],
+  C: ["scenes drift and break off, with no ending", "a path through it, a task done, an ending reached"],
+  E: ["empty places, you alone or watching", "crowds, voices, others with you"],
+  A: ["strangers, contests, a door held shut", "helpers, a shared meal, someone waiting for you"],
+  N: ["safe ground; even a fall is a float", "things that chase, slip, get lost or arrive late"],
+};
+const WEATHER: Partial<Record<Axis, string>> = {   // companionship is already the care line's "how near"
+  glad: "warm light, open doors, things found", sad: "rain, something lost and looked for, a place emptier than it was",
+  mad: "heat, a way blocked, something that will not work", afraid: "the dark, falling, being followed",
+  belonging: "a group you are part of, a home that knows you", engagement: "a puzzle, a craft, a thing being made",
+  excitement: "speed, flying, something about to begin",
+};
+export const RESTLESS_DREAM = 6;
+// the lines a dreamer is handed from its State: how it dreams, its weather, and what comes back disguised
+export function standsOut(s: State | null | undefined): string[] {
+  if (!s) return [];
+  const lines: string[] = [];
+  const how = (["O", "C", "E", "A", "N"] as Trait[]).filter((t) => Math.abs(s.nature[t]) >= STANDS_OUT)
+    .map((t) => TRAIT_DREAM[t][s.nature[t] > 0 ? 1 : 0]);
+  if (how.length) lines.push(`How you dream: ${how.join("; ")}.`);
+  const weather = (Object.keys(WEATHER) as Axis[]).filter((a) => s.mood[a] - s.base[a] >= STANDS_OUT).map((a) => WEATHER[a]!);
+  if (s.restless >= RESTLESS_DREAM) weather.push("scenes that change before they finish");
+  if (weather.length) lines.push(`Tonight's weather: ${weather.join("; ")}.`);
+  const back = [s.strongest?.why, s.thought?.why].map((w) => (w || "").replace(/\s+/g, " ").trim()).filter(Boolean);
+  const uniq = [...new Set(back)];
+  if (uniq.length) lines.push(`What comes back, never plainly: ${uniq.join("; ")}.`);
+  return lines;
+}
+// uneasy dreams are allowed, and always end safe (the user, 2026-12-13): afraid 4 or more over base, or N 4 or more
+export const uneasy = (s: State | null | undefined): boolean =>
+  !!s && (s.mood.afraid - s.base.afraid >= STANDS_OUT || s.nature.N >= STANDS_OUT);
 const band = (v: number, words: [string, string, string, string]) => words[v < 30 ? 0 : v < 55 ? 1 : v < 80 ? 2 : 3];
 export function dreamerSaid(w: Dreamer, trainer = w.trainer || "your trainer"): string {
   const who = [w.name && w.name !== w.nickname ? `a ${w.name}` : "", w.types ? `a ${w.types} daemon` : ""].filter(Boolean).join(", ");
@@ -155,6 +192,7 @@ export function dreamerSaid(w: Dreamer, trainer = w.trainer || "your trainer"): 
   // C-303: the dream is told in the voice it speaks of itself in
   if (w.said) lines.push(`You say of yourself, in your own words: "${w.said.replace(/\s+/g, " ").slice(0, 200)}" Tell the dream in that voice.`);
   if (w.feelings) lines.push(`You feel ${w.feelings}.`);
+  lines.push(...standsOut(w.state));
   if (w.care) {
     const c = w.care;
     lines.push(`You are ${band(c.rest, ["worn out", "tired", "fairly rested", "well rested"])}, ` +
@@ -177,7 +215,8 @@ export function dreamAsk(n: Night, day: string | null = null, w: Dreamer | null 
   const night = `You have just woken after ${n.hours} hours of sleep${n.tucked ? `, tucked in by ${trainer}` : ""}: ${how}.`;
   if (length === "short")
     return `${night} ${day ? `Yesterday: ${day}. ` : ""}Tell ${trainer} your dream, starting with "I dreamt". ` +
-           "Two or three sentences, in the past tense, in strange and gentle images.";
+           (uneasy(w?.state) ? "Two or three sentences, in the past tense, in strange images, uneasy if they must be, ending somewhere safe."
+                             : "Two or three sentences, in the past tense, in strange and gentle images.");
   return `${night}\n` + (day ? `Yesterday, with ${trainer}: ${day}.\n` : "") +
     `Tell ${trainer} the dream you had last night. Begin with the words "I dreamt", in the first person and the past tense, ` +
     (lens ? "four or five sentences, under 420 characters. " : "three or four sentences, under 320 characters. ") + "It is a dream, not a report: everything real comes back changed into " +
@@ -185,7 +224,7 @@ export function dreamAsk(n: Night, day: string | null = null, w: Dreamer | null 
     "Your feelings are its light and weather; how fed, watered and rested you are is what you carry; how close you feel " +
     "is how near your trainer is in it. Yesterday, and what your trainer is working toward, come back disguised, as " +
     "images only you would find for them. Say none of them plainly -- no goals, steps, meals, apps or devices by name -- " +
-    "and no advice, no lists. Strange, gentle, and your own." + (lens ? `\n${LENS[lens]}` : "");
+    "and no advice, no lists. " + (uneasy(w?.state) ? "Strange, and uneasy if it must be, but it ends somewhere safe, and your own." : "Strange, gentle, and your own.") + (lens ? `\n${LENS[lens]}` : "");
 }
 
 // ---- C-308: a dream told twice and made whole ------------------------------------------------------------------------

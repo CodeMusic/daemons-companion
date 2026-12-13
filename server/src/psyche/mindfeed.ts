@@ -6,7 +6,8 @@
 // hosting alone and the hub always read it the same). MIND: nothing here imports the machine or calls a model.
 import type { Interaction } from "../damagotchi/life.js";
 import { MEALS } from "../damagotchi/life.js";
-import { DEFAULT_CONFIG, PUSHES, mindNew, mindPush, mindRead, type Mind, type MindConfig, type MindEvent, type Nature, type State } from "./mind/index.js";
+import type { Seed } from "./mindseed.js";
+import { DEFAULT_CONFIG, PUSHES, mindNew, mindPush, mindRead, mindSettle, type Mind, type MindConfig, type MindEvent, type Nature, type State } from "./mind/index.js";
 
 export const WINDOW_DAYS = 14;
 const DAY_MS = 24 * 3600000;
@@ -96,10 +97,22 @@ export function eventsOf(log: Interaction[], now: Date): MindEvent[] {
     .sort((a, b) => a.at - b.at);
 }
 
-/** The mind, born at its nature at the window's start and pushed with each event at its own time. No nature: one of nothing. */
-export function mindOf(nature: Nature | null | undefined, log: Interaction[], now: Date, cfg: MindConfig = DEFAULT_CONFIG): Mind {
-  const t = now.getTime(), events = eventsOf(log, now);
-  let mind = mindNew({ ...ZERO, ...(nature ?? {}) }, t - WINDOW_DAYS * DAY_MS);
+/**
+ * The mind, born at its nature at the window's start and pushed with each event at its own time. No nature: one of
+ * nothing. T-849: a daemon sent from the game starts from its SEED (mindseed.ts) instead, at the moment it was read --
+ * or, read before the window began, settled to the window's start -- and only what happened after it is pushed.
+ */
+export function mindOf(nature: Nature | null | undefined, log: Interaction[], now: Date, cfg: MindConfig = DEFAULT_CONFIG,
+                       seed: Seed | null = null): Mind {
+  const t = now.getTime(), from = t - WINDOW_DAYS * DAY_MS;
+  if (seed && seed.at <= t) {
+    const start = Math.max(seed.at, from);
+    let mind = seed.at < from ? mindSettle(seed.mind, from, cfg) : seed.mind;
+    for (const e of eventsOf(log, now)) if (e.at > seed.at && e.at >= start) mind = mindPush(mind, e, e.at, cfg);
+    return mind;
+  }
+  const events = eventsOf(log, now);
+  let mind = mindNew({ ...ZERO, ...(nature ?? {}) }, from);
   // left alone is counted from the first time together in the window; with none, it has not been left (as C-120 had it)
   if (!events.some((e) => e.together || PUSHES[e.kind]?.together)) mind = { ...mind, together: t };
   for (const e of events) mind = mindPush(mind, e, e.at, cfg);
@@ -107,6 +120,7 @@ export function mindOf(nature: Nature | null | undefined, log: Interaction[], no
 }
 
 /** How it is now, as the core reads it. */
-export function stateOf(nature: Nature | null | undefined, log: Interaction[], now: Date, cfg: MindConfig = DEFAULT_CONFIG): State {
-  return mindRead(mindOf(nature, log, now, cfg), now.getTime(), cfg);
+export function stateOf(nature: Nature | null | undefined, log: Interaction[], now: Date, cfg: MindConfig = DEFAULT_CONFIG,
+                        seed: Seed | null = null): State {
+  return mindRead(mindOf(nature, log, now, cfg, seed), now.getTime(), cfg);
 }

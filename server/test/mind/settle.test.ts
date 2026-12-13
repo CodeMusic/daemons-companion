@@ -122,7 +122,8 @@ describe("a trauma (T-831)", () => {
   });
 
   it("comes in through an event marked trauma, and never through talk", () => {
-    expect(mindPush(mindNew(zero, 0), { kind: "traded", at: 0 }, 0, DEFAULT_CONFIG).drift).toMatchObject({ N: 1, E: -1 });
+    expect(mindPush(mindNew(zero, 0), { kind: "remnant-unveiled", at: 0 }, 0, DEFAULT_CONFIG).drift).toMatchObject({ N: 1, E: -1 });
+    expect(mindPush(mindNew(zero, 0), { kind: "traded", at: 0 }, 0, DEFAULT_CONFIG).drift).toMatchObject({ A: -1 }); // T-849: belonging -3 is its hardest
     expect(mindPush(mindNew(zero, 0), { kind: "chat", shifts: { afraid: 3 }, trauma: true, at: 0 }, 0, DEFAULT_CONFIG).drift.N).toBe(0);
   });
 });

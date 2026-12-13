@@ -396,7 +396,8 @@ export function selfFacts(ecfg: Config, store: Store, deviceId: string, now = ne
            device: kind ? (store.getSetting(`self.device.${kind}`) || kind.toUpperCase()) : undefined,
            trainer: store.getSetting("self.trainer") || undefined,
            friendship: d && typeof d.friendship === "number" ? d.friendship : null, bondTrend: d && carried ? trendFor(ecfg, store, carried.personality, d.friendship, now) : null,
-           life: d?.life ?? null, feelings: d ? core.daemonFeelings(store, now, null, core.caresFor(store, carried?.personality), carried?.species ?? null) : null,   // C-795: its own
+           life: d?.life ?? null, feelings: d ? core.daemonFeelings(store, now, null, core.caresFor(store, carried?.personality), carried?.species ?? null) : null,
+           state: d ? core.daemonState(store, now, core.caresFor(store, carried?.personality), carried?.species ?? null) : null,   // T-831   // C-795: its own
            dream,
            ...(carried ? (({ yesterday, month, kept }) => ({ yesterday, month, kept }))(memoryOf(ecfg, store, carried.personality)) : {}),   // its own
            day: w.day, season: w.season, goal: w.goal, sky: skyLine(weatherToday(store, now)) || null, today,
@@ -454,7 +455,7 @@ export function factsOfDaemon(cfg: Config, store: Store, d: Textable, rec: Party
   return ownFacts({ ...heldWho(cfg, d, rec), gender: genderOf(d.species, p), ...householdFacts(cfg, store, now),
                     today: todayOf(readPersona(store.getSetting(`persona.${p}`)), now),
                     bondTrend: trendFor(cfg, store, p, rec?.friendship, now) },
-                  { life: core.daemonLife(store, now, who), feelings: core.daemonFeelings(store, now, null, who, d.species),
+                  { life: core.daemonLife(store, now, who), feelings: core.daemonFeelings(store, now, null, who, d.species), state: core.daemonState(store, now, who, d.species),
                     dream: freshDream(store, now, p)?.text ?? null, friendship: rec?.friendship ?? null, yesterday, month, kept });
 }
 const NO_MEMORY: Remembered = { yesterday: null, month: null, kept: [], day: null };
@@ -603,7 +604,7 @@ function workingMind(cfg: Config, store: Store, deviceId = "", now = new Date())
   const d = carriedDaemon(cfg, store, deviceId);
   if (!d) return null;
   const mind = store.workingMemory(d.personality);
-  try { mind.fromDay({ goal: store.currentGoal(), cause: mindNow(core.daemonFeelings(store, now)).cause }); } catch { /* held as it was */ }
+  try { mind.fromDay({ goal: store.currentGoal(), cause: mindNow(core.daemonState(store, now)).cause }); } catch { /* held as it was */ }
   return mind;
 }
 export const growFromStep = (cfg: Config, store: Store, stepId: number, deviceId = "") =>
@@ -1527,8 +1528,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         return;
       }
       const painted = r.kind !== "yours" ? [] : paintings().filter((p) => p.state === "done" && Date.parse(p.at) >= due.from.getTime() && Date.parse(p.at) < due.to.getTime()).map((p) => p.title);
-      const feelings = core.daemonFeelings(store, now, null, whose);
-      material = dayMaterial(store, due.from, due.to, { who: whose, nickname: r.nickname, feelings: feelings ? feelingsSaid(feelings) : null,
+      material = dayMaterial(store, due.from, due.to, { who: whose, nickname: r.nickname, feelings: feelingsSaid(core.daemonState(store, now, whose)),   // T-831: no species here, so a nature of zeros
         dream: dream?.text ?? null, paintings: painted, dayName, game: gameLine, held: held.map((h) => h.words), texts: texted, guestTexts });
     }
     // the quick thinker: two short summaries need no long reasoning, and a long write is what a restart kills (the first,
@@ -2049,7 +2049,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const dreamerOf = (ecfg: Config, deviceId: string): Dreamer => {
     const f = selfFacts(ecfg, store, deviceId), care = (f.life as { care?: Dreamer["care"] } | null)?.care ?? null;
     return { nickname: f.nickname, name: f.name, types: f.types, category: f.category, entry: f.entry, said: f.said, trainer: f.trainer,
-             feelings: f.feelings ? feelingsSaid(f.feelings) : null, care,
+             feelings: f.state ? feelingsSaid(f.state) : null, care,
              bond: f.friendship != null ? Math.max(0, Math.min(255, f.friendship)) / 255 * 100 : null, bondTrend: f.bondTrend ?? null,
              goal: f.goal ? `${f.goal.goal} (next, ${f.goal.step})` : null, yesterday: f.yesterday ?? null, season: f.season ?? null };
   };
@@ -3139,7 +3139,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         try { const file = hostOf(ecfg).save.read(); game = file ? gameDream(file) : null; } catch { /* no dream read */ }
         return send(res, 200, {
           daemon: { nickname: d.nickname, slot: d.slot, species: d.species, expression: core.daemonExpression(store, now, undefined, d.species)?.name ?? null },
-          now: mindNow(core.daemonFeelings(store, now, null, null, d.species)),
+          now: mindNow(core.daemonState(store, now, null, d.species)),
           held: workingMind(ecfg, store, deviceId, now)?.held() ?? [],                                            // C-469: what it has in mind
           dream: last ? { title: titleOf(last), text: last.text, at: last.to, quality: last.quality } : null, game,
           remembered: (() => { const c = carriedDaemon(ecfg, store, deviceId); return c ? memoryOf(ecfg, store, c.personality) : NO_MEMORY; })(),   // C-253, C-254 KEPT: its own

@@ -7,9 +7,9 @@
 // Every word DRAFT.
 import eventsJson from "../../data/events.json" with { type: "json" };
 import { DREAM_TITLES, DREAM_VARS, type Quality } from "./dreams.js";
-import type { Feelings } from "../psyche/feelings.js";
+import { AXES, type Axis as MoodAxis, type State } from "../psyche/mind/index.js";
 import { blocks, LAYOUT, type Layout } from "../game/save/reader.js";
-import { feelingWord } from "./self.js";
+import { feelingWord, MOOD_WORDS, onHundred, seenOf } from "./self.js";
 
 // each feeling as the room shows it: its colour, and the weather it makes in the den when it is the strongest
 // (CALM's far side is AFRAID, as self.ts says it)
@@ -20,6 +20,11 @@ export const FELT = {
   CALM:     { colour: "#6fae9a", weather: "still air" },
   AFRAID:   { colour: "#8b70b3", weather: "fog at the door" },
   RESTLESS: { colour: "#e08a3c", weather: "wind in the eaves" },
+  // T-831: ONE MIND's four new moods, DRAFT
+  COMPANIONSHIP: { colour: "#d98bb0", weather: "a lamp left on" },
+  BELONGING:     { colour: "#c49a6c", weather: "smoke from the chimney" },
+  ENGAGEMENT:    { colour: "#4fa3c7", weather: "clear light at the desk" },
+  EXCITEMENT:    { colour: "#f0d04a", weather: "bright gusts" },
 } as const;
 export type FeltName = keyof typeof FELT;
 export const ORDINARY = "an ordinary sky";              // nothing felt strongly enough to change the weather
@@ -36,20 +41,23 @@ export type Felt = { name: FeltName; value: number; said: string; colour: string
 export type MindNow = { felt: Felt[]; weather: string; colour: string | null;
                         cause: { said: string; at: string; name: FeltName } | null };
 
-// NOW: every feeling, strongest first, each with its colour and the words a model is given for it ("very GLAD");
-// the room's weather from the strongest, once it is felt at all (10 of 100, self.ts's "a little")
-export function mindNow(f: Feelings): MindNow {
-  const calm = f.calm ?? 0;
-  const raw: [FeltName, number][] = [["GLAD", f.glad], ["MAD", f.mad], ["SAD", f.sad], calm < 0 ? ["AFRAID", -calm] : ["CALM", calm]];
-  if ((f.restless ?? 0) >= 10) raw.push(["RESTLESS", f.restless]);
-  const felt = raw.map(([name, v]) => ({ name, value: Math.max(0, Math.min(100, Math.round(v))),
-                                         said: `${feelingWord(v)} ${name}`, colour: FELT[name].colour }))
-                  .sort((a, b) => b.value - a.value);
+// NOW (T-831: from ONE MIND's State): every mood, strongest first, each with its colour and the words a model is given
+// for it ("very GLAD", "a little LONELY"), on 0..100 as a face reads it; a low end keeps its mood's name, at its low
+// value, except afraid's, which is CALM. RESTLESS once it is felt (1 of 10). The room's weather from the strongest,
+// once it is felt at all (10 of 100, self.ts's "a little").
+const nameOf = (a: MoodAxis, x: number): FeltName => (a === "afraid" && x < 0 ? "CALM" : (a.toUpperCase() as FeltName));
+export function mindNow(s: State): MindNow {
+  const felt: Felt[] = AXES.map((a) => {
+    const x = seenOf(s, a), value = onHundred(x), name = nameOf(a, x), [up, down] = MOOD_WORDS[a];
+    const said = name === "CALM" ? `${feelingWord(value)} CALM` : x < 0 && value > 0 ? (down ? `${feelingWord(value)} ${down}` : `not ${up}`) : `${feelingWord(value)} ${up}`;
+    return { name, value, said, colour: FELT[name].colour };
+  });
+  if (s.restless >= 1) { const value = onHundred(s.restless); felt.push({ name: "RESTLESS", value, said: `${feelingWord(value)} RESTLESS`, colour: FELT.RESTLESS.colour }); }
+  felt.sort((a, b) => b.value - a.value);
   const top = felt[0], strong = top && top.value >= 10;
-  const s = f.strongest;
-  const name: FeltName | null = s ? (s.axis === "calm" ? (s.now < 0 ? "AFRAID" : "CALM") : (s.axis.toUpperCase() as FeltName)) : null;
+  const c = s.strongest;
   return { felt, weather: strong ? FELT[top.name].weather : ORDINARY, colour: strong ? top.colour : null,
-           cause: s && name ? { said: CAUSES[s.kind] ?? s.kind, at: s.at, name } : null };
+           cause: c ? { said: CAUSES[c.kind] ?? (c.why || c.kind), at: new Date(c.at).toISOString(), name: nameOf(c.axis, c.size) } : null };
 }
 
 // THE GAME'S DREAM: the dream the save carries (T-462): its picture's title, how it went, the night's hours, and how

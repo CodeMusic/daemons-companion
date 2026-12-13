@@ -14,7 +14,7 @@ import { Action, Art, Card, Eyebrow, Segments, Small, whenSaid } from "../shared
 import { useVoice } from "../shared/ui/useVoice";
 import { useApi } from "../platform/useApi";   // C-344, C-752
 
-type FeltName = "GLAD" | "MAD" | "SAD" | "CALM" | "AFRAID" | "RESTLESS";
+type FeltName = "GLAD" | "MAD" | "SAD" | "CALM" | "AFRAID" | "RESTLESS" | "COMPANIONSHIP" | "BELONGING" | "ENGAGEMENT" | "EXCITEMENT";   // T-831: ONE MIND's eight moods
 type Felt = { name: FeltName; value: number; said: string; colour: string };
 type Mind = {
   daemon: { nickname: string; slot: number; species: number; expression: string | null } | null;

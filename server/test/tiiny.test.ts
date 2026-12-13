@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { lastHearing, pickQuick, pickThinker, tiinyChat, tiinyIn, tiinyModels, tiinySpeak, tiinyUrl, TIINY_SAY_MOST, TIINY_VOICE_PLAIN, lastAnswer, noteAnswer, sameModel, standIn, STAND_IN_MS, tiinyHear, tiinyWhy, unloaded, tiinyEnhance } from "../src/machine/tiiny.js";
 import { voicePieces, PIECE_MOST, TIINY_PIECE_MOST } from "../src/machine/voice.js";
 import { bandOf, bondTrend, feelingsSaid, keepBondDay, selfOf, shortSelf } from "../src/damagotchi/self.js";
+import { DEFAULT_CONFIG, mindNew, mindRead } from "../src/psyche/mind/index.js";
 
 const settings = (o: Record<string, string>) => (k: string) => o[k] ?? null;
 const at = tiinyIn(settings({ "tiiny.url": "http://tiiny.test/openai/v1", "tiiny.key": "k", "tiiny.tts": "qwen3-tts", "tiiny.asr": "qwen3-asr" }))!;
@@ -144,11 +145,18 @@ describe("C-372: the covers' prompts enhanced", () => {
 
 describe("the self", () => {
   const feel = { glad: 62, mad: 0, sad: 3, calm: -12, restless: 15, strongest: null };
+  // T-831: the words are said from ONE MIND's State: eight moods and RESTLESS
+  const T = Date.parse("2026-10-31T12:00:00Z"), rest = mindRead(mindNew({ O: 0, C: 0, E: 0, A: 0, N: 0 }, T), T, DEFAULT_CONFIG);
+  const state = { ...rest, mood: { ...rest.mood, glad: 6.2, afraid: 1.2, companionship: -1.5 }, restless: 1.5 };
   it("bands numbers into words", () => {
     expect([0, 9, 10, 29, 30, 54, 55, 79, 80, 100].map(bandOf)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
   });
-  it("says the feelings, strongest first, CALM's far side as AFRAID", () => {
-    expect(feelingsSaid(feel)).toBe("very GLAD, a little RESTLESS, a little AFRAID, not SAD, and not MAD");
+  it("says the moods, strongest first, each low end in its own word or as 'not'", () => {
+    expect(feelingsSaid(state)).toBe("very GLAD, a little LONELY, a little RESTLESS, a little AFRAID, not MAD, not SAD, not AT HOME, not ENGAGED, and not EXCITED");
+    expect(feelingsSaid(rest).startsWith("not GLAD, not MAD")).toBe(true);
+    expect(feelingsSaid(rest).split(", ")).toHaveLength(8);
+    expect(feelingsSaid({ ...rest, restless: 2 }).split(", ")).toHaveLength(9);
+    expect(feelingsSaid({ ...rest, mood: { ...rest.mood, mad: -4, excitement: -3 } })).toMatch(/^somewhat FLAT, not GLAD, not MAD/);
   });
   it("reads the bond's week", () => {
     const days = { "2026-10-24": 200, "2026-10-29": 205 };
@@ -160,7 +168,7 @@ describe("the self", () => {
   });
   it("writes the user's template from the numbers", () => {
     const text = selfOf({ nickname: "PING", types: "SIGNAL", trainer: "TRAINER", device: "WATCH", friendship: 204, bondTrend: "STRONGER",
-                          life: { fed: { today: 2 }, watered: { today: 3 }, trained: true, rested: true }, feelings: feel,
+                          life: { fed: { today: 2 }, watered: { today: 3 }, trained: true, rested: true }, feelings: feel, state,
                           dream: "a long hallway of doors", yesterday: "We walked to the lake." }, "day");
     expect(text).toContain("You are PING, a DAEMON process running on a BOX (a SIGNAL daemon).");
     expect(text).toContain("You are hosted on their WATCH right now.");
@@ -169,6 +177,7 @@ describe("the self", () => {
     expect(text).toContain('this is what you dreamt: "a long hallway of doors"');
     expect(text).toContain("Yesterday: We walked to the lake.");
     expect(text).not.toContain("Over the last month");
+    expect(text).toContain("Today you feel very GLAD, a little LONELY");
   });
   it("gives a daemon what it says of itself beside its record; the short self, as the module's, gives the telling in its place (C-303, C-252)", () => {
     const f = { nickname: "PING", entry: "Asks one question and requires an answer.", said: "Are you there? Good. I will ask again." };

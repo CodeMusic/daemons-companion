@@ -15,12 +15,17 @@ import type { Axis, State, Trait } from "../psyche/mind/index.js";   // T-831: t
 
 export type Night = { from: string; to: string; hours: number; stirs: number; tucked: boolean };
 export type Quality = "vivid" | "quiet" | "broken";
+// T-831 (the dreams plan, Task 3): how the night felt on waking -- the joined telling names it, a written dream takes it
+// from its night and its weather. DRAFT.
+export type Tone = "bright" | "still" | "uneasy";
+export const TONES: readonly Tone[] = ["bright", "still", "uneasy"];
 export type Dream = Night & { id: number; at: string; quality: Quality; text: string; by: "module" | "words";
                               nickname: string; species: number; personality: number | null; device: string;
                               title?: string; left?: string; right?: string;   // C-308: its title, and the two tellings it was made from
                               centre?: number;   // C-412: the body centre the dream lived in, 0 root .. 6 crown, named by its writer
                               signs?: DreamSigns;   // C-484: its SIGNS & SYMBOLS as the house's mind read them
-                              known?: number; side?: Side; view?: View };   // C-486: how clear its whole telling is, and whose
+                              known?: number; side?: Side; view?: View;   // C-486: how clear its whole telling is, and whose
+                              tone?: Tone };   // T-831: the dreams plan, Task 3
 
 // the night as the watch tells it: two times, an hour or more apart and at most sixteen; its stirs; tucked in or not
 export function checkNight(b: any): Night | string {
@@ -242,7 +247,7 @@ const LENS: Record<Lens, string> = {
   right: "Tell it as it arrived: all at once, the whole of it before any part. No clock and no order -- one image becoming " +
          "another, things that rhyme with each other, the feeling first and then what it was like.",
 };
-export type Lenses = { title: string; left: string; right: string; text: string; centre?: number } & Partial<Clarity>;
+export type Lenses = { title: string; left: string; right: string; text: string; centre?: number; tone?: Tone } & Partial<Clarity>;
 // C-486 (the user, 2026-11-23; T-609): a dream is as clear as its daemon's song is known. Its two tellings are always
 // whole; the telling made of them is whole only as far as the song is known (half the song: the first half), and past
 // that it skews toward the daemon's own side -- its first type's, REASON the in-order telling, INSTINCT the all-at-once.
@@ -298,15 +303,16 @@ export function mergeAsk(left: string, right: string, w: Dreamer | null = null, 
     "And name the one body centre the dream lived in, the one it was most about: ROOT (safety, ground, home), SACRAL " +
     "(feeling, pleasure, making), SOLAR PLEXUS (will, nerve, doing), HEART (love, grief, the people), THROAT (saying, " +
     "being heard), THIRD EYE (seeing, knowing, the strange) or CROWN (the whole, the vast, what is beyond). " +
-    'Answer with JSON only: {"title": "...", "centre": "...", "dream": "I dreamt ..."}';
+    "And name how it left you: BRIGHT, STILL or UNEASY. " +   // T-831: the dreams plan, Task 3 (DRAFT)
+    'Answer with JSON only: {"title": "...", "centre": "...", "tone": "...", "dream": "I dreamt ..."}';
 }
 // the joined telling and its title, from JSON or, failing that, a "TITLE:" line; null with no dream in it
-export function readMerged(raw: string | null | undefined): { title: string; dream: string; centre?: number } | null {
+export function readMerged(raw: string | null | undefined): { title: string; dream: string; centre?: number; tone?: Tone } | null {
   const t = String(raw ?? "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
   if (!t) return null;
-  let title = "", dream = "", centre: number | undefined;
+  let title = "", dream = "", centre: number | undefined, tone: Tone | undefined;
   for (const m of t.match(/\{[\s\S]*?\}/g) ?? []) {
-    try { const j = JSON.parse(m); if (typeof j?.dream === "string") { dream = j.dream; title = String(j.title ?? ""); centre = centreNamed(j.centre); break; } } catch { /* the next */ }
+    try { const j = JSON.parse(m); if (typeof j?.dream === "string") { dream = j.dream; title = String(j.title ?? ""); centre = centreNamed(j.centre); tone = toneNamed(j.tone); break; } } catch { /* the next */ }
   }
   if (!dream) {
     const tl = t.match(/^\s*\**TITLE\**\s*:\s*(.+)$/im), cl = t.match(/^\s*\**CENTRE\**\s*:\s*(.+)$/im);
@@ -316,7 +322,7 @@ export function readMerged(raw: string | null | undefined): { title: string; dre
   }
   dream = asDreamt(dream, 480);
   title = title.replace(/["'“”*.]+/g, " ").replace(/\s+/g, " ").trim().toUpperCase().slice(0, 40).trim();
-  return dream ? { title, dream, ...(centre !== undefined ? { centre } : {}) } : null;
+  return dream ? { title, dream, ...(centre !== undefined ? { centre } : {}), ...(tone ? { tone } : {}) } : null;
 }
 // The two tellings at once, then the one made of them -- null when any of the three does not come (the written dream
 // stays, and the night may be told the old way). Never throws.
@@ -329,7 +335,7 @@ export async function dreamTwice(n: Night, day: string | null, w: Dreamer, write
   if (!left || !right) return null;
   const made = readMerged(await write(self, mergeAsk(left, right, w, clarity), 500).catch(() => null));
   if (!made) return null;
-  return { left, right, text: made.dream, title: made.title, ...(made.centre !== undefined ? { centre: made.centre } : {}),
+  return { left, right, text: made.dream, title: made.title, ...(made.centre !== undefined ? { centre: made.centre } : {}), ...(made.tone ? { tone: made.tone } : {}),
            ...(clarity ? { known: Math.max(0, Math.min(1, clarity.known)), side: clarity.side ?? undefined, view: clarity.view } : {}) };   // C-486   // no title: titleOf gives the game's for its image
 }
 // C-293: a telling kept as the daemon telling it -- "I dreamt ..." -- whatever the talker began with, cut at a sentence
@@ -441,6 +447,7 @@ export function keepLenses(store: Store, id: number, l: Lenses): Dream | null {
   if (!d || !l.text) return null;
   Object.assign(d, { text: l.text, left: l.left, right: l.right, by: "module" }, l.title ? { title: l.title } : {},
                 l.centre !== undefined ? { centre: l.centre } : {},   // C-412
+                l.tone ? { tone: l.tone } : {},   // T-831: the dreams plan, Task 3
                 l.known !== undefined ? { known: l.known } : {}, l.side ? { side: l.side } : {}, l.view ? { view: l.view } : {});   // C-486
   keep(store, list);
   return d;
@@ -459,4 +466,47 @@ export function rewriteDream(store: Store, id: number, text: string): Dream | nu
 export function freshDream(store: Store, now = new Date(), of: number | null = null) {
   const list = dreamsOf(store), d = of === null ? list[0] : list.find((x) => x.personality != null && x.personality >>> 0 === of >>> 0);
   return d && now.getTime() - new Date(d.at).getTime() < 18 * 3600000 ? { id: d.id, text: d.text, by: d.by, quality: d.quality } : null;
+}
+
+// ---- T-831: the dreams plan, Task 3 -- what a daemon wakes from moves it a little -----------------------------------
+// The design's table (approved by the user, 2026-12-13: up to 2 points, gone along ONE MIND's 4-hour line). DRAFT.
+export function toneNamed(said: unknown): Tone | undefined {
+  const t = String(said ?? "").trim().toLowerCase();
+  return (TONES as readonly string[]).includes(t) ? (t as Tone) : undefined;
+}
+const WAKE: Record<Tone, Record<Quality, Partial<Record<Axis, number>>>> = {
+  bright: { vivid: { glad: 2 }, quiet: { glad: 1 }, broken: { glad: 1 } },
+  still: { vivid: {}, quiet: {}, broken: {} },
+  uneasy: { vivid: { afraid: 1 }, quiet: { afraid: 1 }, broken: { afraid: 2 } },
+};
+export function dreamtShifts(q: Quality, tone: Tone, near: boolean): Partial<Record<Axis, number>> {
+  return { ...WAKE[tone][q], ...(near ? { companionship: 1 } : {}) };
+}
+// a written dream's tone: from its night and the weather it was dreamt in
+export function writtenTone(q: Quality, s: State | null | undefined): Tone {
+  const over = (a: Axis) => (s ? s.mood[a] - s.base[a] : 0);
+  if (q === "broken" && (over("afraid") >= STANDS_OUT || over("sad") >= STANDS_OUT)) return "uneasy";
+  if (q === "vivid" && over("glad") >= STANDS_OUT) return "bright";
+  return "still";
+}
+// the row the log keeps when a daemon wakes from a dream: its kind is `dreamt`, its detail the night's quality and tone,
+// whether its trainer was near (companionship 4 or more over base), and the dream's id -- a dream told after it was
+// written is logged again, and the mind reads the last row for each id (mindfeed.ts)
+export type Dreamt = { id: number; quality: Quality; tone: Tone; near: boolean };
+export function dreamtRow(d: Dream, s: State | null | undefined): Dreamt {
+  const near = !!s && s.mood.companionship - s.base.companionship >= STANDS_OUT;
+  return { id: d.id, quality: d.quality, tone: d.tone ?? writtenTone(d.quality, s), near };
+}
+export function readDreamt(detail: string | null | undefined): Dreamt | null {
+  try {
+    const j = JSON.parse(detail ?? "");
+    const q = j?.quality, tone = toneNamed(j?.tone);
+    if (!Number.isInteger(j?.id) || !["vivid", "quiet", "broken"].includes(q) || !tone) return null;
+    return { id: j.id, quality: q, tone, near: j.near === true };
+  } catch { return null; }
+}
+export function logDreamt(store: Store, d: Dream, s: State | null | undefined): Dreamt {
+  const row = dreamtRow(d, s);
+  store.logInteraction("dreamt", JSON.stringify(row), new Date(d.to), d.personality);
+  return row;
 }

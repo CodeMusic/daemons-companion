@@ -57,6 +57,7 @@ export const PUSHES: Record<string, Push> = {
   met: together({ glad: 1 }),
   sleep: together({ afraid: -2, belonging: 0.5 }),
   woke: together({}),
+  dreamt: { shifts: {} },                                    // the dreams plan (call B): its shifts come with it, from its tone
   "missed-meal": { shifts: { sad: 1.2, belonging: -1 } },
   woken: { shifts: { mad: 1, afraid: 0.8 } },
   "alone-at-night": { shifts: { afraid: 1.5, sad: 0.6, belonging: -1 } },

@@ -6,6 +6,7 @@
 // hosting alone and the hub always read it the same). MIND: nothing here imports the machine or calls a model.
 import type { Interaction } from "../damagotchi/life.js";
 import { MEALS } from "../damagotchi/life.js";
+import { dreamtShifts, readDreamt, type Dreamt } from "../damagotchi/dreams.js";   // T-831: the dreams plan, Task 3
 import type { Seed } from "./mindseed.js";
 import { DEFAULT_CONFIG, PUSHES, mindNew, mindPush, mindRead, mindSettle, type Mind, type MindConfig, type MindEvent, type Nature, type State } from "./mind/index.js";
 
@@ -93,8 +94,23 @@ export function eventsOf(log: Interaction[], now: Date): MindEvent[] {
   const all = [...rows, ...clock.values(), ...wokenOf(rows)].filter((e) => { const a = momentOf(e); return a <= t && a >= from; });
   return all
     .filter((e) => PUSHES[e.kind] || TOGETHER_TOO.has(e.kind))
-    .map((e) => (PUSHES[e.kind] ? { kind: e.kind, at: momentOf(e) } : { kind: e.kind, at: momentOf(e), together: true }))
+    .filter((e) => e.kind !== "dreamt")
+    .map((e): MindEvent => (PUSHES[e.kind] ? { kind: e.kind, at: momentOf(e) } : { kind: e.kind, at: momentOf(e), together: true }))
+    .concat(dreamtOf(rows))
     .sort((a, b) => a.at - b.at);
+}
+
+// T-831 (the dreams plan, Task 3): each dream woken from, once -- the last row for its id (a dream told after it was
+// written is logged again, with the tone its telling named) -- as its push; a VIVID night eases the thought a round
+function dreamtOf(rows: Interaction[]): MindEvent[] {
+  const last = new Map<number, { at: number; d: Dreamt }>();
+  for (const e of rows) {
+    if (e.kind !== "dreamt") continue;
+    const d = readDreamt(e.detail);
+    if (d) last.set(d.id, { at: momentOf(e), d });
+  }
+  return [...last.values()].map(({ at, d }) => ({ kind: "dreamt", at, shifts: dreamtShifts(d.quality, d.tone, d.near),
+                                                   ...(d.quality === "vivid" ? { eases: 1 } : {}) }));
 }
 
 /**

@@ -137,7 +137,7 @@ import { beatsSaid, paintingCreation, sleepCreation, songCreation, uidOf, type C
 import { BookRecordings } from "./library/bookrecordings.js";   // C-331 (1)
 import { GameMusic } from "./gamemusic.js";   // C-332
 import { FirmwareImages } from "./devices/firmwareimages.js";   // C-335
-import { dayOf as dayBefore, dreamAsk, dreamById, dreamerSaid, dreamsOf, dreamTwice, freshDream, keepDreamSigns, keepLenses, rewriteDream, titleOf, type Clarity, type Dreamer } from "./damagotchi/dreams.js";   // C-200; C-283: the day, the journal; C-293: the dreamer
+import { dayOf as dayBefore, dreamAsk, dreamById, dreamerSaid, dreamsOf, dreamTwice, freshDream, keepDreamSigns, keepLenses, logDreamt, rewriteDream, titleOf, type Clarity, type Dreamer } from "./damagotchi/dreams.js";   // C-200; C-283: the day, the journal; C-293: the dreamer
 import { checkModules, House, modulesIn, setModules, type TalkAsk } from "./machine/house.js";
 import { MEET_SETUP, meetOnTheirOwn, meetQuestion, setMeetTalker } from "./together.js";
 import { checkCommand, COMMAND_SETUP, commandPatch, commandQuestion, commandSaid, commandWords, ruleCommand } from "./commands.js";   // C-244   // C-220
@@ -2129,7 +2129,14 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const made = await dreamTwice(dream, day, who, (s, u, most) => w.part(parts[n++] ?? "a telling")(s, u, most), clarity).catch(() => null);
         if (!w.live()) return;                                 // stopped: the written dream stays
         const told = made && fitAll(made);                     // C-700: each part of it
-        if (told && keepLenses(store, dream.id, told)) { w.end("done"); return; }
+        const kept = told ? keepLenses(store, dream.id, told) : null;
+        if (kept) {
+          // T-831 (the dreams plan, Task 3): the telling named its tone, so the waking is logged again with it
+          if (kept.tone && kept.personality !== null) {
+            try { logDreamt(store, kept, core.daemonState(store, new Date(kept.to), core.caresFor(store, kept.personality), kept.species)); } catch { /* told all the same */ }
+          }
+          w.end("done"); return;
+        }
       }
       let answer: string | undefined;
       const tiiny = tiinyIn((k) => store.getSetting(k));

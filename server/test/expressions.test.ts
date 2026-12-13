@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { drawnAs, EXPRESSIONS, expressionFor, eyePatch, faceOf, shade, shadePalette } from "../src/damagotchi/expressions.js";
-import type { Feelings } from "../src/psyche/feelings.js";
+import { feelingsOf } from "../src/psyche/feelings.js";
+import { AXES, DEFAULT_CONFIG, mindNew, mindRead, type Mood, type State } from "../src/psyche/mind/index.js";
 
-const calmFeelings = (p: Partial<Feelings>): Feelings => ({ glad: 0, mad: 0, sad: 0, calm: 0, restless: 0, strongest: null, ...p });
+// T-831: an expression reads ONE MIND's State -- each mood as a face sees it, half raw and half from its base
+const T = Date.parse("2026-10-12T12:00:00Z");
+const REST = mindRead(mindNew({ O: 0, C: 0, E: 0, A: 0, N: 0 }, T), T, DEFAULT_CONFIG);
+const feeling = (p: Partial<Mood> & { restless?: number }): State => {
+  const { restless = 0, ...mood } = p;
+  return { ...REST, mood: { ...REST.mood, ...mood }, restless };
+};
 
 describe("expressions on any sprite (C-119)", () => {
   it("leaves a colour as it was in the plain shade", () => {
@@ -22,13 +29,41 @@ describe("expressions on any sprite (C-119)", () => {
   });
 
   it("shows sleep before any feeling, then the feeling furthest past its threshold", () => {
-    expect(expressionFor({ tired: "asleep" }, calmFeelings({ glad: 90 })).name).toBe("asleep");
-    expect(expressionFor({ tired: "drowsy" }, calmFeelings({ mad: 90 })).name).toBe("drowsy");
-    expect(expressionFor({ tired: "awake" }, calmFeelings({ glad: 20 })).name).toBe("awake");      // under its threshold
-    expect(expressionFor({ tired: "awake" }, calmFeelings({ glad: 30, sad: 60 })).name).toBe("sad");
-    expect(expressionFor({ tired: "awake" }, calmFeelings({ calm: -40 })).name).toBe("afraid");    // the signed axis, its far side
-    expect(expressionFor({ tired: "awake" }, calmFeelings({ calm: 80 })).name).toBe("awake");      // calm is just being itself
+    expect(expressionFor({ tired: "asleep" }, feeling({ glad: 9 })).name).toBe("asleep");
+    expect(expressionFor({ tired: "drowsy" }, feeling({ mad: 9 })).name).toBe("drowsy");
+    expect(expressionFor({ tired: "awake" }, feeling({ glad: 2 })).name).toBe("awake");      // under its threshold
+    expect(expressionFor({ tired: "awake" }, feeling({ glad: 3, sad: 6 })).name).toBe("sad");
+    expect(expressionFor({ tired: "awake" }, feeling({ afraid: 4 })).name).toBe("afraid");
+    expect(expressionFor({ tired: "awake" }, feeling({ afraid: -8 })).name).toBe("awake");    // calm is just being itself
+    expect(expressionFor({ tired: "awake" }, feeling({ restless: 5 })).name).toBe("restless");
     expect(expressionFor({ tired: "awake" }, null).name).toBe("awake");
+  });
+
+  it("reads a mood against the daemon's own base: a timid nature is not always afraid", () => {
+    const timid = mindRead(mindNew({ O: 0, C: 0, E: 0, A: 0, N: 9 }, T), T, DEFAULT_CONFIG);
+    expect(timid.mood.afraid).toBe(3);                                         // it rests at afraid 3, past 2.5 raw
+    expect(expressionFor({ tired: "awake" }, timid).name).toBe("awake");      // but a face sees half of that
+  });
+
+  it("is sad when it has gone hungry for days, whatever its mood (C-266, until care is an event)", () => {
+    const hungry = { hunger: 70, thirst: 30 } as const;
+    expect(expressionFor({ tired: "awake" }, feeling({ glad: 3 }), null, hungry).name).toBe("sad");
+    expect(expressionFor({ tired: "awake" }, feeling({ glad: 3 }), null, { hunger: 0, thirst: 0 }).name).toBe("glad");
+  });
+
+  it("shows the feeling the bridge says is strongest, for any mind (200 of them)", () => {
+    const SHOWS = [["glad", "glad", 25], ["mad", "mad", 25], ["sad", "sad", 25], ["calm", "afraid", -25], ["restless", "restless", 45]] as const;
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+    for (let i = 0; i < 200; i++) {
+      const mood = Object.fromEntries(AXES.map((a) => [a, Math.round((rnd() * 20 - 10) * 100) / 100])) as Mood;
+      const base = Object.fromEntries(AXES.map((a) => [a, Math.round((rnd() * 8 - 4) * 100) / 100])) as Mood;
+      const s: State = { ...REST, mood, base, restless: Math.round(rnd() * 10 * 100) / 100 };
+      const f = feelingsOf(s, T);
+      let want = "awake", by = 1;
+      for (const [axis, name, at] of SHOWS) { const past = f[axis] / at; if (past >= by) { want = name; by = past; } }
+      expect(expressionFor({ tired: "awake" }, s).name, JSON.stringify(s.mood)).toBe(want);
+    }
   });
 
   it("gives every expression a whole description a host can draw without rules of its own", () => {

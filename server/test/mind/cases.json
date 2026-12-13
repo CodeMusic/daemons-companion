@@ -1,6 +1,6 @@
 {
  "version": 1,
- "about": "T-831: ONE MIND's shared cases. Each case's mind is born at `start` (0 if absent). Every port of the core (the companion's TypeScript, the game's C) runs these. Each step first settles the mind at its `at`; an `event` is pushed at that `at`; `expect` compares dotted paths into State to within 0.01; `roundTrip` packs the mind and unpacks it at the same moment, its tick floor(at / 600000). A case marked full needs what the compact mind does not keep.",
+ "about": "T-831: ONE MIND's shared cases. Each case's mind is born at `start` (0 if absent). Every port of the core (the companion's TypeScript, the game's C) runs these. Each step first settles the mind at its `at`; an `event` is pushed at that `at`; `expect` compares dotted paths into State to within 0.01; `roundTrip` packs the mind and unpacks it at the same moment, its tick floor(at / 600000). A case marked full needs what the compact mind does not keep; one marked slow needs the record of time at an extreme (slow drift and healing), which only the full profile works out. `packs` are mindPack's own bytes for a few minds, so every port packs the same.",
  "cases": [
   {
    "name": "a push fades in a straight line to base over four hours",
@@ -22,13 +22,13 @@
     {
      "at": 0,
      "expect": {
-      "mood.glad": 0.8
+      "mood.glad": 1
      }
     },
     {
      "at": 7200000,
      "expect": {
-      "mood.glad": 0.4
+      "mood.glad": 0.5
      }
     },
     {
@@ -204,7 +204,7 @@
      }
     },
     {
-     "at": 21240000.0,
+     "at": 21240000,
      "expect": {
       "nature.N": 0
      }
@@ -216,7 +216,8 @@
       "species.N": 0
      }
     }
-   ]
+   ],
+   "slow": true
   },
   {
    "name": "a trauma moves a trait at once",
@@ -231,7 +232,7 @@
     {
      "at": 0,
      "event": {
-      "kind": "traded",
+      "kind": "remnant-unveiled",
       "at": 0
      }
     },
@@ -240,7 +241,7 @@
      "expect": {
       "nature.N": 1,
       "nature.E": -1,
-      "mood.afraid": 1.5
+      "mood.afraid": 2
      }
     }
    ]
@@ -258,7 +259,7 @@
     {
      "at": 0,
      "event": {
-      "kind": "traded",
+      "kind": "remnant-unveiled",
       "at": 0
      }
     },
@@ -275,7 +276,8 @@
       "nature.E": 0
      }
     }
-   ]
+   ],
+   "slow": true
   },
   {
    "name": "RESTLESS builds with nothing done together and drags engagement down",
@@ -537,6 +539,291 @@
      }
     }
    ]
+  },
+  {
+   "name": "a night eases a thought by one round (the dreams plan, call A)",
+   "full": true,
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 10
+   },
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 3
+      },
+      "why": "left"
+     }
+    },
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 3
+      },
+      "why": "left"
+     }
+    },
+    {
+     "at": 3600000,
+     "event": {
+      "kind": "dreamt",
+      "at": 3600000,
+      "shifts": {},
+      "eases": 1
+     }
+    },
+    {
+     "at": 25200000,
+     "expect": {
+      "mood.sad": 9,
+      "thought.axis": "sad"
+     }
+    },
+    {
+     "at": 36000000,
+     "expect": {
+      "mood.sad": 4.5
+     }
+    }
+   ]
+  },
+  {
+   "name": "a night that eases every round ends the thought, fading from where it stood",
+   "full": true,
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 10
+   },
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 3
+      },
+      "why": "left"
+     }
+    },
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 3
+      },
+      "why": "left"
+     }
+    },
+    {
+     "at": 3600000,
+     "event": {
+      "kind": "dreamt",
+      "at": 3600000,
+      "shifts": {},
+      "eases": 3
+     }
+    },
+    {
+     "at": 3600000,
+     "expect": {
+      "thought": null,
+      "mood.sad": 9
+     }
+    },
+    {
+     "at": 10800000,
+     "expect": {
+      "mood.sad": 4.5
+     }
+    }
+   ]
+  }
+ ],
+ "packs": [
+  {
+   "name": "a new mind at its nature",
+   "species": {
+    "O": 6,
+    "C": -3,
+    "E": 9,
+    "A": 4,
+    "N": -7
+   },
+   "steps": [],
+   "at": 18000000,
+   "keep": {
+    "beautyTop": 0,
+    "fillerBit0": 0
+   },
+   "tick": 30,
+   "packed": {
+    "contest": [
+     178,
+     93,
+     1,
+     103,
+     203,
+     3
+    ],
+    "filler": 52562,
+    "ribbons": 3841
+   }
+  },
+  {
+   "name": "a win and a faint, FEEBAS's and the GIFT's bits kept",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 3
+   },
+   "steps": [
+    {
+     "at": 3600000,
+     "event": {
+      "kind": "won",
+      "at": 3600000
+     }
+    },
+    {
+     "at": 7200000,
+     "event": {
+      "kind": "faint",
+      "at": 7200000
+     }
+    }
+   ],
+   "at": 9000000,
+   "keep": {
+    "beautyTop": 1,
+    "fillerBit0": 1
+   },
+   "tick": 15,
+   "packed": {
+    "contest": [
+     89,
+     162,
+     165,
+     216,
+     232,
+     1
+    ],
+    "filler": 52563,
+    "ribbons": 1153
+   }
+  },
+  {
+   "name": "a thought held, alone for hours",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 10
+   },
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 3
+      },
+      "why": "left"
+     }
+    },
+    {
+     "at": 0,
+     "event": {
+      "kind": "chat",
+      "at": 0,
+      "shifts": {
+       "sad": 3
+      },
+      "why": "left"
+     }
+    }
+   ],
+   "at": 10800000,
+   "keep": {
+    "beautyTop": 0,
+    "fillerBit0": 1
+   },
+   "tick": 18,
+   "packed": {
+    "contest": [
+     53,
+     0,
+     108,
+     206,
+     72,
+     2
+    ],
+    "filler": 52563,
+    "ribbons": 2409
+   }
+  },
+  {
+   "name": "drift from a trauma, the stamp past a wrap",
+   "species": {
+    "O": -10,
+    "C": 10,
+    "E": -5,
+    "A": 2,
+    "N": 0
+   },
+   "steps": [
+    {
+     "at": 1800000000,
+     "event": {
+      "kind": "remnant-unveiled",
+      "at": 1800000000
+     }
+    },
+    {
+     "at": 1807200000,
+     "event": {
+      "kind": "hof",
+      "at": 1807200000
+     }
+    }
+   ],
+   "at": 1810800000,
+   "keep": {
+    "beautyTop": 1,
+    "fillerBit0": 0
+   },
+   "tick": 3018,
+   "packed": {
+    "contest": [
+     37,
+     215,
+     84,
+     3,
+     71,
+     121
+    ],
+    "filler": 12946,
+    "ribbons": 2306
+   }
   }
  ]
 }

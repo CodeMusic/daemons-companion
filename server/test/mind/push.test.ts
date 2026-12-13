@@ -12,8 +12,10 @@ const read = (m: Mind, a: Axis, now: number) => valueAt(m, a, baseOf(m), now, T)
 const push = (m: Mind, e: Partial<MindEvent> & { kind: string }, now = e.at ?? 0) => mindPush(m, { at: now, ...e }, now, cfg);
 
 describe("PUSHES (T-831)", () => {
-  it("rescales the game's and the companion's pushes by a tenth, CALM turned to afraid", () => {
-    expect(PUSHES.hof.shifts).toEqual({ glad: 1.5, afraid: -1 });
+  it("rescales the game's and the companion's pushes by a tenth, CALM turned to afraid; the game's moments re-mapped (T-849)", () => {
+    expect(PUSHES.hof.shifts).toEqual({ glad: 2, belonging: 3 });
+    expect(PUSHES.won.shifts).toEqual({ glad: 1, engagement: 1 });
+    expect(PUSHES["new-map"].novel).toBe(true);
     expect(PUSHES.lost.shifts.afraid).toBe(1);
     expect(PUSHES["item:ITEM_FULL_RESTORE"].shifts).toEqual({ glad: 0.7, afraid: -0.4 });
     expect(PUSHES.step.shifts).toEqual({ glad: 1.5 });
@@ -38,8 +40,8 @@ describe("mindPush (T-831)", () => {
 
   it("pushes a kind's row, which fades on the line", () => {
     const m = push(mindNew(zero, 0), { kind: "won", at: 0 });
-    expect(read(m, "glad", 0)).toBeCloseTo(0.8);
-    expect(read(m, "glad", 2 * H)).toBeCloseTo(0.4);
+    expect(read(m, "glad", 0)).toBeCloseTo(1);
+    expect(read(m, "glad", 2 * H)).toBeCloseTo(0.5);
   });
 
   it("clamps a model's junk", () => {
@@ -51,6 +53,19 @@ describe("mindPush (T-831)", () => {
   it("applies a late event with the fade it would have had", () => {
     const m = mindPush(mindNew(zero, 0), { kind: "chat", shifts: { sad: 2 }, at: 0 }, 2 * H, cfg);
     expect(read(m, "sad", 2 * H)).toBeCloseTo(1);
+  });
+
+  it("a night eases the thought by its rounds, and ends it with none left (the dreams plan, call A)", () => {
+    let m = mindNew({ ...zero, N: 10 }, 0);
+    m = push(m, { kind: "chat", shifts: { sad: 3 }, why: "left" });
+    m = push(m, { kind: "chat", shifts: { sad: 3 }, why: "left" });
+    const eased = push(m, { kind: "dreamt", shifts: {}, eases: 1 }, H);
+    expect(eased.thought).toMatchObject({ axis: "sad", why: "left", rounds: 2, since: m.thought!.since });
+    const ended = push(m, { kind: "dreamt", shifts: {}, eases: 3 }, H);
+    expect(ended.thought).toBeNull();
+    expect(read(ended, "sad", H)).toBeGreaterThanOrEqual(9);
+    const none = push(mindNew(zero, 0), { kind: "dreamt", shifts: {}, eases: 1 }, H);
+    expect(none.thought).toBeNull();
   });
 
   it("ruminates on a strong mood with a cause, and lets go when it is talked through", () => {

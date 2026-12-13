@@ -73,6 +73,9 @@ export interface PartyDaemon {
   asked: boolean;          // the game's half of a send or return, waiting for the app
   sounding: Sounding;      // C-195: how it was doing at the last SYNC that found it away
   spirits: Spirits;        // DAEMONS T-519: in good spirits, as it is, or in low spirits -- read, never written
+  // T-849 (ONE MIND part 5): its compact mind as the game keeps it -- the six condition bytes, Substruct0's filler, the
+  // five contest ranks (the ribbons word's low 15 bits) and unusedRibbons (INIT, CLOCK); psyche/mind/pack.ts reads them
+  mindBytes: { contest: number[]; filler: number; ribbons: number; flags: number };
 }
 
 export interface SaveRead {
@@ -174,6 +177,7 @@ export function readDaemon(rec: Uint8Array, slot: number, l: Layout = LAYOUT): P
   const attacks = ORDERS[personality % 24].indexOf("A") * 12;
   const misc = ORDERS[personality % 24].indexOf("M") * 12;
   const moves = [0, 1, 2, 3].map((k) => sv.getUint16(attacks + 2 * k, true));
+  const evs = ORDERS[personality % 24].indexOf("E") * 12, ribbons = sv.getUint32(misc + 8, true);
   return {
     slot, personality, otId, species,
     name: SPECIES[String(species)]?.name ?? `#${species}`,
@@ -192,7 +196,21 @@ export function readDaemon(rec: Uint8Array, slot: number, l: Layout = LAYOUT): P
     asked: !!(flags & (1 << l.asked_bit)),
     sounding: ((flags >> soundingShift(l)) & 3) as Sounding,
     spirits: spiritsOf(v.getUint16(tradeBits(l).at, true), l),
+    mindBytes: { contest: [0, 1, 2, 3, 4, 5].map((k) => sv.getUint8(evs + 6 + k)), filler: sv.getUint16(growth + 10, true),
+                 ribbons: ribbons & 0x7fff, flags: (ribbons >>> 27) & 0xf },
   };
+}
+
+// T-849: the game's clock as DaemonsFeelingsNow (the engine's src/daemons_time.c) reads it, in ten-minute ticks mod
+// 65536 -- the cartridge's clock (`clock` 1: days since 2000-01-01, the local date and time) or play time (0: the save's
+// hours and minutes, which stand still while the save is closed). A compact mind's stamp is this mod 2048.
+export function gameTick(clock: 0 | 1, at: Date, play: { hours: number; minutes: number }): number {
+  if (!clock) return Math.floor(((play.hours | 0) * 60 + (play.minutes | 0)) / 10) & 0xffff;
+  const y = (at.getFullYear() - 2000) & 0xffff, m = at.getMonth();
+  const before = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][m];
+  let days = (y * 365 + Math.floor((y + 3) / 4) + before + at.getDate() - 1) & 0xffff;
+  if (m > 1 && y % 4 === 0) days = (days + 1) & 0xffff;
+  return Math.floor((days * 1440 + at.getHours() * 60 + at.getMinutes()) / 10) & 0xffff;
 }
 
 // The save as the game would load it: the newer valid slot, SaveBlock2 (section 0) and SaveBlock1 (sections 1-4, end

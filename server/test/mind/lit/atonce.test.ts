@@ -41,7 +41,7 @@ describe("AT ONCE, kin (T-831)", () => {
 
 describe("AT ONCE, PARALLAX (T-831)", () => {
   const at = T0 + DAY;
-  const won = feel(memoryNew(), "won", T0);
+  const won = feel(memoryNew(), "won", T0, { glad: 0.8 });   // a win as it was felt (its row may change; this is the trace)
   it("crosses the same way for the same seed and time, every run", () => {
     const s = seedFor(at, "walk", true);
     const a = atOnce(won, { kind: "walk", at }, PUSHES.walk.shifts, at, { ...who, seed: s }, open, calm);

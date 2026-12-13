@@ -127,4 +127,19 @@ export const PUSHES: Record<string, Push> = {
   "item:ITEM_WHITE_HERB": { shifts: { afraid: -0.3 } }, // REVERT: its stats put back
   "item:ITEM_MENTAL_HERB": { shifts: { afraid: -0.4 } }, // UNPAIR: let go of a pull
   "item:ITEM_SMOKE_BALL": { shifts: { afraid: -0.2 } }, // ESCAPE HATCH: out, safely
+
+  // SOCIAL (EUDAIMONIA; DAEMONS' social design, 2026-12-13, section 5 "The feed feels back"): a lane's daemon's life away from
+  // work. The site sends these to the hub's lane minds; the reactions a post draws come one event each, the first few full.
+  liked: { shifts: { glad: 0.5, belonging: 0.5 } },
+  "liked-by-user": together({ glad: 1, belonging: 1, companionship: 1 }),
+  "commented-kind": { shifts: { companionship: 1 } },
+  "commented-jab": { shifts: { mad: 1, sad: 0.5 } },
+  ignored: { shifts: { belonging: -1 } },                    // a post with nothing after 12 hours: N reads it as worse
+  "gossiped-about": { shifts: { afraid: 1, mad: 1 } },        // a HEARD about it
+  befriended: { shifts: { belonging: 2 } },
+  "befriended-by-user": together({ belonging: 2, companionship: 1 }),
+  declined: { shifts: { sad: 1 } },
+  posted: { shifts: { engagement: 0.3 } },
+  bought: { shifts: { excitement: 2, glad: 1 } },
+  "trip-day": together({ engagement: 1, excitement: 1 }),
 };

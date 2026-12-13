@@ -1484,7 +1484,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const get = (k: string) => store.getSetting(k), put = (k: string, v: string | null) => store.setSetting(k, v);
   const ownCares = (p: number, from: Date, to: Date) => Number((store.db.prepare("SELECT COUNT(*) AS n FROM interactions WHERE daemon = ? AND at >= ? AND at < ?")
     .get(String(p >>> 0), from.toISOString(), to.toISOString()) as { n: number } | undefined)?.n ?? 0);
-  type Rememberer = { p: number; nickname: string; kind: "yours" | "away" | "held" };
+  type Rememberer = { p: number; nickname: string; kind: "yours" | "away" | "held"; species?: number | null };   // T-831: its nature
   const rememberDay = () => {
     try {
       const now = new Date(), win = memoryDue(null, now);
@@ -1493,11 +1493,11 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       adoptOnce(ecfg, store);
       const yours = carriedDaemon(ecfg, store, ""), away = awayNow(ecfg), seen = new Set<number>();
       const who: Rememberer[] = [];
-      const add = (p: number, nickname: string, kind: Rememberer["kind"]) => { if (!seen.has(p >>> 0)) { seen.add(p >>> 0); who.push({ p: p >>> 0, nickname, kind }); } };
-      if (yours) add(yours.personality, yours.nickname, "yours");
-      for (const d of away) add(d.personality, d.nickname, "away");
+      const add = (p: number, nickname: string, kind: Rememberer["kind"], species: number | null = null) => { if (!seen.has(p >>> 0)) { seen.add(p >>> 0); who.push({ p: p >>> 0, nickname, kind, species }); } };
+      if (yours) add(yours.personality, yours.nickname, "yours", yours.species);
+      for (const d of away) add(d.personality, d.nickname, "away", d.species);
       for (const d of textHeld(ecfg).held)
-        if (texts.day(d.personality, win.from, win.to).length || texts.guests(d.personality, win.from, win.to)) add(d.personality, d.nickname, "held");
+        if (texts.day(d.personality, win.from, win.to).length || texts.guests(d.personality, win.from, win.to)) add(d.personality, d.nickname, "held", d.species);
       const queue = who.filter((r) => memoryDue(get(memoryKey("for", r.p)), now));
       if (!queue.length) return;
       let game: GameNow | null = null;                         // the save now, beside each daemon's last memory of it
@@ -1528,7 +1528,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         return;
       }
       const painted = r.kind !== "yours" ? [] : paintings().filter((p) => p.state === "done" && Date.parse(p.at) >= due.from.getTime() && Date.parse(p.at) < due.to.getTime()).map((p) => p.title);
-      material = dayMaterial(store, due.from, due.to, { who: whose, nickname: r.nickname, feelings: feelingsSaid(core.daemonState(store, now, whose)),   // T-831: no species here, so a nature of zeros
+      material = dayMaterial(store, due.from, due.to, { who: whose, nickname: r.nickname, feelings: feelingsSaid(core.daemonState(store, now, whose, r.species ?? null)),   // T-831: in its own nature
         dream: dream?.text ?? null, paintings: painted, dayName, game: gameLine, held: held.map((h) => h.words), texts: texted, guestTexts });
     }
     // the quick thinker: two short summaries need no long reasoning, and a long write is what a restart kills (the first,

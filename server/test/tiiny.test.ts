@@ -157,6 +157,7 @@ describe("the self", () => {
     expect(feelingsSaid(rest).split(", ")).toHaveLength(8);
     expect(feelingsSaid({ ...rest, restless: 2 }).split(", ")).toHaveLength(9);
     expect(feelingsSaid({ ...rest, mood: { ...rest.mood, mad: -4, excitement: -3 } })).toMatch(/^somewhat FLAT, not GLAD, not MAD/);
+    expect(feelingsSaid({ ...rest, mood: { ...rest.mood, afraid: -2 } })).toMatch(/^a little CALM, /);   // as the portal says it (review)
   });
   it("reads the bond's week", () => {
     const days = { "2026-10-24": 200, "2026-10-29": 205 };

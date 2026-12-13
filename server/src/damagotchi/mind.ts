@@ -27,6 +27,12 @@ export const FELT = {
   EXCITEMENT:    { colour: "#f0d04a", weather: "bright gusts" },
 } as const;
 export type FeltName = keyof typeof FELT;
+// T-831 (review): a mood at its low end makes its own weather, and the room goes muted -- never its high end's sun. DRAFT.
+export const LOW_WEATHER: Partial<Record<MoodAxis, string>> = {
+  glad: "a grey morning", companionship: "an empty chair", belonging: "a cold hearth",
+  engagement: "dust in the light", excitement: "a windless afternoon", mad: "the air after thunder", sad: "a dry, pale sky",
+};
+export const LOW_COLOUR = "#8f8a86";
 export const ORDINARY = "an ordinary sky";              // nothing felt strongly enough to change the weather
 
 // what each kind of time together was, as the tap says it
@@ -53,10 +59,12 @@ export function mindNow(s: State): MindNow {
     return { name, value, said, colour: FELT[name].colour };
   });
   if (s.restless >= 1) { const value = onHundred(s.restless); felt.push({ name: "RESTLESS", value, said: `${feelingWord(value)} RESTLESS`, colour: FELT.RESTLESS.colour }); }
+  const low = new Set(AXES.filter((a) => a !== "afraid" && seenOf(s, a) < 0).map((a) => a.toUpperCase()));
   felt.sort((a, b) => b.value - a.value);
-  const top = felt[0], strong = top && top.value >= 10;
+  const top = felt[0], strong = top && top.value >= 10, topLow = strong && low.has(top.name);
+  const weather = !strong ? ORDINARY : topLow ? LOW_WEATHER[top.name.toLowerCase() as MoodAxis] ?? ORDINARY : FELT[top.name].weather;
   const c = s.strongest;
-  return { felt, weather: strong ? FELT[top.name].weather : ORDINARY, colour: strong ? top.colour : null,
+  return { felt, weather, colour: !strong ? null : topLow ? LOW_COLOUR : top.colour,
            cause: c ? { said: CAUSES[c.kind] ?? (c.why || c.kind), at: new Date(c.at).toISOString(), name: nameOf(c.axis, c.size) } : null };
 }
 

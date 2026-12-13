@@ -46,7 +46,7 @@ export const feelingWord = (v: number) => FEELING[bandOf(v)];
 export const needWord = (v: number) => NEED[bandOf(v)];
 
 // T-831: the words for ONE MIND's moods, DRAFT -- each end its own word where it has one; mad, sad and afraid have no
-// far side but "not". A mood is read as a face reads it: half raw, half its distance from the daemon's base (x10, 0..100).
+// far side but "not" -- afraid's is CALM, as it always was. A mood is read as a face reads it: half raw, half its distance from the daemon's base (x10, 0..100).
 export const MOOD_WORDS: Record<MoodAxis, [string, string | null]> = {
   glad: ["GLAD", "JOYLESS"], mad: ["MAD", null], sad: ["SAD", null], afraid: ["AFRAID", null],
   companionship: ["CLOSE", "LONELY"], belonging: ["AT HOME", "UNCARED FOR"], engagement: ["ENGAGED", "BORED"],
@@ -60,6 +60,7 @@ export const onHundred = (x: number) => Math.max(0, Math.min(100, Math.round(Mat
 export function feelingsSaid(s: State): string {
   const parts: [string, number][] = AXES.map((a) => {
     const x = seenOf(s, a), v = onHundred(x), [up, down] = MOOD_WORDS[a];
+    if (a === "afraid" && x < 0 && v > 0) return [`${feelingWord(v)} CALM`, v];   // afraid's far side, as the portal says it
     return x < 0 && v > 0 ? (down ? [`${feelingWord(v)} ${down}`, v] : [`not ${up}`, 0]) : [`${feelingWord(v)} ${up}`, v];
   });
   if (s.restless >= 1) parts.push([`${feelingWord(s.restless * 10)} RESTLESS`, onHundred(s.restless)]);

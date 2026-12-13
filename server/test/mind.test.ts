@@ -5,7 +5,7 @@ import { sync, type Host } from "../src/core.js";
 import { Store } from "../src/shared/db.js";
 import { checkNight, DREAM_TITLES, dreamImage, keepNight, type Night } from "../src/damagotchi/dreams.js";
 import { DEFAULT_CONFIG, mindNew, mindRead, type Cause, type Mood, type State } from "../src/psyche/mind/index.js";
-import { FELT, gameDream, mindNow, ORDINARY } from "../src/damagotchi/mind.js";
+import { FELT, gameDream, LOW_COLOUR, LOW_WEATHER, mindNow, ORDINARY } from "../src/damagotchi/mind.js";
 import { buildSave } from "./build_save.js";
 
 // T-831: NOW reads ONE MIND's State -- each mood as a face sees it (a mood less half its base), on 0..100
@@ -38,6 +38,14 @@ describe("C-254: NOW", () => {
     expect(n.felt[0]).toEqual({ name: "COMPANIONSHIP", value: 60, said: "very LONELY", colour: FELT.COMPANIONSHIP.colour });
     expect(FELT.COMPANIONSHIP.colour).toBe("#d98bb0");
     expect(FELT.EXCITEMENT.weather).toBe("bright gusts");
+  });
+  it("gives a low end its own weather and a muted room, never its high end's (review)", () => {
+    const n = mindNow(f({ glad: -4 }));
+    expect(n.felt[0]).toMatchObject({ name: "GLAD", said: "somewhat JOYLESS" });
+    expect(n.weather).toBe(LOW_WEATHER.glad);
+    expect(n.weather).not.toBe(FELT.GLAD.weather);
+    expect(n.colour).toBe(LOW_COLOUR);
+    expect(mindNow(f({ companionship: -5 })).weather).toBe(LOW_WEATHER.companionship);
   });
   it("keeps an ordinary sky when nothing is felt", () => {
     const n = mindNow(f({ glad: 0.6 }));

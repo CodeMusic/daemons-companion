@@ -538,7 +538,7 @@ export function daemonExpression(store: Store, now = new Date(), lifeNow?: Life,
   const t = thriveOf(store, now);                                 // C-207: drowsy after a broken night, its colours the week's
   const life = lifeNow.tired === "awake" && drowsyFrom(t, now.getHours()) ? { ...lifeNow, tired: "drowsy" as const } : lifeNow;
   const face = species === null ? null : faceOf(artName(species));
-  return careworn(thrived(expressionFor(life, daemonFeelings(store, now, lifeNow, who, species), face), t), lifeNow.care, face);   // C-266: as it has been cared for
+  return careworn(thrived(expressionFor(life, daemonState(store, now, who, species), face, lifeNow.care), t), lifeNow.care, face);   // T-831: ONE MIND's State   // C-266: as it has been cared for
 }
 
 // C-418 (DAEMONS T-594): a TRAIN is a lesson in its own song -- sung as it knows its part and, three a day until the part

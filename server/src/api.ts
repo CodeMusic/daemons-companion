@@ -41,6 +41,7 @@ import { basename, dirname, join } from "node:path";
 import { execFile, execFileSync } from "node:child_process";
 import { platform, tmpdir } from "node:os";
 import speciesJson from "../data/species.json" with { type: "json" };
+import naturesJson from "../data/natures.json" with { type: "json" };   // EUDAIMONIA SOCIAL stage 3: each species' nature, DRAFT (second pass)
 import irCodesJson from "../data/ir_codes.json" with { type: "json" };
 import marksJson from "../data/marks.json" with { type: "json" };   // C-586: a MARK or root asked about
 import { keepTrace, speeds, traceOf, traces } from "./machine/mindlog.js";   // C-307
@@ -181,6 +182,7 @@ import { weatherNow, weatherToday } from "./psyche/context.js";
 import { adoptMemory, ADOPTED, consolidate, dayMaterial, forgetRemembered, gameDay, gameNow, heldDayMaterial, keepRemembered, memoryDue, memoryKey, quietDay, readGame, rememberedOf, RETRY_MIN, type GameNow, type Remembered } from "./psyche/memory.js";   // C-253
 import { buildPersona, personaFresh, readPersona, signatureOf, skyLine, todayOf, TODAY_SYSTEM, withToday, type DayPersonaFacts, type Persona } from "./psyche/persona.js";   // C-338
 import { imagePromptOf, paintAsk, paintStyle, PAINT_SYSTEM, readPainting } from "./psyche/easel.js";   // C-338
+import { laneEvents, laneMind, LANE_NAME, mindFromJson, natureFrom } from "./psyche/lanemind.js";   // EUDAIMONIA SOCIAL stage 3: a lane's daemon's mind
 import { comfyPaint, EASEL_HOST } from "./machine/comfy.js";   // C-387: the image door the painter is rendered through
 import { OWN_KIND, kindOf as storyKindOf, pageAsk, PAGE_SYSTEM, pictureOf, readPage, readSeed, seedAsk, SEED_SYSTEM, STORY_PAGES, STORY_PROMPT_MOST } from "./library/storybook.js";   // C-633
 import { BOARD_COLOURS, BOARD_PX, dropSmallStories, smallStory, TAB5_COLOURS, TAB5_PX } from "./storypics.js";   // C-633: a page as a device draws it
@@ -978,6 +980,9 @@ export const DEVICE_DOOR = [
 const THINKER_DOOR = [
   (m: string, p: string) => m === "POST" && (p === "/api/ai/say" || p === "/api/ai/speak"),
   (m: string, p: string) => m === "GET" && p.startsWith("/api/ai/voice/"),
+  // EUDAIMONIA SOCIAL stage 3: a lane's daemon's mind, and the pictures it posts
+  (m: string, p: string) => (m === "GET" || m === "POST") && /^\/api\/mind\/lane\/[a-z][a-z0-9-]{1,15}$/.test(p),
+  (m: string, p: string) => (m === "POST" && p === "/api/ai/social/picture") || (m === "GET" && /^\/api\/ai\/social\/picture\/[0-9a-f]{16}(\.png)?$/.test(p)),
 ];
 
 // C-571: all that a robot body's own key may ask -- who its daemon is and the words it has, a turn of talk, and that turn's voice
@@ -1567,6 +1572,39 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const paintingFile = (id: string) => join(PAINTINGS_DIR, `${/^[0-9a-f]{16}$/.test(id) ? id : "-"}.png`);
   // a painting cut off by a restart is not left painting forever: it says so, and can be asked for again
   for (const p of paintings()) if (p.state === "painting") updatePainting(p.id, { state: "failed", error: "the hub restarted while it painted" });   // DRAFT
+  // EUDAIMONIA SOCIAL stage 3: a picture a lane's daemon posts -- a scene the site wrote, in its species' own painting style,
+  // and when the daemon is in it (self), its sprite handed to FLUX.2 klein as the reference (the design's call, 2026-12-13).
+  // Kept in <data>/social/<id>.png; the job itself only in memory (the site asks again, and a restart says so). No words of
+  // the daemon's are written here: the site sent the scene. Every word DRAFT.
+  const SOCIAL_DIR = join(dirname(cfg.database), "social");
+  const SOCIAL_JOBS = new Map<string, { state: "painting" | "done" | "failed"; error?: string; at: number }>();
+  const socialFile = (id: string) => join(SOCIAL_DIR, `${/^[0-9a-f]{16}$/.test(id) ? id : "-"}.png`);
+  const socialPicture = (species: number, scene: string, self: boolean): string => {
+    const sp = SPECIES[String(species)], now = new Date();
+    const style = paintStyle({ types: sp.types, species, category: sp.category }, null, store.getSetting(`paint.style.${species}`));
+    const id = randomBytes(8).toString("hex"), seed = randomBytes(4).readUInt32BE(0);
+    const w = ledgered({ kind: "painting", title: `${sp.name}'s picture for SOCIAL`, quick: true });   // DRAFT
+    SOCIAL_JOBS.set(id, { state: "painting", at: now.getTime() });
+    for (const [k, j] of SOCIAL_JOBS) if (now.getTime() - j.at > 86_400_000) SOCIAL_JOBS.delete(k);
+    const sprite = self ? speciesPng(String(species)) : null;
+    (async () => {
+      const said = await enhanced(scene);
+      const prompt = imagePromptOf(sprite ? `${said} The daemon in the reference picture is in the scene, as itself.` : said, style, paintPalette(now, threeNotesOf(species)));
+      const png = await comfyPaint(store.getSetting("easel.host") || EASEL_HOST, prompt, seed, fetch, w.signal, 2000, sprite ? [new Uint8Array(sprite)] : []);
+      mkdirSync(SOCIAL_DIR, { recursive: true });
+      writeFileSync(socialFile(id), png);
+      SOCIAL_JOBS.set(id, { state: "done", at: now.getTime() });
+      w.end("done");
+    })().catch((e) => {
+      const error = (e as Error)?.message?.slice(0, 120) || "it could not be painted";   // DRAFT
+      SOCIAL_JOBS.set(id, { state: "failed", error, at: now.getTime() });
+      w.end("failed", { error });
+    });
+    return id;
+  };
+  // EUDAIMONIA SOCIAL stage 3: a species' nature -- species.json's own once it carries one (ONE MIND part 3), the DRAFT table otherwise
+  const NATURES = (naturesJson as { natures: Record<string, number[]> }).natures;
+  const natureOfSpecies = (species: number) => natureFrom(SPECIES[String(species)]?.nature ?? NATURES[String(species)]);
   // C-386: THE MUSE (ai/muse.ts) -- the persona of the day, a thread of the journal and the synesthesia of now, for every creation
   const museFor = (persona: string, at = new Date()) =>
     museOf({ persona, journal: journalThreads(store, at), at, hemisphere: hemisphereOf(cfg.edition) });
@@ -4429,6 +4467,39 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           }
           return { error: "No thinker in the house answered." };                                       // DRAFT
         });
+      }
+      // EUDAIMONIA SOCIAL stage 3: a lane's daemon's mind (psyche/lanemind.ts), kept as mind.lane.<lane>. GET ?species=N reads
+      // it; POST {species, events: [{kind, at, why?}]} folds in what happened in SOCIAL (only kinds the core's PUSHES name).
+      // A lane's daemon of another species is a new mind. Answers {state}.
+      if (path.startsWith("/api/mind/lane/") && (req.method === "GET" || req.method === "POST")) {
+        const lane = path.slice("/api/mind/lane/".length);
+        if (!LANE_NAME.test(lane)) return send(res, 404, { error: "no such lane" });   // DRAFT
+        const b = req.method === "POST" ? await body(req) : {};
+        const species = Number(req.method === "POST" ? b.species : url.searchParams.get("species"));
+        if (!Number.isInteger(species) || !SPECIES[String(species)]) return send(res, 400, { error: "a lane's mind needs its daemon: species, of the INDEX" });   // DRAFT
+        const now = Date.now(), key = `mind.lane.${lane}`;
+        const { mind, state } = laneMind(mindFromJson(store.getSetting(key)), natureOfSpecies(species), laneEvents(b.events, now), now);
+        store.setSetting(key, JSON.stringify(mind));
+        return send(res, 200, { lane, species, state });
+      }
+      // EUDAIMONIA SOCIAL stage 3: a picture for a post. POST {species, scene, self?} -> {id}; GET .../<id> -> {state, error?};
+      // GET .../<id>.png the picture once done.
+      if (req.method === "POST" && path === "/api/ai/social/picture") {
+        const b = await body(req), species = Number(b.species);
+        const scene = typeof b.scene === "string" ? b.scene.replace(/\s+/g, " ").trim().slice(0, 600) : "";
+        if (!Number.isInteger(species) || !SPECIES[String(species)] || !scene) return send(res, 400, { error: "a picture {species, scene, self?}" });   // DRAFT
+        return send(res, 202, { id: socialPicture(species, scene, b.self === true) });
+      }
+      if (req.method === "GET" && path.startsWith("/api/ai/social/picture/")) {
+        const rest = path.slice("/api/ai/social/picture/".length), png = rest.endsWith(".png"), id = png ? rest.slice(0, -4) : rest;
+        if (png) {
+          if (!existsSync(socialFile(id))) return send(res, 404, { error: "no such picture" });   // DRAFT
+          res.writeHead(200, { "content-type": "image/png", "cache-control": "private, max-age=86400" });
+          return void res.end(readFileSync(socialFile(id)));
+        }
+        const j = SOCIAL_JOBS.get(id) ?? (existsSync(socialFile(id)) ? { state: "done" as const } : null);
+        if (!j) return send(res, 404, { error: "no such picture, or the hub restarted while it painted" });   // DRAFT
+        return send(res, 200, { id, state: j.state, ...("error" in j && j.error ? { error: j.error } : {}) });
       }
       // C-795: CHAT (damagotchi/chat.ts) -- a written conversation with each daemon out. A paired phone's or the site's
       if (path === "/api/chats" || path === "/api/chat" || path.startsWith("/api/chat/")) {

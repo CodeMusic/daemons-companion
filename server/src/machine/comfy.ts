@@ -6,9 +6,22 @@
 // FLUX.2 klein 4B through ComfyUI (tools/spriteforge.py graph_klein, node for node)
 export const KLEIN = { unet: "flux-2-klein-4b.safetensors", clip: "qwen_3_4b.safetensors", vae: "flux2-vae.safetensors", steps: 4, cfg: 1.0 };
 
-export function kleinGraph(prompt: string, seed: number, w = 768, h = 768): Record<string, unknown> {
-  const cond = ["4", 0];
+export function kleinGraph(prompt: string, seed: number, w = 768, h = 768, refs: string[] = []): Record<string, unknown> {
+  // SOCIAL (the user, 2026-12-13: "its sprite as reference"): pictures already uploaded to ComfyUI (their names), each
+  // scaled up with no smoothing (a sprite stays pixels), encoded, and given to the text's conditioning as a reference --
+  // FLUX.2's own way to keep a subject the same from picture to picture
+  const ref: Record<string, unknown> = {};
+  let cond: unknown[] = ["4", 0];
+  refs.forEach((name, i) => {
+    const n = 20 + i * 4;
+    ref[String(n)] = { class_type: "LoadImage", inputs: { image: name } };
+    ref[String(n + 1)] = { class_type: "ImageScaleToTotalPixels", inputs: { image: [String(n), 0], upscale_method: "nearest-exact", megapixels: 1 } };
+    ref[String(n + 2)] = { class_type: "VAEEncode", inputs: { pixels: [String(n + 1), 0], vae: ["3", 0] } };
+    ref[String(n + 3)] = { class_type: "ReferenceLatent", inputs: { conditioning: cond, latent: [String(n + 2), 0] } };
+    cond = [String(n + 3), 0];
+  });
   return {
+    ...ref,
     "1": { class_type: "UNETLoader", inputs: { unet_name: KLEIN.unet, weight_dtype: "default" } },
     "2": { class_type: "CLIPLoader", inputs: { clip_name: KLEIN.clip, type: "flux2" } },
     "3": { class_type: "VAELoader", inputs: { vae_name: KLEIN.vae } },
@@ -30,10 +43,21 @@ export const PAINT_MOST_MS = 6 * 60_000;   // the model's first painting after a
 
 // The painting as PNG bytes, or a thrown reason. `wait` is how long between looks (tests make it short)
 export async function comfyPaint(host: string, prompt: string, seed: number, f: typeof fetch = fetch,
-                                 signal?: AbortSignal, wait = 2000): Promise<Uint8Array> {
+                                 signal?: AbortSignal, wait = 2000, refs: Uint8Array[] = []): Promise<Uint8Array> {
   const base = host.replace(/\/+$/, "");
+  const names: string[] = [];
+  for (const [i, png] of refs.entries()) {   // SOCIAL: each reference picture uploaded first, under a name of its own
+    const form = new FormData();
+    form.append("image", new Blob([png as BlobPart], { type: "image/png" }), `daemons-ref-${seed}-${i}.png`);
+    form.append("overwrite", "true");
+    const up = await f(`${base}/upload/image`, { method: "POST", body: form, signal });
+    if (!up.ok) throw new Error(`the easel would not take the reference (${up.status})`);
+    const r = (await up.json()) as { name?: string; subfolder?: string };
+    if (!r.name) throw new Error("the easel lost the reference");
+    names.push(r.subfolder ? `${r.subfolder}/${r.name}` : r.name);
+  }
   const sent = await f(`${base}/prompt`, { method: "POST", headers: { "content-type": "application/json" }, signal,
-                                           body: JSON.stringify({ prompt: kleinGraph(prompt, seed), client_id: "daemons-easel" }) });
+                                           body: JSON.stringify({ prompt: kleinGraph(prompt, seed, 768, 768, names), client_id: "daemons-easel" }) });
   if (!sent.ok) throw new Error(`the easel refused (${sent.status})`);
   const id = String(((await sent.json()) as { prompt_id?: string }).prompt_id ?? "");
   if (!id) throw new Error("the easel gave no ticket");

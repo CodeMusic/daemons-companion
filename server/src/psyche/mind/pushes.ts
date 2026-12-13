@@ -5,7 +5,7 @@
 // its sign flipped. Belonging is new: care pushes it (a plan call). MIND.
 import type { Mood } from "./types.js";
 
-export type Push = { shifts: Partial<Mood>; together?: boolean; trauma?: boolean };
+export type Push = { shifts: Partial<Mood>; together?: boolean; trauma?: boolean; resolved?: boolean };
 
 const together = (shifts: Partial<Mood>): Push => ({ shifts, together: true });
 const trauma = (shifts: Partial<Mood>): Push => ({ shifts, trauma: true });
@@ -56,6 +56,23 @@ export const PUSHES: Record<string, Push> = {
   woken: { shifts: { mad: 1, afraid: 0.8 } },
   "alone-at-night": { shifts: { afraid: 1.5, sad: 0.6, belonging: -1 } },
   abandoned: trauma({ sad: 3, belonging: -3 }),              // no care for 3 days on a device
+  // FAMILIES (EUDAIMONIA's SOCIAL; DAEMONS' families design, 2026-12-13, section 7): a romance, a home, a child, an
+  // ending. Each mind gets its own: an ask answered no is `asked-no` in the asker and `said-no` in the one who said it.
+  // A breakup or someone close leaving is a trauma unless the site says it was not (trauma: false).
+  interest: { shifts: { excitement: 1, engagement: 1 } },
+  "asked-yes": { shifts: { glad: 2, excitement: 2 } },
+  "asked-no": { shifts: { sad: 2 } },
+  "said-no": { shifts: { afraid: 0.5 } },
+  date: together({ glad: 1, companionship: 2 }),
+  partnered: { shifts: { belonging: 2, glad: 1 } },
+  home: { shifts: { belonging: 2, glad: 1 } },
+  "missed-partner": { shifts: { companionship: -1, sad: 0.5 } }, // apart 2 days
+  quarrel: { shifts: { mad: 2, sad: 1 } },
+  "made-up": { shifts: { glad: 1, companionship: 1 }, together: true, resolved: true },
+  "child-forked": { shifts: { glad: 2, belonging: 2, afraid: 0.5 } }, // both parents
+  "child-grown": { shifts: { glad: 1, sad: 0.5 } },
+  breakup: trauma({ sad: 3, companionship: -3 }),
+  left: trauma({ sad: 3, belonging: -2 }),                   // someone close moved away, or its lane was retired
   // talk: a scored exchange brings its own shifts (the Tiiny, C-795)
   chat: together({}),
   // the game's items (sItemFeelings), each one's row

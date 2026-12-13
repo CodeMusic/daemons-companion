@@ -48,3 +48,12 @@ describe("T-831: the dreamer is told what stands out (the dreams plan, Task 2)",
     expect(dreamAsk(night, null, { nickname: "PING", state: state({ N: 5 }) }, "short")).toMatch(/ending somewhere safe/);
   });
 });
+
+describe("T-831: openness tilts how the two tellings join (the dreams plan, Task 6)", () => {
+  it("tilts toward all-at-once when open, in-order when not, and not at all between", async () => {
+    const { mergeAsk } = await import("../src/damagotchi/dreams.js");
+    expect(mergeAsk("I dreamt a.", "I dreamt b.", { nickname: "P", state: state({ O: 5 }) })).toMatch(/Keep more of the all-at-once telling/);
+    expect(mergeAsk("I dreamt a.", "I dreamt b.", { nickname: "P", state: state({ O: -4 }) })).toMatch(/Keep more of the in-order telling/);
+    expect(mergeAsk("I dreamt a.", "I dreamt b.", { nickname: "P", state: state({ O: 3 }) })).toBe(mergeAsk("I dreamt a.", "I dreamt b.", { nickname: "P" }));
+  });
+});

@@ -319,11 +319,19 @@ export function clarityAsk(c: Clarity | null | undefined): string {
               : `\nYou remember little of it clearly: from the start, ${rest}.`;
 }
 export type Write = (system: string, user: string, most: number) => Promise<string | null>;
+// T-831 (the dreams plan, Task 6): openness tilts the joined telling toward one of the two in its clear part -- the
+// unclear part keeps C-486's rule (its type's side). DRAFT.
+export function tiltAsk(s: State | null | undefined): string {
+  const o = s?.nature.O ?? 0;
+  if (o >= STANDS_OUT) return " Keep more of the all-at-once telling than the other: let one thing become another.";
+  if (o <= -STANDS_OUT) return " Keep more of the in-order telling than the other: let it go as it went.";
+  return "";
+}
 export function mergeAsk(left: string, right: string, w: Dreamer | null = null, clarity?: Clarity | null): string {
   const trainer = w?.trainer || "your trainer";
   return `You told last night's dream two ways.\nIN ORDER: ${left}\nALL AT ONCE: ${right}\n` +
     "Now tell it once, whole: keep what the in-order telling knows of what came after what, and what the all-at-once " +
-    "telling knows of images and feeling, and let each correct the other." + clarityAsk(clarity) + " Begin with the words \"I dreamt\", first person, " +
+    "telling knows of images and feeling, and let each correct the other." + tiltAsk(w?.state) + clarityAsk(clarity) + " Begin with the words \"I dreamt\", first person, " +
     `past tense, four or five sentences, under 420 characters, told to ${trainer} in your own voice. Then give it a title: ` +
     "two to five words that are the dream itself -- an image from it, not a summary and not a moral. " +
     "And name the one body centre the dream lived in, the one it was most about: ROOT (safety, ground, home), SACRAL " +

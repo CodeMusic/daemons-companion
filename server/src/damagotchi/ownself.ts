@@ -3,7 +3,7 @@
 import type { SelfFacts } from "./self.js";
 
 /** what is one daemon's and no other's: its care, feelings, dream, bond and memory */
-export type OwnLife = Required<Pick<SelfFacts, "life" | "feelings" | "dream" | "friendship" | "yesterday" | "month" | "kept">>;
+export type OwnLife = Required<Pick<SelfFacts, "life" | "feelings" | "dream" | "friendship" | "yesterday" | "month" | "kept">> & Pick<SelfFacts, "state">;   // T-831: its own State
 
 export function ownFacts(base: SelfFacts, own: OwnLife): SelfFacts {
   return { ...base, ...own };

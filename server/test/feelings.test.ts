@@ -1,59 +1,60 @@
+// T-831: the bridge -- ONE MIND's State read back as the old five (GLAD, MAD, SAD, CALM, RESTLESS), for every reader of
+// Feelings not yet moved onto State (voices, the easel, intuition, sleep sounds)
 import { describe, expect, it } from "vitest";
-import { feelings, derived, HALF_LIFE_MS } from "../src/psyche/feelings.js";
-import type { Interaction } from "../src/damagotchi/life.js";
+import { feelingsOf, derived } from "../src/psyche/feelings.js";
+import { DEFAULT_CONFIG, mindNew, mindRead, type Nature, type State } from "../src/psyche/mind/index.js";
+import { Store } from "../src/shared/db.js";
+import { daemonFeelings, daemonState } from "../src/core.js";
 
-const at = (d: number, h: number, m: number, kind: string): Interaction => ({ at: new Date(2026, 9, d, h, m).toISOString(), kind });
-const when = (d: number, h: number, m = 0) => new Date(2026, 9, d, h, m);
+const ZERO: Nature = { O: 0, C: 0, E: 0, A: 0, N: 0 };
+const T = Date.parse("2026-10-12T12:00:00Z");
+const atRest = (n: Partial<Nature> = {}): State => mindRead(mindNew({ ...ZERO, ...n }, T), T, DEFAULT_CONFIG);
 
-describe("the daemon's feelings (C-120)", () => {
-  it("is glad when it has just eaten, and half as glad three hours later", () => {
-    const fed = [at(12, 12, 0, "feed")];
-    const now = feelings(fed, when(12, 12, 1)).glad, later = feelings(fed, when(12, 15, 1)).glad;
-    expect(now).toBeGreaterThan(11);
-    expect(later / now).toBeCloseTo(0.5, 1);
-    expect(HALF_LIFE_MS).toBe(3 * 3600000);
+describe("the bridge to the old five feelings (T-831)", () => {
+  it("reads a mind at rest as nothing felt, answering nothing", () => {
+    const f = feelingsOf(atRest(), T);
+    expect([f.glad, f.mad, f.sad, f.calm, f.restless]).toEqual([0, 0, 0, 0, 0]);
+    expect(f.strongest).toBeNull();
   });
 
-  it("knows what it is answering: the event whose push is largest now -- near in time and strong in kind", () => {
-    const f = feelings([at(12, 9, 0, "step"), at(12, 12, 0, "water")], when(12, 12, 5));
-    expect(f.strongest?.kind).toBe("water");                 // the step was bigger, but three hours ago
-    const g = feelings([at(12, 11, 50, "step"), at(12, 12, 0, "water")], when(12, 12, 5));
-    expect(g.strongest?.kind).toBe("step");                  // ten minutes apart, the step is the stronger
+  it("reads AFRAID as CALM's far side: afraid 6 above its base is calm -60", () => {
+    const s = atRest();
+    expect(feelingsOf({ ...s, mood: { ...s.mood, afraid: 6 } }, T).calm).toBe(-60);
   });
 
-  it("is sad for a meal time passed with nothing eaten -- only once it has a history with you", () => {
-    const f = feelings([at(12, 8, 0, "water")], when(12, 15, 0));      // lunch (11-14) went by
-    expect(f.sad).toBeGreaterThan(0);
-    expect(f.strongest?.kind).toBe("missed-meal");
-    expect(derived([], when(12, 15, 0))).toEqual([]);                  // a daemon just come out misses nothing
+  it("shows only half a gloomy nature's base: at rest it is neither glad nor sad", () => {
+    const s = atRest({ N: 9 });
+    expect(s.base.glad).toBeLessThan(0);
+    const f = feelingsOf(s, T);
+    expect(f.glad).toBe(0);
+    expect(f.sad).toBe(0);
   });
 
-  it("is woken, a little cross and startled, when tended while it sleeps -- once, not for every care after", () => {
-    const night = [at(12, 22, 0, "sleep"), at(13, 2, 0, "feed"), at(13, 2, 1, "water")];
-    expect(derived(night, when(13, 3, 0)).filter((e) => e.kind === "woken")).toHaveLength(1);
-    const f = feelings(night, when(13, 2, 5));
-    expect(f.mad).toBeGreaterThan(0);
-    expect(f.calm).toBeLessThan(f.glad);
-    expect(derived([at(12, 22, 0, "sleep"), at(13, 8, 0, "feed")], when(13, 9, 0)).some((e) => e.kind === "woken")).toBe(false);   // morning: no
+  it("maps a cause on a new mood to the old feeling it leans on, and afraid to calm, negated", () => {
+    const s = atRest();
+    const lonely = feelingsOf({ ...s, strongest: { kind: "alone", why: "", at: T, axis: "companionship", size: -2 } }, T);
+    expect(lonely.strongest).toMatchObject({ kind: "alone", axis: "sad", now: 20, at: new Date(T).toISOString() });
+    const scared = feelingsOf({ ...s, strongest: { kind: "lost", why: "", at: T - 2 * 3600000, axis: "afraid", size: 1 } }, T);
+    expect(scared.strongest).toMatchObject({ axis: "calm", now: -5 });   // half its push left, after half the return
   });
 
-  it("is uneasy left up alone at night, and calm when put to bed", () => {
-    expect(feelings([at(12, 19, 0, "feed")], when(12, 23, 10)).calm).toBeLessThan(0);
-    expect(feelings([at(12, 19, 0, "feed"), at(12, 21, 0, "sleep")], when(12, 23, 10)).calm).toBeGreaterThan(0);
+  it("is glad on the hub an hour after a meal, and knows the meal is why", () => {
+    const store = new Store(":memory:"), now = new Date("2026-10-12T12:00:00Z");
+    store.logInteraction("feed", null, new Date(now.getTime() - 3600000));
+    const f = daemonFeelings(store, now);
+    expect(f.glad).toBeGreaterThan(0);
+    expect(f.strongest?.kind).toBe("feed");
+    expect(daemonState(store, now).strongest?.kind).toBe("feed");
   });
 
-  it("grows restless in empty time, and settles the moment you do something together", () => {
-    const fed = [at(12, 9, 0, "feed")];
-    expect(feelings(fed, when(12, 10, 30)).restless).toBe(0);
-    expect(feelings(fed, when(12, 14, 0)).restless).toBeGreaterThan(30);
-    expect(feelings([...fed, at(12, 13, 55, "train")], when(12, 14, 0)).restless).toBe(0);
+  it("reads a species' nature when it is given one", () => {
+    const store = new Store(":memory:"), now = new Date("2026-10-12T12:00:00Z");
+    expect(daemonState(store, now, null, 1).nature).toMatchObject({ O: 6, A: 3 });
+    expect(daemonState(store, now).nature).toEqual(ZERO);
   });
 
-  it("stays within its bounds, and never goes below nothing for the three that have no far side", () => {
-    const lots = Array.from({ length: 30 }, (_, i) => at(12, 12, i, "feed"));
-    const f = feelings(lots, when(12, 12, 30));
-    expect(f.glad).toBe(100);
-    for (const a of ["glad", "mad", "sad", "restless"] as const) expect(f[a]).toBeGreaterThanOrEqual(0);
-    expect(f.calm).toBeGreaterThanOrEqual(-100);
+  it("still tells the clock's own events (the feed's, re-exported)", () => {
+    const at = (h: number, kind: string) => ({ at: new Date(2026, 9, 12, h).toISOString(), kind });
+    expect(derived([at(8, "water")], new Date(2026, 9, 12, 15)).some((e) => e.kind === "missed-meal")).toBe(true);
   });
 });

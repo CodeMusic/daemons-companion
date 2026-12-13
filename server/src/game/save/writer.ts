@@ -41,7 +41,10 @@ export interface SyncResult { save: Uint8Array; answered: Answer[]; refused: str
                               sounded: { personality: number; level: Sounding }[];   // C-195: each carried daemon given a level
                               traded: { id: string; out: number; in: number; species: number; nickname: string; where: "party" | "box" | "bag" | "pc"; gave?: boolean;
                                         item?: { id: number; count: number } }[];   // C-219; gave and item: C-223
-                              tradeWaits: { id: string; why: string }[] }
+                              tradeWaits: { id: string; why: string }[];
+                              minded: number[] }   // T-849: each daemon (by personality) whose mind was written home
+// T-849: a daemon's mind, packed for its record (psyche/mind/pack.ts), and the clock the game stamps it by (1: the cartridge's)
+export interface MindHome { personality: number; packed: { contest: number[]; filler: number; ribbons: number }; clock: 0 | 1 }
 // C-15: what the companion met nearby since the last SYNC -- species to mark SEEN (by national number), and how much
 // friendship the carried daemon gained by it
 export interface Meetings { seen: number[]; friendship: number }
@@ -77,7 +80,7 @@ export function answerRequests(save: Uint8Array, l: Layout = LAYOUT): { save: Ui
 export function syncSave(save: Uint8Array, opts: { link: boolean; met?: Meetings; grow?: Growth | Growth[]; money?: number;
                                              house?: number; houseAt?: number | null; evolve?: Evolve[]; gift?: Gift;
                                              sounding?: Sounding; vars?: Record<number, number>; trade?: TradeIn[]; itemPockets?: Pockets;
-                                             locks?: number[]; spellcraft?: number }, l: Layout = LAYOUT): SyncResult {
+                                             locks?: number[]; spellcraft?: number; minds?: MindHome[] }, l: Layout = LAYOUT): SyncResult {
   const a = readSlot(save, 0, l), b = readSlot(save, 1, l);
   if (!a && !b) throw new Error("neither save slot is valid -- not a DAEMONS save, or a damaged one");
   const index: 0 | 1 = a && (!b || newer(a, b)) ? 0 : 1;
@@ -249,6 +252,39 @@ export function syncSave(save: Uint8Array, opts: { link: boolean; met?: Meetings
     if (home.d.nickname === oldName && newName) rec.set(encodeText(newName, 10), 8);   // its own name, not one given it
     for (let k = 0; k < l.pokemon_size; k++) { const b = at(home.recStart + k); if (out[b.byte] !== rec[k]) { out[b.byte] = rec[k]; touched.add(b.id); } }
     evolved.push({ nickname: home.d.nickname, personality: ev.personality, from, to: ev.species });
+  }
+  // T-849 (ONE MIND part 5, CALL HOME): the mind it had here, written once it is HOME (answered home now, or brought
+  // home by the game) into its record's compact mind -- the six condition bytes, Substruct0's filler and the five
+  // contest ranks -- with INIT and CLOCK (unusedRibbons bits 0 and 1: the clock the game stamps it by) set. Kept as they
+  // were: BEAUTY's top bit (FEEBAS, T-471), the filler's bit 0, the ribbons word's other bits (the C-184 marker among
+  // them) and the flags byte (the SWAP marker). Written only to a record whose own build knows the layout (its format
+  // bit, or the save's other daemons'): a save from before part 4 is never given one.
+  const minded: number[] = [];
+  const knows = party.some((p) => p.d && ((p.d.mindBytes.filler >>> 1) & 1));
+  for (const m of knows ? opts.minds ?? [] : []) {
+    const home = party.find((p) => p.d && p.d.away && p.d.personality >>> 0 === m.personality >>> 0 && !awayAfter(p));
+    if (!home || !home.d) continue;
+    const rec = new Uint8Array(l.pokemon_size);
+    for (let k = 0; k < l.pokemon_size; k++) rec[k] = out[at(home.recStart + k).byte];
+    const v = new DataView(rec.buffer);
+    const key = (m.personality ^ v.getUint32(4, true)) >>> 0;
+    const plain = new DataView(new ArrayBuffer(48));
+    for (let k = 0; k < 48; k += 4) plain.setUint32(k, (v.getUint32(32 + k, true) ^ key) >>> 0, true);
+    const order = ORDERS[m.personality % 24];
+    const growth = order.indexOf("G") * 12, evAt = order.indexOf("E") * 12, misc = order.indexOf("M") * 12;
+    m.packed.contest.slice(0, 6).forEach((b, k) => {
+      const keep = k === 1 ? plain.getUint8(evAt + 7) & 0x80 : 0;
+      plain.setUint8(evAt + 6 + k, ((k === 1 ? b & 0x7f : b) | keep) & 0xff);
+    });
+    plain.setUint16(growth + 10, (plain.getUint16(growth + 10, true) & 1) | (m.packed.filler & 0xfffe), true);
+    const word = plain.getUint32(misc + 8, true);
+    plain.setUint32(misc + 8, ((word & ~0x7fff & ~(1 << 28)) | (m.packed.ribbons & 0x7fff) | (1 << 27) | (m.clock ? 1 << 28 : 0)) >>> 0, true);
+    let sum = 0;
+    for (let k = 0; k < 48; k += 2) sum = (sum + plain.getUint16(k, true)) & 0xffff;
+    v.setUint16(28, sum, true);
+    for (let k = 0; k < 48; k += 4) v.setUint32(32 + k, (plain.getUint32(k, true) ^ key) >>> 0, true);
+    for (let k = 28; k < 80; k++) { const b = at(home.recStart + k); if (out[b.byte] !== rec[k]) { out[b.byte] = rec[k]; touched.add(b.id); } }
+    minded.push(m.personality >>> 0);
   }
   // C-185: a gift, into the first empty box slot -- a whole BoxPokemon made here: the player's own trainer (name, id,
   // gender), its species' own name, the level's experience, its IVs; AWAY set in the flags byte, and the game's marker
@@ -481,5 +517,5 @@ export function syncSave(save: Uint8Array, opts: { link: boolean; met?: Meetings
     const sector = out.subarray(off, off + l.sector_size);
     new DataView(out.buffer, off).setUint16(FOOTER_CHECKSUM, sectionChecksum(sector, sectionSize(id, l)), true);
   }
-  return { save: out, answered, refused, firstLink, recalledSeen, changed: touched.size > 0, newlySeen, friendship, grew, money, house, evolved, gifted, sounded, traded, tradeWaits };
+  return { save: out, answered, refused, firstLink, recalledSeen, changed: touched.size > 0, newlySeen, friendship, grew, money, house, evolved, gifted, sounded, traded, tradeWaits, minded };
 }

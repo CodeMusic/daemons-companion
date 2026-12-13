@@ -77,7 +77,7 @@ export function heldFacts(f: SelfFacts): SelfFacts {
 /** a guest's facts: the short self's own, with nothing of the trainer's -- no name, goal, memory, dream or day of theirs */
 export function guestFacts(f: SelfFacts): SelfFacts {
   return { nickname: f.nickname, name: f.name, types: f.types, level: f.level, gender: f.gender, entry: f.entry, said: f.said,
-           feelings: f.feelings ?? null, day: f.day, season: f.season };
+           feelings: f.feelings ?? null, state: f.state ?? null, day: f.day, season: f.season };
 }
 
 /** who else is in a group chat, and the rule that each speaks only for itself -- DRAFT */

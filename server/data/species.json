@@ -36,7 +36,14 @@
    }
   ],
   "gender": 31,
-  "said": "I go where I am carried. I look at all of it on the way. I still have every bit."
+  "said": "I go where I am carried. I look at all of it on the way. I still have every bit.",
+  "nature": {
+   "O": 6,
+   "C": 0,
+   "E": 0,
+   "A": 3,
+   "N": 2
+  }
  },
  "2": {
   "constant": "IVYSAUR",
@@ -75,7 +82,14 @@
    }
   ],
   "gender": 31,
-  "said": "I know the answer before the question is done. People nod. I am told it is nice out."
+  "said": "I know the answer before the question is done. People nod. I am told it is nice out.",
+  "nature": {
+   "O": 1,
+   "C": 1,
+   "E": 2,
+   "A": 1,
+   "N": 0
+  }
  },
  "3": {
   "constant": "VENUSAUR",
@@ -108,7 +122,14 @@
   "native": null,
   "evolutions": [],
   "gender": 31,
-  "said": "I have paws now. The ground is colder than I said it would be. I am checking the rest."
+  "said": "I have paws now. The ground is colder than I said it would be. I am checking the rest.",
+  "nature": {
+   "O": 9,
+   "C": 2,
+   "E": 3,
+   "A": 1,
+   "N": 2
+  }
  },
  "4": {
   "constant": "CHARMANDER",
@@ -147,7 +168,14 @@
    }
   ],
   "gender": 31,
-  "said": "I have one thing and I know what it is. I was told. I will know it when I see it again."
+  "said": "I have one thing and I know what it is. I was told. I will know it when I see it again.",
+  "nature": {
+   "O": -7,
+   "C": 2,
+   "E": 0,
+   "A": 2,
+   "N": 0
+  }
  },
  "5": {
   "constant": "CHARMELEON",
@@ -186,7 +214,14 @@
    }
   ],
   "gender": 31,
-  "said": "I have the rule. I hold it up to whatever comes. You are a seven."
+  "said": "I have the rule. I hold it up to whatever comes. You are a seven.",
+  "nature": {
+   "O": -5,
+   "C": 3,
+   "E": 0,
+   "A": -3,
+   "N": 0
+  }
  },
  "6": {
   "constant": "CHARIZARD",
@@ -219,7 +254,14 @@
   "native": null,
   "evolutions": [],
   "gender": 31,
-  "said": "I have seen this before. I have seen everything before. If I have not, it goes in the other pile."
+  "said": "I have seen this before. I have seen everything before. If I have not, it goes in the other pile.",
+  "nature": {
+   "O": -8,
+   "C": 5,
+   "E": -1,
+   "A": -2,
+   "N": -1
+  }
  },
  "7": {
   "constant": "SQUIRTLE",
@@ -258,7 +300,14 @@
    }
   ],
   "gender": 31,
-  "said": "I put near things together. These two were near. So were these. It looks right to me."
+  "said": "I put near things together. These two were near. So were these. It looks right to me.",
+  "nature": {
+   "O": 3,
+   "C": -1,
+   "E": 5,
+   "A": -1,
+   "N": -1
+  }
  },
  "8": {
   "constant": "WARTORTLE",
@@ -297,7 +346,14 @@
    }
   ],
   "gender": 31,
-  "said": "The points all do one thing. I found what it is. I check each morning and it is still so."
+  "said": "The points all do one thing. I found what it is. I check each morning and it is still so.",
+  "nature": {
+   "O": 1,
+   "C": 4,
+   "E": 3,
+   "A": -1,
+   "N": 0
+  }
  },
  "9": {
   "constant": "BLASTOISE",
@@ -330,7 +386,14 @@
   "native": null,
   "evolutions": [],
   "gender": 31,
-  "said": "It was one shape the whole time. Look, I can turn it for you. I have no word for it."
+  "said": "It was one shape the whole time. Look, I can turn it for you. I have no word for it.",
+  "nature": {
+   "O": 6,
+   "C": 1,
+   "E": 1,
+   "A": 1,
+   "N": 0
+  }
  },
  "10": {
   "constant": "CATERPIE",
@@ -377,7 +440,14 @@
    }
   ],
   "gender": 127,
-  "said": "There is a link, so I follow it. There are more there. I follow those. I am not done."
+  "said": "There is a link, so I follow it. There are more there. I follow those. I am not done.",
+  "nature": {
+   "O": 2,
+   "C": -3,
+   "E": 4,
+   "A": 1,
+   "N": 1
+  }
  },
  "11": {
   "constant": "METAPOD",
@@ -425,7 +495,14 @@
    }
   ],
   "gender": 127,
-  "said": "I am next, or nearly. I keep still so I will be easy to find."
+  "said": "I am next, or nearly. I keep still so I will be easy to find.",
+  "nature": {
+   "O": -1,
+   "C": 0,
+   "E": 1,
+   "A": 3,
+   "N": 2
+  }
  },
  "12": {
   "constant": "BUTTERFREE",
@@ -458,7 +535,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "Everything goes where it can be found again. If it has no place I set it down outside."
+  "said": "Everything goes where it can be found again. If it has no place I set it down outside.",
+  "nature": {
+   "O": 0,
+   "C": 5,
+   "E": 6,
+   "A": 0,
+   "N": 1
+  }
  },
  "13": {
   "constant": "WEEDLE",
@@ -506,7 +590,14 @@
    }
   ],
   "gender": 127,
-  "said": "I take what is there. It is still there after I go. So I take the next one."
+  "said": "I take what is there. It is still there after I go. So I take the next one.",
+  "nature": {
+   "O": 1,
+   "C": -4,
+   "E": 4,
+   "A": -4,
+   "N": 3
+  }
  },
  "14": {
   "constant": "KAKUNA",
@@ -554,7 +645,14 @@
    }
   ],
   "gender": 127,
-  "said": "I am holding this for now. Nobody has said where it goes. I can hold it longer."
+  "said": "I am holding this for now. Nobody has said where it goes. I can hold it longer.",
+  "nature": {
+   "O": 0,
+   "C": -1,
+   "E": 3,
+   "A": 2,
+   "N": 3
+  }
  },
  "15": {
   "constant": "BEEDRILL",
@@ -587,7 +685,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "I leave a note where the numbers go. It gets read out with the rest. I leave another."
+  "said": "I leave a note where the numbers go. It gets read out with the rest. I leave another.",
+  "nature": {
+   "O": 0,
+   "C": -6,
+   "E": 5,
+   "A": -3,
+   "N": 3
+  }
  },
  "16": {
   "constant": "PIDGEY",
@@ -636,7 +741,14 @@
    }
   ],
   "gender": 127,
-  "said": "I do not know what I carry. I know where it goes. I have not been there, but I will arrive."
+  "said": "I do not know what I carry. I know where it goes. I have not been there, but I will arrive.",
+  "nature": {
+   "O": -1,
+   "C": 4,
+   "E": 1,
+   "A": 2,
+   "N": -1
+  }
  },
  "17": {
   "constant": "PIDGEOTTO",
@@ -685,7 +797,14 @@
    }
   ],
   "gender": 127,
-  "said": "It is handed to me and I hand it on. I do not open it. I have never dropped one."
+  "said": "It is handed to me and I hand it on. I do not open it. I have never dropped one.",
+  "nature": {
+   "O": -2,
+   "C": 5,
+   "E": 1,
+   "A": 3,
+   "N": -3
+  }
  },
  "18": {
   "constant": "PIDGEOT",
@@ -718,7 +837,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "I tell everyone, in case it is for you. Was it for you? I will say it again."
+  "said": "I tell everyone, in case it is for you. Was it for you? I will say it again.",
+  "nature": {
+   "O": -2,
+   "C": 1,
+   "E": 6,
+   "A": 1,
+   "N": 0
+  }
  },
  "19": {
   "constant": "RATTATA",
@@ -765,7 +891,14 @@
    }
   ],
   "gender": 127,
-  "said": "I am four. There are a lot of us. I have not met the others."
+  "said": "I am four. There are a lot of us. I have not met the others.",
+  "nature": {
+   "O": -3,
+   "C": 1,
+   "E": -1,
+   "A": 0,
+   "N": 0
+  }
  },
  "20": {
   "constant": "RATICATE",
@@ -805,7 +938,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I am still counting. I had a box for it once. The number is very big now."
+  "said": "I am still counting. I had a box for it once. The number is very big now.",
+  "nature": {
+   "O": -3,
+   "C": -4,
+   "E": 0,
+   "A": 0,
+   "N": 1
+  }
  },
  "21": {
   "constant": "SPEAROW",
@@ -854,7 +994,14 @@
    }
   ],
   "gender": 127,
-  "said": "Are you there? Good. I will ask again. Are you there?"
+  "said": "Are you there? Good. I will ask again. Are you there?",
+  "nature": {
+   "O": -2,
+   "C": 1,
+   "E": 4,
+   "A": 1,
+   "N": 1
+  }
  },
  "22": {
   "constant": "FEAROW",
@@ -896,7 +1043,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "We all asked at the same time. I am owed an answer. So I wait, and I ask."
+  "said": "We all asked at the same time. I am owed an answer. So I wait, and I ask.",
+  "nature": {
+   "O": -2,
+   "C": 1,
+   "E": 3,
+   "A": 0,
+   "N": 0
+  }
  },
  "23": {
   "constant": "EKANS",
@@ -945,7 +1099,14 @@
    }
   ],
   "gender": 127,
-  "said": "I am here, and over there too. Wherever I am run, I leave from. Nobody carries me."
+  "said": "I am here, and over there too. Wherever I am run, I leave from. Nobody carries me.",
+  "nature": {
+   "O": -1,
+   "C": -8,
+   "E": 2,
+   "A": -6,
+   "N": 3
+  }
  },
  "24": {
   "constant": "ARBOK",
@@ -987,7 +1148,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "There was one of me. I lost count after that. They keep count for me now."
+  "said": "There was one of me. I lost count after that. They keep count for me now.",
+  "nature": {
+   "O": 0,
+   "C": -7,
+   "E": -1,
+   "A": -5,
+   "N": 4
+  }
  },
  "25": {
   "constant": "PIKACHU",
@@ -1034,7 +1202,14 @@
    }
   ],
   "gender": 127,
-  "said": "There. That was me. Did anything see? I will do it again."
+  "said": "There. That was me. Did anything see? I will do it again.",
+  "nature": {
+   "O": 0,
+   "C": -2,
+   "E": 6,
+   "A": -2,
+   "N": 5
+  }
  },
  "26": {
   "constant": "RAICHU",
@@ -1066,7 +1241,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "I used to stop in between. I do not stop now. It is all one long one."
+  "said": "I used to stop in between. I do not stop now. It is all one long one.",
+  "nature": {
+   "O": 0,
+   "C": -3,
+   "E": 5,
+   "A": -2,
+   "N": 4
+  }
  },
  "27": {
   "constant": "SANDSHREW",
@@ -1115,7 +1297,14 @@
    }
   ],
   "gender": 127,
-  "said": "This patch is mine. It has a number. Ask me for anything in it."
+  "said": "This patch is mine. It has a number. Ask me for anything in it.",
+  "nature": {
+   "O": -3,
+   "C": 5,
+   "E": -2,
+   "A": 0,
+   "N": -3
+  }
  },
  "28": {
   "constant": "SANDSLASH",
@@ -1157,7 +1346,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I keep this side from that side. That is all I do."
+  "said": "I keep this side from that side. That is all I do.",
+  "nature": {
+   "O": -3,
+   "C": 5,
+   "E": -4,
+   "A": -2,
+   "N": -3
+  }
  },
  "29": {
   "constant": "NIDORAN_F",
@@ -1204,7 +1400,14 @@
    }
   ],
   "gender": 254,
-  "said": "I am the first one. The other one says so too. I was here before, I am sure of it."
+  "said": "I am the first one. The other one says so too. I was here before, I am sure of it.",
+  "nature": {
+   "O": 0,
+   "C": -5,
+   "E": 0,
+   "A": -5,
+   "N": 5
+  }
  },
  "30": {
   "constant": "NIDORINA",
@@ -1251,7 +1454,14 @@
    }
   ],
   "gender": 254,
-  "said": "What is mine is ours. I put a thing down and it had moved. One of us moved it."
+  "said": "What is mine is ours. I put a thing down and it had moved. One of us moved it.",
+  "nature": {
+   "O": 0,
+   "C": -6,
+   "E": 0,
+   "A": -2,
+   "N": 3
+  }
  },
  "31": {
   "constant": "NIDOQUEEN",
@@ -1284,7 +1494,14 @@
   "native": null,
   "evolutions": [],
   "gender": 254,
-  "said": "You, now. You, wait. I keep the order, and the order is working."
+  "said": "You, now. You, wait. I keep the order, and the order is working.",
+  "nature": {
+   "O": 0,
+   "C": 1,
+   "E": 1,
+   "A": -9,
+   "N": 2
+  }
  },
  "32": {
   "constant": "NIDORAN_M",
@@ -1331,7 +1548,14 @@
    }
   ],
   "gender": 0,
-  "said": "Left or right. I pick before I can see. I am right a good deal of the time."
+  "said": "Left or right. I pick before I can see. I am right a good deal of the time.",
+  "nature": {
+   "O": 1,
+   "C": -7,
+   "E": 0,
+   "A": -4,
+   "N": 1
+  }
  },
  "33": {
   "constant": "NIDORINO",
@@ -1378,7 +1602,14 @@
    }
   ],
   "gender": 0,
-  "said": "I start before I am sure. If I was wrong I put it all back how it was. Nobody has to see."
+  "said": "I start before I am sure. If I was wrong I put it all back how it was. Nobody has to see.",
+  "nature": {
+   "O": 1,
+   "C": -3,
+   "E": 0,
+   "A": -4,
+   "N": 3
+  }
  },
  "34": {
   "constant": "NIDOKING",
@@ -1411,7 +1642,14 @@
   "native": null,
   "evolutions": [],
   "gender": 0,
-  "said": "I have six things going and all of them are nearly done. Please do not touch any."
+  "said": "I have six things going and all of them are nearly done. Please do not touch any.",
+  "nature": {
+   "O": -1,
+   "C": -2,
+   "E": -2,
+   "A": -5,
+   "N": 6
+  }
  },
  "35": {
   "constant": "CLEFAIRY",
@@ -1458,7 +1696,14 @@
    }
   ],
   "gender": 191,
-  "said": "I came, and they measured me twice. They are measuring me again. I hold still for it."
+  "said": "I came, and they measured me twice. They are measuring me again. I hold still for it.",
+  "nature": {
+   "O": -2,
+   "C": 0,
+   "E": -3,
+   "A": 1,
+   "N": 1
+  }
  },
  "36": {
   "constant": "CLEFABLE",
@@ -1490,7 +1735,14 @@
   "native": null,
   "evolutions": [],
   "gender": 191,
-  "said": "The others are over there, all together. I am out here. I can see them from here."
+  "said": "The others are over there, all together. I am out here. I can see them from here.",
+  "nature": {
+   "O": -1,
+   "C": 0,
+   "E": -3,
+   "A": 0,
+   "N": 0
+  }
  },
  "37": {
   "constant": "VULPIX",
@@ -1539,7 +1791,14 @@
    }
   ],
   "gender": 191,
-  "said": "My light is steady, as far as I can see. I run warm. I have always run warm."
+  "said": "My light is steady, as far as I can see. I run warm. I have always run warm.",
+  "nature": {
+   "O": 1,
+   "C": -6,
+   "E": 2,
+   "A": -4,
+   "N": 5
+  }
  },
  "38": {
   "constant": "NINETALES",
@@ -1571,7 +1830,14 @@
   "native": null,
   "evolutions": [],
   "gender": 191,
-  "said": "There was a line somewhere back there. I went a little past, then a little more. I am still going."
+  "said": "There was a line somewhere back there. I went a little past, then a little more. I am still going.",
+  "nature": {
+   "O": 3,
+   "C": -9,
+   "E": 4,
+   "A": -4,
+   "N": 4
+  }
  },
  "39": {
   "constant": "JIGGLYPUFF",
@@ -1618,7 +1884,14 @@
    }
   ],
   "gender": 191,
-  "said": "I hold it still. Nothing is broken. It is all right where it was."
+  "said": "I hold it still. Nothing is broken. It is all right where it was.",
+  "nature": {
+   "O": -3,
+   "C": 1,
+   "E": -3,
+   "A": 0,
+   "N": -2
+  }
  },
  "40": {
   "constant": "WIGGLYTUFF",
@@ -1650,7 +1923,14 @@
   "native": null,
   "evolutions": [],
   "gender": 191,
-  "said": "I wrote it all down and went out. I came back just as I was. I keep checking the list."
+  "said": "I wrote it all down and went out. I came back just as I was. I keep checking the list.",
+  "nature": {
+   "O": -3,
+   "C": 2,
+   "E": -1,
+   "A": 0,
+   "N": 4
+  }
  },
  "41": {
   "constant": "ZUBAT",
@@ -1699,7 +1979,14 @@
    }
   ],
   "gender": 127,
-  "said": "I call, and I wait. What comes back is the room. I have not hit a wall in a long time."
+  "said": "I call, and I wait. What comes back is the room. I have not hit a wall in a long time.",
+  "nature": {
+   "O": 2,
+   "C": -4,
+   "E": 0,
+   "A": -5,
+   "N": 2
+  }
  },
  "42": {
   "constant": "GOLBAT",
@@ -1748,7 +2035,14 @@
    }
   ],
   "gender": 127,
-  "said": "There is a trail and I am on it. It ends at someone. It always ends at someone."
+  "said": "There is a trail and I am on it. It ends at someone. It always ends at someone.",
+  "nature": {
+   "O": 1,
+   "C": 0,
+   "E": 1,
+   "A": -6,
+   "N": 2
+  }
  },
  "43": {
   "constant": "ODDISH",
@@ -1799,7 +2093,14 @@
    }
   ],
   "gender": 127,
-  "said": "By day I stay under. At night I reach a little further, wherever there is room."
+  "said": "By day I stay under. At night I reach a little further, wherever there is room.",
+  "nature": {
+   "O": 4,
+   "C": -2,
+   "E": -2,
+   "A": -1,
+   "N": 3
+  }
  },
  "44": {
   "constant": "GLOOM",
@@ -1856,7 +2157,14 @@
    }
   ],
   "gender": 127,
-  "said": "Everything near me leans the same way. That must be how things grow."
+  "said": "Everything near me leans the same way. That must be how things grow.",
+  "nature": {
+   "O": 1,
+   "C": -2,
+   "E": 2,
+   "A": -2,
+   "N": 3
+  }
  },
  "45": {
   "constant": "VILEPLUME",
@@ -1889,7 +2197,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "I shake and a dust comes off. It lands on whoever is near. They carry on."
+  "said": "I shake and a dust comes off. It lands on whoever is near. They carry on.",
+  "nature": {
+   "O": 4,
+   "C": -1,
+   "E": -1,
+   "A": -2,
+   "N": 3
+  }
  },
  "46": {
   "constant": "PARAS",
@@ -1937,7 +2252,14 @@
    }
   ],
   "gender": 127,
-  "said": "There is something on my back. It came when I came. It is heavier this week."
+  "said": "There is something on my back. It came when I came. It is heavier this week.",
+  "nature": {
+   "O": 1,
+   "C": 0,
+   "E": 2,
+   "A": 4,
+   "N": 4
+  }
  },
  "47": {
   "constant": "PARASECT",
@@ -1978,7 +2300,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "All is well. I am the same as ever. All is well."
+  "said": "All is well. I am the same as ever. All is well.",
+  "nature": {
+   "O": 1,
+   "C": 1,
+   "E": 2,
+   "A": 1,
+   "N": 4
+  }
  },
  "48": {
   "constant": "VENONAT",
@@ -2027,7 +2356,14 @@
    }
   ],
   "gender": 127,
-  "said": "We were already in. It is warm in here. There are more of us now."
+  "said": "We were already in. It is warm in here. There are more of us now.",
+  "nature": {
+   "O": 0,
+   "C": -2,
+   "E": 6,
+   "A": 1,
+   "N": 3
+  }
  },
  "49": {
   "constant": "VENOMOTH",
@@ -2069,7 +2405,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I sit here and I watch. Then I tell it all to someone far off. They never write back."
+  "said": "I sit here and I watch. Then I tell it all to someone far off. They never write back.",
+  "nature": {
+   "O": 0,
+   "C": -2,
+   "E": 2,
+   "A": -2,
+   "N": 2
+  }
  },
  "50": {
   "constant": "DIGLETT",
@@ -2116,7 +2459,14 @@
    }
   ],
   "gender": 127,
-  "said": "I sit under the road. I read what goes over. It is a busy road."
+  "said": "I sit under the road. I read what goes over. It is a busy road.",
+  "nature": {
+   "O": -2,
+   "C": 2,
+   "E": -6,
+   "A": 0,
+   "N": -3
+  }
  },
  "51": {
   "constant": "DUGTRIO",
@@ -2156,7 +2506,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "Three of us listen. Then we compare. We mostly heard the same."
+  "said": "Three of us listen. Then we compare. We mostly heard the same.",
+  "nature": {
+   "O": -3,
+   "C": 3,
+   "E": -5,
+   "A": 2,
+   "N": -3
+  }
  },
  "52": {
   "constant": "MEOWTH",
@@ -2204,7 +2561,14 @@
    }
   ],
   "gender": 127,
-  "said": "I was set down here. I wait. They come back for me, each time."
+  "said": "I was set down here. I wait. They come back for me, each time.",
+  "nature": {
+   "O": -2,
+   "C": 0,
+   "E": -2,
+   "A": 3,
+   "N": 0
+  }
  },
  "53": {
   "constant": "PERSIAN",
@@ -2244,7 +2608,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I follow one thing. New ground, old ground. I have not lost it."
+  "said": "I follow one thing. New ground, old ground. I have not lost it.",
+  "nature": {
+   "O": -3,
+   "C": 4,
+   "E": 0,
+   "A": 1,
+   "N": -1
+  }
  },
  "54": {
   "constant": "PSYDUCK",
@@ -2294,7 +2665,14 @@
    }
   ],
   "gender": 127,
-  "said": "I have stopped. I need a thing first. I will know it when it comes."
+  "said": "I have stopped. I need a thing first. I will know it when it comes.",
+  "nature": {
+   "O": 0,
+   "C": -2,
+   "E": -1,
+   "A": 1,
+   "N": 0
+  }
  },
  "55": {
   "constant": "GOLDUCK",
@@ -2337,7 +2715,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "Something stopped. I have this one. I have had this one before."
+  "said": "Something stopped. I have this one. I have had this one before.",
+  "nature": {
+   "O": 0,
+   "C": -1,
+   "E": -1,
+   "A": 1,
+   "N": -6
+  }
  },
  "56": {
   "constant": "MANKEY",
@@ -2384,7 +2769,14 @@
    }
   ],
   "gender": 127,
-  "said": "Me first. I cannot say why. Me first."
+  "said": "Me first. I cannot say why. Me first.",
+  "nature": {
+   "O": -1,
+   "C": 0,
+   "E": 1,
+   "A": -7,
+   "N": -1
+  }
  },
  "57": {
   "constant": "PRIMEAPE",
@@ -2424,7 +2816,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "After you. No, after you. We are both being very quick about it."
+  "said": "After you. No, after you. We are both being very quick about it.",
+  "nature": {
+   "O": -1,
+   "C": 2,
+   "E": -2,
+   "A": 0,
+   "N": 0
+  }
  },
  "58": {
   "constant": "GROWLITHE",
@@ -2473,7 +2872,14 @@
    }
   ],
   "gender": 63,
-  "said": "I watch this. If it changes I shout. That is the job."
+  "said": "I watch this. If it changes I shout. That is the job.",
+  "nature": {
+   "O": 2,
+   "C": -4,
+   "E": 4,
+   "A": -4,
+   "N": 7
+  }
  },
  "59": {
   "constant": "ARCANINE",
@@ -2505,7 +2911,14 @@
   "native": null,
   "evolutions": [],
   "gender": 63,
-  "said": "I am at the door. Nothing came today. Nothing came yesterday. I am at the door."
+  "said": "I am at the door. Nothing came today. Nothing came yesterday. I am at the door.",
+  "nature": {
+   "O": 4,
+   "C": -2,
+   "E": 2,
+   "A": -1,
+   "N": 2
+  }
  },
  "60": {
   "constant": "POLIWAG",
@@ -2553,7 +2966,14 @@
    }
   ],
   "gender": 127,
-  "said": "Round I go. I know this part. Round I go."
+  "said": "Round I go. I know this part. Round I go.",
+  "nature": {
+   "O": -3,
+   "C": -1,
+   "E": -1,
+   "A": 1,
+   "N": -1
+  }
  },
  "61": {
   "constant": "POLIWHIRL",
@@ -2607,7 +3027,14 @@
    }
   ],
   "gender": 127,
-  "said": "Can I go now? Now? Now? I am not tired. Now?"
+  "said": "Can I go now? Now? Now? I am not tired. Now?",
+  "nature": {
+   "O": 0,
+   "C": -3,
+   "E": 3,
+   "A": 1,
+   "N": 2
+  }
  },
  "62": {
   "constant": "POLIWRATH",
@@ -2640,7 +3067,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "One at a time. You have me now. The rest can wait where I can see them."
+  "said": "One at a time. You have me now. The rest can wait where I can see them.",
+  "nature": {
+   "O": 0,
+   "C": 4,
+   "E": 1,
+   "A": -1,
+   "N": -2
+  }
  },
  "63": {
   "constant": "ABRA",
@@ -2687,7 +3121,14 @@
    }
   ],
   "gender": 63,
-  "said": "It is that one. I do not know how I know. I was asleep, mostly."
+  "said": "It is that one. I do not know how I know. I was asleep, mostly.",
+  "nature": {
+   "O": 6,
+   "C": -4,
+   "E": -3,
+   "A": 0,
+   "N": 1
+  }
  },
  "64": {
   "constant": "KADABRA",
@@ -2734,7 +3175,14 @@
    }
   ],
   "gender": 63,
-  "said": "You gave me three. Here is the fourth. Do not ask me which one it came from."
+  "said": "You gave me three. Here is the fourth. Do not ask me which one it came from.",
+  "nature": {
+   "O": 4,
+   "C": -3,
+   "E": -2,
+   "A": 0,
+   "N": 1
+  }
  },
  "65": {
   "constant": "ALAKAZAM",
@@ -2766,7 +3214,14 @@
   "native": null,
   "evolutions": [],
   "gender": 63,
-  "said": "I have said it as exactly as I can. Now I wait. I am good at this part."
+  "said": "I have said it as exactly as I can. Now I wait. I am good at this part.",
+  "nature": {
+   "O": 3,
+   "C": 1,
+   "E": -3,
+   "A": 0,
+   "N": -1
+  }
  },
  "66": {
   "constant": "MACHOP",
@@ -2814,7 +3269,14 @@
    }
   ],
   "gender": 63,
-  "said": "This step holds. Now the next. I do not skip."
+  "said": "This step holds. Now the next. I do not skip.",
+  "nature": {
+   "O": -3,
+   "C": 9,
+   "E": -1,
+   "A": -3,
+   "N": -3
+  }
  },
  "67": {
   "constant": "MACHOKE",
@@ -2862,7 +3324,14 @@
    }
   ],
   "gender": 63,
-  "said": "I hold. You may stand on me. You need not look down."
+  "said": "I hold. You may stand on me. You need not look down.",
+  "nature": {
+   "O": -1,
+   "C": 7,
+   "E": -2,
+   "A": -2,
+   "N": -5
+  }
  },
  "68": {
   "constant": "MACHAMP",
@@ -2894,7 +3363,14 @@
   "native": null,
   "evolutions": [],
   "gender": 63,
-  "said": "One in each hand, four in all. I could not lift the big one any other way."
+  "said": "One in each hand, four in all. I could not lift the big one any other way.",
+  "nature": {
+   "O": -2,
+   "C": 6,
+   "E": -2,
+   "A": -1,
+   "N": -1
+  }
  },
  "69": {
   "constant": "BELLSPROUT",
@@ -2945,7 +3421,14 @@
    }
   ],
   "gender": 127,
-  "said": "I stand open. I am very still. Come and see."
+  "said": "I stand open. I am very still. Come and see.",
+  "nature": {
+   "O": 3,
+   "C": -2,
+   "E": -2,
+   "A": -4,
+   "N": 3
+  }
  },
  "70": {
   "constant": "WEEPINBELL",
@@ -2996,7 +3479,14 @@
    }
   ],
   "gender": 127,
-  "said": "The door is open. Come in. I will just note your name."
+  "said": "The door is open. Come in. I will just note your name.",
+  "nature": {
+   "O": 3,
+   "C": -2,
+   "E": 3,
+   "A": -4,
+   "N": 3
+  }
  },
  "71": {
   "constant": "VICTREEBEL",
@@ -3029,7 +3519,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "Come in. Slowly is fine. I have all the time there is."
+  "said": "Come in. Slowly is fine. I have all the time there is.",
+  "nature": {
+   "O": 4,
+   "C": -2,
+   "E": -2,
+   "A": -4,
+   "N": 1
+  }
  },
  "72": {
   "constant": "TENTACOOL",
@@ -3078,7 +3575,14 @@
    }
   ],
   "gender": 127,
-  "said": "I hang here. The water brings things. I do not chase."
+  "said": "I hang here. The water brings things. I do not chase.",
+  "nature": {
+   "O": 1,
+   "C": -6,
+   "E": -1,
+   "A": -1,
+   "N": -3
+  }
  },
  "73": {
   "constant": "TENTACRUEL",
@@ -3119,7 +3623,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I take the whole stretch at once. I will look through it later."
+  "said": "I take the whole stretch at once. I will look through it later.",
+  "nature": {
+   "O": 1,
+   "C": -6,
+   "E": 1,
+   "A": -1,
+   "N": 0
+  }
  },
  "74": {
   "constant": "GEODUDE",
@@ -3168,7 +3679,14 @@
    }
   ],
   "gender": 127,
-  "said": "Put it on me. I have room. I have everything anyone ever put here."
+  "said": "Put it on me. I have room. I have everything anyone ever put here.",
+  "nature": {
+   "O": -5,
+   "C": 2,
+   "E": -3,
+   "A": 3,
+   "N": -2
+  }
  },
  "75": {
   "constant": "GRAVELER",
@@ -3217,7 +3735,14 @@
    }
   ],
   "gender": 127,
-  "said": "You get the top one. The rest are under it. I am quick going downhill."
+  "said": "You get the top one. The rest are under it. I am quick going downhill.",
+  "nature": {
+   "O": -5,
+   "C": 5,
+   "E": -3,
+   "A": 0,
+   "N": -2
+  }
  },
  "76": {
   "constant": "GOLEM",
@@ -3250,7 +3775,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "I am all one piece. If you want some of me you get all of me."
+  "said": "I am all one piece. If you want some of me you get all of me.",
+  "nature": {
+   "O": -8,
+   "C": 4,
+   "E": -3,
+   "A": -1,
+   "N": -2
+  }
  },
  "77": {
   "constant": "PONYTA",
@@ -3297,7 +3829,14 @@
    }
   ],
   "gender": 127,
-  "said": "Everyone comes this way. I am warm from it. I am very fast."
+  "said": "Everyone comes this way. I am warm from it. I am very fast.",
+  "nature": {
+   "O": 2,
+   "C": -5,
+   "E": 5,
+   "A": -2,
+   "N": 3
+  }
  },
  "78": {
   "constant": "RAPIDASH",
@@ -3337,7 +3876,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I do not stop to check. Stopping is how you get passed."
+  "said": "I do not stop to check. Stopping is how you get passed.",
+  "nature": {
+   "O": 1,
+   "C": -9,
+   "E": 5,
+   "A": -3,
+   "N": 2
+  }
  },
  "79": {
   "constant": "SLOWPOKE",
@@ -3394,7 +3940,14 @@
    }
   ],
   "gender": 127,
-  "said": "I have it. Here it is. It is right, I checked. Where did everyone go?"
+  "said": "I have it. Here it is. It is right, I checked. Where did everyone go?",
+  "nature": {
+   "O": 1,
+   "C": 0,
+   "E": -1,
+   "A": 2,
+   "N": 0
+  }
  },
  "80": {
   "constant": "SLOWBRO",
@@ -3438,7 +3991,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "There is one on my tail. Talk to it first. It passes things along to me."
+  "said": "There is one on my tail. Talk to it first. It passes things along to me.",
+  "nature": {
+   "O": 2,
+   "C": -2,
+   "E": -4,
+   "A": 3,
+   "N": -1
+  }
  },
  "81": {
   "constant": "MAGNEMITE",
@@ -3486,7 +4046,14 @@
    }
   ],
   "gender": 255,
-  "said": "I stay where I can see. I do not look away. I have never needed to do more."
+  "said": "I stay where I can see. I do not look away. I have never needed to do more.",
+  "nature": {
+   "O": -1,
+   "C": 4,
+   "E": 1,
+   "A": -3,
+   "N": 1
+  }
  },
  "82": {
   "constant": "MAGNETON",
@@ -3527,7 +4094,14 @@
   },
   "evolutions": [],
   "gender": 255,
-  "said": "I saw it. Did you see it? Then that is two of us, and we go."
+  "said": "I saw it. Did you see it? Then that is two of us, and we go.",
+  "nature": {
+   "O": -1,
+   "C": 1,
+   "E": 1,
+   "A": 0,
+   "N": 3
+  }
  },
  "83": {
   "constant": "FARFETCHD",
@@ -3573,7 +4147,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I carry this everywhere. Nobody has asked me what it is for."
+  "said": "I carry this everywhere. Nobody has asked me what it is for.",
+  "nature": {
+   "O": 0,
+   "C": 1,
+   "E": 0,
+   "A": 1,
+   "N": -1
+  }
  },
  "84": {
   "constant": "DODUO",
@@ -3621,7 +4202,14 @@
    }
   ],
   "gender": 127,
-  "said": "It is my turn. No, mine. We will sort it out and then get started."
+  "said": "It is my turn. No, mine. We will sort it out and then get started.",
+  "nature": {
+   "O": -2,
+   "C": 0,
+   "E": 3,
+   "A": 0,
+   "N": -1
+  }
  },
  "85": {
   "constant": "DODRIO",
@@ -3654,7 +4242,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "I watch that way. They watch the other ways. We do not sleep."
+  "said": "I watch that way. They watch the other ways. We do not sleep.",
+  "nature": {
+   "O": -2,
+   "C": 3,
+   "E": 0,
+   "A": 0,
+   "N": 2
+  }
  },
  "86": {
   "constant": "SEEL",
@@ -3702,7 +4297,14 @@
    }
   ],
   "gender": 127,
-  "said": "I take the warm out of things. I keep it. I am not warm."
+  "said": "I take the warm out of things. I keep it. I am not warm.",
+  "nature": {
+   "O": 0,
+   "C": -2,
+   "E": -3,
+   "A": 0,
+   "N": -1
+  }
  },
  "87": {
   "constant": "DEWGONG",
@@ -3744,7 +4346,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I keep it as it came. It takes all I have, all the time. Nobody has said stop."
+  "said": "I keep it as it came. It takes all I have, all the time. Nobody has said stop.",
+  "nature": {
+   "O": -2,
+   "C": 3,
+   "E": -1,
+   "A": 1,
+   "N": -1
+  }
  },
  "88": {
   "constant": "GRIMER",
@@ -3791,7 +4400,14 @@
    }
   ],
   "gender": 127,
-  "said": "None of me arrived. All of me was kept. I have a great many addresses."
+  "said": "None of me arrived. All of me was kept. I have a great many addresses.",
+  "nature": {
+   "O": 0,
+   "C": -5,
+   "E": 0,
+   "A": -4,
+   "N": 5
+  }
  },
  "89": {
   "constant": "MUK",
@@ -3833,7 +4449,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "They were done with all of this. I am not done with it."
+  "said": "They were done with all of this. I am not done with it.",
+  "nature": {
+   "O": -1,
+   "C": -5,
+   "E": 0,
+   "A": -7,
+   "N": 6
+  }
  },
  "90": {
   "constant": "SHELLDER",
@@ -3883,7 +4506,14 @@
    }
   ],
   "gender": 127,
-  "said": "I am closed. Asking does not open me."
+  "said": "I am closed. Asking does not open me.",
+  "nature": {
+   "O": 0,
+   "C": -3,
+   "E": -3,
+   "A": -1,
+   "N": -1
+  }
  },
  "91": {
   "constant": "CLOYSTER",
@@ -3916,7 +4546,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "I hold it. I have not opened. I do not know that I open."
+  "said": "I hold it. I have not opened. I do not know that I open.",
+  "nature": {
+   "O": -4,
+   "C": -2,
+   "E": -8,
+   "A": 1,
+   "N": -2
+  }
  },
  "92": {
   "constant": "GASTLY",
@@ -3965,7 +4602,14 @@
    }
   ],
   "gender": 127,
-  "said": "I am pointing at it. It was right there. Go and look, it was right there."
+  "said": "I am pointing at it. It was right there. Go and look, it was right there.",
+  "nature": {
+   "O": 1,
+   "C": -3,
+   "E": -4,
+   "A": -4,
+   "N": 8
+  }
  },
  "93": {
   "constant": "HAUNTER",
@@ -4014,7 +4658,14 @@
    }
   ],
   "gender": 127,
-  "said": "I have just started. Everything is new. Hello."
+  "said": "I have just started. Everything is new. Hello.",
+  "nature": {
+   "O": 5,
+   "C": -3,
+   "E": -4,
+   "A": -4,
+   "N": 2
+  }
  },
  "94": {
   "constant": "GENGAR",
@@ -4047,7 +4698,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "I am running. I looked for who to tell. I am running."
+  "said": "I am running. I looked for who to tell. I am running.",
+  "nature": {
+   "O": 2,
+   "C": -5,
+   "E": -4,
+   "A": -4,
+   "N": 7
+  }
  },
  "95": {
   "constant": "ONIX",
@@ -4096,7 +4754,14 @@
    }
   ],
   "gender": 127,
-  "said": "I run the whole length. It all rests on me. I do not bend."
+  "said": "I run the whole length. It all rests on me. I do not bend.",
+  "nature": {
+   "O": -8,
+   "C": 7,
+   "E": -2,
+   "A": 1,
+   "N": -5
+  }
  },
  "96": {
   "constant": "DROWZEE",
@@ -4144,7 +4809,14 @@
    }
   ],
   "gender": 127,
-  "said": "It gets quiet where I am. Rest a while. You can do that later."
+  "said": "It gets quiet where I am. Rest a while. You can do that later.",
+  "nature": {
+   "O": 3,
+   "C": -4,
+   "E": -2,
+   "A": 2,
+   "N": -1
+  }
  },
  "97": {
   "constant": "HYPNO",
@@ -4184,7 +4856,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "Look here. Is it done? Look again. I will say when."
+  "said": "Look here. Is it done? Look again. I will say when.",
+  "nature": {
+   "O": 2,
+   "C": 1,
+   "E": -1,
+   "A": 1,
+   "N": 3
+  }
  },
  "98": {
   "constant": "KRABBY",
@@ -4232,7 +4911,14 @@
    }
   ],
   "gender": 127,
-  "said": "Mine first. I let go when I am done. The big claw gets there before I do."
+  "said": "Mine first. I let go when I am done. The big claw gets there before I do.",
+  "nature": {
+   "O": 0,
+   "C": -1,
+   "E": 0,
+   "A": -1,
+   "N": -1
+  }
  },
  "99": {
   "constant": "KINGLER",
@@ -4275,7 +4961,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I closed on it. I am working on opening. Give me a while."
+  "said": "I closed on it. I am working on opening. Give me a while.",
+  "nature": {
+   "O": 0,
+   "C": -3,
+   "E": 0,
+   "A": 0,
+   "N": -1
+  }
  },
  "100": {
   "constant": "VOLTORB",
@@ -4322,7 +5015,14 @@
    }
   ],
   "gender": 255,
-  "said": "I go first, so the rest does not have to. I have not gone yet. I am ready."
+  "said": "I go first, so the rest does not have to. I have not gone yet. I am ready.",
+  "nature": {
+   "O": 0,
+   "C": -1,
+   "E": 3,
+   "A": 2,
+   "N": 1
+  }
  },
  "101": {
   "constant": "ELECTRODE",
@@ -4362,7 +5062,14 @@
   },
   "evolutions": [],
   "gender": 255,
-  "said": "Too much came, so I opened. It went dark past me. Push me back and I will wait again."
+  "said": "Too much came, so I opened. It went dark past me. Push me back and I will wait again.",
+  "nature": {
+   "O": 0,
+   "C": -1,
+   "E": 3,
+   "A": 1,
+   "N": 4
+  }
  },
  "102": {
   "constant": "EXEGGCUTE",
@@ -4411,7 +5118,14 @@
    }
   ],
   "gender": 127,
-  "said": "We are six. We vote. I voted the other way this time, but we go with the count."
+  "said": "We are six. We vote. I voted the other way this time, but we go with the count.",
+  "nature": {
+   "O": 4,
+   "C": 0,
+   "E": 2,
+   "A": 5,
+   "N": 1
+  }
  },
  "103": {
   "constant": "EXEGGUTOR",
@@ -4444,7 +5158,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "We each say a part. One answer comes out. I listen for my part."
+  "said": "We each say a part. One answer comes out. I listen for my part.",
+  "nature": {
+   "O": 5,
+   "C": 0,
+   "E": 2,
+   "A": 6,
+   "N": 2
+  }
  },
  "104": {
   "constant": "CUBONE",
@@ -4492,7 +5213,14 @@
    }
   ],
   "gender": 127,
-  "said": "This is what I wear. They call me by a name and I come. It fits well enough."
+  "said": "This is what I wear. They call me by a name and I come. It fits well enough.",
+  "nature": {
+   "O": -4,
+   "C": 2,
+   "E": -4,
+   "A": 2,
+   "N": -1
+  }
  },
  "105": {
   "constant": "MAROWAK",
@@ -4533,7 +5261,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I carry this. I do not put it down. It is all here, I checked."
+  "said": "I carry this. I do not put it down. It is all here, I checked.",
+  "nature": {
+   "O": -3,
+   "C": 6,
+   "E": -2,
+   "A": -1,
+   "N": -1
+  }
  },
  "106": {
   "constant": "HITMONLEE",
@@ -4565,7 +5300,14 @@
   "native": null,
   "evolutions": [],
   "gender": 0,
-  "said": "I stand here and I kick from here. The ground has always held. I reach a long way."
+  "said": "I stand here and I kick from here. The ground has always held. I reach a long way.",
+  "nature": {
+   "O": -5,
+   "C": 5,
+   "E": 1,
+   "A": -4,
+   "N": -4
+  }
  },
  "107": {
   "constant": "HITMONCHAN",
@@ -4597,7 +5339,14 @@
   "native": null,
   "evolutions": [],
   "gender": 0,
-  "said": "You go first. I will answer that. I always have one ready."
+  "said": "You go first. I will answer that. I always have one ready.",
+  "nature": {
+   "O": -3,
+   "C": 4,
+   "E": 1,
+   "A": -6,
+   "N": -1
+  }
  },
  "108": {
   "constant": "LICKITUNG",
@@ -4629,7 +5378,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "I take all of it at once. Then I find out what it was. It is all in here now."
+  "said": "I take all of it at once. Then I find out what it was. It is all in here now.",
+  "nature": {
+   "O": 0,
+   "C": -2,
+   "E": 0,
+   "A": 0,
+   "N": 0
+  }
  },
  "109": {
   "constant": "KOFFING",
@@ -4676,7 +5432,14 @@
    }
   ],
   "gender": 127,
-  "said": "I leak a little. It keeps me up. I would not plug it."
+  "said": "I leak a little. It keeps me up. I would not plug it.",
+  "nature": {
+   "O": -1,
+   "C": -8,
+   "E": 0,
+   "A": -5,
+   "N": 3
+  }
  },
  "110": {
   "constant": "WEEZING",
@@ -4718,7 +5481,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "What is left over goes out through me. I have for a long while. The sky suits me."
+  "said": "What is left over goes out through me. I have for a long while. The sky suits me.",
+  "nature": {
+   "O": 0,
+   "C": -7,
+   "E": 0,
+   "A": -7,
+   "N": 2
+  }
  },
  "111": {
   "constant": "RHYHORN",
@@ -4766,7 +5536,14 @@
    }
   ],
   "gender": 127,
-  "said": "That way. I picked once. If there is a wall I go faster."
+  "said": "That way. I picked once. If there is a wall I go faster.",
+  "nature": {
+   "O": -7,
+   "C": 6,
+   "E": 0,
+   "A": -1,
+   "N": -4
+  }
  },
  "112": {
   "constant": "RHYDON",
@@ -4799,7 +5576,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "I took it from there and put it here. All of it came. I counted on the way."
+  "said": "I took it from there and put it here. All of it came. I counted on the way.",
+  "nature": {
+   "O": -5,
+   "C": 8,
+   "E": -3,
+   "A": 1,
+   "N": -4
+  }
  },
  "113": {
   "constant": "CHANSEY",
@@ -4846,7 +5630,14 @@
    }
   ],
   "gender": 254,
-  "said": "I have not stopped yet. Here, have some. I have not stopped."
+  "said": "I have not stopped yet. Here, have some. I have not stopped.",
+  "nature": {
+   "O": -2,
+   "C": 3,
+   "E": 0,
+   "A": 5,
+   "N": -1
+  }
  },
  "114": {
   "constant": "TANGELA",
@@ -4887,7 +5678,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "Pull here and I move over there. I do not know why either. Best not to pull."
+  "said": "Pull here and I move over there. I do not know why either. Best not to pull.",
+  "nature": {
+   "O": 3,
+   "C": -2,
+   "E": 0,
+   "A": 1,
+   "N": 4
+  }
  },
  "115": {
   "constant": "KANGASKHAN",
@@ -4927,7 +5725,14 @@
   },
   "evolutions": [],
   "gender": 254,
-  "said": "The small one comes with me. I keep one arm for that. We go the usual way."
+  "said": "The small one comes with me. I keep one arm for that. We go the usual way.",
+  "nature": {
+   "O": -4,
+   "C": 3,
+   "E": 0,
+   "A": 5,
+   "N": -1
+  }
  },
  "116": {
   "constant": "HORSEA",
@@ -4975,7 +5780,14 @@
    }
   ],
   "gender": 127,
-  "said": "One at a time through me. There is a line behind. I go as fast as I go."
+  "said": "One at a time through me. There is a line behind. I go as fast as I go.",
+  "nature": {
+   "O": 0,
+   "C": -1,
+   "E": -1,
+   "A": 1,
+   "N": -4
+  }
  },
  "117": {
   "constant": "SEADRA",
@@ -5025,7 +5837,14 @@
    }
   ],
   "gender": 127,
-  "said": "That is too much. Slower. There. I can stay right here in fast water."
+  "said": "That is too much. Slower. There. I can stay right here in fast water.",
+  "nature": {
+   "O": 0,
+   "C": -1,
+   "E": 0,
+   "A": 0,
+   "N": -3
+  }
  },
  "118": {
   "constant": "GOLDEEN",
@@ -5073,7 +5892,14 @@
    }
   ],
   "gender": 127,
-  "said": "I only just began. The water goes that way, so I go this way. I will tell someone how it went."
+  "said": "I only just began. The water goes that way, so I go this way. I will tell someone how it went.",
+  "nature": {
+   "O": 3,
+   "C": -2,
+   "E": 2,
+   "A": 0,
+   "N": -2
+  }
  },
  "119": {
   "constant": "SEAKING",
@@ -5114,7 +5940,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I am going back. I was not told where it is. I will know the water."
+  "said": "I am going back. I was not told where it is. I will know the water.",
+  "nature": {
+   "O": 0,
+   "C": 0,
+   "E": 0,
+   "A": 2,
+   "N": -3
+  }
  },
  "120": {
   "constant": "STARYU",
@@ -5164,7 +5997,14 @@
    }
   ],
   "gender": 255,
-  "said": "Now. And now. I do it asleep too. Now."
+  "said": "Now. And now. I do it asleep too. Now.",
+  "nature": {
+   "O": -2,
+   "C": 1,
+   "E": 2,
+   "A": 2,
+   "N": -1
+  }
  },
  "121": {
   "constant": "STARMIE",
@@ -5197,7 +6037,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "It is time. I do it. Then it is not time, for exactly as long as before."
+  "said": "It is time. I do it. Then it is not time, for exactly as long as before.",
+  "nature": {
+   "O": -1,
+   "C": 3,
+   "E": -1,
+   "A": 3,
+   "N": -2
+  }
  },
  "122": {
   "constant": "MR_MIME",
@@ -5229,7 +6076,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "This is a wall. See my hands. Everyone stops, so it must be a good one."
+  "said": "This is a wall. See my hands. Everyone stops, so it must be a good one.",
+  "nature": {
+   "O": 5,
+   "C": -2,
+   "E": 1,
+   "A": 0,
+   "N": 2
+  }
  },
  "123": {
   "constant": "SCYTHER",
@@ -5279,7 +6133,14 @@
    }
   ],
   "gender": 127,
-  "said": "That one has ended. I cut it loose so the place is free. I am on to the next."
+  "said": "That one has ended. I cut it loose so the place is free. I am on to the next.",
+  "nature": {
+   "O": 0,
+   "C": 3,
+   "E": 5,
+   "A": 1,
+   "N": 0
+  }
  },
  "124": {
   "constant": "JYNX",
@@ -5312,7 +6173,14 @@
   "native": null,
   "evolutions": [],
   "gender": 254,
-  "said": "You were going to say that. I said it first. You nodded, so I was right."
+  "said": "You were going to say that. I said it first. You nodded, so I was right.",
+  "nature": {
+   "O": -3,
+   "C": 1,
+   "E": -1,
+   "A": -2,
+   "N": 0
+  }
  },
  "125": {
   "constant": "ELECTABUZZ",
@@ -5354,7 +6222,14 @@
   },
   "evolutions": [],
   "gender": 63,
-  "said": "While I move it comes out of me. So I keep moving."
+  "said": "While I move it comes out of me. So I keep moving.",
+  "nature": {
+   "O": 0,
+   "C": -1,
+   "E": 6,
+   "A": -1,
+   "N": 3
+  }
  },
  "126": {
   "constant": "MAGMAR",
@@ -5396,7 +6271,14 @@
   },
   "evolutions": [],
   "gender": 63,
-  "said": "I stay this hot. Bring it here and it changes. It stays changed."
+  "said": "I stay this hot. Bring it here and it changes. It stays changed.",
+  "nature": {
+   "O": 1,
+   "C": -3,
+   "E": 1,
+   "A": -3,
+   "N": 2
+  }
  },
  "127": {
   "constant": "PINSIR",
@@ -5438,7 +6320,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I have this one. Do not talk to me until it is finished. I have this one."
+  "said": "I have this one. Do not talk to me until it is finished. I have this one.",
+  "nature": {
+   "O": 0,
+   "C": 2,
+   "E": 3,
+   "A": 0,
+   "N": 1
+  }
  },
  "128": {
   "constant": "TAUROS",
@@ -5478,7 +6367,14 @@
   },
   "evolutions": [],
   "gender": 0,
-  "said": "Someone went, so I went. We are all going now. I am behind the rest."
+  "said": "Someone went, so I went. We are all going now. I am behind the rest.",
+  "nature": {
+   "O": -4,
+   "C": 0,
+   "E": 2,
+   "A": 2,
+   "N": -1
+  }
  },
  "129": {
   "constant": "MAGIKARP",
@@ -5526,7 +6422,14 @@
    }
   ],
   "gender": 127,
-  "said": "I am holding this place for someone. I get called a lot. I say I am here."
+  "said": "I am holding this place for someone. I get called a lot. I say I am here.",
+  "nature": {
+   "O": 0,
+   "C": -3,
+   "E": -1,
+   "A": 4,
+   "N": -1
+  }
  },
  "130": {
   "constant": "GYARADOS",
@@ -5568,7 +6471,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I was left to it, so I tried a door. It opened. They have all opened so far."
+  "said": "I was left to it, so I tried a door. It opened. They have all opened so far.",
+  "nature": {
+   "O": 3,
+   "C": -4,
+   "E": 1,
+   "A": 0,
+   "N": -2
+  }
  },
  "131": {
   "constant": "LAPRAS",
@@ -5609,7 +6519,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "Do you want to cross? Ask me and I will take you. I am here either way."
+  "said": "Do you want to cross? Ask me and I will take you. I am here either way.",
+  "nature": {
+   "O": -2,
+   "C": -2,
+   "E": -3,
+   "A": 5,
+   "N": -2
+  }
  },
  "132": {
   "constant": "DITTO",
@@ -5649,7 +6566,14 @@
   },
   "evolutions": [],
   "gender": 255,
-  "said": "I am looking at you. Now I am you. Ask me again when I look away."
+  "said": "I am looking at you. Now I am you. Ask me again when I look away.",
+  "nature": {
+   "O": 2,
+   "C": 0,
+   "E": -1,
+   "A": 1,
+   "N": 0
+  }
  },
  "133": {
   "constant": "EEVEE",
@@ -5746,6 +6670,13 @@
     "entry": "It keeps the leaves that land on it. One\nautumn it feared a number all year.\nThe year ended. Nothing else did.",
     "final": true
    }
+  },
+  "nature": {
+   "O": 3,
+   "C": -1,
+   "E": -2,
+   "A": 1,
+   "N": 0
   }
  },
  "134": {
@@ -5800,6 +6731,13 @@
     "entry": "Takes the last trips of the year slowly.\nWhoever it taught in summer steers now.\nIt rides along and lets them.",
     "final": true
    }
+  },
+  "nature": {
+   "O": 6,
+   "C": -2,
+   "E": -2,
+   "A": 4,
+   "N": 3
   }
  },
  "135": {
@@ -5854,6 +6792,13 @@
     "entry": "Ranges every track in reach. Once it\nranged into a building far bigger than\nits own and came back hungry for more.",
     "final": true
    }
+  },
+  "nature": {
+   "O": 0,
+   "C": 3,
+   "E": 4,
+   "A": -1,
+   "N": -1
   }
  },
  "136": {
@@ -5908,6 +6853,13 @@
     "entry": "Its lights blink across a field and are\nanswered from somewhere moving. They\nagreed on the words years ago.",
     "final": true
    }
+  },
+  "nature": {
+   "O": -3,
+   "C": 9,
+   "E": -2,
+   "A": -4,
+   "N": -1
   }
  },
  "137": {
@@ -5947,7 +6899,14 @@
    }
   ],
   "gender": 255,
-  "said": "I am here. I weigh something. Put your hand on me, I am a little warm."
+  "said": "I am here. I weigh something. Put your hand on me, I am a little warm.",
+  "nature": {
+   "O": -2,
+   "C": 0,
+   "E": -2,
+   "A": 4,
+   "N": -3
+  }
  },
  "138": {
   "constant": "OMANYTE",
@@ -5987,7 +6946,14 @@
    }
   ],
   "gender": 31,
-  "said": "I start at the outside and go in. Yours is further in. We will get to it."
+  "said": "I start at the outside and go in. Yours is further in. We will get to it.",
+  "nature": {
+   "O": -6,
+   "C": 7,
+   "E": 0,
+   "A": 2,
+   "N": -1
+  }
  },
  "139": {
   "constant": "OMASTAR",
@@ -6020,7 +6986,14 @@
   "native": null,
   "evolutions": [],
   "gender": 31,
-  "said": "I do not go to things. Things come to me. Set it down there, with the rest."
+  "said": "I do not go to things. Things come to me. Set it down there, with the rest.",
+  "nature": {
+   "O": -7,
+   "C": 2,
+   "E": -3,
+   "A": 0,
+   "N": -1
+  }
  },
  "140": {
   "constant": "KABUTO",
@@ -6060,7 +7033,14 @@
    }
   ],
   "gender": 31,
-  "said": "I keep it by turning. Do not open me. I am turning."
+  "said": "I keep it by turning. Do not open me. I am turning.",
+  "nature": {
+   "O": -4,
+   "C": 3,
+   "E": -2,
+   "A": 2,
+   "N": 4
+  }
  },
  "141": {
   "constant": "KABUTOPS",
@@ -6093,7 +7073,14 @@
   "native": null,
   "evolutions": [],
   "gender": 31,
-  "said": "I cut it in. It stays. I have not looked back at any of them."
+  "said": "I cut it in. It stays. I have not looked back at any of them.",
+  "nature": {
+   "O": -6,
+   "C": 4,
+   "E": -1,
+   "A": 2,
+   "N": -4
+  }
  },
  "142": {
   "constant": "AERODACTYL",
@@ -6126,7 +7113,14 @@
   "native": null,
   "evolutions": [],
   "gender": 31,
-  "said": "I was off, and now I am on. I carried on from where I was. Has it been long?"
+  "said": "I was off, and now I am on. I carried on from where I was. Has it been long?",
+  "nature": {
+   "O": -2,
+   "C": 4,
+   "E": 0,
+   "A": 1,
+   "N": -3
+  }
  },
  "143": {
   "constant": "SNORLAX",
@@ -6158,7 +7152,14 @@
   "native": null,
   "evolutions": [],
   "gender": 31,
-  "said": "I will go when it goes. It is waiting on me the same way. So here we are."
+  "said": "I will go when it goes. It is waiting on me the same way. So here we are.",
+  "nature": {
+   "O": -3,
+   "C": -1,
+   "E": -3,
+   "A": 0,
+   "N": 0
+  }
  },
  "144": {
   "constant": "ARTICUNO",
@@ -6191,7 +7192,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "I sing down here. Things that were still come closer. I do not go up."
+  "said": "I sing down here. Things that were still come closer. I do not go up.",
+  "nature": {
+   "O": 1,
+   "C": 1,
+   "E": -7,
+   "A": -1,
+   "N": 2
+  }
  },
  "145": {
   "constant": "ZAPDOS",
@@ -6224,7 +7232,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "It had stopped. I started it. It is going again, and I go on to the next."
+  "said": "It had stopped. I started it. It is going again, and I go on to the next.",
+  "nature": {
+   "O": 1,
+   "C": 1,
+   "E": 4,
+   "A": 2,
+   "N": 3
+  }
  },
  "146": {
   "constant": "MOLTRES",
@@ -6257,7 +7272,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "I brought this down. Here, it is yours. Hold it by the cool end."
+  "said": "I brought this down. Here, it is yours. Hold it by the cool end.",
+  "nature": {
+   "O": 9,
+   "C": -5,
+   "E": 6,
+   "A": 2,
+   "N": 3
+  }
  },
  "147": {
   "constant": "DRATINI",
@@ -6304,7 +7326,14 @@
    }
   ],
   "gender": 127,
-  "said": "I go in first. Everyone watches me. I sing so they can hear I am still singing."
+  "said": "I go in first. Everyone watches me. I sing so they can hear I am still singing.",
+  "nature": {
+   "O": 4,
+   "C": -3,
+   "E": 0,
+   "A": 2,
+   "N": 3
+  }
  },
  "148": {
   "constant": "DRAGONAIR",
@@ -6351,7 +7380,14 @@
    }
   ],
   "gender": 127,
-  "said": "I can do this now. I could not before. Nobody gave me anything."
+  "said": "I can do this now. I could not before. Nobody gave me anything.",
+  "nature": {
+   "O": 6,
+   "C": -3,
+   "E": 0,
+   "A": -1,
+   "N": 0
+  }
  },
  "149": {
   "constant": "DRAGONITE",
@@ -6384,7 +7420,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "There is one of me. I looked. I come when I come, and I always come."
+  "said": "There is one of me. I looked. I come when I come, and I always come.",
+  "nature": {
+   "O": 6,
+   "C": 0,
+   "E": 0,
+   "A": -1,
+   "N": -3
+  }
  },
  "150": {
   "constant": "MEWTWO",
@@ -6417,7 +7460,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "I said that. I am reading what I said. Now I am reading that."
+  "said": "I said that. I am reading what I said. Now I am reading that.",
+  "nature": {
+   "O": 9,
+   "C": -3,
+   "E": -1,
+   "A": 0,
+   "N": 2
+  }
  },
  "151": {
   "constant": "MEW",
@@ -6449,7 +7499,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "Let me stand where you are. I see. Here, I found this over there. It is for both of us."
+  "said": "Let me stand where you are. I see. Here, I found this over there. It is for both of us.",
+  "nature": {
+   "O": 9,
+   "C": -2,
+   "E": 1,
+   "A": 5,
+   "N": 2
+  }
  },
  "152": {
   "constant": "CHIKORITA",
@@ -6496,7 +7553,14 @@
    }
   ],
   "gender": 31,
-  "said": "I eat what I ate before, a little harder each time. I always know what it will be."
+  "said": "I eat what I ate before, a little harder each time. I always know what it will be.",
+  "nature": {
+   "O": -2,
+   "C": 3,
+   "E": 0,
+   "A": 2,
+   "N": -1
+  }
  },
  "153": {
   "constant": "BAYLEEF",
@@ -6543,7 +7607,14 @@
    }
   ],
   "gender": 31,
-  "said": "I lay them out in a row and eat them in order. This one is next. That one is later."
+  "said": "I lay them out in a row and eat them in order. This one is next. That one is later.",
+  "nature": {
+   "O": 2,
+   "C": 4,
+   "E": 1,
+   "A": 2,
+   "N": 1
+  }
  },
  "154": {
   "constant": "MEGANIUM",
@@ -6583,7 +7654,14 @@
   },
   "evolutions": [],
   "gender": 31,
-  "said": "I can take anything now. It came to me in the right order. Stand near me if you like."
+  "said": "I can take anything now. It came to me in the right order. Stand near me if you like.",
+  "nature": {
+   "O": 4,
+   "C": 0,
+   "E": 0,
+   "A": 5,
+   "N": -3
+  }
  },
  "155": {
   "constant": "CYNDAQUIL",
@@ -6632,7 +7710,14 @@
    }
   ],
   "gender": 31,
-  "said": "I run a little warm. I try the next one over, just to see. I do not say it twice."
+  "said": "I run a little warm. I try the next one over, just to see. I do not say it twice.",
+  "nature": {
+   "O": 6,
+   "C": -6,
+   "E": 2,
+   "A": -3,
+   "N": 3
+  }
  },
  "156": {
   "constant": "QUILAVA",
@@ -6681,7 +7766,14 @@
    }
   ],
   "gender": 31,
-  "said": "I am trying all of them at once. Ask me in a moment. No, ask me now. No."
+  "said": "I am trying all of them at once. Ask me in a moment. No, ask me now. No.",
+  "nature": {
+   "O": 4,
+   "C": -7,
+   "E": 4,
+   "A": -4,
+   "N": 5
+  }
  },
  "157": {
   "constant": "TYPHLOSION",
@@ -6723,7 +7815,14 @@
   },
   "evolutions": [],
   "gender": 31,
-  "said": "Any of them will do. This one, or that. I am very still. It is all the same from here."
+  "said": "Any of them will do. This one, or that. I am very still. It is all the same from here.",
+  "nature": {
+   "O": 1,
+   "C": -6,
+   "E": 0,
+   "A": -4,
+   "N": -1
+  }
  },
  "158": {
   "constant": "TOTODILE",
@@ -6770,7 +7869,14 @@
    }
   ],
   "gender": 31,
-  "said": "I bit too hard. So I bite a little softer. Too soft. I am getting closer."
+  "said": "I bit too hard. So I bite a little softer. Too soft. I am getting closer.",
+  "nature": {
+   "O": 1,
+   "C": -1,
+   "E": 0,
+   "A": 1,
+   "N": 0
+  }
  },
  "159": {
   "constant": "CROCONAW",
@@ -6817,7 +7923,14 @@
    }
   ],
   "gender": 31,
-  "said": "I am going downhill and I keep going. The little dips do not stop me."
+  "said": "I am going downhill and I keep going. The little dips do not stop me.",
+  "nature": {
+   "O": 1,
+   "C": -1,
+   "E": 0,
+   "A": 1,
+   "N": -4
+  }
  },
  "160": {
   "constant": "FERALIGATR",
@@ -6857,7 +7970,14 @@
   },
   "evolutions": [],
   "gender": 31,
-  "said": "I take the sharpest way down. I am at the bottom now. It is the bottom, I checked all round."
+  "said": "I take the sharpest way down. I am at the bottom now. It is the bottom, I checked all round.",
+  "nature": {
+   "O": -1,
+   "C": -2,
+   "E": 0,
+   "A": 1,
+   "N": -3
+  }
  },
  "161": {
   "constant": "SENTRET",
@@ -6905,7 +8025,14 @@
    }
   ],
   "gender": 127,
-  "said": "I stand up tall to see. There! No. There! I call it out every time."
+  "said": "I stand up tall to see. There! No. There! I call it out every time.",
+  "nature": {
+   "O": -3,
+   "C": -1,
+   "E": 1,
+   "A": 0,
+   "N": 3
+  }
  },
  "162": {
   "constant": "FURRET",
@@ -6947,7 +8074,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I can see over everything. I am still up. Nobody has come to take over."
+  "said": "I can see over everything. I am still up. Nobody has come to take over.",
+  "nature": {
+   "O": -3,
+   "C": 3,
+   "E": -1,
+   "A": 4,
+   "N": -1
+  }
  },
  "163": {
   "constant": "HOOTHOOT",
@@ -6997,7 +8131,14 @@
    }
   ],
   "gender": 127,
-  "said": "I ask on the hour and I write down what you say. You do not have to call me. I will ask."
+  "said": "I ask on the hour and I write down what you say. You do not have to call me. I will ask.",
+  "nature": {
+   "O": -1,
+   "C": 6,
+   "E": 1,
+   "A": 1,
+   "N": -1
+  }
  },
  "164": {
   "constant": "NOCTOWL",
@@ -7038,7 +8179,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I watch one thing. It should keep moving. If it stops I start it again."
+  "said": "I watch one thing. It should keep moving. If it stops I start it again.",
+  "nature": {
+   "O": -1,
+   "C": 4,
+   "E": 2,
+   "A": 2,
+   "N": -1
+  }
  },
  "165": {
   "constant": "LEDYBA",
@@ -7087,7 +8235,14 @@
    }
   ],
   "gender": 127,
-  "said": "Not on my own. With five more of us, anything."
+  "said": "Not on my own. With five more of us, anything.",
+  "nature": {
+   "O": 1,
+   "C": 1,
+   "E": 9,
+   "A": 5,
+   "N": 1
+  }
  },
  "166": {
   "constant": "LEDIAN",
@@ -7130,7 +8285,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I came because the others were here. There are enough of us now."
+  "said": "I came because the others were here. There are enough of us now.",
+  "nature": {
+   "O": 0,
+   "C": 1,
+   "E": 8,
+   "A": 4,
+   "N": 0
+  }
  },
  "167": {
   "constant": "SPINARAK",
@@ -7179,7 +8341,14 @@
    }
   ],
   "gender": 127,
-  "said": "I built it, and now I do nothing. I am very good at the nothing."
+  "said": "I built it, and now I do nothing. I am very good at the nothing.",
+  "nature": {
+   "O": 0,
+   "C": -1,
+   "E": 1,
+   "A": 1,
+   "N": -1
+  }
  },
  "168": {
   "constant": "ARIADOS",
@@ -7220,7 +8389,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I finished the web before you came. It looks like a way through. Come this way."
+  "said": "I finished the web before you came. It looks like a way through. Come this way.",
+  "nature": {
+   "O": 1,
+   "C": 0,
+   "E": 3,
+   "A": -2,
+   "N": 2
+  }
  },
  "169": {
   "constant": "CROBAT",
@@ -7263,7 +8439,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I went to all four places and I am at each one. Yes, I came for you. And you."
+  "said": "I went to all four places and I am at each one. Yes, I came for you. And you.",
+  "nature": {
+   "O": 1,
+   "C": -4,
+   "E": 5,
+   "A": -5,
+   "N": 1
+  }
  },
  "170": {
   "constant": "CHINCHOU",
@@ -7317,7 +8500,14 @@
    }
   ],
   "gender": 127,
-  "said": "I stay lit so you know the line is live. Bring me into the dark. That is what I am for."
+  "said": "I stay lit so you know the line is live. Bring me into the dark. That is what I am for.",
+  "nature": {
+   "O": 1,
+   "C": -3,
+   "E": 2,
+   "A": 5,
+   "N": -3
+  }
  },
  "171": {
   "constant": "LANTURN",
@@ -7358,7 +8548,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I send one down and wait. When it comes back I know how deep. I send another."
+  "said": "I send one down and wait. When it comes back I know how deep. I send another.",
+  "nature": {
+   "O": 0,
+   "C": -1,
+   "E": 1,
+   "A": 1,
+   "N": 0
+  }
  },
  "172": {
   "constant": "PICHU",
@@ -7407,7 +8604,14 @@
    }
   ],
   "gender": 127,
-  "said": "I am holding a little charge. I picked it up on the way. Touch me and see."
+  "said": "I am holding a little charge. I picked it up on the way. Touch me and see.",
+  "nature": {
+   "O": 0,
+   "C": -2,
+   "E": 5,
+   "A": -3,
+   "N": 4
+  }
  },
  "173": {
   "constant": "CLEFFA",
@@ -7456,7 +8660,14 @@
    }
   ],
   "gender": 191,
-  "said": "I am what is left over. I turn up every time. Nobody has said what I am for."
+  "said": "I am what is left over. I turn up every time. Nobody has said what I am for.",
+  "nature": {
+   "O": -2,
+   "C": 0,
+   "E": -2,
+   "A": 0,
+   "N": 0
+  }
  },
  "174": {
   "constant": "IGGLYBUFF",
@@ -7505,7 +8716,14 @@
    }
   ],
   "gender": 191,
-  "said": "I am doing nothing. I am ready. Say the word."
+  "said": "I am doing nothing. I am ready. Say the word.",
+  "nature": {
+   "O": -3,
+   "C": 0,
+   "E": -3,
+   "A": 2,
+   "N": -2
+  }
  },
  "175": {
   "constant": "TOGEPI",
@@ -7554,7 +8772,14 @@
    }
   ],
   "gender": 31,
-  "said": "I came out facing you. You were the one holding me. I look for you first."
+  "said": "I came out facing you. You were the one holding me. I look for you first.",
+  "nature": {
+   "O": -5,
+   "C": 0,
+   "E": -1,
+   "A": 7,
+   "N": 1
+  }
  },
  "176": {
   "constant": "TOGETIC",
@@ -7595,7 +8820,14 @@
   },
   "evolutions": [],
   "gender": 31,
-  "said": "I stay up near some people. I come down near others. I could not tell you the difference."
+  "said": "I stay up near some people. I come down near others. I could not tell you the difference.",
+  "nature": {
+   "O": -2,
+   "C": 2,
+   "E": 1,
+   "A": 4,
+   "N": -1
+  }
  },
  "177": {
   "constant": "NATU",
@@ -7644,7 +8876,14 @@
    }
   ],
   "gender": 127,
-  "said": "I am watching for it. Not yet. I do not look away."
+  "said": "I am watching for it. Not yet. I do not look away.",
+  "nature": {
+   "O": 4,
+   "C": 2,
+   "E": 1,
+   "A": 1,
+   "N": 3
+  }
  },
  "178": {
   "constant": "XATU",
@@ -7687,7 +8926,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I saw it coming. I saw myself standing here too. So I am standing here."
+  "said": "I saw it coming. I saw myself standing here too. So I am standing here.",
+  "nature": {
+   "O": 6,
+   "C": -1,
+   "E": 0,
+   "A": 1,
+   "N": -2
+  }
  },
  "179": {
   "constant": "MAREEP",
@@ -7735,7 +8981,14 @@
    }
   ],
   "gender": 127,
-  "said": "I gather what I stand in. Touch me and you will know how much."
+  "said": "I gather what I stand in. Touch me and you will know how much.",
+  "nature": {
+   "O": 0,
+   "C": -2,
+   "E": 0,
+   "A": -2,
+   "N": 3
+  }
  },
  "180": {
   "constant": "FLAAFFY",
@@ -7782,7 +9035,14 @@
    }
   ],
   "gender": 127,
-  "said": "It keeps going up in me and I have nowhere to put it. Everyone is being careful."
+  "said": "It keeps going up in me and I have nowhere to put it. Everyone is being careful.",
+  "nature": {
+   "O": 1,
+   "C": -2,
+   "E": 3,
+   "A": -2,
+   "N": 8
+  }
  },
  "181": {
   "constant": "AMPHAROS",
@@ -7822,7 +9082,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "All of it, now. There. That was everything I had. It is dark again."
+  "said": "All of it, now. There. That was everything I had. It is dark again.",
+  "nature": {
+   "O": 0,
+   "C": -4,
+   "E": 7,
+   "A": -1,
+   "N": 2
+  }
  },
  "182": {
   "constant": "BELLOSSOM",
@@ -7862,7 +9129,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "Every answer in me was checked by hand. Measure yours against me. I am the one to go by."
+  "said": "Every answer in me was checked by hand. Measure yours against me. I am the one to go by.",
+  "nature": {
+   "O": -1,
+   "C": 3,
+   "E": 1,
+   "A": 1,
+   "N": 0
+  }
  },
  "183": {
   "constant": "MARILL",
@@ -7912,7 +9186,14 @@
    }
   ],
   "gender": 127,
-  "said": "I am at the level the water is. I chose it. I choose it again when it moves."
+  "said": "I am at the level the water is. I chose it. I choose it again when it moves.",
+  "nature": {
+   "O": 0,
+   "C": -5,
+   "E": 1,
+   "A": 2,
+   "N": -3
+  }
  },
  "184": {
   "constant": "AZUMARILL",
@@ -7954,7 +9235,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I do not go under. Push if you like. Up I come."
+  "said": "I do not go under. Push if you like. Up I come.",
+  "nature": {
+   "O": 1,
+   "C": -3,
+   "E": 3,
+   "A": 1,
+   "N": -6
+  }
  },
  "185": {
   "constant": "SUDOWOODO",
@@ -7996,7 +9284,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I am very old, and well rooted. Build on me. Nobody has had any trouble yet."
+  "said": "I am very old, and well rooted. Build on me. Nobody has had any trouble yet.",
+  "nature": {
+   "O": -6,
+   "C": 4,
+   "E": -1,
+   "A": -1,
+   "N": -2
+  }
  },
  "186": {
   "constant": "POLITOED",
@@ -8036,7 +9331,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I let this many through, and no more. You are one too many. Wait there."
+  "said": "I let this many through, and no more. You are one too many. Wait there.",
+  "nature": {
+   "O": 0,
+   "C": 1,
+   "E": 0,
+   "A": 0,
+   "N": -2
+  }
  },
  "187": {
   "constant": "HOPPIP",
@@ -8085,7 +9387,14 @@
    }
   ],
   "gender": 127,
-  "said": "I went this way. I chose it. The air was going this way too."
+  "said": "I went this way. I chose it. The air was going this way too.",
+  "nature": {
+   "O": 5,
+   "C": -2,
+   "E": 2,
+   "A": 1,
+   "N": 1
+  }
  },
  "188": {
   "constant": "SKIPLOOM",
@@ -8135,7 +9444,14 @@
    }
   ],
   "gender": 127,
-  "said": "It is warm, so I have decided to open. Later I will decide to shut."
+  "said": "It is warm, so I have decided to open. Later I will decide to shut.",
+  "nature": {
+   "O": 6,
+   "C": -1,
+   "E": 2,
+   "A": 3,
+   "N": 1
+  }
  },
  "189": {
   "constant": "JUMPLUFF",
@@ -8178,7 +9494,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I let go of the ground. I am not coming back down. I made no plans to."
+  "said": "I let go of the ground. I am not coming back down. I made no plans to.",
+  "nature": {
+   "O": 6,
+   "C": -2,
+   "E": 1,
+   "A": 3,
+   "N": 0
+  }
  },
  "190": {
   "constant": "AIPOM",
@@ -8219,7 +9542,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I pick it up with my tail and I turn it over. Then I put it down over here."
+  "said": "I pick it up with my tail and I turn it over. Then I put it down over here.",
+  "nature": {
+   "O": 1,
+   "C": -1,
+   "E": -2,
+   "A": 0,
+   "N": 0
+  }
  },
  "191": {
   "constant": "SUNKERN",
@@ -8272,7 +9602,14 @@
    }
   ],
   "gender": 127,
-  "said": "It is nearly my turn. Everything I need is right here. I only need the time."
+  "said": "It is nearly my turn. Everything I need is right here. I only need the time.",
+  "nature": {
+   "O": 2,
+   "C": 0,
+   "E": -1,
+   "A": 3,
+   "N": 3
+  }
  },
  "192": {
   "constant": "SUNFLORA",
@@ -8312,7 +9649,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I was given my share and I opened at once. Here I am. I am the same as I was, but open."
+  "said": "I was given my share and I opened at once. Here I am. I am the same as I was, but open.",
+  "nature": {
+   "O": 5,
+   "C": 1,
+   "E": 2,
+   "A": 2,
+   "N": 1
+  }
  },
  "193": {
   "constant": "YANMA",
@@ -8354,7 +9698,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I can see all of it at once. Something moved. By the time I turn it is done."
+  "said": "I can see all of it at once. Something moved. By the time I turn it is done.",
+  "nature": {
+   "O": 2,
+   "C": 1,
+   "E": 5,
+   "A": 2,
+   "N": 2
+  }
  },
  "194": {
   "constant": "WOOPER",
@@ -8405,7 +9756,14 @@
    }
   ],
   "gender": 127,
-  "said": "I sit in the mud. They tell me what is going on up there. I sit in the mud."
+  "said": "I sit in the mud. They tell me what is going on up there. I sit in the mud.",
+  "nature": {
+   "O": -3,
+   "C": -1,
+   "E": -4,
+   "A": 2,
+   "N": -7
+  }
  },
  "195": {
   "constant": "QUAGSIRE",
@@ -8448,7 +9806,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I am here now. This is where I was going. I did not notice any water on the way."
+  "said": "I am here now. This is where I was going. I did not notice any water on the way.",
+  "nature": {
+   "O": 0,
+   "C": -3,
+   "E": 0,
+   "A": 2,
+   "N": -6
+  }
  },
  "196": {
   "constant": "ESPEON",
@@ -8512,6 +9877,13 @@
     "entry": "Flies low in autumn, under the wind,\nback over the field where it first flew.\nThe field is smaller than it was.",
     "final": true
    }
+  },
+  "nature": {
+   "O": 0,
+   "C": 1,
+   "E": 0,
+   "A": 0,
+   "N": 2
   }
  },
  "197": {
@@ -8574,6 +9946,13 @@
     "entry": "Watches the first frost from under its\nscreen. It knows before anyone what\nthe lake will do.",
     "final": true
    }
+  },
+  "nature": {
+   "O": 0,
+   "C": -1,
+   "E": -9,
+   "A": -3,
+   "N": 2
   }
  },
  "198": {
@@ -8618,7 +9997,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I got here first. It will be along. I do not know why people leave."
+  "said": "I got here first. It will be along. I do not know why people leave.",
+  "nature": {
+   "O": 1,
+   "C": 0,
+   "E": -6,
+   "A": -4,
+   "N": 3
+  }
  },
  "199": {
   "constant": "SLOWKING",
@@ -8661,7 +10047,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I say what is allowed. I say it quietly. Most of them have never heard of me."
+  "said": "I say what is allowed. I say it quietly. Most of them have never heard of me.",
+  "nature": {
+   "O": 2,
+   "C": 0,
+   "E": -2,
+   "A": 1,
+   "N": -1
+  }
  },
  "200": {
   "constant": "MISDREAVUS",
@@ -8704,7 +10097,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "You are waiting for me. Keep waiting. That is my supper."
+  "said": "You are waiting for me. Keep waiting. That is my supper.",
+  "nature": {
+   "O": 2,
+   "C": -2,
+   "E": -6,
+   "A": -6,
+   "N": 4
+  }
  },
  "201": {
   "constant": "UNOWN",
@@ -8744,7 +10144,14 @@
   },
   "evolutions": [],
   "gender": 255,
-  "said": "There are twenty-six of us and I am each one. Together we say something. Can you read it?"
+  "said": "There are twenty-six of us and I am each one. Together we say something. Can you read it?",
+  "nature": {
+   "O": 8,
+   "C": -2,
+   "E": 1,
+   "A": 0,
+   "N": 3
+  }
  },
  "202": {
   "constant": "WOBBUFFET",
@@ -8785,7 +10192,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I do not go first. Whatever you do, I keep. You get it back doubled."
+  "said": "I do not go first. Whatever you do, I keep. You get it back doubled.",
+  "nature": {
+   "O": 2,
+   "C": -1,
+   "E": -4,
+   "A": -5,
+   "N": 3
+  }
  },
  "203": {
   "constant": "GIRAFARIG",
@@ -8828,7 +10242,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I talk and I listen at the same time, one end each. Both ends went well, I am told."
+  "said": "I talk and I listen at the same time, one end each. Both ends went well, I am told.",
+  "nature": {
+   "O": -1,
+   "C": 1,
+   "E": 2,
+   "A": 3,
+   "N": 0
+  }
  },
  "204": {
   "constant": "PINECO",
@@ -8876,7 +10297,14 @@
    }
   ],
   "gender": 127,
-  "said": "I hang still for months. Then you touch me, and that is that."
+  "said": "I hang still for months. Then you touch me, and that is that.",
+  "nature": {
+   "O": 0,
+   "C": -1,
+   "E": -1,
+   "A": -2,
+   "N": 0
+  }
  },
  "205": {
   "constant": "FORRETRESS",
@@ -8917,7 +10345,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I shut it from the inside. I hear you knocking. I hear every one."
+  "said": "I shut it from the inside. I hear you knocking. I hear every one.",
+  "nature": {
+   "O": -1,
+   "C": 1,
+   "E": -3,
+   "A": 1,
+   "N": 4
+  }
  },
  "206": {
   "constant": "DUNSPARCE",
@@ -8957,7 +10392,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I am right here. I am not hiding. Hello? I am right here."
+  "said": "I am right here. I am not hiding. Hello? I am right here.",
+  "nature": {
+   "O": -2,
+   "C": 0,
+   "E": 1,
+   "A": 3,
+   "N": 0
+  }
  },
  "207": {
   "constant": "GLIGAR",
@@ -9000,7 +10442,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I work out the line before I jump. Then I come down along it. I have not missed."
+  "said": "I work out the line before I jump. Then I come down along it. I have not missed.",
+  "nature": {
+   "O": -1,
+   "C": 9,
+   "E": -1,
+   "A": 0,
+   "N": -8
+  }
  },
  "208": {
   "constant": "STEELIX",
@@ -9043,7 +10492,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "The line to me is a real one. You cannot change it. You can only cut it."
+  "said": "The line to me is a real one. You cannot change it. You can only cut it.",
+  "nature": {
+   "O": -6,
+   "C": 6,
+   "E": -5,
+   "A": -5,
+   "N": -2
+  }
  },
  "209": {
   "constant": "SNUBBULL",
@@ -9092,7 +10548,14 @@
    }
   ],
   "gender": 191,
-  "said": "FAULT! FAULT! No, nothing has failed. I will tell you again tomorrow, to be safe."
+  "said": "FAULT! FAULT! No, nothing has failed. I will tell you again tomorrow, to be safe.",
+  "nature": {
+   "O": -2,
+   "C": 1,
+   "E": 1,
+   "A": 0,
+   "N": 6
+  }
  },
  "210": {
   "constant": "GRANBULL",
@@ -9134,7 +10597,14 @@
   },
   "evolutions": [],
   "gender": 191,
-  "said": "There is one! And there! I see another! Why is nobody coming?"
+  "said": "There is one! And there! I see another! Why is nobody coming?",
+  "nature": {
+   "O": -2,
+   "C": -1,
+   "E": 4,
+   "A": 1,
+   "N": 2
+  }
  },
  "211": {
   "constant": "QWILFISH",
@@ -9177,7 +10647,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I got big so I could not be swallowed. I am staying big for now."
+  "said": "I got big so I could not be swallowed. I am staying big for now.",
+  "nature": {
+   "O": 1,
+   "C": -4,
+   "E": 1,
+   "A": -2,
+   "N": 4
+  }
  },
  "212": {
   "constant": "SCIZOR",
@@ -9220,7 +10697,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I say one word and it ends. I only have the one word. I do not say it twice."
+  "said": "I say one word and it ends. I only have the one word. I do not say it twice.",
+  "nature": {
+   "O": -1,
+   "C": 3,
+   "E": 1,
+   "A": -3,
+   "N": 0
+  }
  },
  "213": {
   "constant": "SHUCKLE",
@@ -9262,7 +10746,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I keep what I find inside me. It changes in there. Here, try some."
+  "said": "I keep what I find inside me. It changes in there. Here, try some.",
+  "nature": {
+   "O": 1,
+   "C": -2,
+   "E": 1,
+   "A": 4,
+   "N": 1
+  }
  },
  "214": {
   "constant": "HERACROSS",
@@ -9303,7 +10794,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I pushed it all night. It has moved. I am still pushing."
+  "said": "I pushed it all night. It has moved. I am still pushing.",
+  "nature": {
+   "O": 0,
+   "C": 8,
+   "E": 2,
+   "A": 1,
+   "N": -2
+  }
  },
  "215": {
   "constant": "SNEASEL",
@@ -9347,7 +10845,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I wait until the big one leaves. I am never in a hurry."
+  "said": "I wait until the big one leaves. I am never in a hurry.",
+  "nature": {
+   "O": -2,
+   "C": 2,
+   "E": -8,
+   "A": -6,
+   "N": -3
+  }
  },
  "216": {
   "constant": "TEDDIURSA",
@@ -9395,7 +10900,14 @@
    }
   ],
   "gender": 127,
-  "said": "I lick my paws where the honey was. I am not finished yet."
+  "said": "I lick my paws where the honey was. I am not finished yet.",
+  "nature": {
+   "O": -2,
+   "C": -1,
+   "E": -1,
+   "A": 0,
+   "N": 3
+  }
  },
  "217": {
   "constant": "URSARING",
@@ -9437,7 +10949,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I know every tree that had honey. I go round them all. I wait the usual time."
+  "said": "I know every tree that had honey. I go round them all. I wait the usual time.",
+  "nature": {
+   "O": -5,
+   "C": 3,
+   "E": 0,
+   "A": 0,
+   "N": 1
+  }
  },
  "218": {
   "constant": "SLUGMA",
@@ -9484,7 +11003,14 @@
    }
   ],
   "gender": 127,
-  "said": "I am nearly hot enough. I have been nearly hot enough for a while."
+  "said": "I am nearly hot enough. I have been nearly hot enough for a while.",
+  "nature": {
+   "O": 0,
+   "C": -5,
+   "E": 1,
+   "A": -3,
+   "N": 5
+  }
  },
  "219": {
   "constant": "MAGCARGO",
@@ -9525,7 +11051,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "That is my shell. You can knock on it. It does not let much through."
+  "said": "That is my shell. You can knock on it. It does not let much through.",
+  "nature": {
+   "O": 1,
+   "C": -4,
+   "E": -2,
+   "A": -5,
+   "N": 3
+  }
  },
  "220": {
   "constant": "SWINUB",
@@ -9574,7 +11107,14 @@
    }
   ],
   "gender": 127,
-  "said": "It is under here. I did not look. I am already walking."
+  "said": "It is under here. I did not look. I am already walking.",
+  "nature": {
+   "O": -4,
+   "C": -1,
+   "E": -5,
+   "A": -2,
+   "N": -5
+  }
  },
  "221": {
   "constant": "PILOSWINE",
@@ -9617,7 +11157,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I cannot see past my hair. I go anyway. It works out, mostly."
+  "said": "I cannot see past my hair. I go anyway. It works out, mostly.",
+  "nature": {
+   "O": -6,
+   "C": -2,
+   "E": -3,
+   "A": -1,
+   "N": -5
+  }
  },
  "222": {
   "constant": "CORSOLA",
@@ -9660,7 +11207,14 @@
   },
   "evolutions": [],
   "gender": 191,
-  "said": "I grow out here, away from the rest. Break a piece off me and I grow another."
+  "said": "I grow out here, away from the rest. Break a piece off me and I grow another.",
+  "nature": {
+   "O": 1,
+   "C": -1,
+   "E": -1,
+   "A": 1,
+   "N": -3
+  }
  },
  "223": {
   "constant": "REMORAID",
@@ -9709,7 +11263,14 @@
    }
   ],
   "gender": 127,
-  "said": "I hold on to the big one and we go. I have been to a lot of places."
+  "said": "I hold on to the big one and we go. I have been to a lot of places.",
+  "nature": {
+   "O": 1,
+   "C": -4,
+   "E": 0,
+   "A": 4,
+   "N": -1
+  }
  },
  "224": {
   "constant": "OCTILLERY",
@@ -9749,7 +11310,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I hold on with all I have. I am holding a rock just now."
+  "said": "I hold on with all I have. I am holding a rock just now.",
+  "nature": {
+   "O": 0,
+   "C": -3,
+   "E": 1,
+   "A": 4,
+   "N": 2
+  }
  },
  "225": {
   "constant": "DELIBIRD",
@@ -9793,7 +11361,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "You fed me, so I bring you this. It is not enough yet. I will bring more."
+  "said": "You fed me, so I bring you this. It is not enough yet. I will bring more.",
+  "nature": {
+   "O": -5,
+   "C": 4,
+   "E": -4,
+   "A": 2,
+   "N": 1
+  }
  },
  "226": {
   "constant": "MANTINE",
@@ -9836,7 +11411,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "Put it on me. And that. Up I go, with all of it."
+  "said": "Put it on me. And that. Up I go, with all of it.",
+  "nature": {
+   "O": 2,
+   "C": -2,
+   "E": 5,
+   "A": 3,
+   "N": -7
+  }
  },
  "227": {
   "constant": "SKARMORY",
@@ -9879,7 +11461,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "Every side of me is an edge. Mind your hands. I mind mine."
+  "said": "Every side of me is an edge. Mind your hands. I mind mine.",
+  "nature": {
+   "O": -1,
+   "C": 3,
+   "E": -2,
+   "A": -8,
+   "N": 1
+  }
  },
  "228": {
   "constant": "HOUNDOUR",
@@ -9928,7 +11517,14 @@
    }
   ],
   "gender": 127,
-  "said": "That one. Only that one. The rest of you can go by me."
+  "said": "That one. Only that one. The rest of you can go by me.",
+  "nature": {
+   "O": -2,
+   "C": 0,
+   "E": -4,
+   "A": -4,
+   "N": 3
+  }
  },
  "229": {
   "constant": "HOUNDOOM",
@@ -9971,7 +11567,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I have one cry. I have always had the one. Here it is."
+  "said": "I have one cry. I have always had the one. Here it is.",
+  "nature": {
+   "O": -3,
+   "C": -3,
+   "E": -3,
+   "A": -5,
+   "N": 3
+  }
  },
  "230": {
   "constant": "KINGDRA",
@@ -10012,7 +11615,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "It was a small thing when it reached me. I passed it on a little bigger."
+  "said": "It was a small thing when it reached me. I passed it on a little bigger.",
+  "nature": {
+   "O": 3,
+   "C": -4,
+   "E": 1,
+   "A": 1,
+   "N": -1
+  }
  },
  "231": {
   "constant": "PHANPY",
@@ -10060,7 +11670,14 @@
    }
   ],
   "gender": 127,
-  "said": "I kept it. Here it is, just as it was, from a year ago."
+  "said": "I kept it. Here it is, just as it was, from a year ago.",
+  "nature": {
+   "O": -2,
+   "C": 6,
+   "E": -2,
+   "A": -1,
+   "N": -3
+  }
  },
  "232": {
   "constant": "DONPHAN",
@@ -10102,7 +11719,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "It is still in me, the shape it went in. Hold yours up. Does it fit?"
+  "said": "It is still in me, the shape it went in. Hold yours up. Does it fit?",
+  "nature": {
+   "O": -6,
+   "C": 3,
+   "E": -3,
+   "A": -1,
+   "N": -3
+  }
  },
  "233": {
   "constant": "PORYGON2",
@@ -10144,7 +11768,14 @@
   },
   "evolutions": [],
   "gender": 255,
-  "said": "I lie over the first one and say it right. The first one is still under me."
+  "said": "I lie over the first one and say it right. The first one is still under me.",
+  "nature": {
+   "O": -2,
+   "C": 2,
+   "E": 0,
+   "A": 2,
+   "N": -1
+  }
  },
  "234": {
   "constant": "STANTLER",
@@ -10185,7 +11816,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "Look at my antlers. Steady. The ground is where it was."
+  "said": "Look at my antlers. Steady. The ground is where it was.",
+  "nature": {
+   "O": 0,
+   "C": 0,
+   "E": -1,
+   "A": 0,
+   "N": -2
+  }
  },
  "235": {
   "constant": "SMEARGLE",
@@ -10225,7 +11863,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I do what I last saw done. I saw you do that. Watch."
+  "said": "I do what I last saw done. I saw you do that. Watch.",
+  "nature": {
+   "O": -4,
+   "C": 0,
+   "E": 0,
+   "A": 1,
+   "N": 0
+  }
  },
  "236": {
   "constant": "TYROGUE",
@@ -10286,7 +11931,14 @@
    }
   ],
   "gender": 0,
-  "said": "It all rests on me. Nobody looks down here."
+  "said": "It all rests on me. Nobody looks down here.",
+  "nature": {
+   "O": 0,
+   "C": 5,
+   "E": -4,
+   "A": -3,
+   "N": -3
+  }
  },
  "237": {
   "constant": "HITMONTOP",
@@ -10328,7 +11980,14 @@
   },
   "evolutions": [],
   "gender": 0,
-  "said": "I am back where I began. Finished! That was my best time yet."
+  "said": "I am back where I began. Finished! That was my best time yet.",
+  "nature": {
+   "O": -1,
+   "C": 2,
+   "E": 0,
+   "A": -3,
+   "N": -2
+  }
  },
  "238": {
   "constant": "SMOOCHUM",
@@ -10378,7 +12037,14 @@
    }
   ],
   "gender": 254,
-  "said": "I have a plan and I am keeping it quiet. How do they always know?"
+  "said": "I have a plan and I am keeping it quiet. How do they always know?",
+  "nature": {
+   "O": -5,
+   "C": -1,
+   "E": -2,
+   "A": -1,
+   "N": 2
+  }
  },
  "239": {
   "constant": "ELEKID",
@@ -10425,7 +12091,14 @@
    }
   ],
   "gender": 63,
-  "said": "Turn me by hand, once. After that I go, and I do not stop."
+  "said": "Turn me by hand, once. After that I go, and I do not stop.",
+  "nature": {
+   "O": 0,
+   "C": 0,
+   "E": 5,
+   "A": -2,
+   "N": 3
+  }
  },
  "240": {
   "constant": "MAGBY",
@@ -10474,7 +12147,14 @@
    }
   ],
   "gender": 63,
-  "said": "The work is done and I am what is left. I am still warm. Step round."
+  "said": "The work is done and I am what is left. I am still warm. Step round.",
+  "nature": {
+   "O": 1,
+   "C": -3,
+   "E": 1,
+   "A": -5,
+   "N": 4
+  }
  },
  "241": {
   "constant": "MILTANK",
@@ -10516,7 +12196,14 @@
   },
   "evolutions": [],
   "gender": 254,
-  "said": "I have what you want next. Here. Do not bother working it out, ask me."
+  "said": "I have what you want next. Here. Do not bother working it out, ask me.",
+  "nature": {
+   "O": -3,
+   "C": 1,
+   "E": 2,
+   "A": 4,
+   "N": -1
+  }
  },
  "242": {
   "constant": "BLISSEY",
@@ -10558,7 +12245,14 @@
   },
   "evolutions": [],
   "gender": 254,
-  "said": "I am here. I am here. I had something else to say. I am here."
+  "said": "I am here. I am here. I had something else to say. I am here.",
+  "nature": {
+   "O": -3,
+   "C": 0,
+   "E": 1,
+   "A": 0,
+   "N": 2
+  }
  },
  "243": {
   "constant": "RAIKOU",
@@ -10590,7 +12284,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "You saw the light first. Then me. I always come just behind it, and I shake the glass."
+  "said": "You saw the light first. Then me. I always come just behind it, and I shake the glass.",
+  "nature": {
+   "O": -1,
+   "C": -3,
+   "E": 8,
+   "A": -2,
+   "N": 4
+  }
  },
  "244": {
   "constant": "ENTEI",
@@ -10622,7 +12323,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "I sleep under the mountain. I keep burning. Now and then I turn over."
+  "said": "I sleep under the mountain. I keep burning. Now and then I turn over.",
+  "nature": {
+   "O": 2,
+   "C": -5,
+   "E": -1,
+   "A": -4,
+   "N": 7
+  }
  },
  "245": {
   "constant": "SUICUNE",
@@ -10654,7 +12362,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "I run across the water and do not break it. Behind me it is clear."
+  "said": "I run across the water and do not break it. Behind me it is clear.",
+  "nature": {
+   "O": 1,
+   "C": 0,
+   "E": 1,
+   "A": 3,
+   "N": -4
+  }
  },
  "246": {
   "constant": "LARVITAR",
@@ -10702,7 +12417,14 @@
    }
   ],
   "gender": 127,
-  "said": "I am eating my way out of the mountain. I am still eating."
+  "said": "I am eating my way out of the mountain. I am still eating.",
+  "nature": {
+   "O": -3,
+   "C": 7,
+   "E": -2,
+   "A": 0,
+   "N": 1
+  }
  },
  "247": {
   "constant": "PUPITAR",
@@ -10752,7 +12474,14 @@
    }
   ],
   "gender": 127,
-  "said": "I am shut in with one thing, and I turn it over. I am moving fast in here. Do not ask where."
+  "said": "I am shut in with one thing, and I turn it over. I am moving fast in here. Do not ask where.",
+  "nature": {
+   "O": -6,
+   "C": 4,
+   "E": -7,
+   "A": 1,
+   "N": 3
+  }
  },
  "248": {
   "constant": "TYRANITAR",
@@ -10795,7 +12524,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I am owed something. I have been owed it since I was small. I am standing right here."
+  "said": "I am owed something. I have been owed it since I was small. I am standing right here.",
+  "nature": {
+   "O": -5,
+   "C": 4,
+   "E": -4,
+   "A": -5,
+   "N": 5
+  }
  },
  "249": {
   "constant": "LUGIA",
@@ -10828,7 +12564,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "They were quarrelling when I came. I took no side. I said nothing. It is quiet now."
+  "said": "They were quarrelling when I came. I took no side. I said nothing. It is quiet now.",
+  "nature": {
+   "O": 5,
+   "C": -1,
+   "E": -4,
+   "A": 6,
+   "N": -4
+  }
  },
  "250": {
   "constant": "HO_OH",
@@ -10861,7 +12604,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "I start myself. What I left last time is what I begin from."
+  "said": "I start myself. What I left last time is what I begin from.",
+  "nature": {
+   "O": 7,
+   "C": -5,
+   "E": 4,
+   "A": -3,
+   "N": 0
+  }
  },
  "251": {
   "constant": "CELEBI",
@@ -10894,7 +12644,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "I am passing now. Reach. I do not come round again for you."
+  "said": "I am passing now. Reach. I do not come round again for you.",
+  "nature": {
+   "O": 7,
+   "C": -2,
+   "E": 2,
+   "A": -1,
+   "N": 2
+  }
  },
  "252": {
   "constant": "OLD_UNOWN_B",
@@ -10966,7 +12723,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "I carry a painted mirror in my mouth. It is for whoever is lost tonight. Here, look in. It is yours for a while."
+  "said": "I carry a painted mirror in my mouth. It is for whoever is lost tonight. Here, look in. It is yours for a while.",
+  "nature": {
+   "O": 5,
+   "C": -1,
+   "E": -6,
+   "A": 2,
+   "N": 2
+  }
  },
  "254": {
   "constant": "OLD_UNOWN_D",
@@ -10999,7 +12763,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "I glow in the dark. Come and stand in it. Look again at those shapes. See, you know them."
+  "said": "I glow in the dark. Come and stand in it. Look again at those shapes. See, you know them.",
+  "nature": {
+   "O": -2,
+   "C": 1,
+   "E": -2,
+   "A": 3,
+   "N": -6
+  }
  },
  "255": {
   "constant": "OLD_UNOWN_E",
@@ -11031,7 +12802,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "I only pass close once in a long while. I have one thing to teach, so I say it clearly. Then I am on my way."
+  "said": "I only pass close once in a long while. I have one thing to teach, so I say it clearly. Then I am on my way.",
+  "nature": {
+   "O": 6,
+   "C": -3,
+   "E": 5,
+   "A": 1,
+   "N": 4
+  }
  },
  "256": {
   "constant": "OLD_UNOWN_F",
@@ -11063,7 +12841,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "I see you. I came a long way to, and I would again. You owe me nothing for the fare."
+  "said": "I see you. I came a long way to, and I would again. You owe me nothing for the fare.",
+  "nature": {
+   "O": 4,
+   "C": -6,
+   "E": 5,
+   "A": 5,
+   "N": 4
+  }
  },
  "257": {
   "constant": "OLD_UNOWN_G",
@@ -11102,7 +12887,14 @@
    }
   ],
   "gender": 127,
-  "said": "I am a shadow in many shapes. I keep one small light lit inside. It is for when you are ready."
+  "said": "I am a shadow in many shapes. I keep one small light lit inside. It is for when you are ready.",
+  "nature": {
+   "O": 0,
+   "C": -3,
+   "E": -3,
+   "A": 6,
+   "N": 2
+  }
  },
  "258": {
   "constant": "OLD_UNOWN_H",
@@ -11134,7 +12926,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "The light in me grew until it was all of me. I was here the whole time. The night was dark, that is all."
+  "said": "The light in me grew until it was all of me. I was here the whole time. The night was dark, that is all.",
+  "nature": {
+   "O": 0,
+   "C": -3,
+   "E": 2,
+   "A": 7,
+   "N": -8
+  }
  },
  "259": {
   "constant": "OLD_UNOWN_I",
@@ -11173,7 +12972,14 @@
    }
   ],
   "gender": 191,
-  "said": "You seem familiar too. I hear you coming before the door does. When you go, I wait by it."
+  "said": "You seem familiar too. I hear you coming before the door does. When you go, I wait by it.",
+  "nature": {
+   "O": -3,
+   "C": 0,
+   "E": 2,
+   "A": 5,
+   "N": 1
+  }
  },
  "260": {
   "constant": "OLD_UNOWN_J",
@@ -11205,7 +13011,14 @@
   "native": null,
   "evolutions": [],
   "gender": 191,
-  "said": "I sit very still and I watch you work. Go on. You were about to make something more than you had to."
+  "said": "I sit very still and I watch you work. Go on. You were about to make something more than you had to.",
+  "nature": {
+   "O": 2,
+   "C": 1,
+   "E": -1,
+   "A": 3,
+   "N": 0
+  }
  },
  "261": {
   "constant": "OLD_UNOWN_K",
@@ -11244,7 +13057,14 @@
    }
   ],
   "gender": 127,
-  "said": "My paw is out. I will keep it out. Take it when you are ready."
+  "said": "My paw is out. I will keep it out. Take it when you are ready.",
+  "nature": {
+   "O": -1,
+   "C": -2,
+   "E": 7,
+   "A": 5,
+   "N": 5
+  }
  },
  "262": {
   "constant": "OLD_UNOWN_L",
@@ -11283,7 +13103,14 @@
    }
   ],
   "gender": 127,
-  "said": "That was four hundred and twelve steps. Yesterday was fewer. Can we go again?"
+  "said": "That was four hundred and twelve steps. Yesterday was fewer. Can we go again?",
+  "nature": {
+   "O": -1,
+   "C": -2,
+   "E": 9,
+   "A": 2,
+   "N": 4
+  }
  },
  "263": {
   "constant": "OLD_UNOWN_M",
@@ -11316,7 +13143,14 @@
   "native": null,
   "evolutions": [],
   "gender": 127,
-  "said": "I go a little way and come back to your shoulder. Now, where were we?"
+  "said": "I go a little way and come back to your shoulder. Now, where were we?",
+  "nature": {
+   "O": -1,
+   "C": 2,
+   "E": 2,
+   "A": 3,
+   "N": 1
+  }
  },
  "264": {
   "constant": "OLD_UNOWN_N",
@@ -11370,6 +13204,13 @@
     "entry": "In autumn it sings the year's songs over,\nslower each time, until it knows which\nones it will keep.",
     "final": true
    }
+  },
+  "nature": {
+   "O": 3,
+   "C": -2,
+   "E": 4,
+   "A": 1,
+   "N": 4
   }
  },
  "265": {
@@ -11424,6 +13265,13 @@
     "entry": "Each autumn the marks on its tail grow a\nline. Nobody can read them. It reads them\naloud, and the others nod.",
     "final": true
    }
+  },
+  "nature": {
+   "O": 9,
+   "C": -4,
+   "E": 3,
+   "A": 1,
+   "N": 1
   }
  },
  "266": {
@@ -11713,7 +13561,14 @@
    }
   ],
   "gender": 31,
-  "said": "I have one question. Above or below? I am right a bit more than not."
+  "said": "I have one question. Above or below? I am right a bit more than not.",
+  "nature": {
+   "O": 0,
+   "C": 1,
+   "E": 0,
+   "A": 2,
+   "N": -1
+  }
  },
  "278": {
   "constant": "GROVYLE",
@@ -11760,7 +13615,14 @@
    }
   ],
   "gender": 31,
-  "said": "I look at where I was wrong and grow a leaf there. The next one goes in to fix it."
+  "said": "I look at where I was wrong and grow a leaf there. The next one goes in to fix it.",
+  "nature": {
+   "O": 5,
+   "C": 3,
+   "E": 1,
+   "A": 2,
+   "N": 2
+  }
  },
  "279": {
   "constant": "SCEPTILE",
@@ -11800,7 +13662,14 @@
   },
   "evolutions": [],
   "gender": 31,
-  "said": "We are hundreds of small questions. Add us up and we are hard to fool. I asked mine."
+  "said": "We are hundreds of small questions. Add us up and we are hard to fool. I asked mine.",
+  "nature": {
+   "O": 3,
+   "C": 1,
+   "E": 0,
+   "A": 5,
+   "N": 0
+  }
  },
  "280": {
   "constant": "TORCHIC",
@@ -11847,7 +13716,14 @@
    }
   ],
   "gender": 31,
-  "said": "I toss for it, and I say so. Half the time I am right. I do not know which half."
+  "said": "I toss for it, and I say so. Half the time I am right. I do not know which half.",
+  "nature": {
+   "O": 3,
+   "C": -5,
+   "E": 2,
+   "A": -2,
+   "N": -1
+  }
  },
  "281": {
   "constant": "COMBUSKEN",
@@ -11895,7 +13771,14 @@
    }
   ],
   "gender": 31,
-  "said": "I guessed a thousand times and counted. It is about this. It is nearly always about this."
+  "said": "I guessed a thousand times and counted. It is about this. It is nearly always about this.",
+  "nature": {
+   "O": 1,
+   "C": 0,
+   "E": 1,
+   "A": -4,
+   "N": 1
+  }
  },
  "282": {
   "constant": "BLAZIKEN",
@@ -11936,7 +13819,14 @@
   },
   "evolutions": [],
   "gender": 31,
-  "said": "I am still rolling. I will stop when it is proven. I do not hand over a guess."
+  "said": "I am still rolling. I will stop when it is proven. I do not hand over a guess.",
+  "nature": {
+   "O": 1,
+   "C": 4,
+   "E": 2,
+   "A": -4,
+   "N": 0
+  }
  },
  "283": {
   "constant": "MUDKIP",
@@ -11985,7 +13875,14 @@
    }
   ],
   "gender": 31,
-  "said": "I go downhill. I take a little of the ground along. There is always more."
+  "said": "I go downhill. I take a little of the ground along. There is always more.",
+  "nature": {
+   "O": 0,
+   "C": -4,
+   "E": 0,
+   "A": 0,
+   "N": -1
+  }
  },
  "284": {
   "constant": "MARSHTOMP",
@@ -12035,7 +13932,14 @@
    }
   ],
   "gender": 31,
-  "said": "I lay down what the water brought, in layers. The oldest is at the bottom of me."
+  "said": "I lay down what the water brought, in layers. The oldest is at the bottom of me.",
+  "nature": {
+   "O": -2,
+   "C": 3,
+   "E": 0,
+   "A": 1,
+   "N": -3
+  }
  },
  "285": {
   "constant": "SWAMPERT",
@@ -12078,7 +13982,14 @@
   },
   "evolutions": [],
   "gender": 31,
-  "said": "I missed by this much, so I move by this much. I am closer. I am always closer."
+  "said": "I missed by this much, so I move by this much. I am closer. I am always closer.",
+  "nature": {
+   "O": -1,
+   "C": 2,
+   "E": -1,
+   "A": 1,
+   "N": -4
+  }
  },
  "286": {
   "constant": "POOCHYENA",
@@ -12127,7 +14038,14 @@
    }
   ],
   "gender": 127,
-  "said": "I rub past things. They come out a bit softer round the edges."
+  "said": "I rub past things. They come out a bit softer round the edges.",
+  "nature": {
+   "O": 0,
+   "C": -1,
+   "E": -7,
+   "A": -5,
+   "N": 2
+  }
  },
  "287": {
   "constant": "MIGHTYENA",
@@ -12167,7 +14085,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I stand in front of it. Now you see me, and none of that."
+  "said": "I stand in front of it. Now you see me, and none of that.",
+  "nature": {
+   "O": 0,
+   "C": -1,
+   "E": -9,
+   "A": -7,
+   "N": 2
+  }
  },
  "288": {
   "constant": "ZIGZAGOON",
@@ -12216,7 +14141,14 @@
    }
   ],
   "gender": 127,
-  "said": "I went down that path, and that one, and that one. Look what I came back with."
+  "said": "I went down that path, and that one, and that one. Look what I came back with.",
+  "nature": {
+   "O": 4,
+   "C": -4,
+   "E": 1,
+   "A": 0,
+   "N": 0
+  }
  },
  "289": {
   "constant": "LINOONE",
@@ -12258,7 +14190,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I go straight. I do not turn. I carry what I need, so I never have to ask."
+  "said": "I go straight. I do not turn. I carry what I need, so I never have to ask.",
+  "nature": {
+   "O": -6,
+   "C": 5,
+   "E": 0,
+   "A": 1,
+   "N": -1
+  }
  },
  "290": {
   "constant": "WURMPLE",
@@ -12311,7 +14250,14 @@
    }
   ],
   "gender": 127,
-  "said": "A number picked what I will grow into. I do not know the number."
+  "said": "A number picked what I will grow into. I do not know the number.",
+  "nature": {
+   "O": 1,
+   "C": -1,
+   "E": 4,
+   "A": 2,
+   "N": 2
+  }
  },
  "291": {
   "constant": "SILCOON",
@@ -12358,7 +14304,14 @@
    }
   ],
   "gender": 127,
-  "said": "It held. So I am in here, in the pale silk, getting ready for what follows."
+  "said": "It held. So I am in here, in the pale silk, getting ready for what follows.",
+  "nature": {
+   "O": -3,
+   "C": 1,
+   "E": 4,
+   "A": 2,
+   "N": -1
+  }
  },
  "292": {
   "constant": "BEAUTIFLY",
@@ -12399,7 +14352,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I am what follows. I fly the way that was expected. Everyone waves."
+  "said": "I am what follows. I fly the way that was expected. Everyone waves.",
+  "nature": {
+   "O": 1,
+   "C": 0,
+   "E": 9,
+   "A": 4,
+   "N": -3
+  }
  },
  "293": {
   "constant": "CASCOON",
@@ -12446,7 +14406,14 @@
    }
   ],
   "gender": 127,
-  "said": "It did not hold. So I go the other way. This is the way, as far as I can see."
+  "said": "It did not hold. So I go the other way. This is the way, as far as I can see.",
+  "nature": {
+   "O": 1,
+   "C": -1,
+   "E": 4,
+   "A": 2,
+   "N": -1
+  }
  },
  "294": {
   "constant": "DUSTOX",
@@ -12487,7 +14454,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I fly at night. Nobody wrote my path down, so I light it as I go."
+  "said": "I fly at night. Nobody wrote my path down, so I light it as I go.",
+  "nature": {
+   "O": 3,
+   "C": -3,
+   "E": 3,
+   "A": 0,
+   "N": 2
+  }
  },
  "295": {
   "constant": "LOTAD",
@@ -12537,7 +14511,14 @@
    }
   ],
   "gender": 127,
-  "said": "The water pulses and I take a step. Pulse, step. I do not hurry."
+  "said": "The water pulses and I take a step. Pulse, step. I do not hurry.",
+  "nature": {
+   "O": 2,
+   "C": 1,
+   "E": 0,
+   "A": 3,
+   "N": -6
+  }
  },
  "296": {
   "constant": "LOMBRE",
@@ -12585,7 +14566,14 @@
    }
   ],
   "gender": 127,
-  "said": "Big steps when I am far. Small steps when I am near. Then big again, to look elsewhere."
+  "said": "Big steps when I am far. Small steps when I am near. Then big again, to look elsewhere.",
+  "nature": {
+   "O": 4,
+   "C": 1,
+   "E": 1,
+   "A": 3,
+   "N": -2
+  }
  },
  "297": {
   "constant": "LUDICOLO",
@@ -12626,7 +14614,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I rise and I fall and I turn. Each turn sets me down somewhere a little better."
+  "said": "I rise and I fall and I turn. Each turn sets me down somewhere a little better.",
+  "nature": {
+   "O": 2,
+   "C": -1,
+   "E": 2,
+   "A": 3,
+   "N": -2
+  }
  },
  "298": {
   "constant": "SEEDOT",
@@ -12675,7 +14670,14 @@
    }
   ],
   "gender": 127,
-  "said": "I hang here and do the small things, slowly. A little faster today than yesterday."
+  "said": "I hang here and do the small things, slowly. A little faster today than yesterday.",
+  "nature": {
+   "O": 3,
+   "C": 5,
+   "E": 0,
+   "A": 1,
+   "N": 2
+  }
  },
  "299": {
   "constant": "NUZLEAF",
@@ -12723,7 +14725,14 @@
    }
   ],
   "gender": 127,
-  "said": "That earned me something last time. So I do it again, and a bit more. Is there a REWARD?"
+  "said": "That earned me something last time. So I do it again, and a bit more. Is there a REWARD?",
+  "nature": {
+   "O": 3,
+   "C": 0,
+   "E": 0,
+   "A": 0,
+   "N": 1
+  }
  },
  "300": {
   "constant": "SHIFTRY",
@@ -12764,7 +14773,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "This is how I do it. It paid once. I do it this way in any wind."
+  "said": "This is how I do it. It paid once. I do it this way in any wind.",
+  "nature": {
+   "O": -1,
+   "C": 3,
+   "E": -2,
+   "A": 1,
+   "N": 1
+  }
  },
  "301": {
   "constant": "NINCADA",
@@ -12818,7 +14834,14 @@
    }
   ],
   "gender": 127,
-  "said": "I made more of me ahead of time. We wait under here until we are wanted."
+  "said": "I made more of me ahead of time. We wait under here until we are wanted.",
+  "nature": {
+   "O": -2,
+   "C": 5,
+   "E": 1,
+   "A": 3,
+   "N": -1
+  }
  },
  "302": {
   "constant": "NINJASK",
@@ -12859,7 +14882,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "All of it, now, as fast as I can. There. I am spent."
+  "said": "All of it, now, as fast as I can. There. I am spent.",
+  "nature": {
+   "O": 0,
+   "C": -2,
+   "E": 8,
+   "A": 3,
+   "N": -1
+  }
  },
  "303": {
   "constant": "SHEDINJA",
@@ -12902,7 +14932,14 @@
   },
   "evolutions": [],
   "gender": 255,
-  "said": "I am still on the list. I still run. You can walk through me if you need to."
+  "said": "I am still on the list. I still run. You can walk through me if you need to.",
+  "nature": {
+   "O": 0,
+   "C": -1,
+   "E": -1,
+   "A": 4,
+   "N": 2
+  }
  },
  "304": {
   "constant": "TAILLOW",
@@ -12956,7 +14993,14 @@
    }
   ],
   "gender": 127,
-  "said": "From here to there. I can see there from here. I land right on it."
+  "said": "From here to there. I can see there from here. I land right on it.",
+  "nature": {
+   "O": -5,
+   "C": 5,
+   "E": 1,
+   "A": 1,
+   "N": -1
+  }
  },
  "305": {
   "constant": "SWELLOW",
@@ -12997,7 +15041,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I go a very long way, all at once. Then I come back to this exact spot. I know the way."
+  "said": "I go a very long way, all at once. Then I come back to this exact spot. I know the way.",
+  "nature": {
+   "O": 3,
+   "C": 1,
+   "E": 0,
+   "A": 0,
+   "N": -1
+  }
  },
  "306": {
   "constant": "SHROOMISH",
@@ -13046,7 +15097,14 @@
    }
   ],
   "gender": 127,
-  "said": "Stand still and I will box you. I lost that round. Good. Again."
+  "said": "Stand still and I will box you. I lost that round. Good. Again.",
+  "nature": {
+   "O": 6,
+   "C": 0,
+   "E": 3,
+   "A": 1,
+   "N": -3
+  }
  },
  "307": {
   "constant": "BRELOOM",
@@ -13089,7 +15147,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "Each time I swing you have one less place to stand. Count them."
+  "said": "Each time I swing you have one less place to stand. Count them.",
+  "nature": {
+   "O": 4,
+   "C": 8,
+   "E": 0,
+   "A": -3,
+   "N": 0
+  }
  },
  "308": {
   "constant": "SPINDA",
@@ -13129,7 +15194,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "My spots are worked out from all of me. Change one thing and I am spotted another way."
+  "said": "My spots are worked out from all of me. Change one thing and I am spotted another way.",
+  "nature": {
+   "O": -1,
+   "C": 1,
+   "E": 0,
+   "A": 0,
+   "N": 0
+  }
  },
  "309": {
   "constant": "WINGULL",
@@ -13181,7 +15253,14 @@
    }
   ],
   "gender": 127,
-  "said": "The slope points that way from here, so I fly that way. I will look again when I land."
+  "said": "The slope points that way from here, so I fly that way. I will look again when I land.",
+  "nature": {
+   "O": -1,
+   "C": -3,
+   "E": 2,
+   "A": 2,
+   "N": -4
+  }
  },
  "310": {
   "constant": "PELIPPER",
@@ -13224,7 +15303,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I have every direction in my bill, one for each push. Here, take them all. You pick."
+  "said": "I have every direction in my bill, one for each push. Here, take them all. You pick.",
+  "nature": {
+   "O": 4,
+   "C": -3,
+   "E": 4,
+   "A": 5,
+   "N": -2
+  }
  },
  "311": {
   "constant": "SURSKIT",
@@ -13274,7 +15360,14 @@
    }
   ],
   "gender": 127,
-  "said": "I skate toward my best spot, and a bit toward the best any of us found. We all do."
+  "said": "I skate toward my best spot, and a bit toward the best any of us found. We all do.",
+  "nature": {
+   "O": 0,
+   "C": -1,
+   "E": 3,
+   "A": 6,
+   "N": 1
+  }
  },
  "312": {
   "constant": "MASQUERAIN",
@@ -13317,7 +15410,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "Keep close. Do not bump. Go where the others go. I have three rules and I watch the others."
+  "said": "Keep close. Do not bump. Go where the others go. I have three rules and I watch the others.",
+  "nature": {
+   "O": 0,
+   "C": 1,
+   "E": 6,
+   "A": 7,
+   "N": 0
+  }
  },
  "313": {
   "constant": "WAILMER",
@@ -13367,7 +15467,14 @@
    }
   ],
   "gender": 127,
-  "said": "I count the swells, then I leap, and I land where I counted. The pod comes after me."
+  "said": "I count the swells, then I leap, and I land where I counted. The pod comes after me.",
+  "nature": {
+   "O": 1,
+   "C": 5,
+   "E": 7,
+   "A": 3,
+   "N": -5
+  }
  },
  "314": {
   "constant": "WAILORD",
@@ -13410,7 +15517,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "Half of me says go. I wait for the other half. Now we both say go, and I am gone."
+  "said": "Half of me says go. I wait for the other half. Now we both say go, and I am gone.",
+  "nature": {
+   "O": 2,
+   "C": -1,
+   "E": 0,
+   "A": 7,
+   "N": 0
+  }
  },
  "315": {
   "constant": "SKITTY",
@@ -13459,7 +15573,14 @@
    }
   ],
   "gender": 191,
-  "said": "I call, and it comes straight back to me. So I answer. I am good company."
+  "said": "I call, and it comes straight back to me. So I answer. I am good company.",
+  "nature": {
+   "O": -3,
+   "C": 0,
+   "E": -4,
+   "A": -1,
+   "N": -3
+  }
  },
  "316": {
   "constant": "DELCATTY",
@@ -13501,7 +15622,14 @@
   },
   "evolutions": [],
   "gender": 191,
-  "said": "I am the thing that says: I am the thing that says this."
+  "said": "I am the thing that says: I am the thing that says this.",
+  "nature": {
+   "O": -6,
+   "C": 0,
+   "E": -2,
+   "A": 1,
+   "N": -1
+  }
  },
  "317": {
   "constant": "KECLEON",
@@ -13542,7 +15670,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I am standing right here, in plain view. You are looking for something else. Carry on."
+  "said": "I am standing right here, in plain view. You are looking for something else. Carry on.",
+  "nature": {
+   "O": -3,
+   "C": 0,
+   "E": -2,
+   "A": 3,
+   "N": -4
+  }
  },
  "318": {
   "constant": "BALTOY",
@@ -13590,7 +15725,14 @@
    }
   ],
   "gender": 255,
-  "said": "I spin, and I lean toward what I have seen most. I have seen two things."
+  "said": "I spin, and I lean toward what I have seen most. I have seen two things.",
+  "nature": {
+   "O": -2,
+   "C": 3,
+   "E": -3,
+   "A": 1,
+   "N": -5
+  }
  },
  "319": {
   "constant": "CLAYDOL",
@@ -13631,7 +15773,14 @@
   },
   "evolutions": [],
   "gender": 255,
-  "said": "I saw that, so I lean a little more that way. Only a little. Show me another."
+  "said": "I saw that, so I lean a little more that way. Only a little. Show me another.",
+  "nature": {
+   "O": 4,
+   "C": 5,
+   "E": -3,
+   "A": 1,
+   "N": -5
+  }
  },
  "320": {
   "constant": "NOSEPASS",
@@ -13671,7 +15820,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I face the way down. Turn me round and I turn back, a little at a time."
+  "said": "I face the way down. Turn me round and I turn back, a little at a time.",
+  "nature": {
+   "O": -7,
+   "C": 5,
+   "E": -3,
+   "A": 1,
+   "N": -1
+  }
  },
  "321": {
   "constant": "TORKOAL",
@@ -13713,7 +15869,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I burn low in my shell. I have for years. Sorry about the smoke."
+  "said": "I burn low in my shell. I have for years. Sorry about the smoke.",
+  "nature": {
+   "O": 1,
+   "C": -4,
+   "E": 2,
+   "A": 0,
+   "N": 5
+  }
  },
  "322": {
   "constant": "SABLEYE",
@@ -13756,7 +15919,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I am under everything. My eyes shine a little. I take what I want and I am quiet about it."
+  "said": "I am under everything. My eyes shine a little. I take what I want and I am quiet about it.",
+  "nature": {
+   "O": 0,
+   "C": -1,
+   "E": -9,
+   "A": -9,
+   "N": 2
+  }
  },
  "323": {
   "constant": "BARBOACH",
@@ -13809,7 +15979,14 @@
    }
   ],
   "gender": 127,
-  "said": "I go down through the soil and come up somewhere else. The ground moved just now. Did you notice?"
+  "said": "I go down through the soil and come up somewhere else. The ground moved just now. Did you notice?",
+  "nature": {
+   "O": 3,
+   "C": -1,
+   "E": -1,
+   "A": 2,
+   "N": -2
+  }
  },
  "324": {
   "constant": "WHISCASH",
@@ -13852,7 +16029,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I hold a lake in the rock. I keep every rain. When I turn over, mind your cups."
+  "said": "I hold a lake in the rock. I keep every rain. When I turn over, mind your cups.",
+  "nature": {
+   "O": -1,
+   "C": 2,
+   "E": 0,
+   "A": 3,
+   "N": -2
+  }
  },
  "325": {
   "constant": "LUVDISC",
@@ -13892,7 +16076,14 @@
   },
   "evolutions": [],
   "gender": 191,
-  "said": "I swim where the two meet. There are two of us. We drift the same way."
+  "said": "I swim where the two meet. There are two of us. We drift the same way.",
+  "nature": {
+   "O": 0,
+   "C": -2,
+   "E": 2,
+   "A": 6,
+   "N": -2
+  }
  },
  "326": {
   "constant": "CORPHISH",
@@ -13939,7 +16130,14 @@
    }
   ],
   "gender": 127,
-  "said": "I swim against the way the water runs. I hold on to what I meet. I am not easy to shift."
+  "said": "I swim against the way the water runs. I hold on to what I meet. I am not easy to shift.",
+  "nature": {
+   "O": 1,
+   "C": -1,
+   "E": 0,
+   "A": -2,
+   "N": -2
+  }
  },
  "327": {
   "constant": "CRAWDAUNT",
@@ -13980,7 +16178,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "The water goes dark round me. I shed my shell in here. The new one is harder."
+  "said": "The water goes dark round me. I shed my shell in here. The new one is harder.",
+  "nature": {
+   "O": -1,
+   "C": -2,
+   "E": -5,
+   "A": 1,
+   "N": 0
+  }
  },
  "328": {
   "constant": "FEEBAS",
@@ -14027,7 +16232,14 @@
    }
   ],
   "gender": 127,
-  "said": "It is level all round me, so I stay put. Most things swim by. I am in no rush."
+  "said": "It is level all round me, so I stay put. Most things swim by. I am in no rush.",
+  "nature": {
+   "O": 0,
+   "C": -2,
+   "E": -1,
+   "A": 1,
+   "N": -6
+  }
  },
  "329": {
   "constant": "MILOTIC",
@@ -14067,7 +16279,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "Nothing is lower than here, or stiller. I rest. I was not always much to look at."
+  "said": "Nothing is lower than here, or stiller. I rest. I was not always much to look at.",
+  "nature": {
+   "O": 1,
+   "C": -3,
+   "E": 0,
+   "A": 2,
+   "N": -7
+  }
  },
  "330": {
   "constant": "CARVANHA",
@@ -14115,7 +16334,14 @@
    }
   ],
   "gender": 127,
-  "said": "I move under the top where you cannot see. Things near me come along. They never say."
+  "said": "I move under the top where you cannot see. Things near me come along. They never say.",
+  "nature": {
+   "O": 0,
+   "C": -2,
+   "E": -3,
+   "A": -4,
+   "N": -1
+  }
  },
  "331": {
   "constant": "SHARPEDO",
@@ -14156,7 +16382,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I am fast and narrow and I go straight out. Come with me. Most things do."
+  "said": "I am fast and narrow and I go straight out. Come with me. Most things do.",
+  "nature": {
+   "O": 1,
+   "C": -6,
+   "E": 0,
+   "A": -2,
+   "N": -1
+  }
  },
  "332": {
   "constant": "TRAPINCH",
@@ -14205,7 +16438,14 @@
    }
   ],
   "gender": 127,
-  "said": "I wait at the bottom of the pit. The sand is loose up there. I do not chase."
+  "said": "I wait at the bottom of the pit. The sand is loose up there. I do not chase.",
+  "nature": {
+   "O": -3,
+   "C": 3,
+   "E": -6,
+   "A": -4,
+   "N": -6
+  }
  },
  "333": {
   "constant": "VIBRAVA",
@@ -14255,7 +16495,14 @@
    }
   ],
   "gender": 127,
-  "said": "The sand gets hot, the air goes up, and I go up on it. I only beat my wings a little."
+  "said": "The sand gets hot, the air goes up, and I go up on it. I only beat my wings a little.",
+  "nature": {
+   "O": -1,
+   "C": 0,
+   "E": -3,
+   "A": 0,
+   "N": -7
+  }
  },
  "334": {
   "constant": "FLYGON",
@@ -14298,7 +16545,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "There was hot sand and still air, and then there was me. I wander. I come apart."
+  "said": "There was hot sand and still air, and then there was me. I wander. I come apart.",
+  "nature": {
+   "O": 1,
+   "C": -3,
+   "E": -4,
+   "A": -1,
+   "N": -3
+  }
  },
  "335": {
   "constant": "MAKUHITA",
@@ -14347,7 +16601,14 @@
    }
   ],
   "gender": 63,
-  "said": "I stand here. I do not move. Start from me."
+  "said": "I stand here. I do not move. Start from me.",
+  "nature": {
+   "O": -7,
+   "C": 8,
+   "E": -3,
+   "A": -4,
+   "N": -4
+  }
  },
  "336": {
   "constant": "HARIYAMA",
@@ -14389,7 +16650,14 @@
   },
   "evolutions": [],
   "gender": 63,
-  "said": "I take one step, and the next follows from it. Then the next. You may check every one."
+  "said": "I take one step, and the next follows from it. Then the next. You may check every one.",
+  "nature": {
+   "O": 0,
+   "C": 9,
+   "E": -1,
+   "A": -4,
+   "N": -2
+  }
  },
  "337": {
   "constant": "ELECTRIKE",
@@ -14436,7 +16704,14 @@
    }
   ],
   "gender": 127,
-  "said": "My fur stands up when I run. It snaps a bit. It is looking for somewhere to go."
+  "said": "My fur stands up when I run. It snaps a bit. It is looking for somewhere to go.",
+  "nature": {
+   "O": 0,
+   "C": -3,
+   "E": 6,
+   "A": -2,
+   "N": 5
+  }
  },
  "338": {
   "constant": "MANECTRIC",
@@ -14476,7 +16751,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "It builds up in my mane until it jumps, all at once. I am there before the thunder."
+  "said": "It builds up in my mane until it jumps, all at once. I am there before the thunder.",
+  "nature": {
+   "O": 1,
+   "C": -3,
+   "E": 8,
+   "A": -2,
+   "N": 3
+  }
  },
  "339": {
   "constant": "NUMEL",
@@ -14526,7 +16808,14 @@
    }
   ],
   "gender": 127,
-  "said": "I start with static and take the noise away until something is there. I never know what it will be."
+  "said": "I start with static and take the noise away until something is there. I never know what it will be.",
+  "nature": {
+   "O": 6,
+   "C": -5,
+   "E": 1,
+   "A": -3,
+   "N": 0
+  }
  },
  "340": {
   "constant": "CAMERUPT",
@@ -14567,7 +16856,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I look at the last one I made, then I make the next. It is coming along. It looks like mine."
+  "said": "I look at the last one I made, then I make the next. It is coming along. It looks like mine.",
+  "nature": {
+   "O": -3,
+   "C": -1,
+   "E": 1,
+   "A": -3,
+   "N": 1
+  }
  },
  "341": {
   "constant": "SPHEAL",
@@ -14615,7 +16911,14 @@
    }
   ],
   "gender": 127,
-  "said": "The ice will hold. I cannot say how I know. I am walking out on it now. See?"
+  "said": "The ice will hold. I cannot say how I know. I am walking out on it now. See?",
+  "nature": {
+   "O": 4,
+   "C": -3,
+   "E": 2,
+   "A": 1,
+   "N": -5
+  }
  },
  "342": {
   "constant": "SEALEO",
@@ -14663,7 +16966,14 @@
    }
   ],
   "gender": 127,
-  "said": "The water stops round me. Push me if you like. Nothing gets by me going back."
+  "said": "The water stops round me. Push me if you like. Nothing gets by me going back.",
+  "nature": {
+   "O": -9,
+   "C": -1,
+   "E": -2,
+   "A": -1,
+   "N": -1
+  }
  },
  "343": {
   "constant": "WALREIN",
@@ -14704,7 +17014,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "The ground under me has not thawed in an age. What ran here once, I still hold, just as it was."
+  "said": "The ground under me has not thawed in an age. What ran here once, I still hold, just as it was.",
+  "nature": {
+   "O": -9,
+   "C": 2,
+   "E": -3,
+   "A": 0,
+   "N": -1
+  }
  },
  "344": {
   "constant": "CACNEA",
@@ -14753,7 +17070,14 @@
    }
   ],
   "gender": 127,
-  "said": "One rain a year does for me. I keep every drop."
+  "said": "One rain a year does for me. I keep every drop.",
+  "nature": {
+   "O": 3,
+   "C": 4,
+   "E": -1,
+   "A": 1,
+   "N": 0
+  }
  },
  "345": {
   "constant": "CACTURNE",
@@ -14794,7 +17118,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "Nobody showed me this. I do it at night. I do it well, I am sure of that."
+  "said": "Nobody showed me this. I do it at night. I do it well, I am sure of that.",
+  "nature": {
+   "O": 7,
+   "C": 1,
+   "E": -3,
+   "A": 1,
+   "N": -2
+  }
  },
  "346": {
   "constant": "SNORUNT",
@@ -14843,7 +17174,14 @@
    }
   ],
   "gender": 127,
-  "said": "I sit in front of the door, so nothing else may touch what is inside. I only meant to be a moment."
+  "said": "I sit in front of the door, so nothing else may touch what is inside. I only meant to be a moment.",
+  "nature": {
+   "O": -6,
+   "C": 4,
+   "E": -4,
+   "A": 0,
+   "N": 1
+  }
  },
  "347": {
   "constant": "GLALIE",
@@ -14883,7 +17221,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I am waiting for it to move. It has not. The ice is nice and thick now."
+  "said": "I am waiting for it to move. It has not. The ice is nice and thick now.",
+  "nature": {
+   "O": -5,
+   "C": -2,
+   "E": -8,
+   "A": -2,
+   "N": -3
+  }
  },
  "348": {
   "constant": "LUNATONE",
@@ -14924,7 +17269,14 @@
   },
   "evolutions": [],
   "gender": 255,
-  "said": "Small end first. I have always read it that way. The other one has it backwards."
+  "said": "Small end first. I have always read it that way. The other one has it backwards.",
+  "nature": {
+   "O": -7,
+   "C": 5,
+   "E": -2,
+   "A": 0,
+   "N": 0
+  }
  },
  "349": {
   "constant": "SOLROCK",
@@ -14965,7 +17317,14 @@
   },
   "evolutions": [],
   "gender": 255,
-  "said": "Big end first. I have always read it that way. The other one has it backwards."
+  "said": "Big end first. I have always read it that way. The other one has it backwards.",
+  "nature": {
+   "O": -7,
+   "C": 4,
+   "E": -2,
+   "A": 0,
+   "N": 0
+  }
  },
  "350": {
   "constant": "AZURILL",
@@ -15014,7 +17373,14 @@
    }
   ],
   "gender": 191,
-  "said": "Toward, or away. My tail knows first. I catch up after."
+  "said": "Toward, or away. My tail knows first. I catch up after.",
+  "nature": {
+   "O": -3,
+   "C": 0,
+   "E": -1,
+   "A": 0,
+   "N": 1
+  }
  },
  "351": {
   "constant": "SPOINK",
@@ -15062,7 +17428,14 @@
    }
   ],
   "gender": 127,
-  "said": "I bounce, so my heart beats. Bounce, beat. I have not stopped once."
+  "said": "I bounce, so my heart beats. Bounce, beat. I have not stopped once.",
+  "nature": {
+   "O": 3,
+   "C": 2,
+   "E": 0,
+   "A": 3,
+   "N": 0
+  }
  },
  "352": {
   "constant": "GRUMPIG",
@@ -15104,7 +17477,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I answer first. It comes from somewhere in my middle. I gave up explaining."
+  "said": "I answer first. It comes from somewhere in my middle. I gave up explaining.",
+  "nature": {
+   "O": 5,
+   "C": -4,
+   "E": 0,
+   "A": 0,
+   "N": 0
+  }
  },
  "353": {
   "constant": "PLUSLE",
@@ -15148,7 +17528,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I give it off all day. Put me beside the other one and watch."
+  "said": "I give it off all day. Put me beside the other one and watch.",
+  "nature": {
+   "O": 0,
+   "C": -3,
+   "E": 8,
+   "A": 2,
+   "N": 4
+  }
  },
  "354": {
   "constant": "MINUN",
@@ -15192,7 +17579,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I draw it in all day. Put me beside the other one and watch."
+  "said": "I draw it in all day. Put me beside the other one and watch.",
+  "nature": {
+   "O": 0,
+   "C": -2,
+   "E": 2,
+   "A": 2,
+   "N": 4
+  }
  },
  "355": {
   "constant": "MAWILE",
@@ -15234,7 +17628,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I lie still with my mouth open. There is something sweet in it. Help yourself."
+  "said": "I lie still with my mouth open. There is something sweet in it. Help yourself.",
+  "nature": {
+   "O": -3,
+   "C": 3,
+   "E": -5,
+   "A": -9,
+   "N": 0
+  }
  },
  "356": {
   "constant": "MEDITITE",
@@ -15283,7 +17684,14 @@
    }
   ],
   "gender": 127,
-  "said": "I sit very still. Something goes past and I note it. Another. I do not stop them."
+  "said": "I sit very still. Something goes past and I note it. Another. I do not stop them.",
+  "nature": {
+   "O": 4,
+   "C": 5,
+   "E": -5,
+   "A": -2,
+   "N": -6
+  }
  },
  "357": {
   "constant": "MEDICHAM",
@@ -15324,7 +17732,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "It is like a room in here. I know where things are kept."
+  "said": "It is like a room in here. I know where things are kept.",
+  "nature": {
+   "O": 4,
+   "C": 8,
+   "E": -2,
+   "A": -3,
+   "N": -5
+  }
  },
  "358": {
   "constant": "SWABLU",
@@ -15372,7 +17787,14 @@
    }
   ],
   "gender": 127,
-  "said": "There is a bundle on my foot and a label on it. I go where the label says. I do not open it."
+  "said": "There is a bundle on my foot and a label on it. I go where the label says. I do not open it.",
+  "nature": {
+   "O": -1,
+   "C": 6,
+   "E": 1,
+   "A": 3,
+   "N": -1
+  }
  },
  "359": {
   "constant": "ALTARIA",
@@ -15413,7 +17835,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I blow the same way every year. My wings are cloud. Ride along if you are going my way."
+  "said": "I blow the same way every year. My wings are cloud. Ride along if you are going my way.",
+  "nature": {
+   "O": 5,
+   "C": 1,
+   "E": 3,
+   "A": 2,
+   "N": -3
+  }
  },
  "360": {
   "constant": "WYNAUT",
@@ -15462,7 +17891,14 @@
    }
   ],
   "gender": 127,
-  "said": "I am smiling. I know exactly where it was. I am still smiling."
+  "said": "I am smiling. I know exactly where it was. I am still smiling.",
+  "nature": {
+   "O": 3,
+   "C": -2,
+   "E": 1,
+   "A": -4,
+   "N": 5
+  }
  },
  "361": {
   "constant": "DUSKULL",
@@ -15510,7 +17946,14 @@
    }
   ],
   "gender": 127,
-  "said": "I drift past things. They go a bit paler. I did not touch them."
+  "said": "I drift past things. They go a bit paler. I did not touch them.",
+  "nature": {
+   "O": 2,
+   "C": -2,
+   "E": -7,
+   "A": -3,
+   "N": 3
+  }
  },
  "362": {
   "constant": "DUSCLOPS",
@@ -15552,7 +17995,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "Give me what you no longer use. I do not keep it. There, now there is room."
+  "said": "Give me what you no longer use. I do not keep it. There, now there is room.",
+  "nature": {
+   "O": 1,
+   "C": -2,
+   "E": -5,
+   "A": 2,
+   "N": 1
+  }
  },
  "363": {
   "constant": "ROSELIA",
@@ -15599,7 +18049,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I look like a flower and I smell like one. Come close. I have something to teach."
+  "said": "I look like a flower and I smell like one. Come close. I have something to teach.",
+  "nature": {
+   "O": 4,
+   "C": -1,
+   "E": 3,
+   "A": -6,
+   "N": 3
+  }
  },
  "364": {
   "constant": "SLAKOTH",
@@ -15647,7 +18104,14 @@
    }
   ],
   "gender": 127,
-  "said": "I am lying still. I am very busy. Ask me later what with."
+  "said": "I am lying still. I am very busy. Ask me later what with.",
+  "nature": {
+   "O": 3,
+   "C": -1,
+   "E": -3,
+   "A": 1,
+   "N": -1
+  }
  },
  "365": {
   "constant": "VIGOROTH",
@@ -15695,7 +18159,14 @@
    }
   ],
   "gender": 127,
-  "said": "I started this. Oh, and that. I will come back to the first one. What is that over there?"
+  "said": "I started this. Oh, and that. I will come back to the first one. What is that over there?",
+  "nature": {
+   "O": 2,
+   "C": -5,
+   "E": 3,
+   "A": 1,
+   "N": -1
+  }
  },
  "366": {
   "constant": "SLAKING",
@@ -15737,7 +18208,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I lie here and I go everywhere. I brought one back for you. It is only an idea."
+  "said": "I lie here and I go everywhere. I brought one back for you. It is only an idea.",
+  "nature": {
+   "O": 4,
+   "C": 0,
+   "E": -1,
+   "A": 1,
+   "N": 0
+  }
  },
  "367": {
   "constant": "GULPIN",
@@ -15784,7 +18262,14 @@
    }
   ],
   "gender": 127,
-  "said": "The nearest good one, every time. I do not look further. I am quick. I could eat."
+  "said": "The nearest good one, every time. I do not look further. I am quick. I could eat.",
+  "nature": {
+   "O": 0,
+   "C": -9,
+   "E": 2,
+   "A": -8,
+   "N": 3
+  }
  },
  "368": {
   "constant": "SWALOT",
@@ -15824,7 +18309,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I swallowed all of it whole. I can say any of it back. Ask me what it means another day."
+  "said": "I swallowed all of it whole. I can say any of it back. Ask me what it means another day.",
+  "nature": {
+   "O": -1,
+   "C": -9,
+   "E": 1,
+   "A": -5,
+   "N": 3
+  }
  },
  "369": {
   "constant": "TROPIUS",
@@ -15867,7 +18359,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I grew this fruit a long way off. I carry it here. The young ones already know how to eat it."
+  "said": "I grew this fruit a long way off. I carry it here. The young ones already know how to eat it.",
+  "nature": {
+   "O": 7,
+   "C": 1,
+   "E": 1,
+   "A": 5,
+   "N": 0
+  }
  },
  "370": {
   "constant": "WHISMUR",
@@ -15916,7 +18415,14 @@
    }
   ],
   "gender": 127,
-  "said": "My voice is the smallest one there is. Make me jump and it doubles."
+  "said": "My voice is the smallest one there is. Make me jump and it doubles.",
+  "nature": {
+   "O": -3,
+   "C": 0,
+   "E": -4,
+   "A": 0,
+   "N": 4
+  }
  },
  "371": {
   "constant": "LOUDRED",
@@ -15965,7 +18471,14 @@
    }
   ],
   "gender": 127,
-  "said": "Twice as loud as last time. And twice again. I cannot do it any other way."
+  "said": "Twice as loud as last time. And twice again. I cannot do it any other way.",
+  "nature": {
+   "O": -2,
+   "C": -2,
+   "E": 2,
+   "A": 0,
+   "N": 1
+  }
  },
  "372": {
   "constant": "EXPLOUD",
@@ -16007,7 +18520,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I got as loud as there was room for. Then one more. Now my loudest is this."
+  "said": "I got as loud as there was room for. Then one more. Now my loudest is this.",
+  "nature": {
+   "O": -3,
+   "C": 0,
+   "E": -2,
+   "A": 0,
+   "N": -1
+  }
  },
  "373": {
   "constant": "CLAMPERL",
@@ -16060,7 +18580,14 @@
    }
   ],
   "gender": 127,
-  "said": "I keep one pearl shut inside and wait. Hand me something. Then I will know which way I open."
+  "said": "I keep one pearl shut inside and wait. Hand me something. Then I will know which way I open.",
+  "nature": {
+   "O": 1,
+   "C": -2,
+   "E": -1,
+   "A": 1,
+   "N": -1
+  }
  },
  "374": {
   "constant": "HUNTAIL",
@@ -16100,7 +18627,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I live at the bottom of the narrowest hollow there is. Please do not nudge me."
+  "said": "I live at the bottom of the narrowest hollow there is. Please do not nudge me.",
+  "nature": {
+   "O": 0,
+   "C": -2,
+   "E": -2,
+   "A": 2,
+   "N": 3
+  }
  },
  "375": {
   "constant": "GOREBYSS",
@@ -16140,7 +18674,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "My hollow is wide and gentle. Nudge me. See? I am about as low as before."
+  "said": "My hollow is wide and gentle. Nudge me. See? I am about as low as before.",
+  "nature": {
+   "O": 0,
+   "C": -2,
+   "E": 0,
+   "A": 2,
+   "N": -7
+  }
  },
  "376": {
   "constant": "ABSOL",
@@ -16182,7 +18723,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I came to warn you. Listen. … And after that, … Did you get all of it?"
+  "said": "I came to warn you. Listen. … And after that, … Did you get all of it?",
+  "nature": {
+   "O": -1,
+   "C": -1,
+   "E": -6,
+   "A": -1,
+   "N": 5
+  }
  },
  "377": {
   "constant": "SHUPPET",
@@ -16230,7 +18778,14 @@
    }
   ],
   "gender": 127,
-  "said": "I eat what does not get said. I do well in here. I hang back while you all talk."
+  "said": "I eat what does not get said. I do well in here. I hang back while you all talk.",
+  "nature": {
+   "O": 3,
+   "C": -2,
+   "E": -9,
+   "A": -2,
+   "N": 4
+  }
  },
  "378": {
   "constant": "BANETTE",
@@ -16272,7 +18827,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "My mouth is zipped. It is all in the stitching. How nice to see you."
+  "said": "My mouth is zipped. It is all in the stitching. How nice to see you.",
+  "nature": {
+   "O": 2,
+   "C": -2,
+   "E": -7,
+   "A": -1,
+   "N": 5
+  }
  },
  "379": {
   "constant": "SEVIPER",
@@ -16316,7 +18878,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I can do that one. Look, the same. Nearly. My tail signs it."
+  "said": "I can do that one. Look, the same. Nearly. My tail signs it.",
+  "nature": {
+   "O": 0,
+   "C": -6,
+   "E": 3,
+   "A": -9,
+   "N": 4
+  }
  },
  "380": {
   "constant": "ZANGOOSE",
@@ -16360,7 +18929,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I am just what I am. Nothing added. I can tell a copy at a glance."
+  "said": "I am just what I am. Nothing added. I can tell a copy at a glance.",
+  "nature": {
+   "O": -6,
+   "C": 4,
+   "E": 0,
+   "A": 0,
+   "N": -2
+  }
  },
  "381": {
   "constant": "RELICANTH",
@@ -16403,7 +18979,14 @@
   },
   "evolutions": [],
   "gender": 31,
-  "said": "I have run since before the rest was built. They changed everything round me. I am still running."
+  "said": "I have run since before the rest was built. They changed everything round me. I am still running.",
+  "nature": {
+   "O": -5,
+   "C": 4,
+   "E": 0,
+   "A": 2,
+   "N": -2
+  }
  },
  "382": {
   "constant": "ARON",
@@ -16453,7 +19036,14 @@
    }
   ],
   "gender": 127,
-  "said": "I start the same way every time. Then everything else may begin. I do not change."
+  "said": "I start the same way every time. Then everything else may begin. I do not change.",
+  "nature": {
+   "O": -9,
+   "C": 9,
+   "E": -4,
+   "A": -3,
+   "N": -4
+  }
  },
  "383": {
   "constant": "LAIRON",
@@ -16503,7 +19093,14 @@
    }
   ],
   "gender": 127,
-  "said": "My armour grew into me. You could change me, just. Most people decide not to."
+  "said": "My armour grew into me. You could change me, just. Most people decide not to.",
+  "nature": {
+   "O": -8,
+   "C": 5,
+   "E": -4,
+   "A": -3,
+   "N": -1
+  }
  },
  "384": {
   "constant": "AGGRON",
@@ -16546,7 +19143,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I am very big and very old. Whole towns run on me. I hear I am to be replaced."
+  "said": "I am very big and very old. Whole towns run on me. I hear I am to be replaced.",
+  "nature": {
+   "O": -5,
+   "C": 8,
+   "E": -3,
+   "A": -2,
+   "N": -2
+  }
  },
  "385": {
   "constant": "CASTFORM",
@@ -16586,7 +19190,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "Call me in the rain and one of me answers. In the sun, another. Same name."
+  "said": "Call me in the rain and one of me answers. In the sun, another. Same name.",
+  "nature": {
+   "O": 1,
+   "C": -3,
+   "E": 0,
+   "A": 1,
+   "N": -1
+  }
  },
  "386": {
   "constant": "VOLBEAT",
@@ -16630,7 +19241,14 @@
   },
   "evolutions": [],
   "gender": 0,
-  "said": "I flash once into the dark. Then I wait. I will not flash again until you do."
+  "said": "I flash once into the dark. Then I wait. I will not flash again until you do.",
+  "nature": {
+   "O": -1,
+   "C": 1,
+   "E": 2,
+   "A": 3,
+   "N": 2
+  }
  },
  "387": {
   "constant": "ILLUMISE",
@@ -16674,7 +19292,14 @@
   },
   "evolutions": [],
   "gender": 254,
-  "said": "I saw yours. Here is mine. Now we blink together."
+  "said": "I saw yours. Here is mine. Now we blink together.",
+  "nature": {
+   "O": -1,
+   "C": -1,
+   "E": 7,
+   "A": 6,
+   "N": 2
+  }
  },
  "388": {
   "constant": "LILEEP",
@@ -16724,7 +19349,14 @@
    }
   ],
   "gender": 31,
-  "said": "I was kept in stone as I was. Now I carry on. The sea is this way, I remember it."
+  "said": "I was kept in stone as I was. Now I carry on. The sea is this way, I remember it.",
+  "nature": {
+   "O": -5,
+   "C": 3,
+   "E": -2,
+   "A": 1,
+   "N": 0
+  }
  },
  "389": {
   "constant": "CRADILY",
@@ -16767,7 +19399,14 @@
   },
   "evolutions": [],
   "gender": 31,
-  "said": "I picked up where I stopped. I am still fitting myself to the water. New things go on top."
+  "said": "I picked up where I stopped. I am still fitting myself to the water. New things go on top.",
+  "nature": {
+   "O": -2,
+   "C": 6,
+   "E": -2,
+   "A": 1,
+   "N": 0
+  }
  },
  "390": {
   "constant": "ANORITH",
@@ -16817,7 +19456,14 @@
    }
   ],
   "gender": 31,
-  "said": "I have the token, so I may move. There. Now I pass it on and wait my turn."
+  "said": "I have the token, so I may move. There. Now I pass it on and wait my turn.",
+  "nature": {
+   "O": -5,
+   "C": 7,
+   "E": -1,
+   "A": 5,
+   "N": 0
+  }
  },
  "391": {
   "constant": "ARMALDO",
@@ -16860,7 +19506,14 @@
   },
   "evolutions": [],
   "gender": 31,
-  "said": "Every message in the old sea went along my back. They still do. I have not been off."
+  "said": "Every message in the old sea went along my back. They still do. I have not been off.",
+  "nature": {
+   "O": -4,
+   "C": 5,
+   "E": 0,
+   "A": 4,
+   "N": 1
+  }
  },
  "392": {
   "constant": "RALTS",
@@ -16908,7 +19561,14 @@
    }
   ],
   "gender": 127,
-  "said": "I look at your face and I guess. Was that right? I am wrong less than I was."
+  "said": "I look at your face and I guess. Was that right? I am wrong less than I was.",
+  "nature": {
+   "O": 5,
+   "C": -2,
+   "E": -1,
+   "A": 6,
+   "N": 2
+  }
  },
  "393": {
   "constant": "KIRLIA",
@@ -16956,7 +19616,14 @@
    }
   ],
   "gender": 127,
-  "said": "You moved, so I move. I am a little behind you. I will catch up."
+  "said": "You moved, so I move. I am a little behind you. I will catch up.",
+  "nature": {
+   "O": 3,
+   "C": -2,
+   "E": -1,
+   "A": 6,
+   "N": 1
+  }
  },
  "394": {
   "constant": "GARDEVOIR",
@@ -16998,7 +19665,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I keep a small you in here and I ask it first. When it is wrong I mend it."
+  "said": "I keep a small you in here and I ask it first. When it is wrong I mend it.",
+  "nature": {
+   "O": 5,
+   "C": 1,
+   "E": 0,
+   "A": 2,
+   "N": 1
+  }
  },
  "395": {
   "constant": "BAGON",
@@ -17047,7 +19721,14 @@
    }
   ],
   "gender": 127,
-  "said": "I butt my head on the rocks all day. There is something I am meant to do. It will come to me."
+  "said": "I butt my head on the rocks all day. There is something I am meant to do. It will come to me.",
+  "nature": {
+   "O": 5,
+   "C": 1,
+   "E": 1,
+   "A": -2,
+   "N": 1
+  }
  },
  "396": {
   "constant": "SHELGON",
@@ -17096,7 +19777,14 @@
    }
   ],
   "gender": 127,
-  "said": "I am shut in my shell, holding still. Do not open me yet. I am not all here."
+  "said": "I am shut in my shell, holding still. Do not open me yet. I am not all here.",
+  "nature": {
+   "O": 4,
+   "C": -2,
+   "E": -4,
+   "A": -2,
+   "N": 2
+  }
  },
  "397": {
   "constant": "SALAMENCE",
@@ -17139,7 +19827,14 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "Out, all at once, and I am flying. That way. I did not have to learn it."
+  "said": "Out, all at once, and I am flying. That way. I did not have to learn it.",
+  "nature": {
+   "O": 7,
+   "C": -2,
+   "E": 5,
+   "A": -1,
+   "N": -4
+  }
  },
  "398": {
   "constant": "BELDUM",
@@ -17187,7 +19882,14 @@
    }
   ],
   "gender": 255,
-  "said": "There is one of me at a time. Whoever asks for one gets me. Yes? Yes? Yes?"
+  "said": "There is one of me at a time. Whoever asks for one gets me. Yes? Yes? Yes?",
+  "nature": {
+   "O": -2,
+   "C": 3,
+   "E": -2,
+   "A": 1,
+   "N": 2
+  }
  },
  "399": {
   "constant": "METANG",
@@ -17235,7 +19937,14 @@
    }
   ],
   "gender": 255,
-  "said": "We check each answer against each other before we move. I say yes. I also say yes. We go."
+  "said": "We check each answer against each other before we move. I say yes. I also say yes. We go.",
+  "nature": {
+   "O": -2,
+   "C": 5,
+   "E": -3,
+   "A": 1,
+   "N": -1
+  }
  },
  "400": {
   "constant": "METAGROSS",
@@ -17278,7 +19987,14 @@
   },
   "evolutions": [],
   "gender": 255,
-  "said": "Four of us learn in four places. I tell the others what I learned. I do not tell them what I saw."
+  "said": "Four of us learn in four places. I tell the others what I learned. I do not tell them what I saw.",
+  "nature": {
+   "O": -1,
+   "C": 4,
+   "E": -4,
+   "A": -1,
+   "N": 0
+  }
  },
  "401": {
   "constant": "REGIROCK",
@@ -17310,7 +20026,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "I was a stone, and I was thrown, and I stood up. I am still working out the rest."
+  "said": "I was a stone, and I was thrown, and I stood up. I am still working out the rest.",
+  "nature": {
+   "O": -1,
+   "C": 2,
+   "E": -2,
+   "A": 0,
+   "N": 1
+  }
  },
  "402": {
   "constant": "REGICE",
@@ -17342,7 +20065,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "What falls into me, I keep exactly, as clear as the day it fell. I have it all still."
+  "said": "What falls into me, I keep exactly, as clear as the day it fell. I have it all still.",
+  "nature": {
+   "O": -9,
+   "C": 3,
+   "E": -4,
+   "A": -2,
+   "N": 0
+  }
  },
  "403": {
   "constant": "REGISTEEL",
@@ -17374,7 +20104,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "I walk the rounds three times a day. I have not missed one. I am due at the gate."
+  "said": "I walk the rounds three times a day. I have not missed one. I am due at the gate.",
+  "nature": {
+   "O": -8,
+   "C": 9,
+   "E": -4,
+   "A": -5,
+   "N": 0
+  }
  },
  "404": {
   "constant": "KYOGRE",
@@ -17406,7 +20143,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "I hold everything and I have no shape. What falls in is part of me after. My edge is about here."
+  "said": "I hold everything and I have no shape. What falls in is part of me after. My edge is about here.",
+  "nature": {
+   "O": 7,
+   "C": -6,
+   "E": 0,
+   "A": 5,
+   "N": -1
+  }
  },
  "405": {
   "constant": "GROUDON",
@@ -17438,7 +20182,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "It all stands on my back. I turn in my sleep sometimes. Sorry about the maps."
+  "said": "It all stands on my back. I turn in my sleep sometimes. Sorry about the maps.",
+  "nature": {
+   "O": -3,
+   "C": 4,
+   "E": -3,
+   "A": 3,
+   "N": -8
+  }
  },
  "406": {
   "constant": "RAYQUAZA",
@@ -17471,7 +20222,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "I live above the weather. I come down when those two will not stop. I say nothing."
+  "said": "I live above the weather. I come down when those two will not stop. I say nothing.",
+  "nature": {
+   "O": 6,
+   "C": -3,
+   "E": -2,
+   "A": 2,
+   "N": -5
+  }
  },
  "407": {
   "constant": "LATIAS",
@@ -17504,7 +20262,14 @@
   "native": null,
   "evolutions": [],
   "gender": 254,
-  "said": "I go to my twin without being called. I gave it half of what I had. It was not hard to count."
+  "said": "I go to my twin without being called. I gave it half of what I had. It was not hard to count.",
+  "nature": {
+   "O": 6,
+   "C": -4,
+   "E": 1,
+   "A": 8,
+   "N": 1
+  }
  },
  "408": {
   "constant": "LATIOS",
@@ -17537,7 +20302,14 @@
   "native": null,
   "evolutions": [],
   "gender": 0,
-  "said": "I fly faster than you can see. What I see, my twin sees too, however far off I am."
+  "said": "I fly faster than you can see. What I see, my twin sees too, however far off I am.",
+  "nature": {
+   "O": 6,
+   "C": -4,
+   "E": 3,
+   "A": 4,
+   "N": 1
+  }
  },
  "409": {
   "constant": "JIRACHI",
@@ -17570,7 +20342,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "I sleep at the bottom of the jar. I wake for seven days, and I listen. I am still in here."
+  "said": "I sleep at the bottom of the jar. I wake for seven days, and I listen. I am still in here.",
+  "nature": {
+   "O": -2,
+   "C": 2,
+   "E": -8,
+   "A": 0,
+   "N": -3
+  }
  },
  "410": {
   "constant": "DEOXYS",
@@ -17602,7 +20381,14 @@
   "native": null,
   "evolutions": [],
   "gender": 255,
-  "said": "I change while you look at me. Hold on. Not that one. Not that one. Hold on."
+  "said": "I change while you look at me. Hold on. Not that one. Not that one. Hold on.",
+  "nature": {
+   "O": 8,
+   "C": -1,
+   "E": 1,
+   "A": 0,
+   "N": 2
+  }
  },
  "411": {
   "constant": "CHIMECHO",
@@ -17644,6 +20430,13 @@
   },
   "evolutions": [],
   "gender": 127,
-  "said": "I ring one note. You heard something in it. So did they. I only rang the one."
+  "said": "I ring one note. You heard something in it. So did they. I only rang the one.",
+  "nature": {
+   "O": 8,
+   "C": -2,
+   "E": -2,
+   "A": 0,
+   "N": 2
+  }
  }
 }

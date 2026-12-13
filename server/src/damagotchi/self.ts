@@ -8,6 +8,7 @@
 // The trainer's name and the box come from this machine's settings, never from code -- this repository is public.
 // Every word here is the companion's own to the model, never shown in the game: DRAFT.
 import type { Feelings } from "../psyche/feelings.js";
+import { AXES, type Axis as MoodAxis, type State } from "../psyche/mind/index.js";
 import { pronounLine, type Gender } from "../psyche/gender.js";   // C-359
 
 export type SelfLength = "short" | "day" | "full";
@@ -21,7 +22,8 @@ export type SelfFacts = {
   friendship?: number | null;        // the save's, 0..255
   bondTrend?: BondTrend | null;
   life?: { fed: { today: number }; watered: { today: number }; trained: boolean; rested: boolean } | null;
-  feelings?: Feelings | null;
+  feelings?: Feelings | null;        // the old five, through the bridge (feelings.ts), for the voice and the easel
+  state?: State | null;              // T-831: ONE MIND's State, which the words are said from
   dream?: string | null;
   yesterday?: string | null;         // C-253: the night's paragraph
   month?: string | null;             // C-253: the running month
@@ -43,15 +45,26 @@ export const bandOf = (v: number) => { const x = Math.max(0, Math.min(100, Math.
 export const feelingWord = (v: number) => FEELING[bandOf(v)];
 export const needWord = (v: number) => NEED[bandOf(v)];
 
-// The feelings in the order the user wrote them, CALM's far side as AFRAID; RESTLESS only once it is felt
-export function feelingsSaid(f: Feelings): string {
-  const calm = f.calm ?? 0;
-  const parts: [string, number][] = [["GLAD", f.glad], ["MAD", f.mad], ["SAD", f.sad],
-                                     calm < 0 ? ["AFRAID", -calm] : ["CALM", calm]];
-  if ((f.restless ?? 0) >= 10) parts.splice(1, 0, ["RESTLESS", f.restless]);
-  // strongest first, then the rest as they come: "very GLAD, a little RESTLESS, not MAD, not SAD, and not AFRAID"
-  const sorted = [...parts].sort((a, b) => b[1] - a[1]);
-  const said = sorted.map(([w, v]) => `${feelingWord(v)} ${w}`);
+// T-831: the words for ONE MIND's moods, DRAFT -- each end its own word where it has one; mad, sad and afraid have no
+// far side but "not" -- afraid's is CALM, as it always was. A mood is read as a face reads it: half raw, half its distance from the daemon's base (x10, 0..100).
+export const MOOD_WORDS: Record<MoodAxis, [string, string | null]> = {
+  glad: ["GLAD", "JOYLESS"], mad: ["MAD", null], sad: ["SAD", null], afraid: ["AFRAID", null],
+  companionship: ["CLOSE", "LONELY"], belonging: ["AT HOME", "UNCARED FOR"], engagement: ["ENGAGED", "BORED"],
+  excitement: ["EXCITED", "FLAT"],
+};
+export const seenOf = (s: State, a: MoodAxis) => s.mood[a] - s.base[a] / 2;
+export const onHundred = (x: number) => Math.max(0, Math.min(100, Math.round(Math.abs(x) * 10)));
+
+// The moods strongest first ("very GLAD, a little LONELY, ... and not EXCITED"), RESTLESS among them once it is felt;
+// a "not" says nothing is felt, so it comes after everything that is, in the moods' own order
+export function feelingsSaid(s: State): string {
+  const parts: [string, number][] = AXES.map((a) => {
+    const x = seenOf(s, a), v = onHundred(x), [up, down] = MOOD_WORDS[a];
+    if (a === "afraid" && x < 0 && v > 0) return [`${feelingWord(v)} CALM`, v];   // afraid's far side, as the portal says it
+    return x < 0 && v > 0 ? (down ? [`${feelingWord(v)} ${down}`, v] : [`not ${up}`, 0]) : [`${feelingWord(v)} ${up}`, v];
+  });
+  if (s.restless >= 1) parts.push([`${feelingWord(s.restless * 10)} RESTLESS`, onHundred(s.restless)]);
+  const said = [...parts].sort((a, b) => (b[0].startsWith("not ") ? 0 : b[1]) - (a[0].startsWith("not ") ? 0 : a[1])).map(([w]) => w);
   return said.length > 1 ? `${said.slice(0, -1).join(", ")}, and ${said[said.length - 1]}` : said[0];
 }
 
@@ -107,7 +120,7 @@ export function selfOf(f: SelfFacts, length: SelfLength = "day", instructions = 
   const who = [f.name && f.name !== f.nickname ? `a ${f.name}` : "", f.types ? `a ${f.types} daemon` : "",
                f.level ? `level ${f.level}` : ""].filter(Boolean).join(", ");
   if (length === "short") {
-    const s = f.feelings ? feelingsSaid(f.feelings).split(", ")[0] : "";
+    const s = f.state ? feelingsSaid(f.state).split(", ")[0] : "";
     return shortSelf({ ...f, mood: s && !s.startsWith("not ") ? s : undefined });
   }
   const lines: string[] = [];
@@ -127,7 +140,7 @@ export function selfOf(f: SelfFacts, length: SelfLength = "day", instructions = 
     lines.push(f.dream ? `Last night you slept ${f.life.rested ? "WELL" : "POORLY"}, and this is what you dreamt: "${clip(f.dream, length === "full" ? 600 : 240)}"`
                        : `Last night you slept ${f.life.rested ? "WELL" : "POORLY"}.`);
   } else if (f.dream) lines.push(`Last night you dreamt: "${clip(f.dream, 240)}"`);
-  if (f.feelings) lines.push(`Today you feel ${feelingsSaid(f.feelings)}.`);
+  if (f.state) lines.push(`Today you feel ${feelingsSaid(f.state)}.`);
   if (f.spirits) lines.push(f.spirits);
   if (f.day) lines.push(`Today is ${f.day.day}${f.day.theme ? ` (${f.day.theme})` : ""}${f.season ? `, in ${f.season}` : ""}.`);
   if (f.sky) lines.push(f.sky);

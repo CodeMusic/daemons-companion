@@ -13,8 +13,11 @@
 //
 // Which one shows: asleep or drowsy first (C-114), then the strongest feeling past its threshold (C-120), else awake.
 // The names are the code's -- a screen never says them (feelings.ts).
+// T-831: a feeling is ONE MIND's State now, each mood read as a face reads it: half raw, half its distance from the
+// daemon's own base (the user, 2026-12-12), so a timid species is not always frightened, only more than usual.
 import type { Life } from "./life.js";
-import type { Axis, Feelings } from "../psyche/feelings.js";
+import type { Care } from "./care.js";
+import type { Axis as MoodAxis, State } from "../psyche/mind/index.js";
 import facesJson from "../../data/faces.json" with { type: "json" };
 import mouthsFoundJson from "../../data/mouths.found.json" with { type: "json" };   // C-303
 
@@ -60,24 +63,31 @@ export const EXPRESSIONS: Record<string, Expression> = {
   restless: { name: "restless", shade: { sat: 0.85, val: 0.95, tint: [0, 0, 0], mix: 0 },              pose: moving(0, 1, 1.8), mark: MARKS.dots,  eyes: null },
 };
 
-// A feeling shows once it is past its threshold; the one furthest past it wins (calm counts when it is afraid)
-const SHOWS: [Axis, string, number][] = [["glad", "glad", 25], ["mad", "mad", 25], ["sad", "sad", 25], ["calm", "afraid", -25], ["restless", "restless", 45]];
+// A feeling shows once it is past its threshold; the one furthest past it wins (ties to the later). On a face's 0..10
+// (a mood less half its base, never past 10): glad, mad, sad and afraid show at 2.5, RESTLESS at 4.5 -- the old 25 and
+// 45 of 100, so the bridge's reading of the same State (feelings.ts) shows the same expression. The four new moods draw
+// no expression of their own until art is asked for (T-831).
+const SHOWS: [MoodAxis | "restless", string, number][] = [["glad", "glad", 2.5], ["mad", "mad", 2.5], ["sad", "sad", 2.5], ["afraid", "afraid", 2.5], ["restless", "restless", 4.5]];
+const onFace = (x: number) => Math.round(Math.max(0, Math.min(10, x)) * 100) / 100;
 
-function choose(life: Pick<Life, "tired">, f: Feelings | null): Expression {
+function choose(life: Pick<Life, "tired">, s: State | null, care: Pick<Care, "hunger" | "thirst"> | null): Expression {
   if (life.tired === "asleep") return EXPRESSIONS.asleep;
   if (life.tired === "drowsy") return EXPRESSIONS.drowsy;
-  if (!f) return EXPRESSIONS.awake;
+  if (!s) return EXPRESSIONS.awake;
+  const seen = (a: MoodAxis | "restless") => a === "restless" ? onFace(s.restless) : onFace(s.mood[a] - s.base[a] / 2);
+  // C-266: hungry and thirsty for days is sad, whatever the mood (care.ts withCare's rule, until care is an event: C-789)
+  const hungry = care ? Math.round((care.hunger + care.thirst) / 2) / 10 : 0;
   let best: string | null = null, by = 1;
   for (const [axis, name, at] of SHOWS) {
-    const past = f[axis] / at;                      // 1 at the threshold; afraid's threshold is negative, so is calm
+    const past = (axis === "sad" ? Math.max(seen(axis), hungry) : seen(axis)) / at;   // 1 at the threshold
     if (past >= by) { best = name; by = past; }
   }
   return EXPRESSIONS[best ?? "awake"];
 }
 
 // The expression showing, with what to paint over this daemon's eyes (none when its eyes have not been checked)
-export function expressionFor(life: Pick<Life, "tired">, f: Feelings | null, face: Face | null = null): Drawn {
-  const e = choose(life, f);
+export function expressionFor(life: Pick<Life, "tired">, s: State | null, face: Face | null = null, care: Pick<Care, "hunger" | "thirst"> | null = null): Drawn {
+  const e = choose(life, s, care);
   return { ...e, patch: face ? eyePatch(face, e) : [], mouth: face ? mouthPatch(face, e) : [] };
 }
 

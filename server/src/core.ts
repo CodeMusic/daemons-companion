@@ -32,7 +32,9 @@ import { expFor, levelFromExp } from "./game/save/growth.js";
 import { tradeLocks, tradesToWrite, tradesWritten } from "./game/tradelink.js";   // C-219
 import { giftOf, giftToWrite, giftWritten, HANDSHAKE, offerGift } from "./damagotchi/gift.js";
 import { bondAdd, bondOf, bondScore, bondSeen, evolvedOf, evolutionWritten, judgeEvolution, AT_HOME } from "./damagotchi/evolve.js";
-import { lesson, shareOf, shinyOf, songOf, TRAINS_A_DAY, triedFor, triesOf, type Lesson } from "./damagotchi/ownsong.js";   // C-418; C-482: shinyOf
+import { lesson, shareOf, shinyOf, songOf, SONGS, TRAINS_A_DAY, triedFor, triesOf, type Lesson } from "./damagotchi/ownsong.js";   // C-418; C-482: shinyOf
+import { howOf, type How } from "./psyche/songstyle.js";   // T-831: SONGS OF THE MIND
+import { fnv } from "./psyche/sleepsound.js";
 import { carriedFor } from "./damagotchi/carry.js";
 import { bubblesAhead, heardWith, markHeard as markBubble_, newsWith, readNews, readHeard, showingAt, type Bubble, type BubbleInput, type Heard } from "./damagotchi/bubbles.js";   // C-803
 import { validDeviceId } from "./devices/deviceid.js";
@@ -578,7 +580,8 @@ function trainsToday(store: Store, personality: number, now: Date) {
 // of companionship then it feels at home in this world too")
 export interface SongNow { species: number; total: number; growth: number; trainsToday: number; trainsADay: number;
                            stage: number; share: number; perfect: boolean; ready: boolean; atHome: boolean;
-                           shiny: boolean }                     // C-482: a shiny, so its song is a shiny's (T-602)
+                           shiny: boolean;                      // C-482: a shiny, so its song is a shiny's (T-602)
+                           how?: How | null }                   // T-831: how it is performed now, where a route adds it
 export function songNow(h: Host, store: Store, deviceId = "", now = new Date()): SongNow | null {
   const d = carriedDaemon(h, store, deviceId);
   return d ? songOfDaemon(store, d, now) : null;
@@ -593,6 +596,21 @@ export function songOfDaemon(store: Store, d: NonNullable<ReturnType<typeof carr
   return { species, total, growth, trainsToday: trainsToday(store, d.personality, now), trainsADay: TRAINS_A_DAY,
            stage: song.length, share, perfect: share >= 1, ready: share >= 1 && evolves,
            atHome: bondScore(bondOf(store, d.personality)) >= AT_HOME, shiny };
+}
+// T-831, SONGS OF THE MIND (DAEMONS docs/superpowers/plans/2026-12-13-songs-of-the-mind.md, Task 3): how a species' song
+// is performed now -- each part voiced by its own form's nature (species.json's), the era by the line's first form, and
+// the singer's State: the daemon's own when `who` sings it (its mind, read as daemonState reads it), none (the calm
+// performance) for a species only remembered. The same species always plays its backing the same way (its seed).
+export function songHow(store: Store, species: number, now = new Date(), who: number | null | undefined = undefined): How {
+  const forms = SONGS.songs[String(species)] ?? [String(species)];
+  const state = who === undefined ? null : daemonState(store, now, who, species);
+  return howOf(forms.map((f) => natureOfSpecies(f)), natureOfSpecies(forms[0]), state, fnv(`song-${species}`),
+               forms.map((f) => SONGS.parts[f]?.name ?? f));
+}
+/** The carried daemon's song, performed as it feels now. */
+export function songHowNow(h: Host, store: Store, deviceId = "", now = new Date()): How | null {
+  const d = carriedDaemon(h, store, deviceId), s = d && songOfDaemon(store, d, now);
+  return d && s ? songHow(store, s.species, now, caresFor(store, d.personality)) : null;
 }
 // C-419 (DAEMONS T-595's DaemonSong_PlayForIndex): how far each species' song is known, as the INDEX sings it -- the
 // carried daemon's form as it knows it now (with what it has learned here since SYNC); any other species as the first of

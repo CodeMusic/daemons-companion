@@ -9,6 +9,7 @@ import { decodeIndexedPng } from "../art.js";
 import { crc32 } from "../paint.js";
 import { songOf } from "../damagotchi/ownsong.js";
 import { mixWav, songVoicings, wavPcm, type Instrument } from "../shared/songmix.js";
+import type { How } from "../psyche/songstyle.js";   // T-831
 
 /** The hub's ffmpeg: THE MESH's, with its files named @in:<name> / @out:<name>. */
 export type Ffmpeg = (args: string[], inputs: Record<string, string>, outputs: Record<string, string>, o: { title: string; expectMs?: number }) => Promise<void>;
@@ -73,7 +74,7 @@ export function instrumentFor(edition: string | null | undefined): Voice {
 }
 
 /** A daemon's whole song as a WAV: every part of it, the earlier ones whole and the last at `share`. */
-export function renderSong(species: number, share: number, shiny: boolean, instrument: Voice): Uint8Array {
+export function renderSong(species: number, share: number, shiny: boolean, instrument: Voice, how?: How | null): Uint8Array {
   const parts = songOf(species, shiny), shares = parts.map((_, i) => (i < parts.length - 1 ? 1 : share));
-  return mixWav(songVoicings(parts, shares), [], instrument.pcm, instrument.ins);
+  return mixWav(songVoicings(parts, shares, how), [], instrument.pcm, instrument.ins);   // T-831: performed, when a How is given
 }

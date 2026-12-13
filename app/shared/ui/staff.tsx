@@ -11,6 +11,7 @@ import { Text, YStack } from "tamagui";
 import { BOTTOM, CHORUS, heardAt, noteColours, spell, staffOf, withChorus, type Heard, type SongPart } from "../../../server/src/damagotchi/ownsong";
 import { ALONE, api, authHeader, homeBase, isAway, ON_PHONE } from "../../platform/net";
 import { songTimes, songUri } from "../../sound/ownSong";
+import { inTime, type How } from "../../../server/src/psyche/songstyle";   // T-831: SONGS OF THE MIND
 import { sungFiles, type SungList } from "../../sound/sung";   // C-710
 
 /** A note head's oval in its colour, a black key's split between the two either side; `hollow`, a ring, for a long note. */
@@ -275,10 +276,12 @@ export function useSinging() {
   // C-487: `pan`, -1 to 1, where it is heard (a battle's end: its own daemon's song leaning with its player)
   // C-710: `voice`, the daemon whose song it is -- its whole verses (and its chorus) SUNG over the song in its own voice,
   // where the hub has sung them (asked for now where it has not, for next time)
-  const sing = (key: string, verses: SongPart[], verseShares: number[], pan = 0, voice?: { species: number; shiny?: boolean }) => {
+  // T-831: `how`, how its nature and mood perform it -- kept to the written tempo when its SUNG voice may play over it
+  const sing = (key: string, verses: SongPart[], verseShares: number[], pan = 0, voice?: { species: number; shiny?: boolean }, how?: How | null) => {
     const { parts, shares } = withChorus(verses, verseShares);   // T-613: as SongStaves draws it, so `at` lines up
     setFailed(""); setMs(-1); quiet();
-    const times = songTimes(parts);
+    const performed = how ? (voice ? inTime(how) : how) : null;
+    const times = songTimes(parts, performed);
     const listed: Promise<(string | null)[]> = voice && !ALONE && !isAway()
       ? api<SungList>(`/api/sung?species=${voice.species}${voice.shiny ? "&shiny=1" : ""}`)
           .then((l) => sungFiles(parts, shares, l.parts ?? [])).catch(() => [])
@@ -288,7 +291,7 @@ export function useSinging() {
     setOn({ key, phase: "making", t0: 0, times });
     setTimeout(async () => {                                // let the spinner show while it is mixed
       try {
-        const uri = songUri(parts, shares, 1, pan);
+        const uri = songUri(parts, shares, 1, pan, performed);
         if (!uri) { setFailed("The instrument is still being tuned. Try again in a moment."); setOn(null); return; }   // DRAFT
         if (ON_PHONE) await setAudioModeAsync({ playsInSilentMode: true });
         const ps = await Promise.race([sources, new Promise<null>((r) => setTimeout(() => r(null), 1200))]);   // C-710: a moment, no more

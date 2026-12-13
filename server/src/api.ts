@@ -132,6 +132,7 @@ import { renderAhead, VoiceBank } from "./machine/voicebank.js";   // C-251: fix
 import { readIndex } from "./game/save/index.js";
 import { Songs, type Song } from "./machine/songs.js";   // C-362: THE DAEMON SINGS
 import { captionOf, readSong, singAsk, SING_SYSTEM, type SingMode } from "./psyche/sing.js";   // C-387: its words
+import { performanceOf, songWords, styleOf } from "./psyche/songstyle.js";   // T-831: SONGS OF THE MIND
 import { beatsSaid, paintingCreation, sleepCreation, songCreation, uidOf, type Creation } from "./commons/creations.js";   // C-358; C-362
 import { BookRecordings } from "./library/bookrecordings.js";   // C-331 (1)
 import { GameMusic } from "./gamemusic.js";   // C-332
@@ -524,7 +525,8 @@ function sleepContextFor(ecfg: Config, store: Store, deviceId: string, now = new
   if (!d) return null;
   return { species: d.species as number, nickname: d.nickname, types: d.types, category: d.category, entry: d.entry ?? null,
            feelings: core.daemonFeelings(store, now, null, null, d.species as number) ?? null, care: (d.life as { care?: SleepContext["care"] } | null)?.care ?? null,
-           month: now.getMonth() + 1 };   // C-386: the key is the month's
+           month: now.getMonth() + 1,   // C-386: the key is the month's
+           nature: core.natureOfSpecies(d.species as number), state: core.daemonState(store, now, null, d.species as number) };   // T-831: its nature and how it feels
 }
 // C-334: a piece as a device sees it -- where each of its files is fetched (by its id), and how big
 const trackOut = (t: SleepTrack) => ({ ...t, files: t.state === "ready"
@@ -1855,18 +1857,24 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     const f = got.facts;
     const row = songs().open({ mode, request, species: f.species, nickname: f.nickname, types: f.types ?? [], category: f.category,
                                ...(by ? { by } : {}) });
+    // T-831, SONGS OF THE MIND: its own music words -- its nature's style and how it feels now (late at night, when it is)
+    const ownStyle = (() => {
+      const st = styleOf(core.natureOfSpecies(f.species), core.natureOfSpecies(SONGS.songs[String(f.species)]?.[0] ?? f.species));
+      const late = now.getHours() >= 22 || now.getHours() < 5;
+      return songWords(st, performanceOf(core.daemonState(store, now, core.caresFor(store, personality), f.species), st), late ? "late at night" : null);
+    })();
     const w = ledgered({ kind: "song", title: `${f.nickname} writes a song${mode === "prompt" ? `: ${request.slice(0, 40)}` : mode === "lyrics" ? " to your words" : " of its own"}` });   // DRAFT
     (async () => {
       // C-383 (the user, 2026-11-15: "Yes, make it wait"): while the Tiiny makes music (a sleep piece, another song) its
       // thinker answers nobody, and the song failed "too long for the house's module" -- so the words wait for the music
       // to finish, and a write that failed anyway is tried again after the music, up to SING_TRIES in all (proved
       // 2026-11-15: two songs asked together, the second's one retry met a third song singing and failed)
-      const ask = singAsk(mode, museFor(got.persona.text, now), voice, request, styleGuide);   // C-386: its muse
+      const ask = singAsk(mode, museFor(got.persona.text, now), voice, request, styleGuide, ownStyle);   // C-386: its muse; T-831: its music
       // -- and one song's words at a time: songs asked together were written together, the Tiiny's thinker shared between
       // them, and each outran its five minutes (three asked at once, 2026-11-14 and -15: all but one failed together)
       // -- and (2026-11-16) an answer with no song in it is a failed write too: the thinker had spent all 4996 of its
       // tokens reasoning and said 60 characters. A try after the first is asked of the quick thinker, thinking off.
-      let said: string | null = null, song = readSong(null, mode, request, styleGuide);
+      let said: string | null = null, song = readSong(null, mode, request, styleGuide, ownStyle);
       for (let i = 1; i <= SING_TRIES; i++) {
         const last = i === SING_TRIES;
         said = await oneSongWrite(async () => {
@@ -1875,7 +1883,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const quick = i > 1 ? true : undefined;
           return last ? w.write(SING_SYSTEM, ask, 900, quick) : w.write(SING_SYSTEM, ask, 900, quick).catch(() => null);
         });
-        song = readSong(said, mode, request, styleGuide);
+        song = readSong(said, mode, request, styleGuide, ownStyle);
         if (said && (mode === "lyrics" || /\{[\s\S]*"lyrics"/.test(said)) && song.lyrics) break;
       }
       if (!song.lyrics) throw new Error("no words came");   // DRAFT
@@ -3302,7 +3310,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const parts = songOf(species);
           if (!parts.length) return send(res, 404, { error: "that daemon has no song" });   // DRAFT
           const { share, shiny } = core.indexSongsWith(hostOf(ecfg), store, deviceId, new Date());
-          const own = share[species] ?? 1, wav = renderSong(species, own, !!shiny[species], instrumentFor(ecfg.edition));
+          const carried = core.songNow(hostOf(ecfg), store, deviceId, new Date());   // T-831: the carried one as it feels, any other by its nature
+          const how = carried?.species === species ? core.songHowNow(hostOf(ecfg), store, deviceId, new Date()) : core.songHow(store, species);
+          const own = share[species] ?? 1, wav = renderSong(species, own, !!shiny[species], instrumentFor(ecfg.edition), how);
           const m4a = await encodeM4a(wav, (a, i, o, w) => MESH.ffmpeg(a, i, o, w));
           return send(res, 200, { mime: m4a ? "audio/mp4" : "audio/wav", audioBase64: Buffer.from(m4a ?? wav).toString("base64"), share: own, stage: parts.length });
         }
@@ -3586,7 +3596,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const free = !!door && (!home || atHome(door.base)) && sungVerses().list().filter((x) => x.state === "making").length < 4;
         const x = set && recipe && free
           ? sungVerses().ask({ name: "about", bpm: part.bpm, ring: SONGS.ring ?? 2.5, notes: set.notes, sung: set.sung }, recipe, song.species) : undefined;
-        return { lines: x ? set!.lines : lines, part, share: song.share, sung: sungOut(x) };
+        return { lines: x ? set!.lines : lines, part, share: song.share, sung: sungOut(x), how: core.songHow(store, song.species, new Date(), core.caresFor(store, singer?.personality)) };   // T-831
         };
         // C-801: the words can take a minute, and the phone lets a request go at 45 s -- asked for later (?async=1), as a talk is
         if (later)

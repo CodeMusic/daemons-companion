@@ -66,7 +66,7 @@ export type Performance = {
 
 /** A song's performance: a style per part, in the parts' order (each voiced by its own form), one performance (the
  *  singer's), and a seed so the same mood plays the same way. */
-export type How = { styles: SongStyle[]; perf: Performance; seed: number };
+export type How = { styles: SongStyle[]; perf: Performance; seed: number; names?: string[] };
 
 const TRAITS: Trait[] = ["O", "C", "E", "A", "N"];
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
@@ -176,9 +176,22 @@ export const SONG_VOCABULARY: ReadonlySet<string> = new Set(
    ...Object.values(TIMBRE), "clear", "bright harmony", "dark harmony", "sleeping", "walking", "training", "battle", "late at night"]
     .flatMap((w) => w.split(/[ ,]+/)).filter(Boolean));
 
-/** A song's How: each part's form's nature (oldest first), the line's first form's, and the singer's State now. */
-export function howOf(forms: (Nature | null | undefined)[], first: Nature | null | undefined, s: Pick<State, "mood" | "base" | "restless"> | null | undefined, seed: number): How {
+/** A song's How: each part's form's nature (oldest first), the line's first form's, and the singer's State now; `names`,
+ *  each part's name in the same order, so a part is found by name (a lesson's one part, a song with its chorus). */
+export function howOf(forms: (Nature | null | undefined)[], first: Nature | null | undefined, s: Pick<State, "mood" | "base" | "restless"> | null | undefined,
+                      seed: number, names?: string[]): How {
   const styles = forms.map((n) => styleOf(n, first ?? null));
   const singer = styles[styles.length - 1] ?? styleOf(null);
-  return { styles, perf: performanceOf(s, singer), seed: seed >>> 0 };
+  return { styles, perf: performanceOf(s, singer), seed: seed >>> 0, ...(names ? { names } : {}) };
 }
+
+/** The style a part is voiced in: its own form's, found by name when the How names its parts (a part it does not name,
+ *  T-613's CHORUS, is the singer's: the final form sings it), else by its place. */
+export function styleFor(how: How, part: { name: string }, i: number): SongStyle {
+  const k = how.names ? how.names.indexOf(part.name) : i;
+  return how.styles[k >= 0 ? k : how.styles.length - 1] ?? how.styles[how.styles.length - 1] ?? styleOf(null);
+}
+
+/** The same How kept to the written tempo: for a song with a SUNG voice over it (C-710, C-740), which the singing door
+ *  rendered at the written tempo, so the voice and the notes stay together. Loudness, note length and backing still move. */
+export const inTime = (how: How): How => ({ ...how, perf: { ...how.perf, tempo: 1, drift: 0 } });

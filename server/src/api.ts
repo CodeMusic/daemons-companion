@@ -183,7 +183,7 @@ import { weatherNow, weatherToday } from "./psyche/context.js";
 import { adoptMemory, ADOPTED, consolidate, dayMaterial, forgetRemembered, gameDay, gameNow, heldDayMaterial, keepRemembered, memoryDue, memoryKey, quietDay, readGame, rememberedOf, RETRY_MIN, type GameNow, type Remembered } from "./psyche/memory.js";   // C-253
 import { buildPersona, personaFresh, readPersona, signatureOf, skyLine, todayOf, TODAY_SYSTEM, withToday, type DayPersonaFacts, type Persona } from "./psyche/persona.js";   // C-338
 import { imagePromptOf, paintAsk, paintStyle, PAINT_SYSTEM, readPainting } from "./psyche/easel.js";   // C-338
-import { laneEvents, laneMind, LANE_NAME, mindFromJson, natureFrom } from "./psyche/lanemind.js";   // EUDAIMONIA SOCIAL stage 3: a lane's daemon's mind
+import { keptFromJson, laneEvents, laneLitMind, laneWho, LANE_NAME, natureFrom } from "./psyche/lanemind.js";   // EUDAIMONIA SOCIAL stage 3: a lane's daemon's mind
 import { comfyPaint, EASEL_HOST } from "./machine/comfy.js";   // C-387: the image door the painter is rendered through
 import { OWN_KIND, kindOf as storyKindOf, pageAsk, PAGE_SYSTEM, pictureOf, readPage, readSeed, seedAsk, SEED_SYSTEM, STORY_PAGES, STORY_PROMPT_MOST } from "./library/storybook.js";   // C-633
 import { BOARD_COLOURS, BOARD_PX, dropSmallStories, smallStory, TAB5_COLOURS, TAB5_PX } from "./storypics.js";   // C-633: a page as a device draws it
@@ -4479,7 +4479,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         });
       }
       // EUDAIMONIA SOCIAL stage 3: a lane's daemon's mind (psyche/lanemind.ts), kept as mind.lane.<lane>. GET ?species=N reads
-      // it; POST {species, events: [{kind, at, why?}]} folds in what happened in SOCIAL (only kinds the core's PUSHES name).
+      // it; POST {species, events: [{kind, at, why?, tags?}]} folds in what happened in SOCIAL (only kinds the core's PUSHES name).
       // A lane's daemon of another species is a new mind. Answers {state}.
       if (path.startsWith("/api/mind/lane/") && (req.method === "GET" || req.method === "POST")) {
         const lane = path.slice("/api/mind/lane/".length);
@@ -4488,8 +4488,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const species = Number(req.method === "POST" ? b.species : url.searchParams.get("species"));
         if (!Number.isInteger(species) || !SPECIES[String(species)]) return send(res, 400, { error: "a lane's mind needs its daemon: species, of the INDEX" });   // DRAFT
         const now = Date.now(), key = `mind.lane.${lane}`;
-        const { mind, state } = laneMind(mindFromJson(store.getSetting(key)), natureOfSpecies(species), laneEvents(b.events, now), now);
-        store.setSetting(key, JSON.stringify(mind));
+        // T-831: felt through its memory, kept beside the mind ({mind, memory}; a bare mind kept before reads with none)
+        const types: string[] = Array.isArray(SPECIES[String(species)]?.types) ? SPECIES[String(species)].types : [];
+        const { kept, state } = laneLitMind(keptFromJson(store.getSetting(key)), natureOfSpecies(species), laneWho(lane, types), laneEvents(b.events, now), now);
+        store.setSetting(key, JSON.stringify(kept));
         return send(res, 200, { lane, species, state });
       }
       // EUDAIMONIA SOCIAL stage 3: a picture for a post. POST {species, scene, self?} -> {id}; GET .../<id> -> {state, error?};

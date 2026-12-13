@@ -8,6 +8,10 @@ import { DEFAULT_CONFIG, TRAITS, type Mind, type MindConfig, type MindEvent, typ
 import { mindNew, mindPush } from "./mind/push.js";
 import { mindRead } from "./mind/read.js";
 import { PUSHES } from "./mind/pushes.js";
+import { litFold, litPush, litRead, memoryNew, memoryNormalize, type LitState, type LitWho, type Memory } from "./mind/lit/index.js";
+import { tagsOf } from "./mind/lit/memory.js";
+import { TYPE_SIDE } from "./lean.js";
+import { lastWake } from "./persona.js";
 
 /** A lane's name, as the site spells them. */
 export const LANE_NAME = /^[a-z][a-z0-9-]{1,15}$/;
@@ -33,16 +37,42 @@ export function mindFromJson(text: string | null | undefined): Mind | null {
   } catch { return null; }
 }
 
+/** T-831: what is kept of a lane's daemon: its mind and, beside it, its memory (MEMORY-LIT FEELINGS). */
+export type LaneKept = { mind: Mind; memory: Memory };
+
+/** A kept lane daemon: `{mind, memory}`, or a bare Mind kept before memory came (its memory starts empty). */
+export function keptFromJson(text: string | null | undefined): LaneKept | null {
+  if (!text) return null;
+  try {
+    const j = JSON.parse(text);
+    if (j && j.mind) {
+      const mind = mindFromJson(JSON.stringify(j.mind));
+      return mind ? { mind, memory: memoryNormalize(j.memory) } : null;
+    }
+  } catch { return null; }
+  const mind = mindFromJson(text);
+  return mind ? { mind, memory: memoryNew() } : null;
+}
+
+/** Who a lane's daemon is to memory: its seed from the lane's name, its species' sides (lean.ts). */
+export function laneWho(lane: string, types: readonly string[]): LitWho {
+  let h = 0;
+  for (const c of lane) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0;
+  const sides = types.map((t) => TYPE_SIDE[t]).filter((x): x is "REASON" | "INSTINCT" => !!x);
+  return { seed: h >>> 0, sides };
+}
+
 /** Only events the core knows by name: a lane may not push shifts of its own. */
-export function laneEvents(v: unknown, now: number): MindEvent[] {
+export function laneEvents(v: unknown, now: number): (MindEvent & { tags?: string[] })[] {
   const list = Array.isArray(v) ? v : [];
-  return list.slice(-LANE_EVENTS_MOST).flatMap((e): MindEvent[] => {
+  return list.slice(-LANE_EVENTS_MOST).flatMap((e): (MindEvent & { tags?: string[] })[] => {
     if (!e || typeof e !== "object") return [];
     const kind = (e as { kind?: unknown }).kind, at = Number((e as { at?: unknown }).at), why = (e as { why?: unknown }).why;
     if (typeof kind !== "string" || !Object.hasOwn(PUSHES, kind)) return [];
     const row = PUSHES[kind];
+    const tags = tagsOf((e as { tags?: unknown }).tags);   // T-831: who did it, where: for memory, never for a push
     return [{ kind, at: Number.isFinite(at) ? Math.min(at, now) : now, ...(typeof why === "string" && why.trim() ? { why: why.trim().slice(0, 140) } : {}),
-              ...(row.together ? { together: true } : {}) }];
+              ...(row.together ? { together: true } : {}), ...(tags.length ? { tags } : {}) }];
   }).sort((a, b) => a.at - b.at);
 }
 
@@ -52,4 +82,18 @@ export function laneMind(kept: Mind | null, nature: Nature, events: MindEvent[],
   let mind = same ? kept : mindNew(nature, now);
   for (const e of events) mind = mindPush(mind, e, now, config);
   return { mind, state: mindRead(mind, now, config) };
+}
+
+/**
+ * T-831: a lane's daemon felt through its memory (MEMORY-LIT FEELINGS): its memory folded at the first push after the
+ * night's wake, each event through litPush, State out with the split, the hour's noise and what lit the last event.
+ */
+export function laneLitMind(kept: LaneKept | null, nature: Nature, who: LitWho, events: (MindEvent & { tags?: string[] })[], now: number,
+  config: MindConfig = DEFAULT_CONFIG): { kept: LaneKept; state: State & LitState } {
+  const same = kept && TRAITS.every((t) => kept.mind.species[t] === nature[t]);
+  let mind = same ? kept.mind : mindNew(nature, now);
+  let memory = same ? kept.memory : memoryNew();
+  if (memory.folded < lastWake(new Date(now)).getTime()) memory = litFold(memory, now);
+  for (const e of events) ({ mind, memory } = litPush(mind, memory, e, now, who, config));
+  return { kept: { mind, memory }, state: litRead(mind, memory, now, config) };
 }

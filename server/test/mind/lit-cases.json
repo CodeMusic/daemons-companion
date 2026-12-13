@@ -1,0 +1,724 @@
+{
+ "version": 1,
+ "about": "T-831: MEMORY-LIT FEELINGS' shared cases. Each case's mind is born at `start` with an empty memory. Each step settles the mind at its `at`, folds the memory if `fold` (the night), then litPush-es its `event` as `who`; `expect` compares dotted paths into litRead's State (and `memory.likenesses`, `memory.pending`, `memory.traces`, counts) to within 0.01. Every copy of lit/ (the companion's, the Tiiny's) runs these.",
+ "cases": [
+  {
+   "name": "a meal after three missed meals is felt with relief",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "who": {
+    "seed": 3,
+    "sides": [
+     "REASON",
+     "INSTINCT"
+    ]
+   },
+   "start": 1796112000000,
+   "steps": [
+    {
+     "at": 1796112000000,
+     "event": {
+      "kind": "missed-meal",
+      "at": 1796112000000
+     }
+    },
+    {
+     "at": 1796115600000,
+     "event": {
+      "kind": "missed-meal",
+      "at": 1796115600000
+     }
+    },
+    {
+     "at": 1796119200000,
+     "event": {
+      "kind": "missed-meal",
+      "at": 1796119200000
+     }
+    },
+    {
+     "at": 1796122800000,
+     "event": {
+      "kind": "feed",
+      "at": 1796122800000
+     },
+     "expect": {
+      "mood.glad": 1.47,
+      "mood.belonging": -1.385,
+      "strongest.why": "after missed-meal x3"
+     }
+    }
+   ]
+  },
+  {
+   "name": "a walk lights a win by PARALLAX, by the shape of the feeling",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "who": {
+    "seed": 6,
+    "sides": [
+     "REASON",
+     "INSTINCT"
+    ]
+   },
+   "start": 1796112000000,
+   "steps": [
+    {
+     "at": 1796112000000,
+     "event": {
+      "kind": "won",
+      "at": 1796112000000,
+      "shifts": {
+       "glad": 0.8
+      }
+     }
+    },
+    {
+     "at": 1796198400000,
+     "event": {
+      "kind": "walk",
+      "at": 1796198400000
+     },
+     "expect": {
+      "lit": [
+       "won"
+      ],
+      "mood.glad": 1.573,
+      "memory.pending": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "three crossings and a night make a likeness: the pair is kin after",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "who": {
+    "seed": 835,
+    "sides": [
+     "REASON",
+     "INSTINCT"
+    ]
+   },
+   "start": 1796112000000,
+   "steps": [
+    {
+     "at": 1796112000000,
+     "event": {
+      "kind": "won",
+      "at": 1796112000000,
+      "shifts": {
+       "glad": 0.8
+      }
+     }
+    },
+    {
+     "at": 1796198400000,
+     "event": {
+      "kind": "walk",
+      "at": 1796198400000
+     }
+    },
+    {
+     "at": 1796371200000,
+     "event": {
+      "kind": "walk",
+      "at": 1796371200000
+     }
+    },
+    {
+     "at": 1796544000000,
+     "event": {
+      "kind": "walk",
+      "at": 1796544000000
+     },
+     "expect": {
+      "memory.pending": 3
+     }
+    },
+    {
+     "at": 1796630400000,
+     "fold": true,
+     "expect": {
+      "memory.likenesses": 1,
+      "memory.pending": 0
+     }
+    },
+    {
+     "at": 1796634000000,
+     "event": {
+      "kind": "walk",
+      "at": 1796634000000
+     },
+     "expect": {
+      "lit": [
+       "walk",
+       "won"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "under fear the gate shuts PARALLAX: what is only shaped like it is lit as kin, and nothing crosses",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "who": {
+    "seed": 3,
+    "sides": [
+     "REASON",
+     "INSTINCT"
+    ]
+   },
+   "start": 1796112000000,
+   "steps": [
+    {
+     "at": 1796112000000,
+     "event": {
+      "kind": "won",
+      "at": 1796112000000,
+      "shifts": {
+       "glad": 0.8
+      }
+     }
+    },
+    {
+     "at": 1796155200000,
+     "event": {
+      "kind": "scare",
+      "at": 1796155200000,
+      "shifts": {
+       "afraid": 3,
+       "mad": 1
+      }
+     }
+    },
+    {
+     "at": 1796155260000,
+     "event": {
+      "kind": "scare",
+      "at": 1796155260000,
+      "shifts": {
+       "afraid": 3,
+       "mad": 1
+      }
+     }
+    },
+    {
+     "at": 1796155320000,
+     "event": {
+      "kind": "scare",
+      "at": 1796155320000,
+      "shifts": {
+       "afraid": 3,
+       "mad": 1
+      }
+     }
+    },
+    {
+     "at": 1796155380000,
+     "event": {
+      "kind": "scare",
+      "at": 1796155380000,
+      "shifts": {
+       "afraid": 3,
+       "mad": 1
+      }
+     }
+    },
+    {
+     "at": 1796155440000,
+     "event": {
+      "kind": "scare",
+      "at": 1796155440000,
+      "shifts": {
+       "afraid": 3,
+       "mad": 1
+      }
+     },
+     "expect": {
+      "arousal": 0.886
+     }
+    },
+    {
+     "at": 1796155500000,
+     "event": {
+      "kind": "walk",
+      "at": 1796155500000
+     },
+     "expect": {
+      "lit": [
+       "won"
+      ],
+      "memory.pending": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "under excitement PARALLAX opens wider",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "who": {
+    "seed": 0,
+    "sides": [
+     "REASON",
+     "INSTINCT"
+    ]
+   },
+   "start": 1796112000000,
+   "steps": [
+    {
+     "at": 1796112000000,
+     "event": {
+      "kind": "won",
+      "at": 1796112000000,
+      "shifts": {
+       "glad": 0.8
+      }
+     }
+    },
+    {
+     "at": 1796155200000,
+     "event": {
+      "kind": "thrill",
+      "at": 1796155200000,
+      "shifts": {
+       "excitement": 3,
+       "mad": 1
+      }
+     }
+    },
+    {
+     "at": 1796155260000,
+     "event": {
+      "kind": "thrill",
+      "at": 1796155260000,
+      "shifts": {
+       "excitement": 3,
+       "mad": 1
+      }
+     }
+    },
+    {
+     "at": 1796155320000,
+     "event": {
+      "kind": "thrill",
+      "at": 1796155320000,
+      "shifts": {
+       "excitement": 3,
+       "mad": 1
+      }
+     }
+    },
+    {
+     "at": 1796155380000,
+     "event": {
+      "kind": "thrill",
+      "at": 1796155380000,
+      "shifts": {
+       "excitement": 3,
+       "mad": 1
+      }
+     }
+    },
+    {
+     "at": 1796155440000,
+     "event": {
+      "kind": "thrill",
+      "at": 1796155440000,
+      "shifts": {
+       "excitement": 3,
+       "mad": 1
+      }
+     },
+     "expect": {
+      "arousal": 0.879
+     }
+    },
+    {
+     "at": 1796155500000,
+     "event": {
+      "kind": "walk",
+      "at": 1796155500000
+     },
+     "expect": {
+      "lit": [
+       "won"
+      ],
+      "memory.pending": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "relief against a sour memory is kept as a split, then fades",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "who": {
+    "seed": 0,
+    "sides": [
+     "REASON",
+     "INSTINCT"
+    ]
+   },
+   "start": 1796112000000,
+   "steps": [
+    {
+     "at": 1796112000000,
+     "event": {
+      "kind": "chat",
+      "at": 1796112000000,
+      "shifts": {
+       "glad": -3
+      }
+     }
+    },
+    {
+     "at": 1796112600000,
+     "event": {
+      "kind": "chat",
+      "at": 1796112600000,
+      "shifts": {
+       "glad": -3
+      }
+     }
+    },
+    {
+     "at": 1796113200000,
+     "event": {
+      "kind": "chat",
+      "at": 1796113200000,
+      "shifts": {
+       "glad": -3
+      }
+     }
+    },
+    {
+     "at": 1796113800000,
+     "event": {
+      "kind": "chat",
+      "at": 1796113800000,
+      "shifts": {
+       "glad": -3
+      }
+     }
+    },
+    {
+     "at": 1796115000000,
+     "event": {
+      "kind": "chat-sour",
+      "at": 1796115000000,
+      "shifts": {
+       "glad": -1
+      }
+     }
+    },
+    {
+     "at": 1796115600000,
+     "event": {
+      "kind": "chat-sour",
+      "at": 1796115600000,
+      "shifts": {
+       "glad": -1
+      }
+     }
+    },
+    {
+     "at": 1796116200000,
+     "event": {
+      "kind": "chat-sour",
+      "at": 1796116200000,
+      "shifts": {
+       "glad": -1
+      }
+     }
+    },
+    {
+     "at": 1796116800000,
+     "event": {
+      "kind": "chat-sour",
+      "at": 1796116800000,
+      "shifts": {
+       "glad": -1
+      }
+     }
+    },
+    {
+     "at": 1796119200000,
+     "event": {
+      "kind": "chat",
+      "at": 1796119200000,
+      "shifts": {
+       "glad": 2
+      }
+     },
+     "expect": {
+      "split.axis": "glad",
+      "split.atOnce": -1,
+      "split.inOrder": 1,
+      "mood.glad": -8
+     }
+    },
+    {
+     "at": 1796133600000,
+     "expect": {
+      "split": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "a song in its own key steadies",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "who": {
+    "seed": 0,
+    "sides": [
+     "REASON",
+     "INSTINCT"
+    ]
+   },
+   "start": 1796112000000,
+   "steps": [
+    {
+     "at": 1796112000000,
+     "event": {
+      "kind": "routine",
+      "at": 1796112000000,
+      "shifts": {
+       "glad": 1
+      },
+      "tags": [
+       "music",
+       "key:d"
+      ]
+     }
+    },
+    {
+     "at": 1796115600000,
+     "event": {
+      "kind": "routine",
+      "at": 1796115600000,
+      "shifts": {
+       "glad": 1
+      },
+      "tags": [
+       "music",
+       "key:d"
+      ]
+     }
+    },
+    {
+     "at": 1796119200000,
+     "event": {
+      "kind": "routine",
+      "at": 1796119200000,
+      "shifts": {
+       "glad": 1
+      },
+      "tags": [
+       "music",
+       "key:d"
+      ]
+     }
+    },
+    {
+     "at": 1796126400000,
+     "event": {
+      "kind": "played",
+      "at": 1796126400000,
+      "shifts": {
+       "glad": 1
+      }
+     }
+    },
+    {
+     "at": 1796130000000,
+     "event": {
+      "kind": "played",
+      "at": 1796130000000,
+      "shifts": {
+       "glad": 1
+      }
+     }
+    },
+    {
+     "at": 1796133600000,
+     "event": {
+      "kind": "played",
+      "at": 1796133600000,
+      "shifts": {
+       "glad": 1
+      }
+     }
+    },
+    {
+     "at": 1796198400000,
+     "event": {
+      "kind": "played",
+      "at": 1796198400000,
+      "shifts": {
+       "glad": 1
+      },
+      "tags": [
+       "music",
+       "key:d"
+      ]
+     },
+     "expect": {
+      "mood.glad": 1.3,
+      "noise": 0.317,
+      "mood.engagement": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "a clashing song is dropped and felt as distraction",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "who": {
+    "seed": 0,
+    "sides": [
+     "REASON",
+     "INSTINCT"
+    ]
+   },
+   "start": 1796112000000,
+   "steps": [
+    {
+     "at": 1796112000000,
+     "event": {
+      "kind": "routine",
+      "at": 1796112000000,
+      "shifts": {
+       "glad": -3
+      },
+      "tags": [
+       "music",
+       "key:d"
+      ]
+     }
+    },
+    {
+     "at": 1796115600000,
+     "event": {
+      "kind": "routine",
+      "at": 1796115600000,
+      "shifts": {
+       "glad": -3
+      },
+      "tags": [
+       "music",
+       "key:d"
+      ]
+     }
+    },
+    {
+     "at": 1796119200000,
+     "event": {
+      "kind": "routine",
+      "at": 1796119200000,
+      "shifts": {
+       "glad": -3
+      },
+      "tags": [
+       "music",
+       "key:d"
+      ]
+     }
+    },
+    {
+     "at": 1796126400000,
+     "event": {
+      "kind": "played",
+      "at": 1796126400000,
+      "shifts": {
+       "glad": 1
+      }
+     }
+    },
+    {
+     "at": 1796130000000,
+     "event": {
+      "kind": "played",
+      "at": 1796130000000,
+      "shifts": {
+       "glad": 1
+      }
+     }
+    },
+    {
+     "at": 1796133600000,
+     "event": {
+      "kind": "played",
+      "at": 1796133600000,
+      "shifts": {
+       "glad": 1
+      }
+     }
+    },
+    {
+     "at": 1796198400000,
+     "event": {
+      "kind": "played",
+      "at": 1796198400000,
+      "shifts": {
+       "glad": 1
+      },
+      "tags": [
+       "music",
+       "key:d"
+      ]
+     },
+     "expect": {
+      "mood.glad": 1.162,
+      "noise": 1.761,
+      "mood.engagement": -0.25
+     }
+    }
+   ]
+  }
+ ]
+}

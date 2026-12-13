@@ -396,7 +396,7 @@ export function selfFacts(ecfg: Config, store: Store, deviceId: string, now = ne
            device: kind ? (store.getSetting(`self.device.${kind}`) || kind.toUpperCase()) : undefined,
            trainer: store.getSetting("self.trainer") || undefined,
            friendship: d && typeof d.friendship === "number" ? d.friendship : null, bondTrend: d && carried ? trendFor(ecfg, store, carried.personality, d.friendship, now) : null,
-           life: d?.life ?? null, feelings: d ? core.daemonFeelings(store, now, null, core.caresFor(store, carried?.personality)) : null,   // C-795: its own
+           life: d?.life ?? null, feelings: d ? core.daemonFeelings(store, now, null, core.caresFor(store, carried?.personality), carried?.species ?? null) : null,   // C-795: its own
            dream,
            ...(carried ? (({ yesterday, month, kept }) => ({ yesterday, month, kept }))(memoryOf(ecfg, store, carried.personality)) : {}),   // its own
            day: w.day, season: w.season, goal: w.goal, sky: skyLine(weatherToday(store, now)) || null, today,
@@ -454,7 +454,7 @@ export function factsOfDaemon(cfg: Config, store: Store, d: Textable, rec: Party
   return ownFacts({ ...heldWho(cfg, d, rec), gender: genderOf(d.species, p), ...householdFacts(cfg, store, now),
                     today: todayOf(readPersona(store.getSetting(`persona.${p}`)), now),
                     bondTrend: trendFor(cfg, store, p, rec?.friendship, now) },
-                  { life: core.daemonLife(store, now, who), feelings: core.daemonFeelings(store, now, null, who),
+                  { life: core.daemonLife(store, now, who), feelings: core.daemonFeelings(store, now, null, who, d.species),
                     dream: freshDream(store, now, p)?.text ?? null, friendship: rec?.friendship ?? null, yesterday, month, kept });
 }
 const NO_MEMORY: Remembered = { yesterday: null, month: null, kept: [], day: null };
@@ -489,7 +489,7 @@ function voiceFor(ecfg: Config, store: Store, deviceId: string, now = new Date()
 // carried daemon's by the day's feelings (who null), any other daemon's by its OWN (who: its personality)
 function voiceShaded(store: Store, species: number, types: unknown, category: string | undefined, who: number | null, now = new Date()) {
   const own = store.getSetting(`voice.recipe.${species}`) ?? "";
-  return { species, own, recipe: voiceRecipe({ types: types as string[] | string, category, species }, core.daemonFeelings(store, now, null, who), own) };
+  return { species, own, recipe: voiceRecipe({ types: types as string[] | string, category, species }, core.daemonFeelings(store, now, null, who, species), own) };
 }
 // C-795: {personality} on a voice or a song -- the daemon out of the game that is asked for. A number that is no
 // personality is 400, a daemon not out now 409 (DRAFT), both before any work is queued; absent is no one (null)
@@ -520,7 +520,7 @@ function sleepContextFor(ecfg: Config, store: Store, deviceId: string, now = new
   const d = deviceState(ecfg, store, now, deviceId).daemon as Record<string, any> | null;
   if (!d) return null;
   return { species: d.species as number, nickname: d.nickname, types: d.types, category: d.category, entry: d.entry ?? null,
-           feelings: core.daemonFeelings(store, now) ?? null, care: (d.life as { care?: SleepContext["care"] } | null)?.care ?? null,
+           feelings: core.daemonFeelings(store, now, null, null, d.species as number) ?? null, care: (d.life as { care?: SleepContext["care"] } | null)?.care ?? null,
            month: now.getMonth() + 1 };   // C-386: the key is the month's
 }
 // C-334: a piece as a device sees it -- where each of its files is fetched (by its id), and how big
@@ -1575,7 +1575,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     if (!got) return { error: "That daemon is not here to paint." };   // DRAFT
     if (!writerNow()) return { error: "No mind in the house to think it through." };   // DRAFT
     const f = got.facts, sp = SPECIES[String(f.species)];
-    const style = paintStyle({ types: f.types, species: f.species, category: f.category }, core.daemonFeelings(store, now),
+    const style = paintStyle({ types: f.types, species: f.species, category: f.category }, core.daemonFeelings(store, now, null, null, f.species),
                              store.getSetting(`paint.style.${f.species}`));
     const id = randomBytes(8).toString("hex"), seed = randomBytes(4).readUInt32BE(0);
     const w = ledgered({ kind: "painting", title: `${f.nickname} paints: ${request.slice(0, 40)}`, quick: true });   // DRAFT: the trainer watches the easel
@@ -1665,7 +1665,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     if (!got) return { error: "That daemon is not here to tell a story." };   // DRAFT
     if (!writerNow()) return { error: "No mind in the house to think it through." };   // DRAFT
     const f = got.facts, sp = SPECIES[String(f.species)];
-    const style = paintStyle({ types: f.types, species: f.species, category: f.category }, core.daemonFeelings(store, now),
+    const style = paintStyle({ types: f.types, species: f.species, category: f.category }, core.daemonFeelings(store, now, null, null, f.species),
                              store.getSetting(`paint.style.${f.species}`));
     const id = randomBytes(8).toString("hex");
     const row: StoryRow = { id, at: now.toISOString(), personality: personality >>> 0, species: f.species, nickname: f.nickname,
@@ -1709,7 +1709,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     coversBusy = coversBusy.then(() => Promise.all([sleepTracks().idle(), songs().idle()])).then(async () => {   // C-360: after the music, never with it
       const w = ledgered({ kind: "painting", title: `${t.nickname || "A daemon"} paints a cover for its sleep sounds` });   // DRAFT
       try {
-        const style = paintStyle({ types: t.types, species: t.species, category: t.category }, core.daemonFeelings(store, new Date()),
+        const style = paintStyle({ types: t.types, species: t.species, category: t.category }, core.daemonFeelings(store, new Date(), null, null, t.species),
                                  store.getSetting(`paint.style.${t.species}`));
         const persona = `You are ${t.nickname || "a small daemon"}, and tonight you made music to fall asleep to beside the one who ` +
                         `cares for you. ${t.said}`;
@@ -1846,9 +1846,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // C-360: its cover is painted once it is sung (songCovers, run by songs().ready), never while ACE-Step sings
       songCovers.set(row.id, () => paintSongCover());
       songs().sing(row.id, [captionOf(song.style, voice), passingNotes(threeNotesOf(f.species))].filter(Boolean).join(", "),
-                   museKey(now, moodMinor(core.daemonFeelings(store, now)), threeNotesOf(f.species)));   // C-386; C-490: its own key
+                   museKey(now, moodMinor(core.daemonFeelings(store, now, null, null, f.species)), threeNotesOf(f.species)));   // C-386; C-490: its own key
       const paintSongCover = () => {
-      const style = paintStyle({ types: f.types, species: f.species, category: f.category }, core.daemonFeelings(store, now),
+      const style = paintStyle({ types: f.types, species: f.species, category: f.category }, core.daemonFeelings(store, now, null, null, f.species),
                                store.getSetting(`paint.style.${f.species}`));
       songs().update(row.id, { cover: "painting" });
       coversBusy = coversBusy.then(() => Promise.all([sleepTracks().idle(), songs().idle()])).then(async () => {
@@ -3139,7 +3139,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         try { const file = hostOf(ecfg).save.read(); game = file ? gameDream(file) : null; } catch { /* no dream read */ }
         return send(res, 200, {
           daemon: { nickname: d.nickname, slot: d.slot, species: d.species, expression: core.daemonExpression(store, now, undefined, d.species)?.name ?? null },
-          now: mindNow(core.daemonFeelings(store, now)),
+          now: mindNow(core.daemonFeelings(store, now, null, null, d.species)),
           held: workingMind(ecfg, store, deviceId, now)?.held() ?? [],                                            // C-469: what it has in mind
           dream: last ? { title: titleOf(last), text: last.text, at: last.to, quality: last.quality } : null, game,
           remembered: (() => { const c = carriedDaemon(ecfg, store, deviceId); return c ? memoryOf(ecfg, store, c.personality) : NO_MEMORY; })(),   // C-253, C-254 KEPT: its own

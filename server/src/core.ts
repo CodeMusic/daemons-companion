@@ -21,7 +21,9 @@ import { gameRoutines } from "./paint.js";
 import { deviceDay, PALETTES, type Palette } from "./psyche/days.js";
 import { castsForDevice } from "./devices/broadcast.js";   // C-134
 import { life, type Life } from "./damagotchi/life.js";
-import { feelings } from "./psyche/feelings.js";
+import { feelingsOf } from "./psyche/feelings.js";
+import { stateOf } from "./psyche/mindfeed.js";   // T-831: ONE MIND, replayed from the log
+import type { Nature, State } from "./psyche/mind/index.js";
 import { drawnAs, expressionFor, faceOf } from "./damagotchi/expressions.js";
 import { companionId, noteFor } from "./devices/cards.js";
 import { expFor, levelFromExp } from "./game/save/growth.js";
@@ -408,10 +410,11 @@ export function soundings(h: Host, store: Store) {
 // Every device asks for it each time it looks (GET /api/device/state), and on the hub's one slow core reading two weeks
 // of the log is ~70 ms a time (2026-11-14) -- so a reading is kept while the log has not been written and the minute
 // has not turned, which is finer than anything in it moves.
-type Reading = { key: string; life?: Life; feel?: ReturnType<typeof withCare> };
+type Reading = { key: string; life?: Life; feel?: ReturnType<typeof withCare>; state?: State };
 const READ = new WeakMap<Store, Map<string, Reading>>();
-const readingOf = (store: Store, now: Date, who: number | null = null) => {
-  const key = `${store.interactionsRev}|${Math.floor(now.getTime() / 60000)}`, at = who === null ? "" : String(who);
+const readingOf = (store: Store, now: Date, who: number | null = null, species: number | null = null) => {
+  const key = `${store.interactionsRev}|${Math.floor(now.getTime() / 60000)}`, at = `${who === null ? "" : who}${species === null ? "" : `@${species}`}`;   // T-831: a nature is a species'
+
   let m = READ.get(store);
   if (!m) READ.set(store, m = new Map());
   let r = m.get(at);
@@ -510,12 +513,23 @@ export function ownLife(store: Store, personality: number, now = new Date()): { 
   return { mood: l.word, care: l.care, ...(dream ? { dream: dream.text.replace(/\s+/g, " ").trim().slice(0, 240) } : {}) };
 }
 
-// C-120 / C-119: how it feels (from the last day), and the expression that shows it -- a description every host draws
-export function daemonFeelings(store: Store, now = new Date(), lifeNow: Life | null = null, who: number | null = null) {
+// T-831: ONE MIND -- the daemon's mind, replayed through the core from fourteen days of the log (the user, 2026-12-13:
+// replay, store nothing), with its species' nature (species.json's, the second-pass table). No species: a nature of zeros.
+export function natureOfSpecies(species: number | string | null | undefined): Nature | null {
+  return species === null || species === undefined ? null : (SPECIES[String(species)]?.nature as Nature | undefined) ?? null;
+}
+export function daemonState(store: Store, now = new Date(), who: number | null = null, species: number | null = null): State {
+  const r = readingOf(store, now, who, species);
+  return r.state ??= stateOf(natureOfSpecies(species), store.interactionsSince(new Date(now.getTime() - 14 * 86400000), who), now);
+}
+
+// C-120 / C-119: how it feels, and the expression that shows it -- a description every host draws. T-831: the old five
+// are the bridge's reading of ONE MIND's State (psyche/feelings.ts feelingsOf), until each reader reads State itself.
+export function daemonFeelings(store: Store, now = new Date(), lifeNow: Life | null = null, who: number | null = null, species: number | null = null) {
   // C-266: hungry and thirsty for days is sad, whatever the last day pushed
-  const read = () => withCare(feelings(store.interactionsSince(new Date(now.getTime() - 26 * 3600000), who), now), (lifeNow ?? daemonLife(store, now, who)).care);
+  const read = () => withCare(feelingsOf(daemonState(store, now, who, species), now.getTime()), (lifeNow ?? daemonLife(store, now, who)).care);
   if (lifeNow && lifeNow !== daemonLife(store, now, who)) return read();   // a life given from elsewhere: read with that one
-  const r = readingOf(store, now, who);
+  const r = readingOf(store, now, who, species);
   return r.feel ??= read();
 }
 export const artName = (species: number | string) => (SPECIES[String(species)]?.art?.front as string | undefined)?.split("/").pop()?.replace("_front.png", "");
@@ -524,7 +538,7 @@ export function daemonExpression(store: Store, now = new Date(), lifeNow?: Life,
   const t = thriveOf(store, now);                                 // C-207: drowsy after a broken night, its colours the week's
   const life = lifeNow.tired === "awake" && drowsyFrom(t, now.getHours()) ? { ...lifeNow, tired: "drowsy" as const } : lifeNow;
   const face = species === null ? null : faceOf(artName(species));
-  return careworn(thrived(expressionFor(life, daemonFeelings(store, now, lifeNow, who), face), t), lifeNow.care, face);   // C-266: as it has been cared for
+  return careworn(thrived(expressionFor(life, daemonFeelings(store, now, lifeNow, who, species), face), t), lifeNow.care, face);   // C-266: as it has been cared for
 }
 
 // C-418 (DAEMONS T-594): a TRAIN is a lesson in its own song -- sung as it knows its part and, three a day until the part
@@ -682,7 +696,7 @@ export function deviceState(h: Host, store: Store, now = new Date(), deviceId = 
                       grown: grown(d, store), margin,
                       evolved: ev ? { from: was, to: d.name, at: ev.at } : null };   // C-184: told once by each board
     // C-357, THE MASK: a week unanswered, and it stops sending -- no board is told the book is held until one is answered
-    if (d && readSubtle(bytes).held && !maskOf(store, now).mask) subtle = senseFor(store, d.friendship, daemonFeelings(store, now, null, caresFor(store, d.personality)), now, virtueHeldToday(profile.wisdom, now));   // T-510
+    if (d && readSubtle(bytes).held && !maskOf(store, now).mask) subtle = senseFor(store, d.friendship, daemonFeelings(store, now, null, caresFor(store, d.personality), d.species), now, virtueHeldToday(profile.wisdom, now));   // T-510
     if (d) {
       const msg = firstSight(store, bytes, now), held = readHermetic(bytes, store).held;
       hermetic = { held: held ? 1 : 0, first: msg ? 1 : 0 };   // C-238

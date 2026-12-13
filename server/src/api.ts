@@ -137,6 +137,7 @@ import { beatsSaid, paintingCreation, sleepCreation, songCreation, uidOf, type C
 import { BookRecordings } from "./library/bookrecordings.js";   // C-331 (1)
 import { GameMusic } from "./gamemusic.js";   // C-332
 import { FirmwareImages } from "./devices/firmwareimages.js";   // C-335
+import { motifOf } from "./psyche/dreamprint.js";   // T-831: the dreams plan, Task 5
 import { dayOf as dayBefore, dreamAsk, dreamById, dreamerSaid, dreamsOf, dreamTwice, freshDream, keepDreamSigns, keepLenses, logDreamt, rewriteDream, titleOf, type Clarity, type Dreamer } from "./damagotchi/dreams.js";   // C-200; C-283: the day, the journal; C-293: the dreamer
 import { checkModules, House, modulesIn, setModules, type TalkAsk } from "./machine/house.js";
 import { MEET_SETUP, meetOnTheirOwn, meetQuestion, setMeetTalker } from "./together.js";
@@ -555,6 +556,7 @@ function namedRecipe(ecfg: Config, store: Store, deviceId: string, name: unknown
 // of the home, the same from its own cares and dreams when it has them (C-472, core.ownLife). Its voice is its
 // trainer's own recipe or its species', without the mood, so a talk's voice does not move with it.
 function personaCard(ecfg: Config, store: Store, personality: number, now = new Date()): PersonaFacts | null {
+  const motifFor = (p: number) => motifOf(dreamsOf(store).filter((x) => x.personality != null && x.personality >>> 0 === p >>> 0));
   const d = awayNow(ecfg).find((x) => x.personality >>> 0 === personality);
   if (!d) return null;
   const w = talkWho(ecfg, store, ""), carried = carriedDaemon(ecfg, store);
@@ -566,6 +568,7 @@ function personaCard(ecfg: Config, store: Store, personality: number, now = new 
   return cardOf({ ...f, level: d.level, goals, day: dayFacts(now),
                   ...(life ? { mood: life.word, care: life.care, dream: (w.daemon as { dream?: string }).dream } : {}),
                   ...(own ? { mood: own.mood, care: own.care, ...(own.dream ? { dream: own.dream } : {}) } : {}),
+                  ...(motifFor(personality) ? { motif: motifFor(personality)! } : {}),   // T-831: the dreams plan, Task 5
                   voice: voiceRecipe({ types: f.types, category: f.category, species: d.species }, null, store.getSetting(`voice.recipe.${d.species}`) ?? "") });
 }
 // C-329 + C-469: the card a talk sends -- personaCard and what the daemon has in mind now (cardOf keeps anything its

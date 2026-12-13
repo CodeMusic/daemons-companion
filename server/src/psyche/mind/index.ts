@@ -8,3 +8,4 @@ export { mindRead, mindDay } from "./read.js";
 export { mindSetValues, mindSetSpecies, mindSetBond, type Change } from "./hand.js";
 export { mindPack, mindUnpack, fromFeelings, TICK, type Packed, type Keep } from "./pack.js";
 export { PUSHES, type Push } from "./pushes.js";
+export * from "./lit/index.js";

@@ -8,7 +8,7 @@ import { den } from "./damagotchi/dens.js";
 import weekJson from "../data/week.json" with { type: "json" };
 import speciesJson from "../data/species.json" with { type: "json" };
 import type { Store } from "./shared/store.js";
-import { readAway, readBoxes, readSave, type Sounding } from "./game/save/reader.js";
+import { gameTick, readAway, readBoxes, readSave, type Sounding } from "./game/save/reader.js";
 import { savedUnity } from "./library/unity.js";            // C-312: the aurora waits on the mending
 import { conjugateLight } from "./psyche/aurora.js";       // C-312: and both lines on the other edition's daemon
 import { readProfile } from "./game/save/profile.js";
@@ -22,7 +22,9 @@ import { deviceDay, PALETTES, type Palette } from "./psyche/days.js";
 import { castsForDevice } from "./devices/broadcast.js";   // C-134
 import { life, type Life } from "./damagotchi/life.js";
 import { feelingsOf } from "./psyche/feelings.js";
-import { stateOf } from "./psyche/mindfeed.js";   // T-831: ONE MIND, replayed from the log
+import { mindOf, stateOf } from "./psyche/mindfeed.js";   // T-831: ONE MIND, replayed from the log
+import { keepSeed, letSeedGo, seedFrom, seedOf } from "./psyche/mindseed.js";   // T-849: SEND and CALL HOME carry the mind
+import { DEFAULT_CONFIG, mindPack } from "./psyche/mind/index.js";
 import type { Nature, State } from "./psyche/mind/index.js";
 import { drawnAs, expressionFor, faceOf } from "./damagotchi/expressions.js";
 import { companionId, noteFor } from "./devices/cards.js";
@@ -132,7 +134,16 @@ export function sync(h: Host, store: Store, now = new Date()) {
   const trade = tradesToWrite(store, game);                     // C-219: what the exchange sent this game (tradelink.ts)
   // C-223: a dream of a daemon being given away is not told to the game (its ITS DREAMS line would name one gone)
   if (dream && dream.personality !== null && trade.some((t) => t.give && t.out >>> 0 === dream.personality! >>> 0)) dream.vars[DREAM_VARS.dream] = 0;
-  const r = syncSave(file, { link: true, met: { seen, friendship: friendshipGain }, grow, money: casino.delta, house, evolve, gift,
+  // T-849 (ONE MIND part 5, CALL HOME): each daemon here from the game (it has a seed) carries the mind it has now home,
+  // packed on the clock its record is stamped by; the writer writes it only if it is answered home this SYNC
+  const mindTick = (clock: 0 | 1) => gameTick(clock, now, p.playTime);
+  const minds = readSave(file).party.filter((d) => d.away && seedOf((k) => store.getSetting(k), d.personality)).map((d) => {
+    const clock = ((d.mindBytes.flags >> 1) & 1) as 0 | 1, who = d.personality >>> 0;
+    const mind = mindOf(natureOfSpecies(d.species), store.interactionsSince(new Date(now.getTime() - 14 * 86400000), who), now, DEFAULT_CONFIG,
+                        seedOf((k) => store.getSetting(k), who));
+    return { personality: who, packed: mindPack(mind, now.getTime(), mindTick(clock), DEFAULT_CONFIG, { beautyTop: 0, fillerBit0: 0 }), clock };
+  });
+  const r = syncSave(file, { link: true, met: { seen, friendship: friendshipGain }, grow, money: casino.delta, house, evolve, gift, minds,
                               sounding: soundingOf(daemonLife(store, now)), vars: dream?.vars, trade, locks: tradeLocks(store, game),
                               spellcraft: spellcraftToWrite(store, file) ? HERMETIC_FLAG : undefined });   // C-238
   // C-569: THE WIRE's nights into the save's mailbox, and what THE TELEPHONE played taken out of the queue
@@ -149,6 +160,17 @@ export function sync(h: Host, store: Store, now = new Date()) {
     tradesWritten(store, r.traded.map((t) => t.id));              // C-219: and what was traded, for the exchange to hear
     if (dream) store.setSetting("dream.applied", String(dream.last));   // C-200: the next SYNC counts from here
     if (r.sounded.length) checkedIn(store, r.sounded, now);        // C-195: SOUNDINGS, each one's last check-in
+    // T-849: SEND -- each daemon sent this SYNC keeps the mind its record held, read now, as its seed; CALL HOME -- each
+    // one home again (written home, or brought home by the game) lets its seed go
+    const before = readSave(file).party, after = readSave(r.save).party;
+    for (const a of r.answered.filter((x) => x.now === "away")) {
+      const d = before.find((x) => x.slot === a.slot);
+      if (!d) continue;
+      const clock = ((d.mindBytes.flags >> 1) & 1) as 0 | 1;
+      const seed = seedFrom(d.mindBytes, natureOfSpecies(d.species) ?? { O: 0, C: 0, E: 0, A: 0, N: 0 }, mindTick(clock), now.getTime(), DEFAULT_CONFIG, { clock });
+      if (seed) keepSeed((k, v) => store.setSetting(k, v), d.personality, seed);
+    }
+    for (const d of after) if (!d.away && seedOf((k) => store.getSetting(k), d.personality)) letSeedGo((k, v) => store.setSetting(k, v), d.personality);
     if (casino.delta || casino.spins) store.setSetting("casino.applied", String(casino.last));   // a clamp still settles it
     // C-167: and what a clamp left unmoved, so what the house has kept is what the money really moved
     const moved = r.money ? r.money.to - r.money.from : 0;
@@ -412,8 +434,8 @@ export function soundings(h: Host, store: Store) {
 // has not turned, which is finer than anything in it moves.
 type Reading = { key: string; life?: Life; feel?: ReturnType<typeof withCare>; state?: State };
 const READ = new WeakMap<Store, Map<string, Reading>>();
-const readingOf = (store: Store, now: Date, who: number | null = null, species: number | null = null) => {
-  const key = `${store.interactionsRev}|${Math.floor(now.getTime() / 60000)}`, at = `${who === null ? "" : who}${species === null ? "" : `@${species}`}`;   // T-831: a nature is a species'
+const readingOf = (store: Store, now: Date, who: number | null = null, species: number | null = null, seedAt: number | null = null) => {
+  const key = `${store.interactionsRev}|${Math.floor(now.getTime() / 60000)}|${seedAt ?? ""}`, at = `${who === null ? "" : who}${species === null ? "" : `@${species}`}`;   // T-849: and its seed   // T-831: a nature is a species'
 
   let m = READ.get(store);
   if (!m) READ.set(store, m = new Map());
@@ -518,9 +540,11 @@ export function ownLife(store: Store, personality: number, now = new Date()): { 
 export function natureOfSpecies(species: number | string | null | undefined): Nature | null {
   return species === null || species === undefined ? null : (SPECIES[String(species)]?.nature as Nature | undefined) ?? null;
 }
+// T-849: a daemon sent from the game starts from what it felt there (its seed, psyche/mindseed.ts), while it is AWAY.
 export function daemonState(store: Store, now = new Date(), who: number | null = null, species: number | null = null): State {
-  const r = readingOf(store, now, who, species);
-  return r.state ??= stateOf(natureOfSpecies(species), store.interactionsSince(new Date(now.getTime() - 14 * 86400000), who), now);
+  const seed = who === null ? null : seedOf((k) => store.getSetting(k), who);
+  const r = readingOf(store, now, who, species, seed?.at ?? null);
+  return r.state ??= stateOf(natureOfSpecies(species), store.interactionsSince(new Date(now.getTime() - 14 * 86400000), who), now, DEFAULT_CONFIG, seed);
 }
 
 // C-120 / C-119: how it feels, and the expression that shows it -- a description every host draws. T-831: the old five

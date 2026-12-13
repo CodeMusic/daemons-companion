@@ -25,7 +25,8 @@ export type Dream = Night & { id: number; at: string; quality: Quality; text: st
                               centre?: number;   // C-412: the body centre the dream lived in, 0 root .. 6 crown, named by its writer
                               signs?: DreamSigns;   // C-484: its SIGNS & SYMBOLS as the house's mind read them
                               known?: number; side?: Side; view?: View;   // C-486: how clear its whole telling is, and whose
-                              tone?: Tone };   // T-831: the dreams plan, Task 3
+                              tone?: Tone;   // T-831: the dreams plan, Task 3
+                              image?: number };   // T-831: the dreams plan, Task 4 -- the image a written dream was chosen by fit
 
 // the night as the watch tells it: two times, an hour or more apart and at most sixteen; its stirs; tucked in or not
 export function checkNight(b: any): Night | string {
@@ -73,18 +74,43 @@ function pickFrom<T>(list: T[], seed: number, k: number) {
   return list[(h >>> 0) % list.length];
 }
 const seedOf = (n: { to: string }, personality: number | null) => Math.floor(new Date(n.to).getTime() / 3600000) ^ ((personality ?? 7) >>> 0);
-export function dreamWords(n: Night, nickname: string, personality: number | null = null): string {
+// T-831 (the dreams plan, Task 4; the user, 2026-12-13: "by fit"): what each image suits -- moods 4 or more over base,
+// and trait ends 4 or more from 0 ("O+" open, "N-" calm). DRAFT, every tag. Same order as IMAGES.
+export const IMAGE_FIT: readonly (readonly string[])[] = [
+  ["glad", "companionship", "E+"], ["belonging", "excitement", "E+"], ["engagement", "C-"], ["engagement", "O+"],
+  ["excitement", "O+"], ["excitement", "O+", "N-"], ["glad", "companionship", "A+"], ["belonging", "E-"],
+  ["belonging", "glad", "O-"], ["companionship", "N-"], ["sad", "glad", "O+"], ["engagement", "C+"],
+  ["sad", "afraid", "E-"], ["engagement", "glad", "A+"], ["belonging", "N-"], ["excitement", "engagement", "C-"],
+];
+export function fitOf(image: number, s: State | null | undefined): number {
+  if (!s) return 0;
+  return (IMAGE_FIT[image] ?? []).filter((tag) => {
+    const end = tag.match(/^([OCEAN])([+-])$/);
+    if (end) { const v = s.nature[end[1] as Trait]; return end[2] === "+" ? v >= STANDS_OUT : v <= -STANDS_OUT; }
+    return s.mood[tag as Axis] - s.base[tag as Axis] >= STANDS_OUT;
+  }).length;
+}
+// the best-fitting images, the hash choosing among the tied -- with no state every image ties, and the hash chooses as it
+// always has (the same night, the same dream)
+function pickFit(seed: number, k: number, s: State | null | undefined): string {
+  const scores = IMAGES.map((_, i) => fitOf(i, s)), best = Math.max(...scores);
+  return pickFrom(IMAGES.filter((_, i) => scores[i] === best), seed, k);
+}
+export const DREAM_IMAGES: readonly string[] = IMAGES;   // T-831: read by the tests
+const FIRST_K: Record<Quality, number> = { vivid: 1, broken: 3, quiet: 5 };
+export function dreamWords(n: Night, nickname: string, personality: number | null = null, st: State | null = null): string {
   // C-293: told by the daemon itself -- "I dreamt ..." (the nickname kept for the signature: the same night, the same dream)
-  const s = seedOf(n, personality), q = quality(n);
-  if (q === "vivid") return `I dreamt of ${pickFrom(IMAGES, s, 1)}. I woke ${pickFrom(WAKES, s, 2)}.`;
-  if (q === "broken") return `I dreamt in pieces: ${pickFrom(IMAGES, s, 3)}... then ${pickFrom(IMAGES, s, 4)}.`;
-  return `I dreamt of ${pickFrom(IMAGES, s, 5)}, and slept on.`;
+  const s = seedOf(n, personality), q = quality(n), first = pickFit(s, FIRST_K[q], st);
+  if (q === "vivid") return `I dreamt of ${first}. I woke ${pickFrom(WAKES, s, 2)}.`;
+  if (q === "broken") return `I dreamt in pieces: ${first}... then ${pickFrom(IMAGES, s, 4)}.`;
+  return `I dreamt of ${first}, and slept on.`;
 }
 
-// C-200 (DAEMONS T-462): the image the written dream told first -- its number in the game's own list of sixteen
-export function dreamImage(d: { to: string; personality: number | null; quality: Quality }): number {
-  const k = d.quality === "vivid" ? 1 : d.quality === "broken" ? 3 : 5;
-  return IMAGES.indexOf(pickFrom(IMAGES, seedOf(d, d.personality), k));
+// C-200 (DAEMONS T-462): the image the written dream told first -- its number in the game's own list of sixteen. T-831:
+// chosen by fit when the dream was written (kept as `image`); a dream from before, or with no state, by the hash alone.
+export function dreamImage(d: { to: string; personality: number | null; quality: Quality; image?: number }, st: State | null = null): number {
+  if (Number.isInteger(d.image) && d.image! >= 0 && d.image! < IMAGES.length) return d.image!;
+  return IMAGES.indexOf(pickFit(seedOf(d, d.personality), FIRST_K[d.quality], st));
 }
 // C-308: a dream's title -- the one its making gave it, else the game's title for its image
 export const titleOf = (d: Dream): string => d.title || DREAM_TITLES[dreamImage(d)] || "A DREAM";
@@ -424,7 +450,7 @@ export function dreamAuthors(store: Store): DreamAuthor[] {
 }
 // a night kept with its written dream (the module's, if it comes, replaces it: rewriteDream). The same night told twice
 // (the watch told it again, its answer lost) is the dream already kept.
-export function keepNight(store: Store, n: Night, who: { nickname: string; species: number; personality: number | null; device: string }): Dream {
+export function keepNight(store: Store, n: Night, who: { nickname: string; species: number; personality: number | null; device: string }, st: State | null = null): Dream {
   const list = dreamsOf(store);
   const same = list.find((d) => d.to === n.to && d.device === who.device);
   if (same) return same;
@@ -432,12 +458,13 @@ export function keepNight(store: Store, n: Night, who: { nickname: string; speci
   // count of it kept (its stirs, its end), its telling kept if one has come
   const twin = list.find((d) => d.tucked && n.tucked && Math.abs(Date.parse(d.from) - Date.parse(n.from)) < 15 * 60000);
   if (twin) {
-    Object.assign(twin, { ...n, quality: quality(n), device: who.device }, twin.by === "words" ? { text: dreamWords(n, who.nickname, who.personality) } : {});
+    Object.assign(twin, { ...n, quality: quality(n), device: who.device }, twin.by === "words" ? { text: dreamWords(n, who.nickname, who.personality, st), image: dreamImage({ ...n, personality: who.personality, quality: quality(n) }, st) } : {});
     keep(store, list);
     return twin;
   }
   const d: Dream = { ...n, ...who, id: (list[0]?.id ?? 0) + 1, at: new Date().toISOString(), quality: quality(n),
-                     text: dreamWords(n, who.nickname, who.personality), by: "words" };
+                     text: dreamWords(n, who.nickname, who.personality, st), by: "words",
+                     image: dreamImage({ ...n, personality: who.personality, quality: quality(n) }, st) };   // T-831: by fit
   keep(store, [d, ...list]);
   return d;
 }

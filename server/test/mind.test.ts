@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { sync, type Host } from "../src/core.js";
 import { Store } from "../src/shared/db.js";
-import { checkNight, DREAM_TITLES, dreamImage, keepNight, type Night } from "../src/damagotchi/dreams.js";
+import { checkNight, DREAM_TITLES, dreamImage, keepLenses, keepNight, TONE_BITS, toneOfBits, type Night } from "../src/damagotchi/dreams.js";
 import { DEFAULT_CONFIG, mindNew, mindRead, type Cause, type Mood, type State } from "../src/psyche/mind/index.js";
 import { FELT, gameDream, LOW_COLOUR, LOW_WEATHER, mindNow, ORDINARY } from "../src/damagotchi/mind.js";
 import { buildSave } from "./build_save.js";
@@ -86,6 +86,16 @@ describe("C-254: the game's dream", () => {
     const last = keepNight(store, night("2026-10-29T11:00:00Z", 8, 1, true), who);
     sync(h, store);
     expect(gameDream(h.bytes)).toEqual({ title: DREAM_TITLES[dreamImage(last)], quality: "vivid", tucked: true, hours: 8,
-                                         nights: 2, rested: 1 });
+                                         nights: 2, rested: 1, tone: "still" });
+  });
+  it("carries the night's tone in bits 3-4, and the quality and image read as before (the dreams plan, Task 7)", () => {
+    const h = host(), store = new Store(":memory:");
+    sync(h, store);
+    const last = keepNight(store, night("2026-10-29T11:00:00Z", 8, 1, true), who);
+    keepLenses(store, last.id, { title: "A DOOR", left: "I dreamt a.", right: "I dreamt b.", text: "I dreamt a door.", tone: "uneasy" });
+    sync(h, store);
+    expect(gameDream(h.bytes)).toMatchObject({ title: DREAM_TITLES[dreamImage(last)], quality: "vivid", tucked: true, tone: "uneasy" });
+    expect(toneOfBits((3 << 8) | 3 | 4 | (TONE_BITS.bright << 3))).toBe("bright");
+    expect(toneOfBits(3)).toBe("still");
   });
 });

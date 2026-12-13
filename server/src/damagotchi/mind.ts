@@ -6,7 +6,7 @@
 // C-387: the daemon's own mind (MIND) -- not THE MIND (C-307), which is the machines it thinks on (app/platform/mesh.ts).
 // Every word DRAFT.
 import eventsJson from "../../data/events.json" with { type: "json" };
-import { DREAM_TITLES, DREAM_VARS, type Quality } from "./dreams.js";
+import { DREAM_TITLES, DREAM_VARS, toneOfBits, type Quality, type Tone } from "./dreams.js";
 import { AXES, type Axis as MoodAxis, type State } from "../psyche/mind/index.js";
 import { blocks, LAYOUT, type Layout } from "../game/save/reader.js";
 import { feelingWord, MOOD_WORDS, onHundred, seenOf } from "./self.js";
@@ -70,7 +70,7 @@ export function mindNow(s: State): MindNow {
 
 // THE GAME'S DREAM: the dream the save carries (T-462): its picture's title, how it went, the night's hours, and how
 // many nights since it was last carried home -- or null when the save holds none
-export type GameDream = { title: string; quality: Quality; tucked: boolean; hours: number; nights: number; rested: number };
+export type GameDream = { title: string; quality: Quality; tucked: boolean; hours: number; nights: number; rested: number; tone: Tone };   // T-831: tone
 const EV = eventsJson as unknown as { sb1_vars: number; vars_start: number };
 export function gameDream(save: Uint8Array, l: Layout = LAYOUT): GameDream | null {
   const { sb1 } = blocks(save, l);
@@ -82,5 +82,5 @@ export function gameDream(save: Uint8Array, l: Layout = LAYOUT): GameDream | nul
   if (!q) return null;                                     // 0: no dream carried yet
   const image = dream >> 8, nights = read(DREAM_VARS.nights);
   return { title: DREAM_TITLES[image] ?? "A DREAM", quality: (["broken", "broken", "quiet", "vivid"] as const)[q],
-           tucked: !!(dream & 4), hours: read(DREAM_VARS.hours) / 10, nights: nights & 0xff, rested: nights >> 8 };
+           tucked: !!(dream & 4), tone: toneOfBits(dream), hours: read(DREAM_VARS.hours) / 10, nights: nights & 0xff, rested: nights >> 8 };
 }

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AddressInfo } from "node:net";
 import { makeServer } from "../src/api.js";
 import { DEFAULTS } from "../src/shared/config.js";
-import { laneEvents, laneMind, mindFromJson, natureFrom } from "../src/psyche/lanemind.js";
+import { keptFromJson, laneEvents, laneLitMind, laneMind, laneWho, mindFromJson, natureFrom } from "../src/psyche/lanemind.js";
 import { PUSHES } from "../src/psyche/mind/pushes.js";
 import natures from "../data/natures.json" with { type: "json" };
 import species from "../data/species.json" with { type: "json" };
@@ -41,6 +41,38 @@ describe("a lane's mind", () => {
     // every daemon of the INDEX; the unnamed placeholder slots (MISSINGNO, the "?" run) have none and read as zeros
     for (const [id, sp] of Object.entries(species as Record<string, { name: string }>))
       if (/^\d+$/.test(id) && /^[A-Z]/.test(sp.name) && sp.name !== "MISSINGNO") expect(table[id], `${id} ${sp.name}`).toHaveLength(5);
+  });
+});
+
+describe("a lane's mind, memory-lit (T-831)", () => {
+  const now = Date.UTC(2026, 11, 13, 20);
+  const n = natureFrom([0, 0, 0, 0, 0]);
+  const who = laneWho("art", ["GROWTH"]);
+  it("gives each lane a seed and its species' sides", () => {
+    expect(who.sides).toEqual(["REASON"]);
+    expect(laneWho("art", []).seed).toBe(who.seed);
+    expect(laneWho("game", []).seed).not.toBe(who.seed);
+  });
+  it("still reads a bare mind kept before memory came, with an empty memory", () => {
+    const bare = laneMind(null, n, [], now).mind;
+    const kept = keptFromJson(JSON.stringify(bare));
+    expect(kept?.mind).toEqual(bare);
+    expect(kept?.memory.traces).toEqual([]);
+    expect(keptFromJson("{nope")).toBeNull();
+  });
+  it("feels a second ignore in a row more than the first", () => {
+    const fresh = laneLitMind(null, n, who, laneEvents([{ kind: "ignored", at: now - 3_600_000 }, { kind: "ignored", at: now }], now), now);
+    const alone = laneLitMind(null, n, who, laneEvents([{ kind: "ignored", at: now }], now), now);
+    expect(fresh.kept.memory.traces[1].push.belonging!).toBeLessThan(alone.kept.memory.traces[0].push.belonging!);   // it wears
+    expect(fresh.kept.memory.traces).toHaveLength(2);
+    expect(alone.kept.memory.traces).toHaveLength(1);
+  });
+  it("keeps its memory as JSON, with tags, and starts again for another species", () => {
+    const a = laneLitMind(null, n, who, laneEvents([{ kind: "liked", at: now, tags: ["Bootrom"] }], now), now);
+    const back = keptFromJson(JSON.stringify(a.kept));
+    expect(back?.memory.traces[0].tags).toEqual(["bootrom"]);
+    const other = laneLitMind(back, natureFrom([5, 0, 0, 0, 0]), who, [], now);
+    expect(other.kept.memory.traces).toEqual([]);
   });
 });
 

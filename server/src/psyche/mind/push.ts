@@ -33,7 +33,7 @@ export function mindPush(mind: Mind, e: MindEvent, now: number, config: MindConf
 
   // 1. the shifts, bent and faded, applied to each mood as it is now
   const made: { axis: Axis; v: number; d: number }[] = [];
-  const bent = bend(e.shifts ?? row?.shifts ?? {}, n, e.novel === true, cfg.eventMost);
+  const bent = bend(e.shifts ?? row?.shifts ?? {}, n, (e.novel ?? row?.novel) === true, cfg.eventMost);
   for (const axis of AXES) {
     const d = (bent[axis] ?? 0) * late;
     if (d !== 0) made.push({ axis, v: clamp(valueAt(next, axis, base, now, T) + d), d });

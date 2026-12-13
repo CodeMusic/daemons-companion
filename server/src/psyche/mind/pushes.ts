@@ -1,47 +1,52 @@
 // C-290: this file runs on the phone too (C-111) -- the app imports it, directly or through another file -- so keep it free of Node-only APIs (node:*, fs).
-// T-831: PUSHES, what every kind of event does to a mood, one table for every platform. DRAFT, every number: the game's
+// T-831: PUSHES, what every kind of event does to a mood, one table for every platform. DRAFT, every number. The game's
+// moments are the adapters design's re-mapped table (T-849, DAEMONS docs/superpowers/specs/2026-12-09-mind-adapters-design.md,
+// "Inputs"), new axes and all; the rest, and the items, are the game's
 // FEEL_* constants (pokefirered-daemons include/daemons_feelings.h) and sItemFeelings rows (src/daemons_feelings.c),
 // and the companion's PUSHES (psyche/feelings.ts), each rescaled by a tenth onto -10..10, CALM turned to afraid with
 // its sign flipped. Belonging is new: care pushes it (a plan call). MIND.
 import type { Mood } from "./types.js";
 
-export type Push = { shifts: Partial<Mood>; together?: boolean; trauma?: boolean };
+export type Push = { shifts: Partial<Mood>; together?: boolean; trauma?: boolean; novel?: boolean };
 
 const together = (shifts: Partial<Mood>): Push => ({ shifts, together: true });
 const trauma = (shifts: Partial<Mood>): Push => ({ shifts, trauma: true });
 
 export const PUSHES: Record<string, Push> = {
   // the game's moments (T-431, T-433)
-  won: together({ glad: 0.8 }),                              // FEEL_WON_GLAD: each daemon that took part
-  lost: { shifts: { sad: 1.2, afraid: 1, mad: 0.6 } },       // a white-out: the whole party
-  faint: { shifts: { sad: 1, afraid: 1.5 } },
+  won: together({ glad: 1, engagement: 1 }),                 // each daemon that took part
+  lost: { shifts: { sad: 1, afraid: 1, mad: 1, belonging: -1 } }, // a white-out: the whole party
+  faint: { shifts: { sad: 1, afraid: 2 } },
   "faint-hard": { shifts: { mad: 0.6 } },                    // on top of a faint, to a foe 30 or more levels above it
   "poison-faint": { shifts: { sad: 1.2, afraid: 1 } },
   heal: { shifts: { afraid: -2 } },                          // the CHECKPOINT's machine, chosen
-  "follow-walk": together({ glad: 0.3, afraid: -0.2 }),      // every 128 steps, the daemon that follows (the game's walk)
-  level: { shifts: { glad: 0.6 } },
+  "follow-walk": together({ companionship: 1 }),             // every 128 steps, the daemon that follows (the game's walk)
+  level: { shifts: { glad: 1, excitement: 1 } },
   tm: { shifts: { glad: 0.3 } },
-  massage: { shifts: { glad: 1.2, afraid: -1 } },
+  massage: { shifts: { glad: 1, afraid: -1, companionship: 2 } },
   "held-item": { shifts: { glad: 0.5 } },
   "box-hours": { shifts: { sad: 0.6 } },                     // back from a box after 1 to 24 hours
-  "box-day": { shifts: { sad: 1, afraid: 0.5 } },            // after more than a day
+  "box-day": { shifts: { sad: 1, belonging: -2 } },          // after more than a day
   "flavour-liked": { shifts: { glad: 0.2 } },
   "flavour-disliked": { shifts: { mad: 0.3 } },
   "tm-forgot": { shifts: { sad: 0.2 } },
-  interrupt: { shifts: { mad: 0.4, afraid: 0.4 } },
-  "remnant-unveiled": trauma({ afraid: 1.2 }),
+  interrupt: { shifts: { mad: 1, excitement: 1 } },
+  "remnant-unveiled": trauma({ afraid: 2 }),
   "remnant-masked": { shifts: { afraid: 0.4 } },
-  "remnant-dream": { shifts: { afraid: 0.6 } },
+  "remnant-dream": { shifts: { afraid: 1 } },
   "spirit-calmed": { shifts: { afraid: -1, sad: 0.4 } },
-  leader: { shifts: { glad: 1 } },                           // on top of a win's
-  evolved: { shifts: { glad: 0.8, afraid: 0.5 } },
+  leader: { shifts: { glad: 1, excitement: 2, belonging: 1 } }, // on top of a win's
+  evolved: { shifts: { excitement: 3, afraid: 1 } },
   "evo-stopped": { shifts: { mad: 0.3 } },
-  released: trauma({ sad: 0.6 }),                            // a partner released: the rest of the party
-  hof: { shifts: { glad: 1.5, afraid: -1 } },
-  traded: trauma({ afraid: 1.5, sad: 0.4 }),                 // arriving by trade: a stranger's hands
-  played: together({ glad: 0.3, afraid: -0.4 }),             // the instrument, played to the lead
+  released: trauma({ sad: 1, belonging: -1 }),               // a partner released: the rest of the party
+  hof: { shifts: { glad: 2, belonging: 3 } },
+  traded: trauma({ afraid: 2, belonging: -3, companionship: -1 }), // arriving by trade: a stranger's hands
+  played: together({ companionship: 1, engagement: 1 }),     // the instrument, played to the lead
   "weight-share": { shifts: { glad: 0.3 } },
-  "whiteout-fainted": trauma({ sad: 2.2, afraid: 2.5, mad: 0.6 }), // a white-out with this daemon fainted: lost and faint
+  "whiteout-fainted": trauma({ sad: 2, afraid: 3, mad: 1, belonging: -1 }), // a white-out with this daemon fainted: lost and faint
+  // T-849 (GUESS, the adapters design): a routine used well, and somewhere new
+  "super-effective": { shifts: { engagement: 1 } },          // a routine of its own super effective: once a battle
+  "new-map": { shifts: { excitement: 1 }, novel: true },     // a map entered for the first time, with it in the party
   // the companion's (C-120), with belonging from care
   feed: together({ glad: 1.2, belonging: 0.5 }),
   water: together({ glad: 1, belonging: 0.5 }),

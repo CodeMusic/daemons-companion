@@ -69,7 +69,7 @@ export function IndexScreen({ ink }: { ink: string }) {
     toggle: (n) => setOpen(open === n ? null : n),
     speak: own.speak, palette: setPaletteOf, stopVoice: voice.stop, hush: sung.hush, ownStop: own.stop, ownGone: own.gone,
     listen: (species) => { if (!own.told && !sung.singing) voice.listen(species); },
-    sing: (e) => { if (!own.told && !voice.reading) sung.sing(`ix-${e.species}`, songOf(e.species, e.shiny), shares(e), 0, { species: e.species, shiny: !!e.shiny }); },
+    sing: (e) => { if (!own.told && !voice.reading) sung.sing(`ix-${e.species}`, songOf(e.species, e.shiny), shares(e), 0, { species: e.species, shiny: !!e.shiny }, e.how); },
   }; });
   if (error) return <Small>{error}</Small>;
   if (!ix) return <Small>Loading…</Small>;

@@ -2,7 +2,7 @@
 // C-749: the song's layout (a daemon's part as sung at its share, a song's parts in time) and the mixer that turns it into a WAV on the game's own
 // instrument -- once, for the phone (app/sound/) and the hub (Hermes), so a daemon sings the same on both.
 import { heardAt, ringBeats, type Heard, type SongPart } from "../damagotchi/ownsong.js";
-import { HOOK, tempoAt, type How, type Performance, type SongStyle } from "../psyche/songstyle.js";   // T-831: types and two pure helpers
+import { HOOK, styleFor, tempoAt, type How, type Performance, type SongStyle } from "../psyche/songstyle.js";   // T-831: types and two pure helpers
 
 // Samples (-1..1) as a mono 16-bit WAV file's bytes, at `rate`; anything past full scale is held there
 // C-487: `channels` 2 for a stereo sound, its samples interleaved left, right
@@ -189,7 +189,7 @@ export function songTimes(parts: SongPart[], how?: How | null): { starts: number
 export function songVoicings(parts: SongPart[], shares: number[], how?: How | null): Voicing[] {
   const notes: Voicing[] = [], { starts } = songTimes(parts, how);
   parts.forEach((p, i) => how
-    ? voicePart(p, shares[i] ?? 1, starts[i], notes, {}, how.styles[i] ?? how.styles[how.styles.length - 1], how.perf, how.seed + i)
+    ? voicePart(p, shares[i] ?? 1, starts[i], notes, {}, styleFor(how, p, i), how.perf, how.seed + i)
     : voicePart(p, shares[i] ?? 1, starts[i], notes));
   return notes;
 }

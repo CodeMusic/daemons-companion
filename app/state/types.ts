@@ -1,4 +1,5 @@
 import { Platform } from "react-native";
+import type { How } from "../../server/src/psyche/songstyle";   // T-831
 // The companion's answers, as the app and the site read them -- one type a route's answer (C-157: out of App.tsx).
 
 // C-73: the Xenith day -- the virtue over its shadow (cue), the chakra, the theme word
@@ -152,7 +153,8 @@ export type IndexEntry = { national: number; species: number; name: string; boun
   said?: string; mouth?: { x: number; y: number; w: number; h: number; rgb: [number, number, number] }[] | null;
   season?: "winter" | "spring" | "summer" | "autumn";      // C-310: the season a daemon with seasonal forms is shown in
   song?: number;                                           // C-419: how much of its own part the INDEX sings, 1 whole
-  shiny?: boolean };                                       // C-482: the one it sings is a shiny (T-602)
+  shiny?: boolean;                                         // C-482: the one it sings is a shiny (T-602)
+  how?: How | null };                                      // T-831: how its nature (and the carried one's mood) perform it
 
 export type Index = { held: boolean; seen: number; bound: number; opus: boolean; entries: IndexEntry[];
                       hemisphere?: "north" | "south" };   // C-490: the months' seasons in a palette

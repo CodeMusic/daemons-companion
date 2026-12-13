@@ -8,7 +8,8 @@ import { phrasesOf } from "../../server/src/damagotchi/singabout";
 import { api, apiLater, authHeader, homeBase } from "./net";
 import { ringOf, type Ring } from "./mesh";
 import { voiceUri } from "./voiceFile";
-import { ownSongUri } from "../sound/ownSong";
+import { ownSongUri, songTimes } from "../sound/ownSong";
+import { inTime, type How } from "../../server/src/psyche/songstyle";   // T-831
 import { siteOf, tabOf, SITES, placeName } from "../state/places";
 import { openSite } from "../state/siteOpen";
 import type { TABS } from "../state/types";
@@ -24,9 +25,9 @@ const play = (uri: string, at = 0) => {
   if (at <= 0) p.play(); else setTimeout(() => { try { p.play(); } catch { /* gone */ } }, at);
 };
 
-type Song = { part: SongPart | null; share: number } | null;
+type Song = { part: SongPart | null; share: number; how?: How | null } | null;   // T-831: as it feels now
 type Sung = { id: string; state: "making" | "ready" | "failed"; file: string | null };
-type Own = { lines: string[]; part: SongPart; share: number; sung: Sung | null };
+type Own = { lines: string[]; part: SongPart; share: number; sung: Sung | null; how?: How | null };
 
 // C-740: the sung voice, loaded and ready to start with the melody -- null when it failed or is not made in a minute
 async function sungVoice(first: Sung, wanted: () => boolean, most = 60000): Promise<AudioPlayer | null> {
@@ -64,10 +65,10 @@ export async function run(cmd: Command, ctx: Ctx): Promise<Done> {
     }
     case "singOwn": {
       const song = await api<Song>("/api/daemon/song");
-      const uri = song?.part ? ownSongUri(song.part, song.share) : null;
+      const uri = song?.part ? ownSongUri(song.part, song.share, 1, {}, song.how) : null;
       if (!uri || !song?.part) return { line: `${ctx.name} has no song of its own to sing yet.` };
       play(uri);
-      return { line: `${ctx.name} sings its song, as far as it knows it.`, ms: partMs(song.part) };
+      return { line: `${ctx.name} sings its song, as far as it knows it.`, ms: song.how ? songTimes([song.part], song.how).ms : partMs(song.part) };
     }
     case "singOwnAbout": return singAbout(cmd.rest);
     default:
@@ -82,9 +83,9 @@ export async function singAbout(about: string, named?: { personality: number; ri
   const ring: Ring = named?.ring ?? await ringOf("talk");
   if (ring === "phone") return { line: "It sings with the hub, and THE MIND is set to THIS PHONE." };   // DRAFT
   const who = named ? { personality: named.personality } : {};
-  const { lines, part, share, sung } = await apiLater<Own>("/api/sing/own", { about, ring, ...who });
+  const { lines, part, share, sung, how } = await apiLater<Own>("/api/sing/own", { about, ring, ...who });
   if (turn !== mine) return { line: "" };
-  const melody = ownSongUri(part, share);
+  const melody = ownSongUri(part, share, 1, {}, how ? inTime(how) : null);   // T-831: kept to the written tempo, under the sung voice
   // C-740: SUNG on the melody's own notes, when the singing door has made it
   // C-801: the singing door can take minutes when the Tiiny is busy (2026-12-09: 2 min 34 s) -- CHAT waits 25 s for it
   const singer = sung && melody ? await sungVoice(sung, () => turn === mine, 25000) : null;

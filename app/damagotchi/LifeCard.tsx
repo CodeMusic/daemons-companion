@@ -142,7 +142,7 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
     if (ON_PHONE) {                                       // C-114: a phrase of the game's music, on the day's note
       try {
         if (what !== "wake" && soundLevel() > 0) {
-          const uri = (sung?.part ? ownSongUri(sung.part, sung.before, 1, sung.tried) : null) ?? careSound(what, note);   // C-418: its song
+          const uri = (sung?.part ? ownSongUri(sung.part, sung.before, 1, sung.tried, s?.how) : null) ?? careSound(what, note);   // C-418: its song
           await setAudioModeAsync({ playsInSilentMode: false }); player.replace({ uri });
           player.volume = soundLevel(); player.play();
         }

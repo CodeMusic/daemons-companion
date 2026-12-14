@@ -1,7 +1,7 @@
 // DAEBOOK stage 3.1: THE MASK, one mind with two faces (psyche/mask.ts).
 import { describe, expect, it } from "vitest";
 import { AXES, TRAITS, type Mood, type Nature } from "../src/psyche/mind/types.js";
-import { MASK, leaksOf, maskOf, maskWords } from "../src/psyche/mask.js";
+import { MASK, MASK_VOICE, leaksOf, maskOf, maskWords, workVoice } from "../src/psyche/mask.js";
 
 const N = (p: Partial<Nature>): Nature => ({ O: 0, C: 0, E: 0, A: 0, N: 0, ...p });
 const mood = (p: Partial<Mood> = {}): Mood => Object.fromEntries(AXES.map((a) => [a, p[a] ?? 0])) as Mood;
@@ -50,5 +50,12 @@ describe("the mask", () => {
       const m = Object.fromEntries(AXES.map((a) => [a, r() * 20 - 10])) as Mood;
       expect(maskWords(n, m)).not.toMatch(/demon/i);
     }
+  });
+
+  it("wears the mask in the voice once, on the clock (HEAR IT)", () => {
+    const v = workVoice("A warm, full voice.");
+    expect(v).toBe(`A warm, full voice. ${MASK_VOICE}`);
+    expect(workVoice(v)).toBe(v);
+    expect(MASK_VOICE).not.toMatch(/demon/i);
   });
 });

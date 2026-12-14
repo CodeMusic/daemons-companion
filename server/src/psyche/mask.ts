@@ -72,3 +72,14 @@ export function maskWords(nature: Nature | null | undefined, mood?: Mood | null)
   if (leaks.length) lines.push(`Underneath the mask you are ${leaks.join("; ")}. It shows a little, however you try.`);
   return lines.filter(Boolean).join(" ");
 }
+
+// HEAR IT (DAEMONS docs/superpowers/specs/2026-12-14-hear-it-design.md, card C: the user chose "same voice, composed
+// delivery", 2026-12-14): ON THE CLOCK a daemon is heard in its own voice, worn as the mask wears its words -- composed.
+// Its mood is still in the recipe before this, so a strong one still shows. DRAFT.
+export const MASK_VOICE = "At work it keeps its voice composed and even, a little more careful than at home.";
+
+/** A voice recipe as it is heard ON THE CLOCK: the same voice, the mask's delivery added once. */
+export function workVoice(recipe: string): string {
+  const r = recipe.trim();
+  return r.endsWith(MASK_VOICE) ? r : `${r} ${MASK_VOICE}`.trim();
+}

@@ -84,6 +84,7 @@ import { StackFlow } from "./machine/stackflow.js";
 import { keepLoaded, keepOf } from "./machine/tiinykeep.js";   // C-375
 import { homeModel, pickQuick, pickThinker, standIn, unloaded, tiinyChat, tiinyEnhance, tiinyWhy, tiinyHear, tiinyIn, tiinyModels, tiinySpeak, tiinySpeakStream, tiinyUrl, tiinyView, STOPPED, type WriteJob, type Turn } from "./machine/tiiny.js";   // C-249
 import { ENTRY_VOICE, INDEX_VOICE, voiceGeneration, voiceRecipe } from "./psyche/voices.js";   // C-251; C-303: the voices' generation; C-387: the INDEX's and the entry's too
+import { feelingsOf } from "./psyche/feelings.js";   // HEAR IT: a lane mind's State, as the feelings a voice is shaded by
 import { speakerNamed, voiceOf } from "./psyche/voiceof.js";   // C-323: a voice by name, from what is known of its speaker
 import { SAY_HOW, metOf, sayLine } from "./damagotchi/hermessay.js";   // C-762
 import { cardOf, dayFacts, personaOf, speciesFacts, systemOf, type PersonaFacts } from "./psyche/personaof.js";   // C-329: a persona from what is known of a daemon
@@ -185,7 +186,7 @@ import { adoptMemory, ADOPTED, consolidate, dayMaterial, forgetRemembered, gameD
 import { buildPersona, personaFresh, readPersona, signatureOf, skyLine, todayOf, TODAY_SYSTEM, withToday, type DayPersonaFacts, type Persona } from "./psyche/persona.js";   // C-338
 import { imagePromptOf, paintAsk, paintStyle, PAINT_SYSTEM, readPainting } from "./psyche/easel.js";   // C-338
 import { keptFromJson, laneEvents, laneLitMind, laneWho, LANE_NAME, natureFrom } from "./psyche/lanemind.js";   // EUDAIMONIA SOCIAL stage 3: a lane's daemon's mind
-import { maskWords } from "./psyche/mask.js";   // DAEBOOK stage 3.1: THE MASK, a daemon ON THE CLOCK
+import { maskWords, workVoice } from "./psyche/mask.js";   // DAEBOOK stage 3.1: THE MASK, a daemon ON THE CLOCK
 import { PLAINER, dialectWords, overdone } from "./psyche/dialect.js";   // THE DIALECT: how daemons talk (2026-12-14)
 import { comfyPaint, EASEL_HOST } from "./machine/comfy.js";   // C-387: the image door the painter is rendered through
 import { OWN_KIND, kindOf as storyKindOf, pageAsk, PAGE_SYSTEM, pictureOf, readPage, readSeed, seedAsk, SEED_SYSTEM, STORY_PAGES, STORY_PROMPT_MOST } from "./library/storybook.js";   // C-633
@@ -538,8 +539,22 @@ const trackOut = (t: SleepTrack) => ({ ...t, files: t.state === "ready"
 // C-323 (the user, 2026-11-10: "an abstract system for any voice representation which can take in context and form a
 // voice from it"): a voice by the name a caller gives -- "daemon" (the carried one), "player" (read from the save),
 // "index", "entry", "book:<id>" -- as a recipe; a trainer's own (voice.recipe.<name>) used whole. null: no such name.
-function namedRecipe(ecfg: Config, store: Store, deviceId: string, name: unknown, given?: unknown): string | null {
+function namedRecipe(ecfg: Config, store: Store, deviceId: string, name: unknown, given?: unknown,
+                     lane?: { species?: unknown; side?: unknown }): string | null {
   if (name === "daemon") return voiceFor(ecfg, store, deviceId).recipe;
+  // HEAR IT (DAEMONS spec 2026-12-14-hear-it-design.md): "lane:<lane>" with {species} -- a lane's daemon of the site, in its
+  // species' voice (its trainer's own where written), shaded by how its lane mind feels now; {side: "work"} wears THE MASK
+  const ln = typeof name === "string" ? /^lane:([a-z][a-z0-9-]{1,15})$/.exec(name) : null;
+  if (ln) {
+    const species = Number(lane?.species), row = SPECIES[String(species)];
+    if (!Number.isInteger(species) || !row) return null;
+    const kept = keptFromJson(store.getSetting(`mind.lane.${ln[1]}`));
+    const types: string[] = Array.isArray(row.types) ? row.types : [];
+    const state = kept ? laneLitMind(kept, natureFrom(SPECIES[String(species)]?.nature ?? (naturesJson as { natures: Record<string, number[]> }).natures[String(species)]), laneWho(ln[1], types), [], Date.now()).state : null;
+    const recipe = voiceRecipe({ types: row.types, category: row.category, species }, state ? feelingsOf(state) : null,
+                               store.getSetting(`voice.recipe.${species}`) ?? "");
+    return lane?.side === "work" ? workVoice(recipe) : recipe;
+  }
   // C-329: "daemon:<species>" (":<its voice's key>" after, for the phone's keeping) -- any daemon's own voice: the recipe
   // given (a talk's party carries the one its own companion made), else its trainer's here, else its species'
   const sp = typeof name === "string" ? /^daemon:(\d{1,4})(?::[a-z0-9-]{1,40})?$/.exec(name) : null;
@@ -5046,7 +5061,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           return answer(PRIORITY.reading, () => readAloud(text, recipe));
         }
         // C-323: {voice} -- whose voice reads the words: "daemon", "player", "index", "entry", "book:<id>"
-        const named = namedRecipe(ecfg, store, deviceId, b.voice, b.recipe) ?? undefined;   // C-329: {voice: "daemon:<n>", recipe?}
+        const named = namedRecipe(ecfg, store, deviceId, b.voice, b.recipe, { species: b.species, side: b.side }) ?? undefined;   // C-329: {voice: "daemon:<n>", recipe?}
         // 2026-11-07: {text, whole: true} -- all of it (a dream, a journal's chapter), read in parts and joined into one voice
         if (b.whole === true && typeof b.text === "string" && b.text.trim()) {
           // C-323: in the Tiiny's longer pieces when it speaks; a long piece another voice answered (it says 600 at most) is

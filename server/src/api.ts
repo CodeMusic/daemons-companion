@@ -185,6 +185,7 @@ import { adoptMemory, ADOPTED, consolidate, dayMaterial, forgetRemembered, gameD
 import { buildPersona, personaFresh, readPersona, signatureOf, skyLine, todayOf, TODAY_SYSTEM, withToday, type DayPersonaFacts, type Persona } from "./psyche/persona.js";   // C-338
 import { imagePromptOf, paintAsk, paintStyle, PAINT_SYSTEM, readPainting } from "./psyche/easel.js";   // C-338
 import { keptFromJson, laneEvents, laneLitMind, laneWho, LANE_NAME, natureFrom } from "./psyche/lanemind.js";   // EUDAIMONIA SOCIAL stage 3: a lane's daemon's mind
+import { maskWords } from "./psyche/mask.js";   // DAEBOOK stage 3.1: THE MASK, a daemon ON THE CLOCK
 import { comfyPaint, EASEL_HOST } from "./machine/comfy.js";   // C-387: the image door the painter is rendered through
 import { OWN_KIND, kindOf as storyKindOf, pageAsk, PAGE_SYSTEM, pictureOf, readPage, readSeed, seedAsk, SEED_SYSTEM, STORY_PAGES, STORY_PROMPT_MOST } from "./library/storybook.js";   // C-633
 import { BOARD_COLOURS, BOARD_PX, dropSmallStories, smallStory, TAB5_COLOURS, TAB5_PX } from "./storypics.js";   // C-633: a page as a device draws it
@@ -4454,15 +4455,24 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // caller -- so a lane's daemon on the dashboard is the same daemon the companion talks with. Thought by the house's
       // own thinkers only, the Tiiny and then the hub's board, never n8n's: a public page asks it. Its voice is
       // /api/ai/speak's {voice: "daemon:<species>"}. Never kept in a talk. {species, nickname?, how, about, ask?, tokens?, patient?,
-      // history?: [{said, answer}] (T-662: a conversation the caller keeps)}
+      // history?: [{said, answer}] (T-662: a conversation the caller keeps), side?: "work" with lane? (DAEBOOK: THE MASK)}
       if (req.method === "POST" && path === "/api/ai/say") {
         const b = await body(req), species = Number(b.species);
         const how = typeof b.how === "string" ? b.how.trim().slice(0, 2000) : "", about = typeof b.about === "string" ? b.about.trim().slice(0, 8000) : "";
         if (!Number.isInteger(species) || !SPECIES[String(species)] || !how)
           return send(res, 400, { error: "say {species, how, about?, ask?}: a daemon of the INDEX, and how it is to answer" });
         const me = speciesFacts(species, typeof b.nickname === "string" ? b.nickname : "", ecfg.edition);
+        // DAEBOOK stage 3.1: ON THE CLOCK the same mind wears THE MASK (psyche/mask.ts); a lane's mood, read and not kept, leaks through
+        let worn = how;
+        if (b.side === "work") {
+          const lane = typeof b.lane === "string" && LANE_NAME.test(b.lane) ? b.lane : "", now = Date.now();
+          const types: string[] = Array.isArray(SPECIES[String(species)]?.types) ? SPECIES[String(species)].types : [];
+          const kept = lane ? keptFromJson(store.getSetting(`mind.lane.${lane}`)) : null;
+          const mood = kept ? laneLitMind(kept, natureOfSpecies(species), laneWho(lane, types), [], now).state.mood : null;
+          worn = `${maskWords(natureOfSpecies(species), mood)}\n\n${how}`;
+        }
         const setup = systemOf(personaOf(me, { roomy: true, person: "the people who read the site's dashboard" }),
-                               about ? `${how}\n\nWhat you know just now:\n${about}` : how);
+                               about ? `${worn}\n\nWhat you know just now:\n${about}` : worn);
         const ask = typeof b.ask === "string" && b.ask.trim() ? b.ask.trim().slice(0, 600) : "Say it now.";
         const patient = b.patient === true;   // C-763: nobody is waiting on it (a letter), so the thinker and not the quick one, and time to think
         const tokens = Math.max(40, Math.min(patient ? 1200 : 600, Math.round(Number(b.tokens) || 160)));

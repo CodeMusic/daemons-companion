@@ -45,7 +45,7 @@ import schoolJson from "../data/school.json" with { type: "json" };
 const GROVES = grovesJson, SCHOOL = schoolJson;
 import { readIndex } from "./game/save/index.js";
 import { bubblesHeard, bubblesNow, giveNews, markBubble } from "./core.js";   // C-803
-import { indexOf, artName, awayNow, careGiven, indexSongsWith, songNow, songHow, songHowNow, trainSong, careOwner, tendedBy, caresFor, soundings, carriedDaemon, daemonExpression, daemonFeelings, daemonLife, doStep, ENTRY_LIMIT, entry, grown, setWalk, skyOf, sync, today, walk, type Host } from "./core.js";
+import { indexOf, artName, awayNow, careGiven, indexSongsWith, songNow, songHow, songHowNow, trainSong, careOwner, tendedBy, caresFor, soundings, carriedDaemon, daemonExpression, daemonState, daemonFeelings, daemonLife, doStep, ENTRY_LIMIT, entry, grown, setWalk, skyOf, sync, today, walk, type Host } from "./core.js";
 
 const SPECIES = speciesJson as unknown as Record<string, any>;
 
@@ -54,7 +54,7 @@ export type Reply = { status: number; body: unknown };
 
 const STEP = /^\/api\/steps\/(\d+)\/(done|undo)$/, SPECIES_ID = /^\/api\/species\/(\d+)$/, CARE = /^\/api\/daemon\/(feed|water|train|sleep|wake)$/;
 import { ACTS, castsSince, sendCast, takeCast, type Via } from "./devices/broadcast.js";   // C-134
-import { centreOf, checkNight, dayOfDream, dreamAuthors, dreamBooks, dreamsOf, keepNight, rested, titleOf, type Dream } from "./damagotchi/dreams.js";   // C-200; C-308: titleOf; T-531: dayOfDream; C-412: centreOf
+import { centreOf, checkNight, dayOfDream, dreamAuthors, dreamBooks, dreamsOf, keepNight, logDreamt, rested, titleOf, type Dream } from "./damagotchi/dreams.js";   // C-200; C-308: titleOf; T-531: dayOfDream; C-412: centreOf
 import { askFind, checkFix, fixesOf, walkedSince, keepFix, type Fix } from "./where.js";   // C-174
 import { bondAdd, evolvedOf } from "./damagotchi/evolve.js";
 import { boardSong, setTry, songOf, SONGS, summonsFor, triesOf, wordsOf } from "./damagotchi/ownsong.js";   // C-418; C-419 (3): summonsFor
@@ -661,7 +661,14 @@ export function takeNight(h: Host, store: Store, detail: string, deviceId: strin
   const n = checkNight({ from: new Date(from * 1000), to: new Date(to * 1000), stirs, tucked: tucked === 1 });
   if (typeof n === "string") return n;
   const d = carriedDaemon(h, store, deviceId);
-  const dream = keepNight(store, n, { nickname: d?.nickname ?? "", species: d?.species ?? 0, personality: d?.personality ?? null, device: deviceId });
+  // T-831 (the dreams plan): the mind it wakes in -- its written dream is chosen to fit it (Task 4), and what it wakes
+  // from moves it a little, once for each new dream (Task 3)
+  let st: ReturnType<typeof daemonState> | null = null;
+  try { st = d ? daemonState(store, new Date(n.to), caresFor(store, d.personality), d.species) : null; } catch { /* written by the hash */ }
+  const dream = keepNight(store, n, { nickname: d?.nickname ?? "", species: d?.species ?? 0, personality: d?.personality ?? null, device: deviceId }, st);
+  if (d && !store.getSetting(`dream.woke.${dream.id}`)) {
+    try { logDreamt(store, dream, st); store.setSetting(`dream.woke.${dream.id}`, "1"); } catch { /* the night is kept */ }
+  }
   // one rested night a day toward the bond, by the day it ended -- nights sent without a key cannot pump it (the review)
   const restedDay = `dream.restedDay.${d?.personality ?? 0}.${new Date(n.to).toLocaleDateString("en-CA")}`;
   if (d && rested(n) && !store.getSetting(`dream.rested.${dream.id}`) && !store.getSetting(restedDay)) {

@@ -137,7 +137,8 @@ import { beatsSaid, paintingCreation, sleepCreation, songCreation, uidOf, type C
 import { BookRecordings } from "./library/bookrecordings.js";   // C-331 (1)
 import { GameMusic } from "./gamemusic.js";   // C-332
 import { FirmwareImages } from "./devices/firmwareimages.js";   // C-335
-import { dayOf as dayBefore, dreamAsk, dreamById, dreamerSaid, dreamsOf, dreamTwice, freshDream, keepDreamSigns, keepLenses, rewriteDream, titleOf, type Clarity, type Dreamer } from "./damagotchi/dreams.js";   // C-200; C-283: the day, the journal; C-293: the dreamer
+import { motifOf } from "./psyche/dreamprint.js";   // T-831: the dreams plan, Task 5
+import { dayOf as dayBefore, dreamAsk, dreamById, dreamerSaid, dreamsOf, dreamTwice, freshDream, keepDreamSigns, keepLenses, logDreamt, rewriteDream, titleOf, type Clarity, type Dreamer } from "./damagotchi/dreams.js";   // C-200; C-283: the day, the journal; C-293: the dreamer
 import { checkModules, House, modulesIn, setModules, type TalkAsk } from "./machine/house.js";
 import { MEET_SETUP, meetOnTheirOwn, meetQuestion, setMeetTalker } from "./together.js";
 import { checkCommand, COMMAND_SETUP, commandPatch, commandQuestion, commandSaid, commandWords, ruleCommand } from "./commands.js";   // C-244   // C-220
@@ -555,6 +556,7 @@ function namedRecipe(ecfg: Config, store: Store, deviceId: string, name: unknown
 // of the home, the same from its own cares and dreams when it has them (C-472, core.ownLife). Its voice is its
 // trainer's own recipe or its species', without the mood, so a talk's voice does not move with it.
 function personaCard(ecfg: Config, store: Store, personality: number, now = new Date()): PersonaFacts | null {
+  const motifFor = (p: number) => motifOf(dreamsOf(store).filter((x) => x.personality != null && x.personality >>> 0 === p >>> 0));
   const d = awayNow(ecfg).find((x) => x.personality >>> 0 === personality);
   if (!d) return null;
   const w = talkWho(ecfg, store, ""), carried = carriedDaemon(ecfg, store);
@@ -566,6 +568,7 @@ function personaCard(ecfg: Config, store: Store, personality: number, now = new 
   return cardOf({ ...f, level: d.level, goals, day: dayFacts(now),
                   ...(life ? { mood: life.word, care: life.care, dream: (w.daemon as { dream?: string }).dream } : {}),
                   ...(own ? { mood: own.mood, care: own.care, ...(own.dream ? { dream: own.dream } : {}) } : {}),
+                  ...(motifFor(personality) ? { motif: motifFor(personality)! } : {}),   // T-831: the dreams plan, Task 5
                   voice: voiceRecipe({ types: f.types, category: f.category, species: d.species }, null, store.getSetting(`voice.recipe.${d.species}`) ?? "") });
 }
 // C-329 + C-469: the card a talk sends -- personaCard and what the daemon has in mind now (cardOf keeps anything its
@@ -2097,7 +2100,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     return { nickname: f.nickname, name: f.name, types: f.types, category: f.category, entry: f.entry, said: f.said, trainer: f.trainer,
              feelings: f.state ? feelingsSaid(f.state) : null, care,
              bond: f.friendship != null ? Math.max(0, Math.min(255, f.friendship)) / 255 * 100 : null, bondTrend: f.bondTrend ?? null,
-             goal: f.goal ? `${f.goal.goal} (next, ${f.goal.step})` : null, yesterday: f.yesterday ?? null, season: f.season ?? null };
+             goal: f.goal ? `${f.goal.goal} (next, ${f.goal.step})` : null, yesterday: f.yesterday ?? null, season: f.season ?? null , state: f.state ?? null };
   };
   const tellDream = (ecfg: Config, dream: { id: number; from: string; to: string; hours: number; stirs: number; tucked: boolean; by: string }, deviceId: string) => {
     const d = core.carriedDaemon(hostOf(ecfg), store, deviceId);
@@ -2129,7 +2132,14 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const made = await dreamTwice(dream, day, who, (s, u, most) => w.part(parts[n++] ?? "a telling")(s, u, most), clarity).catch(() => null);
         if (!w.live()) return;                                 // stopped: the written dream stays
         const told = made && fitAll(made);                     // C-700: each part of it
-        if (told && keepLenses(store, dream.id, told)) { w.end("done"); return; }
+        const kept = told ? keepLenses(store, dream.id, told) : null;
+        if (kept) {
+          // T-831 (the dreams plan, Task 3): the telling named its tone, so the waking is logged again with it
+          if (kept.tone && kept.personality !== null) {
+            try { logDreamt(store, kept, core.daemonState(store, new Date(kept.to), core.caresFor(store, kept.personality), kept.species)); } catch { /* told all the same */ }
+          }
+          w.end("done"); return;
+        }
       }
       let answer: string | undefined;
       const tiiny = tiinyIn((k) => store.getSetting(k));

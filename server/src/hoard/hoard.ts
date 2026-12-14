@@ -27,7 +27,7 @@ import { Nodes, marked, reliability, type NetNode } from "../shared/nodes.js";
 import { DiskStore, HASH, HOARD_FRESH_MS, TICKET_S, doorPath, linkKind, type Beat, type BeatReply } from "./node.js";
 import { canCarry, canChange, canKnow, canProtect, canRead, canRemove, canSee, opensOf, sealed, capacityOf, cleanName, cleanUpFor, endsShare, lastingOf, mimeOf, plan, shareEnded, shareNow,
          KINDS, OFFER_KINDS, PLACES, POLICIES, SHARES,
-         type Blob, type Place, type Copy, type FullPolicy, type Holder, type HoardFile, type Kind, type OfferKind, type Share, type Who } from "./rules.js";
+         type Blob, type Place, type Copy, MANIFOLD, sameSide, type FullPolicy, type Holder, type HoardFile, type Kind, type OfferKind, type Share, type Who } from "./rules.js";
 import { LINKS, doorFor, isPrivate, isTailnet, learn, rank, type Link, type Near, type Source } from "./route.js";
 
 export type StoreNode = NetNode & {
@@ -164,11 +164,23 @@ export class Hoard {
     }
     return loopback ? { key: "here", name: "this machine" } : null;            // DRAFT
   }
+  /** d-Suite 4.1: MANIFOLD's key -- the site's, set by a keeper in THE ENGINE ROOM -- as THE HOARD knows it: it opens
+   *  MANIFOLD's files and nothing else (rules.ts sameSide). null: not that key. */
+  companyFor(bearer: string | null | undefined): Who | null {
+    const k = this.get("manifold.key");
+    return bearer && k && Hoard.keyOf(bearer) === k ? { key: MANIFOLD, name: "MANIFOLD", company: true } : null;
+  }
+  /** a new key for MANIFOLD, shown once; the one before stops opening anything */
+  newCompanyKey(): string {
+    const key = `mf_${randomBytes(24).toString("base64url")}`;
+    this.set("manifold.key", Hoard.keyOf(key));
+    return key;
+  }
   /** a keeper manages THE HOARD from THE ENGINE ROOM. Until keepers are named, whoever opens THE ENGINE ROOM is one --
    *  the hub has no separate admin sign-in (C-330); once some are named, only they and the hub's own machine */
   keepers(): string[] { return json(this.get("keepers"), []); }
   keeper(who: Who | null): Who | null {
-    if (!who) return null;
+    if (!who || who.company) return null;   // d-Suite 4.1: MANIFOLD's key keeps nothing of the household's
     const k = this.keepers();
     return k.length === 0 || who.key === "here" || k.includes(who.key) ? { ...who, keeper: true } : null;
   }
@@ -368,7 +380,7 @@ export class Hoard {
     return { id: r.id, sha: r.sha, size: r.size, name: r.name, mime: r.mime, owner: r.owner, ownerName: r.owner_name, added: r.added, share: r.share,
              friend: r.friend ?? null, link: r.link ?? null, until: r.until ?? null, once: !!r.once, taken: r.taken ?? null, protected: !!r.protected,
              how: r.how === "move" ? "move" : "copy", kind: r.kind, of: r.of ?? null, meta: json(r.meta, {}),
-             place: r.place === "household" ? "household" : "own", friends: json<string[]>(r.friends, []),
+             place: r.place === "household" ? "household" : r.place === MANIFOLD ? MANIFOLD : "own", friends: json<string[]>(r.friends, []),
              sharedAt: r.shared_at ?? null, opensAt: r.opens_at ?? null,
              gone: r.gone ?? null, goneWhy: r.gone_why === "deleted" || r.gone_why === "replaced" ? r.gone_why : null, goneFor: r.gone_for ?? null, goneBy: r.gone_by ?? null };
   }
@@ -507,14 +519,16 @@ export class Hoard {
   }
   /** a file's row for bytes THE HOARD already has in hand (take() staged them; a making wrote them there) */
   add(ask: Ask & { sha: string; size: number }, who: Who, o: { replace?: boolean } = {}): { file: ReturnType<Hoard["shown"]>; link?: string; same?: boolean } {
-    const now = this.now(), name = cleanName(ask.name), place: Place = ask.place === "household" ? "household" : "own";
+    const now = this.now(), name = cleanName(ask.name);
+    // d-Suite 4.1: what MANIFOLD's key puts in is MANIFOLD's, kept to itself here (the site says who opens it); nobody else's can be
+    const place: Place = who.company ? MANIFOLD : ask.place === "household" ? "household" : "own";
     // C-679: a file put in again under the same name, in the same hoard, by the same person, REPLACES it -- the one before
     // becomes an EARLIER VERSION, kept KEEP_GONE_MS to be restored. The very same bytes again replace nothing.
     const before = o.replace && (ask.kind === undefined || ask.kind === "file") && !ask.of
       ? this.rows().filter((f) => f.owner === who.key && f.place === place && f.name === name && f.kind === "file" && !f.of) : [];
     const same = before.find((f) => f.sha === ask.sha);
     if (same) return { file: this.shown(same, who), same: true };
-    const share: Share = place === "household" ? "household" : SHARES.includes(ask.share as Share) ? (ask.share as Share) : "me";
+    const share: Share = place === "household" ? "household" : place === MANIFOLD ? "me" : SHARES.includes(ask.share as Share) ? (ask.share as Share) : "me";
     // C-677: a capsule opens on its day; a limited time is counted from then
     const opens = share === "me" ? null : opensOf(ask.opens, now);
     if (typeof opens === "string") throw new HoardError(400, opens);
@@ -677,7 +691,7 @@ export class Hoard {
     return (this.store.db.prepare("SELECT * FROM hoard_files WHERE gone_why = 'replaced' AND gone_for = ? ORDER BY added DESC, id").all(String(id)) as any[]).map((r) => this.rowOf(r));
   }
   /** may this caller bring back, or delete now, a file that was removed: its owner, the one who removed it, a keeper */
-  private mayUndo(f: Row, who: Who) { return !!who.key && (f.owner === who.key || f.goneBy === who.key || who.keeper === true); }
+  private mayUndo(f: Row, who: Who) { return !!who.key && sameSide(f, who) && (f.owner === who.key || f.goneBy === who.key || who.keeper === true); }
   /** RECENTLY DELETED: the caller's own files that were removed (or that they removed), the latest first */
   deleted(who: Who) {
     this.sweep();

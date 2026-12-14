@@ -141,7 +141,8 @@ describe("the switchboard", () => {
     const s = store(), c = ctx(s);
     await switchboard(c, { from: ME, text: "@ping: hi" });
     const rows = JSON.stringify(s.db.prepare("SELECT * FROM texts").all()) + JSON.stringify(s.db.prepare("SELECT * FROM settings").all());
-    expect(rows).not.toContain("555");
+    // the whole number and its digits, never a bare "555": a timestamp's milliseconds (".555Z") or a hash can hold that
+    for (const kept of [ME, ME.replace(/\D/g, ""), "5550100"]) expect(rows).not.toContain(kept);
   });
 });
 

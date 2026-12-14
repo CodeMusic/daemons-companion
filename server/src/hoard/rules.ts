@@ -24,15 +24,22 @@
 //                  reaches it is C-613's.
 //   TIME CAPSULES (C-677) a share may carry the day it OPENS. Until then whoever it is shared with sees its name and that
 //                  day only, and cannot have it; its owner always can. From that day it opens as any share does.
+//   MANIFOLD      (d-Suite stage 4.1; DAEMONS docs/superpowers/specs/2026-12-14-manifold-workspace-design.md) the company's
+//                  files are an owner of their own, in a place of their own: `manifold`. Only MANIFOLD's key (the site's)
+//                  opens them, and that key opens nothing else -- no household file, no member's, not even to a keeper.
+//                  Who in the company may open each is the site's to say (its mayOpen), never THE HOARD's.
 // Every word a person reads is DRAFT.
 
 export type Share = "me" | "household" | "friend" | "friends";      // friend: a link; friends: named friends (C-644)
 export const SHARES: Share[] = ["me", "household", "friend", "friends"];
 export type Kind = "file" | "spoken" | "magic" | "video" | "answer";       // what it is: a file put here, or a creation
 export const KINDS: Kind[] = ["file", "spoken", "magic", "video", "answer"];
-/** C-639: whose hoard a file is in -- its owner's own, or the household's */
-export type Place = "own" | "household";
+/** C-639: whose hoard a file is in -- its owner's own, or the household's; d-Suite 4.1: or MANIFOLD's, the company's */
+export type Place = "own" | "household" | "manifold";
+/** the places a member carries a file between (MANIFOLD's files are never carried in or out) */
 export const PLACES: Place[] = ["own", "household"];
+/** d-Suite 4.1: the owner, and the place, of the company's files */
+export const MANIFOLD = "manifold";
 
 export type HoardFile = {
   id: string; sha: string; size: number; name: string; mime: string;
@@ -52,7 +59,8 @@ export type HoardFile = {
 
 /** who is asking: a person (their key, or the keys set together as one), a keeper in THE ENGINE ROOM, a friend's link */
 export type Who = { key: string; name: string; keeper?: boolean; link?: string;
-                    friends?: string[] };   // C-644: the friendships this person is a party to
+                    friends?: string[];     // C-644: the friendships this person is a party to
+                    company?: boolean };    // d-Suite 4.1: MANIFOLD's key (the site's), which opens MANIFOLD's files alone
 
 // ---- how long a share lasts ----
 export type Lasting = { minutes?: number | null; once?: boolean };
@@ -100,9 +108,15 @@ export function mayBackUp(o: { on: boolean; home: boolean; charging: boolean }):
 }
 
 // ---- who may do what ----
+/** d-Suite 4.1: one of MANIFOLD's files */
+export const isManifold = (f: { place?: Place }) => f.place === MANIFOLD;
+/** d-Suite 4.1: the wall between MANIFOLD and the household -- MANIFOLD's key on MANIFOLD's files, every other key on
+ *  every other file. Every rule below asks this first, so neither side can ever reach the other's. */
+export const sameSide = (f: { place?: Place }, who: Who) => isManifold(f) === (who.company === true);
 export const isOwner = (f: Pick<HoardFile, "owner">, who: Who) => !!who.key && who.key === f.owner;
 /** may this caller read it now. `linkOf` is the hash the file keeps of its friend's link; a link opens only its own file */
 export function canRead(f: HoardFile & { link?: string | null }, who: Who, now: number): boolean {
+  if (!sameSide(f, who)) return false;                      // d-Suite 4.1
   if (isOwner(f, who)) return true;
   if (sealed(f, now)) return false;                         // C-677: a capsule is shut until the day it opens
   if (inHousehold(f)) return !!who.key;                     // C-639: the household's hoard: every member
@@ -113,18 +127,18 @@ export function canRead(f: HoardFile & { link?: string | null }, who: Who, now: 
   return false;
 }
 /** C-677: may this caller know a file is there -- its owner, or one it is shared with, even while it is a shut capsule */
-export const canKnow = (f: HoardFile & { link?: string | null }, who: Who, now: number) => isOwner(f, who) || canRead({ ...f, opensAt: null }, who, now);
+export const canKnow = (f: HoardFile & { link?: string | null }, who: Who, now: number) => sameSide(f, who) && (isOwner(f, who) || canRead({ ...f, opensAt: null }, who, now));
 /** a keeper may see that any file is there (its name, owner and size), to manage it -- seeing is not reading */
-export const canSee = (f: HoardFile & { link?: string | null }, who: Who, now: number) => who.keeper === true || canRead(f, who, now);
+export const canSee = (f: HoardFile & { link?: string | null }, who: Who, now: number) => (who.keeper === true && sameSide(f, who)) || canRead(f, who, now);
 /** only the owner who posted it; a keeper, in THE ENGINE ROOM, any */
-export const canRemove = (f: Pick<HoardFile, "owner">, who: Who) => isOwner(f, who) || who.keeper === true;
+export const canRemove = (f: Pick<HoardFile, "owner"> & { place?: Place }, who: Who) => sameSide(f, who) && (isOwner(f, who) || who.keeper === true);
 /** its share, name and PROTECTED: the owner's; PROTECTED also a keeper's */
-export const canChange = (f: Pick<HoardFile, "owner">, who: Who) => isOwner(f, who);
-export const canProtect = (f: Pick<HoardFile, "owner">, who: Who) => isOwner(f, who) || who.keeper === true;
+export const canChange = (f: Pick<HoardFile, "owner"> & { place?: Place }, who: Who) => sameSide(f, who) && isOwner(f, who);
+export const canProtect = (f: Pick<HoardFile, "owner"> & { place?: Place }, who: Who) => sameSide(f, who) && (isOwner(f, who) || who.keeper === true);
 /** C-639: may this caller COPY or MOVE a file into `to` -- from their own hoard to the household's, its owner; from the
  *  household's into their own, any member. A file someone shared with you stays theirs: it is not yours to copy */
 export function canCarry(f: Pick<HoardFile, "owner"> & { place?: Place }, who: Who, to: Place): boolean {
-  if (!who.key || who.link) return false;
+  if (!who.key || who.link || who.company || isManifold(f) || to === MANIFOLD) return false;   // d-Suite 4.1: never across the wall
   if (to === "household") return !inHousehold(f) && isOwner(f, who);
   return inHousehold(f);
 }

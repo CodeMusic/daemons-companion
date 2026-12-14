@@ -286,6 +286,7 @@ export async function hoardEngine(H: Hoard, req: IncomingMessage, res: ServerRes
     if (S && name === "/member/code") { send(res, 200, S.code(String(b.id ?? ""))); return true; }
     if (S && name === "/member/remove") { S.remove(String(b.id ?? "")); send(res, 200, { members: S.members().map((m) => S.shown(m)) }); return true; }
     if (name === "/spell") { send(res, 200, { spells: H.setSpells(String(b.kind ?? ""), b.reset === true ? null : b) }); return true; }
+    if (name === "/manifold-key") { send(res, 200, { key: H.newCompanyKey(), says: "Give this to the site as HOARD_MANIFOLD_KEY. It is shown once." }); return true; }   // d-Suite 4.1, DRAFT
     if (name === "/keepers") { H.setKeepers(b.keys); send(res, 200, { keys: H.keys(), keepers: H.keepers() }); return true; }
     send(res, 404, { error: "not found" });
   } catch (e) { send(res, (e as { status?: number }).status ?? 500, { error: (e as Error).message }); }

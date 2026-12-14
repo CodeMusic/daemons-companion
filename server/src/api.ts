@@ -2421,6 +2421,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       const robot = !phone && !thinker && bearer ? store.bodyFor(bearer)?.id ?? null : null;
       if (robot && (outside || !BODY_DOOR.some((d) => d(req.method ?? "", path))))
         return send(res, 403, { error: "a body's key opens its daemon's SELF and a turn of talk, nothing else" });   // DRAFT
+      // d-Suite 4.1: MANIFOLD's key (the site's): MANIFOLD's files on THE HOARD, at home or on the tailnet, and nothing else
+      const company = !phone && !thinker && !robot && bearer ? HOARD.companyFor(bearer) : null;
+      if (company && (outside || req.headers[RELAY_HEADER] !== undefined || !isHoardApi(path)))
+        return send(res, 403, { error: "MANIFOLD's key opens MANIFOLD's files on THE HOARD, at home, and nothing else" });   // DRAFT
       const board = !phone && bearer ? devices.deviceFor(bearer) : null;  // C-82: a board's own key: its own door only
       if (outside) {                                                     // C-499: the outside world -- a paired key, or nothing
         if (board) return send(res, 403, { error: "a board's key works at home, not from outside" });   // DRAFT
@@ -2624,7 +2628,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // ---- C-342: THE ENGINE ROOM's JOBS -- asked for here, taken and run by THE HANDS on the computer (jobs.ts) ----
       // C-596: who is asking THE HOARD -- the person a paired key is, or the hub's own machine; and from where
       const hoardCtx = () => ({ method: req.method ?? "", path, url, relayed, send, body,
-        who: HOARD.who(bearer, phone?.name, isLoopback(req.socket.remoteAddress)), key: bearer && phone ? Hoard.keyOf(bearer) : null,
+        who: company ?? HOARD.who(bearer, phone?.name, isLoopback(req.socket.remoteAddress)), key: bearer && phone ? Hoard.keyOf(bearer) : null,
         asker: relayed ? "0.0.0.0" : (req.socket.remoteAddress ?? "").replace(/^::ffff:/, ""), device: validDeviceId(deviceId) ? deviceId : "" });
       if (isHoardSignIn(path)) {                                        // C-648: a member signs in to THE HOARD's site
         if (relayed) return send(res, 403, { error: "THE HOARD's site is signed into by its own name, the home network or the tailnet" });   // DRAFT

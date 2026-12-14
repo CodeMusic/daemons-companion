@@ -16,6 +16,7 @@ export const JINGLES: Record<string, Notes> = {
   "site:blog": [[7, 90], [5, 90], [7, 90], [9, 140], [7, 90], [12, 260]],                     // a pen across a page
   "site:downdrift": [[12, 160], [9, 160], [7, 160], [4, 160], [0, 340]],                      // drifting down
   "site:projects": [[0, 90], [0, 90], [5, 90], [5, 90], [9, 90], [12, 220]],                  // one ticket after another
+  "site:social": [[4, 90], [7, 90], [4, 90], [9, 120], [12, 90], [16, 240]],                  // chatter, then a laugh
   // a way back or away: two or three
   close: [[7, 110], [0, 220]],
   home: [[4, 110], [0, 200]],

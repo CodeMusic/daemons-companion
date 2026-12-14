@@ -201,6 +201,7 @@ import { inventoryList, readDreamSigns, signsOfDream, symbolAgain } from "./psyc
 import { readRecipePage } from "./lifemanagement/recipes.js";   // C-433
 import { formToShare, mineView, takeForm } from "./lifemanagement/myforms.js";   // C-433
 import { learningView, LESSON_ASK, lessonOf, lessonWriting, lessonWritten, MARK_ASK, markAsk, markQuiz, newCourse, proposeSyllabus, quizQuestions, readMarks, readSyllabus, SYLLABUS_ASK, tutorState, type Mark } from "./lifemanagement/learning.js";   // C-433
+import { briefing, CHAT_ASK, citesOnly, houseRecipe, LESSON_ASK as BOARD_LESSON_ASK, MARK_SHORT_ASK, markShortAbout, paperAsk, proposalIn, readLesson, readPaper, readPlan, readShortMark, SYLLABUS_ASK as PLAN_ASK, syllabusAbout, type Briefing, type Part, type PlanModule } from "./lifemanagement/teaching.js";   // CALLOW SCHOOL stage 4
 import { actionDone, allHeard, audioGone, endMeeting, forgetMeeting, markSame, meetingForWatch, meetingOf, meetingsOf, beganAt, partHeard, partsOfPcm, setState, startMeeting, writeUp } from "./lifemanagement/meetings.js";   // C-212
 import { isCapture, mediaOfCapture } from "./shared/omi.js";   // C-697: an Omi pendant's capture, as audio ffmpeg reads
 import { readGuide } from "./game/save/guide.js";
@@ -983,10 +984,51 @@ export const DEVICE_DOOR = [
   (m: string, p: string) => m === "GET" && /^\/api\/community\/file\/\d{1,6}\/[a-z.]{5,16}$/.test(p),
   (m: string) => m === "OPTIONS",
 ];
+// CALLOW SCHOOL stage 4: what each of the teacher's asks hands the thinker, and how its answer is read (teaching.ts)
+const SCHOOL_ASKS = ["syllabus", "lesson", "paper", "mark", "chat"];
+type SchoolTask = { how: string; ask: string; tokens: number; read: (t: string) => Record<string, unknown> | null };
+const words = (v: unknown, most: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, most) : "");
+function schoolTask(kind: string, b: any): SchoolTask | null {
+  if (kind === "syllabus") {
+    const subject = words(b.subject, 120), plan = Array.isArray(b.plan) ? (b.plan as PlanModule[]).slice(0, 8) : [];
+    const part: Part | undefined = b.part && Number.isInteger(b.part.module) ? { module: b.part.module, lesson: Number.isInteger(b.part.lesson) ? b.part.lesson : undefined } : undefined;
+    if (!subject) return null;
+    return { how: PLAN_ASK, ask: syllabusAbout(subject, plan, part), tokens: 700, read: (t) => { const p = readPlan(t); return p.length ? { plan: p } : null; } };
+  }
+  if (kind === "lesson") {
+    const course = words(b.course, 120), module = words(b.module, 120), lesson = words(b.lesson, 120);
+    if (!lesson) return null;
+    return { how: BOARD_LESSON_ASK, ask: `The course: ${course}. The module: ${module}. The lesson: ${lesson}.`, tokens: 1100,
+             read: (t) => { const l = readLesson(t); return l ? { lesson: l } : null; } };
+  }
+  if (kind === "paper") {
+    const size = Math.max(3, Math.min(30, Number(b.size) || 5)), shorts = Math.max(0, Math.min(5, Number(b.shorts) || 0));
+    const lessons = (Array.isArray(b.lessons) ? b.lessons : []).map((x: unknown) => words(x, 120)).filter(Boolean).slice(0, 40);
+    if (!lessons.length) return null;
+    return { how: paperAsk(size, shorts), ask: `The course: ${words(b.course, 120)}. The lessons:\n${lessons.join("\n")}`, tokens: 160 * size,
+             read: (t) => { const q = readPaper(t); return q.length ? { questions: q } : null; } };
+  }
+  if (kind === "mark") {
+    if (!words(b.question, 400) || !words(b.key, 300)) return null;
+    return { how: MARK_SHORT_ASK, ask: markShortAbout(b.question, b.key, String(b.given ?? "")), tokens: 20,
+             read: (t) => { const r = readShortMark(t); return r === null ? null : { right: r }; } };
+  }
+  const br = b.briefing as Briefing | undefined, said = words(b.said, 2000);
+  if (!br || !Array.isArray(br.lessons) || !Array.isArray(br.syllabus) || !said) return null;
+  const brief: Briefing = { course: words(br.course, 120), module: words(br.module, 120), covered: (Array.isArray(br.covered) ? br.covered : []).map((x) => words(x, 200)).slice(-12),
+    syllabus: br.syllabus.slice(0, 12).map((m) => ({ title: words(m?.title, 120), done: m?.done === true, mark: Number.isFinite(m?.mark) ? Number(m.mark) : null })),
+    lessons: br.lessons.slice(0, 8).map((l) => ({ title: words(l?.title, 120), text: words(l?.text, 1500) })),
+    due: Number(br.due) || 0, weak: (Array.isArray(br.weak) ? br.weak : []).map((x) => words(x, 60)).slice(0, 6) };
+  return { how: `${CHAT_ASK}\n\n${briefing(brief)}`, ask: said, tokens: 600,
+           read: (t) => { const p = proposalIn(citesOnly(t, brief.lessons.length)); return p.answer ? { answer: p.answer, lesson: p.lesson } : null; } };
+}
+
 // C-766: all that a key which only thinks and speaks may ask -- words in a daemon's persona, and their voice
 const THINKER_DOOR = [
   (m: string, p: string) => m === "POST" && (p === "/api/ai/say" || p === "/api/ai/speak"),
   (m: string, p: string) => m === "GET" && p.startsWith("/api/ai/voice/"),
+  // CALLOW SCHOOL stage 4: a teacher's words in the house style, for the site to keep
+  (m: string, p: string) => m === "POST" && p === "/api/ai/school",
   // EUDAIMONIA SOCIAL stage 3: a lane's daemon's mind, and the pictures it posts
   (m: string, p: string) => (m === "GET" || m === "POST") && /^\/api\/mind\/lane\/[a-z][a-z0-9-]{1,15}$/.test(p),
   (m: string, p: string) => (m === "POST" && p === "/api/ai/social/picture") || (m === "GET" && /^\/api\/ai\/social\/picture\/[0-9a-f]{16}(\.png)?$/.test(p)),
@@ -2237,6 +2279,26 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     return { ...heldWho(cfg, d, rec), friendship: rec?.friendship ?? null, trainer, box, day, season, yesterday, month, kept };   // its own memory: its texts
   };
   // the one hot model: the Tiiny's quick thinker, through LiteLLM or straight -- a text waits for no other
+  // a daemon's words from the house's own thinkers (the Tiiny first, then the hub's board; never a paid endpoint): what
+  // POST /api/ai/say and CALLOW SCHOOL's teacher (/api/ai/school) are both answered by
+  const thinkAs = async (setup: string, ask: string, history: { said: string; answer: string }[], tokens: number, patient: boolean,
+                         nickname: string): Promise<{ answer: string; provider: string } | { error: string }> => {
+    const tiiny = tiinyIn((k) => store.getSetting(k));
+    if (tiiny) {
+      try {
+        const held = TALK_HEALTH.tiiny?.models ?? [], model = atHome(tiiny.url) ? homeModel((patient ? pickThinker : pickQuick)(tiiny, held), held) : "";   // C-781
+        if (!model) throw new Error("no thinker there stays home");
+        const said = fit(await tiinyChat(tiiny, model, setup, history, ask, fetch, patient ? 240_000 : 45_000, tokens));   // C-700
+        if (said.trim()) return { answer: said.trim(), provider: `tiiny:${model}` };
+      } catch { /* the hub's board, below */ }
+    }
+    if (house.any) {
+      const r = await house.talk({ text: ask, history, daemon: { nickname }, speak: false, home: true,   // a public page asks: never a paid endpoint
+                                   fixed: { setup, question: ask } }, null).catch(() => null);
+      if (r?.answer?.trim()) return { answer: r.answer.trim(), provider: r.provider ?? "house" };
+    }
+    return { error: "No thinker in the house answered." };                                       // DRAFT
+  };
   const textThink = async (system: string, history: { said: string; answer: string }[], said: string) => {
     const at = tiinyIn((k) => store.getSetting(k));
     if (!at) throw new Error("no Tiiny");
@@ -4484,22 +4546,30 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const history = (Array.isArray(b.history) ? b.history : []).slice(-6)
           .filter((t: unknown) => t && typeof (t as { said?: unknown }).said === "string" && typeof (t as { answer?: unknown }).answer === "string")
           .map((t: { said: string; answer: string }) => ({ said: t.said.slice(0, 2000), answer: t.answer.slice(0, 2000) }));
-        return answer(patient ? PRIORITY.chatter : PRIORITY.inHand, async () => {
-          const tiiny = tiinyIn((k) => store.getSetting(k));
-          if (tiiny) {
-            try {
-              const held = TALK_HEALTH.tiiny?.models ?? [], model = atHome(tiiny.url) ? homeModel((patient ? pickThinker : pickQuick)(tiiny, held), held) : "";   // C-781
-              if (!model) throw new Error("no thinker there stays home");
-              const said = fit(await tiinyChat(tiiny, model, setup, history, ask, fetch, patient ? 240_000 : 45_000, tokens));   // C-700
-              if (said.trim()) return { answer: said.trim(), provider: `tiiny:${model}` };
-            } catch { /* the hub's board, below */ }
-          }
-          if (house.any) {
-            const r = await house.talk({ text: ask, history, daemon: { nickname: me.nickname }, speak: false, home: true,   // a public page asks: never a paid endpoint
-                                         fixed: { setup, question: ask } }, null).catch(() => null);
-            if (r?.answer?.trim()) return { answer: r.answer.trim(), provider: r.provider };
-          }
-          return { error: "No thinker in the house answered." };                                       // DRAFT
+        return answer(patient ? PRIORITY.chatter : PRIORITY.inHand, () => thinkAs(setup, ask, history, tokens, patient, me.nickname));
+      }
+      // CALLOW SCHOOL stage 4 (DAEMONS apps-suite plan): a teacher's words, in the house style (lifemanagement/teaching.ts).
+      // POST {species, nickname?, ask, ...}: ask "syllabus" {subject, plan?, part?} -> {plan}; "lesson" {course, module,
+      // lesson} -> {lesson}; "paper" {course, lessons, size, shorts} -> {questions}; "mark" {question, key, given} -> {right};
+      // "chat" {briefing, said, history?, exam?} -> {answer, lesson}. Words only: the site keeps the course and every mark.
+      if (req.method === "POST" && path === "/api/ai/school") {
+        const b = await body(req), species = Number(b.species), kind = String(b.ask ?? "");
+        if (!Number.isInteger(species) || !SPECIES[String(species)] || !SCHOOL_ASKS.includes(kind))
+          return send(res, 400, { error: `school {species, ask: ${SCHOOL_ASKS.join("|")}}` });
+        if (kind === "chat" && b.exam === true) return send(res, 409, { error: "The teacher is closed during an exam." });   // DRAFT
+        const me = speciesFacts(species, typeof b.nickname === "string" ? b.nickname : "", ecfg.edition);
+        const recipe = houseRecipe(me.nickname, natureOfSpecies(species));
+        const t = schoolTask(kind, b);
+        if (!t) return send(res, 400, { error: "that ask is missing what it needs" });            // DRAFT
+        const setup = systemOf(personaOf(me, { roomy: true, person: "a learner at CALLOW SCHOOL" }), `${recipe}\n\n${t.how}`);
+        const history = kind === "chat" ? (Array.isArray(b.history) ? b.history : []).slice(-6)
+          .filter((x: unknown) => x && typeof (x as { said?: unknown }).said === "string" && typeof (x as { answer?: unknown }).answer === "string")
+          .map((x: { said: string; answer: string }) => ({ said: x.said.slice(0, 2000), answer: x.answer.slice(0, 2000) })) : [];
+        return answer(PRIORITY.chatter, async () => {
+          const r = await thinkAs(setup, t.ask, history, t.tokens, true, me.nickname);
+          if (!("answer" in r)) return r;
+          const out = t.read(r.answer);
+          return out ? { ...out, provider: r.provider } : { error: "The teacher's answer could not be read. Ask again." };   // DRAFT
         });
       }
       // EUDAIMONIA SOCIAL stage 3: a lane's daemon's mind (psyche/lanemind.ts), kept as mind.lane.<lane>. GET ?species=N reads

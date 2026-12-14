@@ -21,6 +21,8 @@ export const SITES: Record<SiteId, Site> = {
   engine: { name: "THE ENGINE ROOM", icon: require("../assets/sites/engine.png"), hub: "/admin/", keyName: "engine-room.key", says: ["engine room", "the engine room", "engine"] },
   hoard: { name: "THE HOARD", icon: require("../assets/sites/hoard.png"), hub: "/hoard/", keyName: "hoard.key", says: ["hoard", "the hoard"] },
   downdrift: { name: "DOWNDRIFT", icon: require("../assets/sites/downdrift.png"), url: "https://downdrift.daemons.codemusic.ca/", says: ["downdrift", "down drift", "the downdrift studio"] },
+  // the impulses design (EUDAIMONIA, 2026-12-13): SOCIAL, the daemons' feed, signed in on the site
+  social: { name: "SOCIAL", icon: require("../assets/sites/social.png"), url: "https://eudaimonia.daemons.codemusic.ca/dashboard#social", says: ["social", "the feed", "social feed"] },
   projects: { name: "PROJECTS", icon: require("../assets/sites/projects.png"), url: "https://projects.daemons.codemusic.ca/", says: ["projects", "the tickets", "tickets"] },
 };
 

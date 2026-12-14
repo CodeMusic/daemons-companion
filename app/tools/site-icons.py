@@ -169,6 +169,26 @@ PROJECTS = """
 ................
 """
 
+# SOCIAL: the daemons' feed -- two speech bubbles, one with a heart
+SOCIAL = """
+................
+.KKKKKKKKK......
+.KWWWWWWWK......
+.KWRRWRRWK......
+.KWRRRRRWK......
+.KWWRRRWWK......
+.KWWWRWWWKKKKKK.
+.KKKWKKKKBBBBBK.
+...KWKKBBBBBBBK.
+...KK.KBWBWBWBK.
+......KBBBBBBBK.
+......KBBBBBBBK.
+......KKKKKKBKK.
+...........KBK..
+...........KK...
+................
+"""
+
 ICONS = {
     "gate": (GATE, {"K": "#1b1d2b", "S": "#8f7ae0", "Y": "#ffd76a", "D": "#5b4a9e", "G": "#3f7d4c"}),
     "dashboard": (DASHBOARD, {"K": "#1b1d2b", "S": "#5aa6d6", "L": "#8fe388", "M": "#6c7894"}),
@@ -178,6 +198,7 @@ ICONS = {
     "blog": (BLOG, {"K": "#1b1d2b", "W": "#f6efdc", "T": "#8d93a8", "Y": "#ffcf4a", "R": "#e8737f"}),
     "downdrift": (DOWNDRIFT, {"K": "#1b1d2b", "Y": "#ffe08a", "W": "#ffffff", "B": "#6aa7e8", "C": "#8f7ae0"}),
     "projects": (PROJECTS, {"K": "#1b1d2b", "W": "#f6efdc", "T": "#8d93a8", "S": "#d98c3a", "G": "#3fa35a"}),
+    "social": (SOCIAL, {"K": "#1b1d2b", "W": "#f6efdc", "R": "#e8737f", "B": "#6aa7e8"}),
 }
 
 
@@ -210,7 +231,7 @@ def main():
             "info": {"author": "xcode", "version": 1},
             "properties": {"preserves-vector-representation": False, "template-rendering-intent": "original"}}, indent=2) + "\n")
     if "--sheet" in sys.argv:
-        names = {"gate": "THE GATE", "dashboard": "THE DASHBOARD", "eudaimonia": "EUDAIMONIA", "engine": "THE ENGINE ROOM", "hoard": "THE HOARD", "blog": "THE BLOG", "downdrift": "DOWNDRIFT", "projects": "PROJECTS"}
+        names = {"gate": "THE GATE", "dashboard": "THE DASHBOARD", "eudaimonia": "EUDAIMONIA", "engine": "THE ENGINE ROOM", "hoard": "THE HOARD", "blog": "THE BLOG", "downdrift": "DOWNDRIFT", "projects": "PROJECTS", "social": "SOCIAL"}
         sheet = Image.new("RGB", (len(ICONS) * 532 + 20, 600), "#f4f1e8")
         d = ImageDraw.Draw(sheet)
         try:

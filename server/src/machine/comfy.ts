@@ -15,7 +15,7 @@ export function kleinGraph(prompt: string, seed: number, w = 768, h = 768, refs:
   refs.forEach((name, i) => {
     const n = 20 + i * 4;
     ref[String(n)] = { class_type: "LoadImage", inputs: { image: name } };
-    ref[String(n + 1)] = { class_type: "ImageScaleToTotalPixels", inputs: { image: [String(n), 0], upscale_method: "nearest-exact", megapixels: 1 } };
+    ref[String(n + 1)] = { class_type: "ImageScaleToTotalPixels", inputs: { image: [String(n), 0], upscale_method: "nearest-exact", megapixels: 1, resolution_steps: 1 } };
     ref[String(n + 2)] = { class_type: "VAEEncode", inputs: { pixels: [String(n + 1), 0], vae: ["3", 0] } };
     ref[String(n + 3)] = { class_type: "ReferenceLatent", inputs: { conditioning: cond, latent: [String(n + 2), 0] } };
     cond = [String(n + 3), 0];

@@ -6,7 +6,7 @@
 
 export type PlaceId = string;
 /** the sites a key may open -- nothing private is ever one (docs/WIDGET-SITES.md) */
-export const SITE_IDS = ["gate", "blog", "eudaimonia", "engine", "dashboard", "hoard", "downdrift", "projects"] as const;
+export const SITE_IDS = ["gate", "blog", "eudaimonia", "engine", "dashboard", "hoard", "downdrift", "projects", "social"] as const;
 export type SiteId = (typeof SITE_IDS)[number];
 
 export type WidgetConfig = {

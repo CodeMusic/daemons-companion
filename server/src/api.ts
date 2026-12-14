@@ -186,6 +186,7 @@ import { buildPersona, personaFresh, readPersona, signatureOf, skyLine, todayOf,
 import { imagePromptOf, paintAsk, paintStyle, PAINT_SYSTEM, readPainting } from "./psyche/easel.js";   // C-338
 import { keptFromJson, laneEvents, laneLitMind, laneWho, LANE_NAME, natureFrom } from "./psyche/lanemind.js";   // EUDAIMONIA SOCIAL stage 3: a lane's daemon's mind
 import { maskWords } from "./psyche/mask.js";   // DAEBOOK stage 3.1: THE MASK, a daemon ON THE CLOCK
+import { PLAINER, dialectWords, overdone } from "./psyche/dialect.js";   // THE DIALECT: how daemons talk (2026-12-14)
 import { comfyPaint, EASEL_HOST } from "./machine/comfy.js";   // C-387: the image door the painter is rendered through
 import { OWN_KIND, kindOf as storyKindOf, pageAsk, PAGE_SYSTEM, pictureOf, readPage, readSeed, seedAsk, SEED_SYSTEM, STORY_PAGES, STORY_PROMPT_MOST } from "./library/storybook.js";   // C-633
 import { BOARD_COLOURS, BOARD_PX, dropSmallStories, smallStory, TAB5_COLOURS, TAB5_PX } from "./storypics.js";   // C-633: a page as a device draws it
@@ -4529,14 +4530,15 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           return send(res, 400, { error: "say {species, how, about?, ask?}: a daemon of the INDEX, and how it is to answer" });
         const me = speciesFacts(species, typeof b.nickname === "string" ? b.nickname : "", ecfg.edition);
         // DAEBOOK stage 3.1: ON THE CLOCK the same mind wears THE MASK (psyche/mask.ts); a lane's mood, read and not kept, leaks through
-        let worn = how;
-        if (b.side === "work") {
-          const lane = typeof b.lane === "string" && LANE_NAME.test(b.lane) ? b.lane : "", now = Date.now();
-          const types: string[] = Array.isArray(SPECIES[String(species)]?.types) ? SPECIES[String(species)].types : [];
-          const kept = lane ? keptFromJson(store.getSetting(`mind.lane.${lane}`)) : null;
-          const mood = kept ? laneLitMind(kept, natureOfSpecies(species), laneWho(lane, types), [], now).state.mood : null;
-          worn = `${maskWords(natureOfSpecies(species), mood)}\n\n${how}`;
-        }
+        // THE DIALECT (psyche/dialect.ts; Chris 2026-12-14: light, all three layers): every daemon talks it, lightly, unless
+        // the caller asks for plain words ({dialect: false}); a lane's mood, read and not kept, sets its cadence today
+        const side = b.side === "work" ? "work" as const : "life" as const, plainAsked = b.dialect === false;
+        const lane = typeof b.lane === "string" && LANE_NAME.test(b.lane) ? b.lane : "";
+        const types: string[] = Array.isArray(SPECIES[String(species)]?.types) ? SPECIES[String(species)].types : [];
+        const kept = lane ? keptFromJson(store.getSetting(`mind.lane.${lane}`)) : null;
+        const mood = kept ? laneLitMind(kept, natureOfSpecies(species), laneWho(lane, types), [], Date.now()).state.mood : null;
+        let worn = plainAsked ? how : `${dialectWords({ nature: natureOfSpecies(species), types, mood, side })}\n\n${how}`;
+        if (side === "work") worn = `${maskWords(natureOfSpecies(species), mood)}\n\n${worn}`;
         const setup = systemOf(personaOf(me, { roomy: true, person: "the people who read the site's dashboard" }),
                                about ? `${worn}\n\nWhat you know just now:\n${about}` : worn);
         const ask = typeof b.ask === "string" && b.ask.trim() ? b.ask.trim().slice(0, 600) : "Say it now.";
@@ -4546,7 +4548,13 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const history = (Array.isArray(b.history) ? b.history : []).slice(-6)
           .filter((t: unknown) => t && typeof (t as { said?: unknown }).said === "string" && typeof (t as { answer?: unknown }).answer === "string")
           .map((t: { said: string; answer: string }) => ({ said: t.said.slice(0, 2000), answer: t.answer.slice(0, 2000) }));
-        return answer(patient ? PRIORITY.chatter : PRIORITY.inHand, () => thinkAs(setup, ask, history, tokens, patient, me.nickname));
+        return answer(patient ? PRIORITY.chatter : PRIORITY.inHand, async () => {
+          const r = await thinkAs(setup, ask, history, tokens, patient, me.nickname);
+          // light means light: a piece that overdid the dialect is asked once more, plainer (spec section 3)
+          if (plainAsked || !("answer" in r) || typeof r.answer !== "string" || !overdone(r.answer, side)) return r;
+          const again = await thinkAs(setup, PLAINER, [...history, { said: ask, answer: r.answer }], tokens, patient, me.nickname);
+          return "answer" in again && typeof again.answer === "string" && again.answer.trim() ? again : r;
+        });
       }
       // CALLOW SCHOOL stage 4 (DAEMONS apps-suite plan): a teacher's words, in the house style (lifemanagement/teaching.ts).
       // POST {species, nickname?, ask, ...}: ask "syllabus" {subject, plan?, part?} -> {plan}; "lesson" {course, module,

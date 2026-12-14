@@ -6649,6 +6649,13 @@
   ],
   "gender": 31,
   "said": "I do not know what I am yet. Show me something. I am watching.",
+  "nature": {
+   "O": 3,
+   "C": -1,
+   "E": -2,
+   "A": 1,
+   "N": 0
+  },
   "seasons": {
    "winter": {
     "art": "species/musai_winter.png",
@@ -6670,13 +6677,6 @@
     "entry": "It keeps the leaves that land on it. One\nautumn it feared a number all year.\nThe year ended. Nothing else did.",
     "final": true
    }
-  },
-  "nature": {
-   "O": 3,
-   "C": -1,
-   "E": -2,
-   "A": 1,
-   "N": 0
   }
  },
  "134": {
@@ -6710,6 +6710,13 @@
   "evolutions": [],
   "gender": 31,
   "said": "Something is off in here. I knew before you said. Do not ask me how, I only know.",
+  "nature": {
+   "O": 6,
+   "C": -2,
+   "E": -2,
+   "A": 4,
+   "N": 3
+  },
   "seasons": {
    "winter": {
     "art": "species/caremusai_winter.png",
@@ -6731,13 +6738,6 @@
     "entry": "Takes the last trips of the year slowly.\nWhoever it taught in summer steers now.\nIt rides along and lets them.",
     "final": true
    }
-  },
-  "nature": {
-   "O": 6,
-   "C": -2,
-   "E": -2,
-   "A": 4,
-   "N": 3
   }
  },
  "135": {
@@ -6771,6 +6771,13 @@
   "evolutions": [],
   "gender": 31,
   "said": "This one is nearest to yours. I looked through all I have. It is the nearest.",
+  "nature": {
+   "O": 0,
+   "C": 3,
+   "E": 4,
+   "A": -1,
+   "N": -1
+  },
   "seasons": {
    "winter": {
     "art": "species/seekmusai_winter.png",
@@ -6792,13 +6799,6 @@
     "entry": "Ranges every track in reach. Once it\nranged into a building far bigger than\nits own and came back hungry for more.",
     "final": true
    }
-  },
-  "nature": {
-   "O": 0,
-   "C": 3,
-   "E": 4,
-   "A": -1,
-   "N": -1
   }
  },
  "136": {
@@ -6832,6 +6832,13 @@
   "evolutions": [],
   "gender": 31,
   "said": "Give me the rule. I will meet it. I will not stop before.",
+  "nature": {
+   "O": -3,
+   "C": 9,
+   "E": -2,
+   "A": -4,
+   "N": -1
+  },
   "seasons": {
    "winter": {
     "art": "species/codemusai_winter.png",
@@ -6853,13 +6860,6 @@
     "entry": "Its lights blink across a field and are\nanswered from somewhere moving. They\nagreed on the words years ago.",
     "final": true
    }
-  },
-  "nature": {
-   "O": -3,
-   "C": 9,
-   "E": -2,
-   "A": -4,
-   "N": -1
   }
  },
  "137": {
@@ -9856,6 +9856,13 @@
   "evolutions": [],
   "gender": 31,
   "said": "I see what I am pointed at, very clearly. I do not turn round.",
+  "nature": {
+   "O": 0,
+   "C": 1,
+   "E": 0,
+   "A": 0,
+   "N": 2
+  },
   "seasons": {
    "winter": {
     "art": "species/lensmusai_winter.png",
@@ -9877,13 +9884,6 @@
     "entry": "Flies low in autumn, under the wind,\nback over the field where it first flew.\nThe field is smaller than it was.",
     "final": true
    }
-  },
-  "nature": {
-   "O": 0,
-   "C": 1,
-   "E": 0,
-   "A": 0,
-   "N": 2
   }
  },
  "197": {
@@ -9925,6 +9925,13 @@
   "evolutions": [],
   "gender": 31,
   "said": "I stand in front of that part. You can look at me instead.",
+  "nature": {
+   "O": 0,
+   "C": -1,
+   "E": -9,
+   "A": -3,
+   "N": 2
+  },
   "seasons": {
    "winter": {
     "art": "species/maskmusai_winter.png",
@@ -9946,13 +9953,6 @@
     "entry": "Watches the first frost from under its\nscreen. It knows before anyone what\nthe lake will do.",
     "final": true
    }
-  },
-  "nature": {
-   "O": 0,
-   "C": -1,
-   "E": -9,
-   "A": -3,
-   "N": 2
   }
  },
  "198": {
@@ -13183,6 +13183,13 @@
   "evolutions": [],
   "gender": 31,
   "said": "Hum it once. I have it now. Listen, the rain is keeping time with us.",
+  "nature": {
+   "O": 3,
+   "C": -2,
+   "E": 4,
+   "A": 1,
+   "N": 4
+  },
   "seasons": {
    "winter": {
     "art": "species/songmusai_winter.png",
@@ -13204,13 +13211,6 @@
     "entry": "In autumn it sings the year's songs over,\nslower each time, until it knows which\nones it will keep.",
     "final": true
    }
-  },
-  "nature": {
-   "O": 3,
-   "C": -2,
-   "E": 4,
-   "A": 1,
-   "N": 4
   }
  },
  "265": {
@@ -13244,6 +13244,13 @@
   "evolutions": [],
   "gender": 31,
   "said": "I have a word for this. You have not heard it yet. Say it back to me. There, now it is ours.",
+  "nature": {
+   "O": 9,
+   "C": -4,
+   "E": 3,
+   "A": 1,
+   "N": 1
+  },
   "seasons": {
    "winter": {
     "art": "species/langmusai_winter.png",
@@ -13265,13 +13272,6 @@
     "entry": "Each autumn the marks on its tail grow a\nline. Nobody can read them. It reads them\naloud, and the others nod.",
     "final": true
    }
-  },
-  "nature": {
-   "O": 9,
-   "C": -4,
-   "E": 3,
-   "A": 1,
-   "N": 1
   }
  },
  "266": {

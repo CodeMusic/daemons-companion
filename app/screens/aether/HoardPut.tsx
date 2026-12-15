@@ -45,6 +45,8 @@ function Done({ name, how, put, moved, ink }: { name: string; how: Putting["how"
 const INTO: Record<Place, string> = {
   own: "Your own hoard: yours, shared only as you say.",
   household: "The household's hoard: every member can open it, and take a copy into their own.",
+  // d-Suite stage 4: MANIFOLD's share is put into only by the site's DRIVE, by its own key; never offered here (DRAFT)
+  manifold: "MANIFOLD's share: the company's DRIVE, filled from the site, never from here.",
 };
 
 export function PutIn({ ink, onBack, onPut }: { ink: string; onBack: () => void; onPut: () => void }) {

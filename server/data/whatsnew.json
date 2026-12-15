@@ -1,16 +1,51 @@
 {
- "latest": 1011,
+ "latest": 1012,
  "builds": [
   {
-   "build": 1011,
-   "commit": "2be231a2",
-   "date": "2026-12-09",
+   "build": 1012,
+   "commit": "6632c8f9",
+   "date": "2026-12-13",
    "sections": [
     {
-     "ticket": null,
-     "title": "SMALL FIXES",
+     "ticket": "C-803",
+     "title": "THE DAEMON SPEAKS",
      "lines": [
-      "Nothing new to see: fixes, or what Apple asked for."
+      "Now and then your daemon looks up and says something in a bubble of one to three symbols, each on its own note, so the words come framed in a chord",
+      "It says when it is hungry, thirsty, sleepy or missing you the same way, gently and only when it is so",
+      "A shimmering 📣 is an announcement in its own voice, and a speech key means it has something to say: both are voiced before they show, so a tap plays at once",
+      "✕ closes a bubble; DAEMON › MESSAGES keeps everything it has said, and the home-screen widget shows the bubbles too"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "ALSO",
+     "lines": [
+      "T-831: ONE MIND's core, its types and config (psyche/mind/, named in LAYOUT.md)",
+      "T-831: the curve, the straight line back to base (from the Tiiny's)",
+      "T-831: a daemon's nature, its base mood, and how it bends a push",
+      "T-831: events in — one PUSHES table for every platform, causes and the thought",
+      "T-831: settle — drift from long moods, a trauma's point at once, and healing after 14 days",
+      "T-831: RESTLESS, the drive, and the engagement it drags down",
+      "T-831: State out — valence, arousal and the one feeling several make",
+      "T-831: changes by hand, for Settings > Mind; unstamped drift starts its healing clock instead of healing at once",
+      "T-831: the compact mind — 47 bits in the contest bytes, 30 beside them, and a daemon from before carried across",
+      "T-831: ONE MIND's shared cases, the file every port must pass; the core's files named MIND",
+      "T-831: review fixes — mindDay keeps the past where it was; a late trauma still marks; the format bit in the filler, out of the ribbons; old feelings read only when INIT and this clock; the stamp is the caller's tick; the test run's stray files dropped",
+      "Every daemon that speaks has a nature: its OCEAN traits, in species.json (T-831)",
+      "The companion's log, replayed through ONE MIND's core over fourteen days (T-831)",
+      "The old five feelings are ONE MIND's State, read through a bridge (T-831)",
+      "EUDAIMONIA SOCIAL stage 3: lane daemons' minds on the hub, SOCIAL's pushes, pictures with the sprite as FLUX.2 klein's reference",
+      "A daemon's expression reads ONE MIND's State, as a face sees it (T-831)",
+      "The MIND portal and the words a model is given read ONE MIND's eight moods (T-831)",
+      "Review fixes: a low mood's own weather, CALM in the words, the night's memory in its own nature (T-831)",
+      "SONGS OF THE MIND, task 1: a nature's song style and a State's performance (T-831)",
+      "T-831: a night can ease the thought a daemon is stuck on (dreams plan, Task 1)",
+      "T-849, T-831: the game's moments re-mapped in PUSHES (the adapters design's table), slow cases marked, pack vectors",
+      "SONGS OF THE MIND, task 2: the mixer itself (T-831)",
+      "T-849, T-831: SEND and CALL HOME carry the mind (ONE MIND part 5)",
+      "SONGS OF THE MIND, tasks 3 to 5: every song is performed as its daemon feels (T-831)",
+      "T-831: MEMORY-LIT FEELINGS, the lit/ folder beside ONE MIND's core",
+      "T-831: lane daemons' minds are memory-lit"
      ]
     }
    ]

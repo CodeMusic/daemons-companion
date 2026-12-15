@@ -140,7 +140,8 @@ describe("C-795: the whole self of any daemon out", () => {
     store.setSetting("cares", "shared");
     pipsDay(store, now);
     const f = factsOfDaemon(cfg, store, who(TIDE), rec(TIDE), now), pip = factsOfDaemon(cfg, store, who(PIP), rec(PIP), now);
-    expect(f.feelings).toEqual(pip.feelings);
+    expect(f.feelings?.strongest).toEqual(pip.feelings?.strongest);   // T-831: the same day answered, each in its own nature
+    expect(f.feelings).not.toEqual(pip.feelings);                    // (TIDE is not PIP's species, so not PIP's feelings)
     expect(f.life).toEqual(pip.life);
     expect(f.yesterday).toBeNull();                                // a memory is never shared
   });

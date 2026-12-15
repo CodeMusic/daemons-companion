@@ -19,7 +19,8 @@ export interface DaemonSpec { personality: number; otId: number; species: number
                               friendship?: number; away?: boolean; asked?: boolean; held?: number;
                               metLevel?: number; metPlace?: number; exp?: number; hp?: number; maxHP?: number;
                               metGame?: number; egg?: boolean;   // C-306: the game it was met in; an egg
-                              moves?: number[]; ivs?: number }    // C-328: its routines, and its IVs packed as the game packs them
+                              moves?: number[]; ivs?: number;    // C-328: its routines, and its IVs packed as the game packs them
+                              mind?: { contest: number[]; filler: number; ribbons: number; flags?: number } }   // T-849: its compact mind
 
 export function buildDaemon(d: DaemonSpec): Uint8Array {
   const rec = new Uint8Array(l.pokemon_size);
@@ -41,6 +42,12 @@ export function buildDaemon(d: DaemonSpec): Uint8Array {
   sv.setUint16(misc + 2, ((d.metLevel ?? 0) & 0x7f) | (((d.metGame ?? 0) & 0xf) << 7), true);   // originsInfo: the level it was met at, the game
   if (d.egg) sv.setUint32(misc + 4, (1 << 30) >>> 0, true);    // C-306: isEgg
   if (d.ivs) sv.setUint32(misc + 4, (sv.getUint32(misc + 4, true) | (d.ivs & 0x3fffffff)) >>> 0, true);   // C-328
+  if (d.mind) {                                             // T-849: the condition bytes, the filler, the ranks and INIT/CLOCK
+    const evs = ORDERS[d.personality % 24].indexOf("E") * 12;
+    d.mind.contest.forEach((b, k) => sv.setUint8(evs + 6 + k, b));
+    sv.setUint16(growth + 10, d.mind.filler, true);
+    sv.setUint32(misc + 8, ((d.mind.ribbons & 0x7fff) | ((d.mind.flags ?? 0) << 27)) >>> 0, true);
+  }
   const attacks = ORDERS[d.personality % 24].indexOf("A") * 12;
   (d.moves ?? []).slice(0, 4).forEach((m, k) => sv.setUint16(attacks + 2 * k, m, true));                   // C-328
   let sum = 0;

@@ -62,6 +62,27 @@ describe("how a daemon paints", () => {
       : new Response(JSON.stringify({ p: { status: { status_str: "error" } } }))) as typeof fetch;
     await expect(comfyPaint("http://easel", "x", 1, broken, undefined, 1)).rejects.toThrow("could not paint");
   });
+  it("EUDAIMONIA SOCIAL: hands FLUX.2 klein reference pictures, uploaded first", async () => {
+    const g = kleinGraph("a field", 7, 768, 768, ["ref-a.png"]) as Record<string, { class_type: string; inputs: any }>;
+    const nodes = Object.entries(g);
+    const load = nodes.find(([, n]) => n.class_type === "LoadImage");
+    expect(load?.[1].inputs.image).toBe("ref-a.png");
+    const ref = nodes.find(([, n]) => n.class_type === "ReferenceLatent");
+    expect(ref).toBeTruthy();
+    expect(g["6"].inputs.positive[0]).toBe(ref![0]);           // the guider is handed the conditioning with the reference
+    const uploads: string[] = [];
+    let sent: any = null;
+    const f = (async (u: string, init?: RequestInit) => {
+      if (u.endsWith("/upload/image")) { uploads.push(u); return new Response(JSON.stringify({ name: "up-1.png", subfolder: "", type: "input" })); }
+      if (u.endsWith("/prompt")) { sent = JSON.parse(String(init?.body)); return new Response(JSON.stringify({ prompt_id: "p1" })); }
+      if (u.includes("/history/")) return new Response(JSON.stringify({ p1: { outputs: { "15": { images: [{ filename: "a.png", subfolder: "", type: "output" }] } } } }));
+      if (u.includes("/view?")) return new Response(new Uint8Array([137, 80, 78, 71]));
+      return new Response("{}");
+    }) as typeof fetch;
+    await comfyPaint("http://easel", "a field", 1, f, undefined, 1, [new Uint8Array([1, 2, 3])]);
+    expect(uploads).toHaveLength(1);
+    expect(Object.values(sent.prompt).some((n: any) => n.class_type === "LoadImage" && n.inputs.image === "up-1.png")).toBe(true);
+  });
 });
 
 describe("the persona of the day", () => {

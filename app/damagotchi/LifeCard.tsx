@@ -28,6 +28,7 @@ import { MealPicker } from "./Meals";   // THE MEALS, C-635
 import { ownSongUri } from "../sound/ownSong";
 import { WidgetSettings } from "./WidgetSettings";   // C-739
 import { jingle } from "../sound/jingles";   // C-739
+import { openSite } from "../state/siteOpen";
 import NIGHT from "../modules/daemons-night/index";                       // C-284: the phone's own night   // C-269: as </> sets its mood and care (C-275: in the </> tab)
 import { CareStats } from "./CareStats";
 import { useBubble } from "../platform/bubbles";            // C-803: THE DAEMON SPEAKS
@@ -142,7 +143,7 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
     if (ON_PHONE) {                                       // C-114: a phrase of the game's music, on the day's note
       try {
         if (what !== "wake" && soundLevel() > 0) {
-          const uri = (sung?.part ? ownSongUri(sung.part, sung.before, 1, sung.tried) : null) ?? careSound(what, note);   // C-418: its song
+          const uri = (sung?.part ? ownSongUri(sung.part, sung.before, 1, sung.tried, s?.how) : null) ?? careSound(what, note);   // C-418: its song
           await setAudioModeAsync({ playsInSilentMode: false }); player.replace({ uri });
           player.volume = soundLevel(); player.play();
         }
@@ -178,9 +179,14 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
     <Card borderLeftWidth={6} borderLeftColor="$color9">
       <XStack justifyContent="space-between" alignItems="center">
         <Eyebrow>{`${name}, TODAY`}</Eyebrow>
-        {/* C-739: the gear above the daemon -- WIDGET SETTINGS */}
-        <Text role="button" aria-label="widget settings" fontSize={20} lineHeight={22} color="$color10" paddingLeft={12}
-              onPress={() => { jingle("gear"); setGear(true); }}>⚙︎</Text>
+        <XStack alignItems="center">
+          {/* EUDAIMONIA's SOCIAL (the impulses design, 2026-12-13): the daemons' feed, in the site pane */}
+          <Text role="button" aria-label="open social" fontSize={12} fontWeight="700" letterSpacing={1} color="$color10"
+                paddingHorizontal={8} onPress={() => openSite("social")}>SOCIAL</Text>
+          {/* C-739: the gear above the daemon -- WIDGET SETTINGS */}
+          <Text role="button" aria-label="widget settings" fontSize={20} lineHeight={22} color="$color10" paddingLeft={12}
+                onPress={() => { jingle("gear"); setGear(true); }}>⚙︎</Text>
+        </XStack>
       </XStack>
       {gear ? <WidgetSettings onClose={() => setGear(false)} /> : null}
       <YStack position="relative">

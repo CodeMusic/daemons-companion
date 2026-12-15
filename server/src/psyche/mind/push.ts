@@ -33,7 +33,7 @@ export function mindPush(mind: Mind, e: MindEvent, now: number, config: MindConf
 
   // 1. the shifts, bent and faded, applied to each mood as it is now
   const made: { axis: Axis; v: number; d: number }[] = [];
-  const bent = bend(e.shifts ?? row?.shifts ?? {}, n, e.novel === true, cfg.eventMost);
+  const bent = bend(e.shifts ?? row?.shifts ?? {}, n, (e.novel ?? row?.novel) === true, cfg.eventMost);
   for (const axis of AXES) {
     const d = (bent[axis] ?? 0) * late;
     if (d !== 0) made.push({ axis, v: clamp(valueAt(next, axis, base, now, T) + d), d });
@@ -62,6 +62,17 @@ export function mindPush(mind: Mind, e: MindEvent, now: number, config: MindConf
     const a = next.thought.axis;
     next.m[a] = { v: valueAt(next, a, base, now, T), at: now }; // the old thought ends, its axis fading on from here
     next.thought = null;
+  }
+  // the dreams plan (call A, DRAFT): a night that works the thought through takes rounds off it; with none left, it ends,
+  // its axis fading on from where it stood
+  const eases = Number.isFinite(e.eases) ? Math.max(0, Math.round(e.eases!)) : 0;
+  if (next.thought && eases > 0) {
+    const t0 = next.thought, rounds = t0.rounds - eases;
+    if (rounds >= 1 && t0.since + rounds * T > now) next.thought = { ...t0, rounds };
+    else {
+      next.m[t0.axis] = { v: valueAt(next, t0.axis, base, now, T), at: now };
+      next.thought = null;
+    }
   }
   for (const x of made) next.m[x.axis] = { v: x.v, at: now };
   if (cause) next.thought = { axis: cause.axis, why, rounds, since: now };

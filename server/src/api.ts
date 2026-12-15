@@ -41,6 +41,7 @@ import { basename, dirname, join } from "node:path";
 import { execFile, execFileSync } from "node:child_process";
 import { platform, tmpdir } from "node:os";
 import speciesJson from "../data/species.json" with { type: "json" };
+import naturesJson from "../data/natures.json" with { type: "json" };   // EUDAIMONIA SOCIAL stage 3: each species' nature, DRAFT (second pass)
 import irCodesJson from "../data/ir_codes.json" with { type: "json" };
 import marksJson from "../data/marks.json" with { type: "json" };   // C-586: a MARK or root asked about
 import { keepTrace, speeds, traceOf, traces } from "./machine/mindlog.js";   // C-307
@@ -83,6 +84,7 @@ import { StackFlow } from "./machine/stackflow.js";
 import { keepLoaded, keepOf } from "./machine/tiinykeep.js";   // C-375
 import { homeModel, pickQuick, pickThinker, standIn, unloaded, tiinyChat, tiinyEnhance, tiinyWhy, tiinyHear, tiinyIn, tiinyModels, tiinySpeak, tiinySpeakStream, tiinyUrl, tiinyView, STOPPED, type WriteJob, type Turn } from "./machine/tiiny.js";   // C-249
 import { ENTRY_VOICE, INDEX_VOICE, voiceGeneration, voiceRecipe } from "./psyche/voices.js";   // C-251; C-303: the voices' generation; C-387: the INDEX's and the entry's too
+import { feelingsOf } from "./psyche/feelings.js";   // HEAR IT: a lane mind's State, as the feelings a voice is shaded by
 import { speakerNamed, voiceOf } from "./psyche/voiceof.js";   // C-323: a voice by name, from what is known of its speaker
 import { SAY_HOW, metOf, sayLine } from "./damagotchi/hermessay.js";   // C-762
 import { cardOf, dayFacts, personaOf, speciesFacts, systemOf, type PersonaFacts } from "./psyche/personaof.js";   // C-329: a persona from what is known of a daemon
@@ -131,11 +133,13 @@ import { renderAhead, VoiceBank } from "./machine/voicebank.js";   // C-251: fix
 import { readIndex } from "./game/save/index.js";
 import { Songs, type Song } from "./machine/songs.js";   // C-362: THE DAEMON SINGS
 import { captionOf, readSong, singAsk, SING_SYSTEM, type SingMode } from "./psyche/sing.js";   // C-387: its words
+import { performanceOf, songWords, styleOf } from "./psyche/songstyle.js";   // T-831: SONGS OF THE MIND
 import { beatsSaid, paintingCreation, sleepCreation, songCreation, uidOf, type Creation } from "./commons/creations.js";   // C-358; C-362
 import { BookRecordings } from "./library/bookrecordings.js";   // C-331 (1)
 import { GameMusic } from "./gamemusic.js";   // C-332
 import { FirmwareImages } from "./devices/firmwareimages.js";   // C-335
-import { dayOf as dayBefore, dreamAsk, dreamById, dreamerSaid, dreamsOf, dreamTwice, freshDream, keepDreamSigns, keepLenses, rewriteDream, titleOf, type Clarity, type Dreamer } from "./damagotchi/dreams.js";   // C-200; C-283: the day, the journal; C-293: the dreamer
+import { motifOf } from "./psyche/dreamprint.js";   // T-831: the dreams plan, Task 5
+import { dayOf as dayBefore, dreamAsk, dreamById, dreamerSaid, dreamsOf, dreamTwice, freshDream, keepDreamSigns, keepLenses, logDreamt, rewriteDream, titleOf, type Clarity, type Dreamer } from "./damagotchi/dreams.js";   // C-200; C-283: the day, the journal; C-293: the dreamer
 import { checkModules, House, modulesIn, setModules, type TalkAsk } from "./machine/house.js";
 import { MEET_SETUP, meetOnTheirOwn, meetQuestion, setMeetTalker } from "./together.js";
 import { checkCommand, COMMAND_SETUP, commandPatch, commandQuestion, commandSaid, commandWords, ruleCommand } from "./commands.js";   // C-244   // C-220
@@ -181,6 +185,9 @@ import { weatherNow, weatherToday } from "./psyche/context.js";
 import { adoptMemory, ADOPTED, consolidate, dayMaterial, forgetRemembered, gameDay, gameNow, heldDayMaterial, keepRemembered, memoryDue, memoryKey, quietDay, readGame, rememberedOf, RETRY_MIN, type GameNow, type Remembered } from "./psyche/memory.js";   // C-253
 import { buildPersona, personaFresh, readPersona, signatureOf, skyLine, todayOf, TODAY_SYSTEM, withToday, type DayPersonaFacts, type Persona } from "./psyche/persona.js";   // C-338
 import { imagePromptOf, paintAsk, paintStyle, PAINT_SYSTEM, readPainting } from "./psyche/easel.js";   // C-338
+import { keptFromJson, laneEvents, laneLitMind, laneWho, LANE_NAME, natureFrom } from "./psyche/lanemind.js";   // EUDAIMONIA SOCIAL stage 3: a lane's daemon's mind
+import { maskWords, workVoice } from "./psyche/mask.js";   // DAEBOOK stage 3.1: THE MASK, a daemon ON THE CLOCK
+import { PLAINER, dialectWords, overdone } from "./psyche/dialect.js";   // THE DIALECT: how daemons talk (2026-12-14)
 import { comfyPaint, EASEL_HOST } from "./machine/comfy.js";   // C-387: the image door the painter is rendered through
 import { OWN_KIND, kindOf as storyKindOf, pageAsk, PAGE_SYSTEM, pictureOf, readPage, readSeed, seedAsk, SEED_SYSTEM, STORY_PAGES, STORY_PROMPT_MOST } from "./library/storybook.js";   // C-633
 import { BOARD_COLOURS, BOARD_PX, dropSmallStories, smallStory, TAB5_COLOURS, TAB5_PX } from "./storypics.js";   // C-633: a page as a device draws it
@@ -196,6 +203,7 @@ import { inventoryList, readDreamSigns, signsOfDream, symbolAgain } from "./psyc
 import { readRecipePage } from "./lifemanagement/recipes.js";   // C-433
 import { formToShare, mineView, takeForm } from "./lifemanagement/myforms.js";   // C-433
 import { learningView, LESSON_ASK, lessonOf, lessonWriting, lessonWritten, MARK_ASK, markAsk, markQuiz, newCourse, proposeSyllabus, quizQuestions, readMarks, readSyllabus, SYLLABUS_ASK, tutorState, type Mark } from "./lifemanagement/learning.js";   // C-433
+import { briefing, CHAT_ASK, citesOnly, houseRecipe, LESSON_ASK as BOARD_LESSON_ASK, MARK_SHORT_ASK, markShortAbout, paperAsk, proposalIn, readLesson, readPaper, readPlan, readShortMark, SYLLABUS_ASK as PLAN_ASK, syllabusAbout, type Briefing, type Part, type PlanModule } from "./lifemanagement/teaching.js";   // CALLOW SCHOOL stage 4
 import { actionDone, allHeard, audioGone, endMeeting, forgetMeeting, markSame, meetingForWatch, meetingOf, meetingsOf, beganAt, partHeard, partsOfPcm, setState, startMeeting, writeUp } from "./lifemanagement/meetings.js";   // C-212
 import { isCapture, mediaOfCapture } from "./shared/omi.js";   // C-697: an Omi pendant's capture, as audio ffmpeg reads
 import { readGuide } from "./game/save/guide.js";
@@ -396,7 +404,8 @@ export function selfFacts(ecfg: Config, store: Store, deviceId: string, now = ne
            device: kind ? (store.getSetting(`self.device.${kind}`) || kind.toUpperCase()) : undefined,
            trainer: store.getSetting("self.trainer") || undefined,
            friendship: d && typeof d.friendship === "number" ? d.friendship : null, bondTrend: d && carried ? trendFor(ecfg, store, carried.personality, d.friendship, now) : null,
-           life: d?.life ?? null, feelings: d ? core.daemonFeelings(store, now, null, core.caresFor(store, carried?.personality)) : null,   // C-795: its own
+           life: d?.life ?? null, feelings: d ? core.daemonFeelings(store, now, null, core.caresFor(store, carried?.personality), carried?.species ?? null) : null,
+           state: d ? core.daemonState(store, now, core.caresFor(store, carried?.personality), carried?.species ?? null) : null,   // T-831   // C-795: its own
            dream,
            ...(carried ? (({ yesterday, month, kept }) => ({ yesterday, month, kept }))(memoryOf(ecfg, store, carried.personality)) : {}),   // its own
            day: w.day, season: w.season, goal: w.goal, sky: skyLine(weatherToday(store, now)) || null, today,
@@ -454,7 +463,7 @@ export function factsOfDaemon(cfg: Config, store: Store, d: Textable, rec: Party
   return ownFacts({ ...heldWho(cfg, d, rec), gender: genderOf(d.species, p), ...householdFacts(cfg, store, now),
                     today: todayOf(readPersona(store.getSetting(`persona.${p}`)), now),
                     bondTrend: trendFor(cfg, store, p, rec?.friendship, now) },
-                  { life: core.daemonLife(store, now, who), feelings: core.daemonFeelings(store, now, null, who),
+                  { life: core.daemonLife(store, now, who), feelings: core.daemonFeelings(store, now, null, who, d.species), state: core.daemonState(store, now, who, d.species),
                     dream: freshDream(store, now, p)?.text ?? null, friendship: rec?.friendship ?? null, yesterday, month, kept });
 }
 const NO_MEMORY: Remembered = { yesterday: null, month: null, kept: [], day: null };
@@ -489,7 +498,7 @@ function voiceFor(ecfg: Config, store: Store, deviceId: string, now = new Date()
 // carried daemon's by the day's feelings (who null), any other daemon's by its OWN (who: its personality)
 function voiceShaded(store: Store, species: number, types: unknown, category: string | undefined, who: number | null, now = new Date()) {
   const own = store.getSetting(`voice.recipe.${species}`) ?? "";
-  return { species, own, recipe: voiceRecipe({ types: types as string[] | string, category, species }, core.daemonFeelings(store, now, null, who), own) };
+  return { species, own, recipe: voiceRecipe({ types: types as string[] | string, category, species }, core.daemonFeelings(store, now, null, who, species), own) };
 }
 // C-795: {personality} on a voice or a song -- the daemon out of the game that is asked for. A number that is no
 // personality is 400, a daemon not out now 409 (DRAFT), both before any work is queued; absent is no one (null)
@@ -520,8 +529,9 @@ function sleepContextFor(ecfg: Config, store: Store, deviceId: string, now = new
   const d = deviceState(ecfg, store, now, deviceId).daemon as Record<string, any> | null;
   if (!d) return null;
   return { species: d.species as number, nickname: d.nickname, types: d.types, category: d.category, entry: d.entry ?? null,
-           feelings: core.daemonFeelings(store, now) ?? null, care: (d.life as { care?: SleepContext["care"] } | null)?.care ?? null,
-           month: now.getMonth() + 1 };   // C-386: the key is the month's
+           feelings: core.daemonFeelings(store, now, null, null, d.species as number) ?? null, care: (d.life as { care?: SleepContext["care"] } | null)?.care ?? null,
+           month: now.getMonth() + 1,   // C-386: the key is the month's
+           nature: core.natureOfSpecies(d.species as number), state: core.daemonState(store, now, null, d.species as number) };   // T-831: its nature and how it feels
 }
 // C-334: a piece as a device sees it -- where each of its files is fetched (by its id), and how big
 const trackOut = (t: SleepTrack) => ({ ...t, files: t.state === "ready"
@@ -529,8 +539,22 @@ const trackOut = (t: SleepTrack) => ({ ...t, files: t.state === "ready"
 // C-323 (the user, 2026-11-10: "an abstract system for any voice representation which can take in context and form a
 // voice from it"): a voice by the name a caller gives -- "daemon" (the carried one), "player" (read from the save),
 // "index", "entry", "book:<id>" -- as a recipe; a trainer's own (voice.recipe.<name>) used whole. null: no such name.
-function namedRecipe(ecfg: Config, store: Store, deviceId: string, name: unknown, given?: unknown): string | null {
+function namedRecipe(ecfg: Config, store: Store, deviceId: string, name: unknown, given?: unknown,
+                     lane?: { species?: unknown; side?: unknown }): string | null {
   if (name === "daemon") return voiceFor(ecfg, store, deviceId).recipe;
+  // HEAR IT (DAEMONS spec 2026-12-14-hear-it-design.md): "lane:<lane>" with {species} -- a lane's daemon of the site, in its
+  // species' voice (its trainer's own where written), shaded by how its lane mind feels now; {side: "work"} wears THE MASK
+  const ln = typeof name === "string" ? /^lane:([a-z][a-z0-9-]{1,15})$/.exec(name) : null;
+  if (ln) {
+    const species = Number(lane?.species), row = SPECIES[String(species)];
+    if (!Number.isInteger(species) || !row) return null;
+    const kept = keptFromJson(store.getSetting(`mind.lane.${ln[1]}`));
+    const types: string[] = Array.isArray(row.types) ? row.types : [];
+    const state = kept ? laneLitMind(kept, natureFrom(SPECIES[String(species)]?.nature ?? (naturesJson as { natures: Record<string, number[]> }).natures[String(species)]), laneWho(ln[1], types), [], Date.now()).state : null;
+    const recipe = voiceRecipe({ types: row.types, category: row.category, species }, state ? feelingsOf(state) : null,
+                               store.getSetting(`voice.recipe.${species}`) ?? "");
+    return lane?.side === "work" ? workVoice(recipe) : recipe;
+  }
   // C-329: "daemon:<species>" (":<its voice's key>" after, for the phone's keeping) -- any daemon's own voice: the recipe
   // given (a talk's party carries the one its own companion made), else its trainer's here, else its species'
   const sp = typeof name === "string" ? /^daemon:(\d{1,4})(?::[a-z0-9-]{1,40})?$/.exec(name) : null;
@@ -550,6 +574,7 @@ function namedRecipe(ecfg: Config, store: Store, deviceId: string, name: unknown
 // of the home, the same from its own cares and dreams when it has them (C-472, core.ownLife). Its voice is its
 // trainer's own recipe or its species', without the mood, so a talk's voice does not move with it.
 function personaCard(ecfg: Config, store: Store, personality: number, now = new Date()): PersonaFacts | null {
+  const motifFor = (p: number) => motifOf(dreamsOf(store).filter((x) => x.personality != null && x.personality >>> 0 === p >>> 0));
   const d = awayNow(ecfg).find((x) => x.personality >>> 0 === personality);
   if (!d) return null;
   const w = talkWho(ecfg, store, ""), carried = carriedDaemon(ecfg, store);
@@ -561,6 +586,7 @@ function personaCard(ecfg: Config, store: Store, personality: number, now = new 
   return cardOf({ ...f, level: d.level, goals, day: dayFacts(now),
                   ...(life ? { mood: life.word, care: life.care, dream: (w.daemon as { dream?: string }).dream } : {}),
                   ...(own ? { mood: own.mood, care: own.care, ...(own.dream ? { dream: own.dream } : {}) } : {}),
+                  ...(motifFor(personality) ? { motif: motifFor(personality)! } : {}),   // T-831: the dreams plan, Task 5
                   voice: voiceRecipe({ types: f.types, category: f.category, species: d.species }, null, store.getSetting(`voice.recipe.${d.species}`) ?? "") });
 }
 // C-329 + C-469: the card a talk sends -- personaCard and what the daemon has in mind now (cardOf keeps anything its
@@ -603,7 +629,7 @@ function workingMind(cfg: Config, store: Store, deviceId = "", now = new Date())
   const d = carriedDaemon(cfg, store, deviceId);
   if (!d) return null;
   const mind = store.workingMemory(d.personality);
-  try { mind.fromDay({ goal: store.currentGoal(), cause: mindNow(core.daemonFeelings(store, now)).cause }); } catch { /* held as it was */ }
+  try { mind.fromDay({ goal: store.currentGoal(), cause: mindNow(core.daemonState(store, now)).cause }); } catch { /* held as it was */ }
   return mind;
 }
 export const growFromStep = (cfg: Config, store: Store, stepId: number, deviceId = "") =>
@@ -974,10 +1000,54 @@ export const DEVICE_DOOR = [
   (m: string, p: string) => m === "GET" && /^\/api\/community\/file\/\d{1,6}\/[a-z.]{5,16}$/.test(p),
   (m: string) => m === "OPTIONS",
 ];
+// CALLOW SCHOOL stage 4: what each of the teacher's asks hands the thinker, and how its answer is read (teaching.ts)
+const SCHOOL_ASKS = ["syllabus", "lesson", "paper", "mark", "chat"];
+type SchoolTask = { how: string; ask: string; tokens: number; read: (t: string) => Record<string, unknown> | null };
+const words = (v: unknown, most: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, most) : "");
+function schoolTask(kind: string, b: any): SchoolTask | null {
+  if (kind === "syllabus") {
+    const subject = words(b.subject, 120), plan = Array.isArray(b.plan) ? (b.plan as PlanModule[]).slice(0, 8) : [];
+    const part: Part | undefined = b.part && Number.isInteger(b.part.module) ? { module: b.part.module, lesson: Number.isInteger(b.part.lesson) ? b.part.lesson : undefined } : undefined;
+    if (!subject) return null;
+    return { how: PLAN_ASK, ask: syllabusAbout(subject, plan, part), tokens: 700, read: (t) => { const p = readPlan(t); return p.length ? { plan: p } : null; } };
+  }
+  if (kind === "lesson") {
+    const course = words(b.course, 120), module = words(b.module, 120), lesson = words(b.lesson, 120);
+    if (!lesson) return null;
+    return { how: BOARD_LESSON_ASK, ask: `The course: ${course}. The module: ${module}. The lesson: ${lesson}.`, tokens: 1100,
+             read: (t) => { const l = readLesson(t); return l ? { lesson: l } : null; } };
+  }
+  if (kind === "paper") {
+    const size = Math.max(3, Math.min(30, Number(b.size) || 5)), shorts = Math.max(0, Math.min(5, Number(b.shorts) || 0));
+    const lessons = (Array.isArray(b.lessons) ? b.lessons : []).map((x: unknown) => words(x, 120)).filter(Boolean).slice(0, 40);
+    if (!lessons.length) return null;
+    return { how: paperAsk(size, shorts), ask: `The course: ${words(b.course, 120)}. The lessons:\n${lessons.join("\n")}`, tokens: 160 * size,
+             read: (t) => { const q = readPaper(t); return q.length ? { questions: q } : null; } };
+  }
+  if (kind === "mark") {
+    if (!words(b.question, 400) || !words(b.key, 300)) return null;
+    return { how: MARK_SHORT_ASK, ask: markShortAbout(b.question, b.key, String(b.given ?? "")), tokens: 20,
+             read: (t) => { const r = readShortMark(t); return r === null ? null : { right: r }; } };
+  }
+  const br = b.briefing as Briefing | undefined, said = words(b.said, 2000);
+  if (!br || !Array.isArray(br.lessons) || !Array.isArray(br.syllabus) || !said) return null;
+  const brief: Briefing = { course: words(br.course, 120), module: words(br.module, 120), covered: (Array.isArray(br.covered) ? br.covered : []).map((x) => words(x, 200)).slice(-12),
+    syllabus: br.syllabus.slice(0, 12).map((m) => ({ title: words(m?.title, 120), done: m?.done === true, mark: Number.isFinite(m?.mark) ? Number(m.mark) : null })),
+    lessons: br.lessons.slice(0, 8).map((l) => ({ title: words(l?.title, 120), text: words(l?.text, 1500) })),
+    due: Number(br.due) || 0, weak: (Array.isArray(br.weak) ? br.weak : []).map((x) => words(x, 60)).slice(0, 6) };
+  return { how: `${CHAT_ASK}\n\n${briefing(brief)}`, ask: said, tokens: 600,
+           read: (t) => { const p = proposalIn(citesOnly(t, brief.lessons.length)); return p.answer ? { answer: p.answer, lesson: p.lesson } : null; } };
+}
+
 // C-766: all that a key which only thinks and speaks may ask -- words in a daemon's persona, and their voice
 const THINKER_DOOR = [
   (m: string, p: string) => m === "POST" && (p === "/api/ai/say" || p === "/api/ai/speak"),
   (m: string, p: string) => m === "GET" && p.startsWith("/api/ai/voice/"),
+  // CALLOW SCHOOL stage 4: a teacher's words in the house style, for the site to keep
+  (m: string, p: string) => m === "POST" && p === "/api/ai/school",
+  // EUDAIMONIA SOCIAL stage 3: a lane's daemon's mind, and the pictures it posts
+  (m: string, p: string) => (m === "GET" || m === "POST") && /^\/api\/mind\/lane\/[a-z][a-z0-9-]{1,15}$/.test(p),
+  (m: string, p: string) => (m === "POST" && p === "/api/ai/social/picture") || (m === "GET" && /^\/api\/ai\/social\/picture\/[0-9a-f]{16}(\.png)?$/.test(p)),
 ];
 
 // C-571: all that a robot body's own key may ask -- who its daemon is and the words it has, a turn of talk, and that turn's voice
@@ -1483,7 +1553,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const get = (k: string) => store.getSetting(k), put = (k: string, v: string | null) => store.setSetting(k, v);
   const ownCares = (p: number, from: Date, to: Date) => Number((store.db.prepare("SELECT COUNT(*) AS n FROM interactions WHERE daemon = ? AND at >= ? AND at < ?")
     .get(String(p >>> 0), from.toISOString(), to.toISOString()) as { n: number } | undefined)?.n ?? 0);
-  type Rememberer = { p: number; nickname: string; kind: "yours" | "away" | "held" };
+  type Rememberer = { p: number; nickname: string; kind: "yours" | "away" | "held"; species?: number | null };   // T-831: its nature
   const rememberDay = () => {
     try {
       const now = new Date(), win = memoryDue(null, now);
@@ -1492,11 +1562,11 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       adoptOnce(ecfg, store);
       const yours = carriedDaemon(ecfg, store, ""), away = awayNow(ecfg), seen = new Set<number>();
       const who: Rememberer[] = [];
-      const add = (p: number, nickname: string, kind: Rememberer["kind"]) => { if (!seen.has(p >>> 0)) { seen.add(p >>> 0); who.push({ p: p >>> 0, nickname, kind }); } };
-      if (yours) add(yours.personality, yours.nickname, "yours");
-      for (const d of away) add(d.personality, d.nickname, "away");
+      const add = (p: number, nickname: string, kind: Rememberer["kind"], species: number | null = null) => { if (!seen.has(p >>> 0)) { seen.add(p >>> 0); who.push({ p: p >>> 0, nickname, kind, species }); } };
+      if (yours) add(yours.personality, yours.nickname, "yours", yours.species);
+      for (const d of away) add(d.personality, d.nickname, "away", d.species);
       for (const d of textHeld(ecfg).held)
-        if (texts.day(d.personality, win.from, win.to).length || texts.guests(d.personality, win.from, win.to)) add(d.personality, d.nickname, "held");
+        if (texts.day(d.personality, win.from, win.to).length || texts.guests(d.personality, win.from, win.to)) add(d.personality, d.nickname, "held", d.species);
       const queue = who.filter((r) => memoryDue(get(memoryKey("for", r.p)), now));
       if (!queue.length) return;
       let game: GameNow | null = null;                         // the save now, beside each daemon's last memory of it
@@ -1527,8 +1597,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         return;
       }
       const painted = r.kind !== "yours" ? [] : paintings().filter((p) => p.state === "done" && Date.parse(p.at) >= due.from.getTime() && Date.parse(p.at) < due.to.getTime()).map((p) => p.title);
-      const feelings = core.daemonFeelings(store, now, null, whose);
-      material = dayMaterial(store, due.from, due.to, { who: whose, nickname: r.nickname, feelings: feelings ? feelingsSaid(feelings) : null,
+      material = dayMaterial(store, due.from, due.to, { who: whose, nickname: r.nickname, feelings: feelingsSaid(core.daemonState(store, now, whose, r.species ?? null)),   // T-831: in its own nature
         dream: dream?.text ?? null, paintings: painted, dayName, game: gameLine, held: held.map((h) => h.words), texts: texted, guestTexts });
     }
     // the quick thinker: two short summaries need no long reasoning, and a long write is what a restart kills (the first,
@@ -1567,6 +1636,39 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const paintingFile = (id: string) => join(PAINTINGS_DIR, `${/^[0-9a-f]{16}$/.test(id) ? id : "-"}.png`);
   // a painting cut off by a restart is not left painting forever: it says so, and can be asked for again
   for (const p of paintings()) if (p.state === "painting") updatePainting(p.id, { state: "failed", error: "the hub restarted while it painted" });   // DRAFT
+  // EUDAIMONIA SOCIAL stage 3: a picture a lane's daemon posts -- a scene the site wrote, in its species' own painting style,
+  // and when the daemon is in it (self), its sprite handed to FLUX.2 klein as the reference (the design's call, 2026-12-13).
+  // Kept in <data>/social/<id>.png; the job itself only in memory (the site asks again, and a restart says so). No words of
+  // the daemon's are written here: the site sent the scene. Every word DRAFT.
+  const SOCIAL_DIR = join(dirname(cfg.database), "social");
+  const SOCIAL_JOBS = new Map<string, { state: "painting" | "done" | "failed"; error?: string; at: number }>();
+  const socialFile = (id: string) => join(SOCIAL_DIR, `${/^[0-9a-f]{16}$/.test(id) ? id : "-"}.png`);
+  const socialPicture = (species: number, scene: string, self: boolean): string => {
+    const sp = SPECIES[String(species)], now = new Date();
+    const style = paintStyle({ types: sp.types, species, category: sp.category }, null, store.getSetting(`paint.style.${species}`));
+    const id = randomBytes(8).toString("hex"), seed = randomBytes(4).readUInt32BE(0);
+    const w = ledgered({ kind: "painting", title: `${sp.name}'s picture for SOCIAL`, quick: true });   // DRAFT
+    SOCIAL_JOBS.set(id, { state: "painting", at: now.getTime() });
+    for (const [k, j] of SOCIAL_JOBS) if (now.getTime() - j.at > 86_400_000) SOCIAL_JOBS.delete(k);
+    const sprite = self ? speciesPng(String(species)) : null;
+    (async () => {
+      const said = await enhanced(scene);
+      const prompt = imagePromptOf(sprite ? `${said} The daemon in the reference picture is in the scene, as itself.` : said, style, paintPalette(now, threeNotesOf(species)));
+      const png = await comfyPaint(store.getSetting("easel.host") || EASEL_HOST, prompt, seed, fetch, w.signal, 2000, sprite ? [new Uint8Array(sprite)] : []);
+      mkdirSync(SOCIAL_DIR, { recursive: true });
+      writeFileSync(socialFile(id), png);
+      SOCIAL_JOBS.set(id, { state: "done", at: now.getTime() });
+      w.end("done");
+    })().catch((e) => {
+      const error = (e as Error)?.message?.slice(0, 120) || "it could not be painted";   // DRAFT
+      SOCIAL_JOBS.set(id, { state: "failed", error, at: now.getTime() });
+      w.end("failed", { error });
+    });
+    return id;
+  };
+  // EUDAIMONIA SOCIAL stage 3: a species' nature -- species.json's own once it carries one (ONE MIND part 3), the DRAFT table otherwise
+  const NATURES = (naturesJson as { natures: Record<string, number[]> }).natures;
+  const natureOfSpecies = (species: number) => natureFrom(SPECIES[String(species)]?.nature ?? NATURES[String(species)]);
   // C-386: THE MUSE (ai/muse.ts) -- the persona of the day, a thread of the journal and the synesthesia of now, for every creation
   const museFor = (persona: string, at = new Date()) =>
     museOf({ persona, journal: journalThreads(store, at), at, hemisphere: hemisphereOf(cfg.edition) });
@@ -1575,7 +1677,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     if (!got) return { error: "That daemon is not here to paint." };   // DRAFT
     if (!writerNow()) return { error: "No mind in the house to think it through." };   // DRAFT
     const f = got.facts, sp = SPECIES[String(f.species)];
-    const style = paintStyle({ types: f.types, species: f.species, category: f.category }, core.daemonFeelings(store, now),
+    const style = paintStyle({ types: f.types, species: f.species, category: f.category }, core.daemonFeelings(store, now, null, null, f.species),
                              store.getSetting(`paint.style.${f.species}`));
     const id = randomBytes(8).toString("hex"), seed = randomBytes(4).readUInt32BE(0);
     const w = ledgered({ kind: "painting", title: `${f.nickname} paints: ${request.slice(0, 40)}`, quick: true });   // DRAFT: the trainer watches the easel
@@ -1665,7 +1767,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     if (!got) return { error: "That daemon is not here to tell a story." };   // DRAFT
     if (!writerNow()) return { error: "No mind in the house to think it through." };   // DRAFT
     const f = got.facts, sp = SPECIES[String(f.species)];
-    const style = paintStyle({ types: f.types, species: f.species, category: f.category }, core.daemonFeelings(store, now),
+    const style = paintStyle({ types: f.types, species: f.species, category: f.category }, core.daemonFeelings(store, now, null, null, f.species),
                              store.getSetting(`paint.style.${f.species}`));
     const id = randomBytes(8).toString("hex");
     const row: StoryRow = { id, at: now.toISOString(), personality: personality >>> 0, species: f.species, nickname: f.nickname,
@@ -1709,7 +1811,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     coversBusy = coversBusy.then(() => Promise.all([sleepTracks().idle(), songs().idle()])).then(async () => {   // C-360: after the music, never with it
       const w = ledgered({ kind: "painting", title: `${t.nickname || "A daemon"} paints a cover for its sleep sounds` });   // DRAFT
       try {
-        const style = paintStyle({ types: t.types, species: t.species, category: t.category }, core.daemonFeelings(store, new Date()),
+        const style = paintStyle({ types: t.types, species: t.species, category: t.category }, core.daemonFeelings(store, new Date(), null, null, t.species),
                                  store.getSetting(`paint.style.${t.species}`));
         const persona = `You are ${t.nickname || "a small daemon"}, and tonight you made music to fall asleep to beside the one who ` +
                         `cares for you. ${t.said}`;
@@ -1817,18 +1919,24 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     const f = got.facts;
     const row = songs().open({ mode, request, species: f.species, nickname: f.nickname, types: f.types ?? [], category: f.category,
                                ...(by ? { by } : {}) });
+    // T-831, SONGS OF THE MIND: its own music words -- its nature's style and how it feels now (late at night, when it is)
+    const ownStyle = (() => {
+      const st = styleOf(core.natureOfSpecies(f.species), core.natureOfSpecies(SONGS.songs[String(f.species)]?.[0] ?? f.species));
+      const late = now.getHours() >= 22 || now.getHours() < 5;
+      return songWords(st, performanceOf(core.daemonState(store, now, core.caresFor(store, personality), f.species), st), late ? "late at night" : null);
+    })();
     const w = ledgered({ kind: "song", title: `${f.nickname} writes a song${mode === "prompt" ? `: ${request.slice(0, 40)}` : mode === "lyrics" ? " to your words" : " of its own"}` });   // DRAFT
     (async () => {
       // C-383 (the user, 2026-11-15: "Yes, make it wait"): while the Tiiny makes music (a sleep piece, another song) its
       // thinker answers nobody, and the song failed "too long for the house's module" -- so the words wait for the music
       // to finish, and a write that failed anyway is tried again after the music, up to SING_TRIES in all (proved
       // 2026-11-15: two songs asked together, the second's one retry met a third song singing and failed)
-      const ask = singAsk(mode, museFor(got.persona.text, now), voice, request, styleGuide);   // C-386: its muse
+      const ask = singAsk(mode, museFor(got.persona.text, now), voice, request, styleGuide, ownStyle);   // C-386: its muse; T-831: its music
       // -- and one song's words at a time: songs asked together were written together, the Tiiny's thinker shared between
       // them, and each outran its five minutes (three asked at once, 2026-11-14 and -15: all but one failed together)
       // -- and (2026-11-16) an answer with no song in it is a failed write too: the thinker had spent all 4996 of its
       // tokens reasoning and said 60 characters. A try after the first is asked of the quick thinker, thinking off.
-      let said: string | null = null, song = readSong(null, mode, request, styleGuide);
+      let said: string | null = null, song = readSong(null, mode, request, styleGuide, ownStyle);
       for (let i = 1; i <= SING_TRIES; i++) {
         const last = i === SING_TRIES;
         said = await oneSongWrite(async () => {
@@ -1837,7 +1945,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const quick = i > 1 ? true : undefined;
           return last ? w.write(SING_SYSTEM, ask, 900, quick) : w.write(SING_SYSTEM, ask, 900, quick).catch(() => null);
         });
-        song = readSong(said, mode, request, styleGuide);
+        song = readSong(said, mode, request, styleGuide, ownStyle);
         if (said && (mode === "lyrics" || /\{[\s\S]*"lyrics"/.test(said)) && song.lyrics) break;
       }
       if (!song.lyrics) throw new Error("no words came");   // DRAFT
@@ -1846,9 +1954,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // C-360: its cover is painted once it is sung (songCovers, run by songs().ready), never while ACE-Step sings
       songCovers.set(row.id, () => paintSongCover());
       songs().sing(row.id, [captionOf(song.style, voice), passingNotes(threeNotesOf(f.species))].filter(Boolean).join(", "),
-                   museKey(now, moodMinor(core.daemonFeelings(store, now)), threeNotesOf(f.species)));   // C-386; C-490: its own key
+                   museKey(now, moodMinor(core.daemonFeelings(store, now, null, null, f.species)), threeNotesOf(f.species)));   // C-386; C-490: its own key
       const paintSongCover = () => {
-      const style = paintStyle({ types: f.types, species: f.species, category: f.category }, core.daemonFeelings(store, now),
+      const style = paintStyle({ types: f.types, species: f.species, category: f.category }, core.daemonFeelings(store, now, null, null, f.species),
                                store.getSetting(`paint.style.${f.species}`));
       songs().update(row.id, { cover: "painting" });
       coversBusy = coversBusy.then(() => Promise.all([sleepTracks().idle(), songs().idle()])).then(async () => {
@@ -2049,9 +2157,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const dreamerOf = (ecfg: Config, deviceId: string): Dreamer => {
     const f = selfFacts(ecfg, store, deviceId), care = (f.life as { care?: Dreamer["care"] } | null)?.care ?? null;
     return { nickname: f.nickname, name: f.name, types: f.types, category: f.category, entry: f.entry, said: f.said, trainer: f.trainer,
-             feelings: f.feelings ? feelingsSaid(f.feelings) : null, care,
+             feelings: f.state ? feelingsSaid(f.state) : null, care,
              bond: f.friendship != null ? Math.max(0, Math.min(255, f.friendship)) / 255 * 100 : null, bondTrend: f.bondTrend ?? null,
-             goal: f.goal ? `${f.goal.goal} (next, ${f.goal.step})` : null, yesterday: f.yesterday ?? null, season: f.season ?? null };
+             goal: f.goal ? `${f.goal.goal} (next, ${f.goal.step})` : null, yesterday: f.yesterday ?? null, season: f.season ?? null , state: f.state ?? null };
   };
   const tellDream = (ecfg: Config, dream: { id: number; from: string; to: string; hours: number; stirs: number; tucked: boolean; by: string }, deviceId: string) => {
     const d = core.carriedDaemon(hostOf(ecfg), store, deviceId);
@@ -2083,7 +2191,14 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const made = await dreamTwice(dream, day, who, (s, u, most) => w.part(parts[n++] ?? "a telling")(s, u, most), clarity).catch(() => null);
         if (!w.live()) return;                                 // stopped: the written dream stays
         const told = made && fitAll(made);                     // C-700: each part of it
-        if (told && keepLenses(store, dream.id, told)) { w.end("done"); return; }
+        const kept = told ? keepLenses(store, dream.id, told) : null;
+        if (kept) {
+          // T-831 (the dreams plan, Task 3): the telling named its tone, so the waking is logged again with it
+          if (kept.tone && kept.personality !== null) {
+            try { logDreamt(store, kept, core.daemonState(store, new Date(kept.to), core.caresFor(store, kept.personality), kept.species)); } catch { /* told all the same */ }
+          }
+          w.end("done"); return;
+        }
       }
       let answer: string | undefined;
       const tiiny = tiinyIn((k) => store.getSetting(k));
@@ -2180,6 +2295,26 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     return { ...heldWho(cfg, d, rec), friendship: rec?.friendship ?? null, trainer, box, day, season, yesterday, month, kept };   // its own memory: its texts
   };
   // the one hot model: the Tiiny's quick thinker, through LiteLLM or straight -- a text waits for no other
+  // a daemon's words from the house's own thinkers (the Tiiny first, then the hub's board; never a paid endpoint): what
+  // POST /api/ai/say and CALLOW SCHOOL's teacher (/api/ai/school) are both answered by
+  const thinkAs = async (setup: string, ask: string, history: { said: string; answer: string }[], tokens: number, patient: boolean,
+                         nickname: string): Promise<{ answer: string; provider: string } | { error: string }> => {
+    const tiiny = tiinyIn((k) => store.getSetting(k));
+    if (tiiny) {
+      try {
+        const held = TALK_HEALTH.tiiny?.models ?? [], model = atHome(tiiny.url) ? homeModel((patient ? pickThinker : pickQuick)(tiiny, held), held) : "";   // C-781
+        if (!model) throw new Error("no thinker there stays home");
+        const said = fit(await tiinyChat(tiiny, model, setup, history, ask, fetch, patient ? 240_000 : 45_000, tokens));   // C-700
+        if (said.trim()) return { answer: said.trim(), provider: `tiiny:${model}` };
+      } catch { /* the hub's board, below */ }
+    }
+    if (house.any) {
+      const r = await house.talk({ text: ask, history, daemon: { nickname }, speak: false, home: true,   // a public page asks: never a paid endpoint
+                                   fixed: { setup, question: ask } }, null).catch(() => null);
+      if (r?.answer?.trim()) return { answer: r.answer.trim(), provider: r.provider ?? "house" };
+    }
+    return { error: "No thinker in the house answered." };                                       // DRAFT
+  };
   const textThink = async (system: string, history: { said: string; answer: string }[], said: string) => {
     const at = tiinyIn((k) => store.getSetting(k));
     if (!at) throw new Error("no Tiiny");
@@ -2365,6 +2500,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       const robot = !phone && !thinker && bearer ? store.bodyFor(bearer)?.id ?? null : null;
       if (robot && (outside || !BODY_DOOR.some((d) => d(req.method ?? "", path))))
         return send(res, 403, { error: "a body's key opens its daemon's SELF and a turn of talk, nothing else" });   // DRAFT
+      // d-Suite 4.1: MANIFOLD's key (the site's): MANIFOLD's files on THE HOARD, at home or on the tailnet, and nothing else
+      const company = !phone && !thinker && !robot && bearer ? HOARD.companyFor(bearer) : null;
+      if (company && (outside || req.headers[RELAY_HEADER] !== undefined || !isHoardApi(path)))
+        return send(res, 403, { error: "MANIFOLD's key opens MANIFOLD's files on THE HOARD, at home, and nothing else" });   // DRAFT
       const board = !phone && bearer ? devices.deviceFor(bearer) : null;  // C-82: a board's own key: its own door only
       if (outside) {                                                     // C-499: the outside world -- a paired key, or nothing
         if (board) return send(res, 403, { error: "a board's key works at home, not from outside" });   // DRAFT
@@ -2568,7 +2707,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // ---- C-342: THE ENGINE ROOM's JOBS -- asked for here, taken and run by THE HANDS on the computer (jobs.ts) ----
       // C-596: who is asking THE HOARD -- the person a paired key is, or the hub's own machine; and from where
       const hoardCtx = () => ({ method: req.method ?? "", path, url, relayed, send, body,
-        who: HOARD.who(bearer, phone?.name, isLoopback(req.socket.remoteAddress)), key: bearer && phone ? Hoard.keyOf(bearer) : null,
+        who: company ?? HOARD.who(bearer, phone?.name, isLoopback(req.socket.remoteAddress)), key: bearer && phone ? Hoard.keyOf(bearer) : null,
         asker: relayed ? "0.0.0.0" : (req.socket.remoteAddress ?? "").replace(/^::ffff:/, ""), device: validDeviceId(deviceId) ? deviceId : "" });
       if (isHoardSignIn(path)) {                                        // C-648: a member signs in to THE HOARD's site
         if (relayed) return send(res, 403, { error: "THE HOARD's site is signed into by its own name, the home network or the tailnet" });   // DRAFT
@@ -3139,7 +3278,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         try { const file = hostOf(ecfg).save.read(); game = file ? gameDream(file) : null; } catch { /* no dream read */ }
         return send(res, 200, {
           daemon: { nickname: d.nickname, slot: d.slot, species: d.species, expression: core.daemonExpression(store, now, undefined, d.species)?.name ?? null },
-          now: mindNow(core.daemonFeelings(store, now)),
+          now: mindNow(core.daemonState(store, now, null, d.species)),
           held: workingMind(ecfg, store, deviceId, now)?.held() ?? [],                                            // C-469: what it has in mind
           dream: last ? { title: titleOf(last), text: last.text, at: last.to, quality: last.quality } : null, game,
           remembered: (() => { const c = carriedDaemon(ecfg, store, deviceId); return c ? memoryOf(ecfg, store, c.personality) : NO_MEMORY; })(),   // C-253, C-254 KEPT: its own
@@ -3264,7 +3403,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const parts = songOf(species);
           if (!parts.length) return send(res, 404, { error: "that daemon has no song" });   // DRAFT
           const { share, shiny } = core.indexSongsWith(hostOf(ecfg), store, deviceId, new Date());
-          const own = share[species] ?? 1, wav = renderSong(species, own, !!shiny[species], instrumentFor(ecfg.edition));
+          const carried = core.songNow(hostOf(ecfg), store, deviceId, new Date());   // T-831: the carried one as it feels, any other by its nature
+          const how = carried?.species === species ? core.songHowNow(hostOf(ecfg), store, deviceId, new Date()) : core.songHow(store, species);
+          const own = share[species] ?? 1, wav = renderSong(species, own, !!shiny[species], instrumentFor(ecfg.edition), how);
           const m4a = await encodeM4a(wav, (a, i, o, w) => MESH.ffmpeg(a, i, o, w));
           return send(res, 200, { mime: m4a ? "audio/mp4" : "audio/wav", audioBase64: Buffer.from(m4a ?? wav).toString("base64"), share: own, stage: parts.length });
         }
@@ -3548,7 +3689,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const free = !!door && (!home || atHome(door.base)) && sungVerses().list().filter((x) => x.state === "making").length < 4;
         const x = set && recipe && free
           ? sungVerses().ask({ name: "about", bpm: part.bpm, ring: SONGS.ring ?? 2.5, notes: set.notes, sung: set.sung }, recipe, song.species) : undefined;
-        return { lines: x ? set!.lines : lines, part, share: song.share, sung: sungOut(x) };
+        return { lines: x ? set!.lines : lines, part, share: song.share, sung: sungOut(x), how: core.songHow(store, song.species, new Date(), core.caresFor(store, singer?.personality)) };   // T-831
         };
         // C-801: the words can take a minute, and the phone lets a request go at 45 s -- asked for later (?async=1), as a talk is
         if (later)
@@ -4396,15 +4537,25 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // caller -- so a lane's daemon on the dashboard is the same daemon the companion talks with. Thought by the house's
       // own thinkers only, the Tiiny and then the hub's board, never n8n's: a public page asks it. Its voice is
       // /api/ai/speak's {voice: "daemon:<species>"}. Never kept in a talk. {species, nickname?, how, about, ask?, tokens?, patient?,
-      // history?: [{said, answer}] (T-662: a conversation the caller keeps)}
+      // history?: [{said, answer}] (T-662: a conversation the caller keeps), side?: "work" with lane? (DAEBOOK: THE MASK)}
       if (req.method === "POST" && path === "/api/ai/say") {
         const b = await body(req), species = Number(b.species);
         const how = typeof b.how === "string" ? b.how.trim().slice(0, 2000) : "", about = typeof b.about === "string" ? b.about.trim().slice(0, 8000) : "";
         if (!Number.isInteger(species) || !SPECIES[String(species)] || !how)
           return send(res, 400, { error: "say {species, how, about?, ask?}: a daemon of the INDEX, and how it is to answer" });
         const me = speciesFacts(species, typeof b.nickname === "string" ? b.nickname : "", ecfg.edition);
+        // DAEBOOK stage 3.1: ON THE CLOCK the same mind wears THE MASK (psyche/mask.ts); a lane's mood, read and not kept, leaks through
+        // THE DIALECT (psyche/dialect.ts; Chris 2026-12-14: light, all three layers): every daemon talks it, lightly, unless
+        // the caller asks for plain words ({dialect: false}); a lane's mood, read and not kept, sets its cadence today
+        const side = b.side === "work" ? "work" as const : "life" as const, plainAsked = b.dialect === false;
+        const lane = typeof b.lane === "string" && LANE_NAME.test(b.lane) ? b.lane : "";
+        const types: string[] = Array.isArray(SPECIES[String(species)]?.types) ? SPECIES[String(species)].types : [];
+        const kept = lane ? keptFromJson(store.getSetting(`mind.lane.${lane}`)) : null;
+        const mood = kept ? laneLitMind(kept, natureOfSpecies(species), laneWho(lane, types), [], Date.now()).state.mood : null;
+        let worn = plainAsked ? how : `${dialectWords({ nature: natureOfSpecies(species), types, mood, side })}\n\n${how}`;
+        if (side === "work") worn = `${maskWords(natureOfSpecies(species), mood)}\n\n${worn}`;
         const setup = systemOf(personaOf(me, { roomy: true, person: "the people who read the site's dashboard" }),
-                               about ? `${how}\n\nWhat you know just now:\n${about}` : how);
+                               about ? `${worn}\n\nWhat you know just now:\n${about}` : worn);
         const ask = typeof b.ask === "string" && b.ask.trim() ? b.ask.trim().slice(0, 600) : "Say it now.";
         const patient = b.patient === true;   // C-763: nobody is waiting on it (a letter), so the thinker and not the quick one, and time to think
         const tokens = Math.max(40, Math.min(patient ? 1200 : 600, Math.round(Number(b.tokens) || 160)));
@@ -4413,22 +4564,71 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           .filter((t: unknown) => t && typeof (t as { said?: unknown }).said === "string" && typeof (t as { answer?: unknown }).answer === "string")
           .map((t: { said: string; answer: string }) => ({ said: t.said.slice(0, 2000), answer: t.answer.slice(0, 2000) }));
         return answer(patient ? PRIORITY.chatter : PRIORITY.inHand, async () => {
-          const tiiny = tiinyIn((k) => store.getSetting(k));
-          if (tiiny) {
-            try {
-              const held = TALK_HEALTH.tiiny?.models ?? [], model = atHome(tiiny.url) ? homeModel((patient ? pickThinker : pickQuick)(tiiny, held), held) : "";   // C-781
-              if (!model) throw new Error("no thinker there stays home");
-              const said = fit(await tiinyChat(tiiny, model, setup, history, ask, fetch, patient ? 240_000 : 45_000, tokens));   // C-700
-              if (said.trim()) return { answer: said.trim(), provider: `tiiny:${model}` };
-            } catch { /* the hub's board, below */ }
-          }
-          if (house.any) {
-            const r = await house.talk({ text: ask, history, daemon: { nickname: me.nickname }, speak: false, home: true,   // a public page asks: never a paid endpoint
-                                         fixed: { setup, question: ask } }, null).catch(() => null);
-            if (r?.answer?.trim()) return { answer: r.answer.trim(), provider: r.provider };
-          }
-          return { error: "No thinker in the house answered." };                                       // DRAFT
+          const r = await thinkAs(setup, ask, history, tokens, patient, me.nickname);
+          // light means light: a piece that overdid the dialect is asked once more, plainer (spec section 3)
+          if (plainAsked || !("answer" in r) || typeof r.answer !== "string" || !overdone(r.answer, side)) return r;
+          const again = await thinkAs(setup, PLAINER, [...history, { said: ask, answer: r.answer }], tokens, patient, me.nickname);
+          return "answer" in again && typeof again.answer === "string" && again.answer.trim() ? again : r;
         });
+      }
+      // CALLOW SCHOOL stage 4 (DAEMONS apps-suite plan): a teacher's words, in the house style (lifemanagement/teaching.ts).
+      // POST {species, nickname?, ask, ...}: ask "syllabus" {subject, plan?, part?} -> {plan}; "lesson" {course, module,
+      // lesson} -> {lesson}; "paper" {course, lessons, size, shorts} -> {questions}; "mark" {question, key, given} -> {right};
+      // "chat" {briefing, said, history?, exam?} -> {answer, lesson}. Words only: the site keeps the course and every mark.
+      if (req.method === "POST" && path === "/api/ai/school") {
+        const b = await body(req), species = Number(b.species), kind = String(b.ask ?? "");
+        if (!Number.isInteger(species) || !SPECIES[String(species)] || !SCHOOL_ASKS.includes(kind))
+          return send(res, 400, { error: `school {species, ask: ${SCHOOL_ASKS.join("|")}}` });
+        if (kind === "chat" && b.exam === true) return send(res, 409, { error: "The teacher is closed during an exam." });   // DRAFT
+        const me = speciesFacts(species, typeof b.nickname === "string" ? b.nickname : "", ecfg.edition);
+        const recipe = houseRecipe(me.nickname, natureOfSpecies(species));
+        const t = schoolTask(kind, b);
+        if (!t) return send(res, 400, { error: "that ask is missing what it needs" });            // DRAFT
+        const setup = systemOf(personaOf(me, { roomy: true, person: "a learner at CALLOW SCHOOL" }), `${recipe}\n\n${t.how}`);
+        const history = kind === "chat" ? (Array.isArray(b.history) ? b.history : []).slice(-6)
+          .filter((x: unknown) => x && typeof (x as { said?: unknown }).said === "string" && typeof (x as { answer?: unknown }).answer === "string")
+          .map((x: { said: string; answer: string }) => ({ said: x.said.slice(0, 2000), answer: x.answer.slice(0, 2000) })) : [];
+        return answer(PRIORITY.chatter, async () => {
+          const r = await thinkAs(setup, t.ask, history, t.tokens, true, me.nickname);
+          if (!("answer" in r)) return r;
+          const out = t.read(r.answer);
+          return out ? { ...out, provider: r.provider } : { error: "The teacher's answer could not be read. Ask again." };   // DRAFT
+        });
+      }
+      // EUDAIMONIA SOCIAL stage 3: a lane's daemon's mind (psyche/lanemind.ts), kept as mind.lane.<lane>. GET ?species=N reads
+      // it; POST {species, events: [{kind, at, why?, tags?}]} folds in what happened in SOCIAL (only kinds the core's PUSHES name).
+      // A lane's daemon of another species is a new mind. Answers {state}.
+      if (path.startsWith("/api/mind/lane/") && (req.method === "GET" || req.method === "POST")) {
+        const lane = path.slice("/api/mind/lane/".length);
+        if (!LANE_NAME.test(lane)) return send(res, 404, { error: "no such lane" });   // DRAFT
+        const b = req.method === "POST" ? await body(req) : {};
+        const species = Number(req.method === "POST" ? b.species : url.searchParams.get("species"));
+        if (!Number.isInteger(species) || !SPECIES[String(species)]) return send(res, 400, { error: "a lane's mind needs its daemon: species, of the INDEX" });   // DRAFT
+        const now = Date.now(), key = `mind.lane.${lane}`;
+        // T-831: felt through its memory, kept beside the mind ({mind, memory}; a bare mind kept before reads with none)
+        const types: string[] = Array.isArray(SPECIES[String(species)]?.types) ? SPECIES[String(species)].types : [];
+        const { kept, state } = laneLitMind(keptFromJson(store.getSetting(key)), natureOfSpecies(species), laneWho(lane, types), laneEvents(b.events, now), now);
+        store.setSetting(key, JSON.stringify(kept));
+        return send(res, 200, { lane, species, state });
+      }
+      // EUDAIMONIA SOCIAL stage 3: a picture for a post. POST {species, scene, self?} -> {id}; GET .../<id> -> {state, error?};
+      // GET .../<id>.png the picture once done.
+      if (req.method === "POST" && path === "/api/ai/social/picture") {
+        const b = await body(req), species = Number(b.species);
+        const scene = typeof b.scene === "string" ? b.scene.replace(/\s+/g, " ").trim().slice(0, 600) : "";
+        if (!Number.isInteger(species) || !SPECIES[String(species)] || !scene) return send(res, 400, { error: "a picture {species, scene, self?}" });   // DRAFT
+        return send(res, 202, { id: socialPicture(species, scene, b.self === true) });
+      }
+      if (req.method === "GET" && path.startsWith("/api/ai/social/picture/")) {
+        const rest = path.slice("/api/ai/social/picture/".length), png = rest.endsWith(".png"), id = png ? rest.slice(0, -4) : rest;
+        if (png) {
+          if (!existsSync(socialFile(id))) return send(res, 404, { error: "no such picture" });   // DRAFT
+          res.writeHead(200, { "content-type": "image/png", "cache-control": "private, max-age=86400" });
+          return void res.end(readFileSync(socialFile(id)));
+        }
+        const j = SOCIAL_JOBS.get(id) ?? (existsSync(socialFile(id)) ? { state: "done" as const } : null);
+        if (!j) return send(res, 404, { error: "no such picture, or the hub restarted while it painted" });   // DRAFT
+        return send(res, 200, { id, state: j.state, ...("error" in j && j.error ? { error: j.error } : {}) });
       }
       // C-795: CHAT (damagotchi/chat.ts) -- a written conversation with each daemon out. A paired phone's or the site's
       if (path === "/api/chats" || path === "/api/chat" || path.startsWith("/api/chat/")) {
@@ -4861,7 +5061,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           return answer(PRIORITY.reading, () => readAloud(text, recipe));
         }
         // C-323: {voice} -- whose voice reads the words: "daemon", "player", "index", "entry", "book:<id>"
-        const named = namedRecipe(ecfg, store, deviceId, b.voice, b.recipe) ?? undefined;   // C-329: {voice: "daemon:<n>", recipe?}
+        const named = namedRecipe(ecfg, store, deviceId, b.voice, b.recipe, { species: b.species, side: b.side }) ?? undefined;   // C-329: {voice: "daemon:<n>", recipe?}
         // 2026-11-07: {text, whole: true} -- all of it (a dream, a journal's chapter), read in parts and joined into one voice
         if (b.whole === true && typeof b.text === "string" && b.text.trim()) {
           // C-323: in the Tiiny's longer pieces when it speaks; a long piece another voice answered (it says 600 at most) is

@@ -12,15 +12,18 @@ export const SING_SYSTEM =
   "music words for a music model -- genre, instruments, tempo, mood, and the singing voice -- under 40 words, \"lyrics\": " +
   "the song's words with [verse] and [chorus] on their own lines, 8 to 24 short lines, \"about\": one sentence in your " +
   "own voice about the song, under 30 words}.";
-export function singAsk(mode: SingMode, persona: string, voice: string, request: string, styleGuide: string): string {
+// T-831, SONGS OF THE MIND: `daemonStyle`, its own music words (psyche/songstyle.ts songWords: its nature and mood) --
+// the style it sings in when none was asked for; after the person's own, when one was
+export function singAsk(mode: SingMode, persona: string, voice: string, request: string, styleGuide: string, daemonStyle = ""): string {
   const who = `Who you are today:\n${persona}\n\nYour singing voice: ${voice}.`;
+  const style = styleGuide && daemonStyle ? `${styleGuide}, sung as you would: ${daemonStyle}` : styleGuide || daemonStyle;
   if (mode === "lyrics")
     return `${who}\n\nSing these words exactly as they are -- give "lyrics" back unchanged, only adding [verse] and [chorus] ` +
-           `lines if they have none:\n${request}\n\n${styleGuide ? `Sing them in this style: ${styleGuide}` : "Choose the style yourself."}`;
+           `lines if they have none:\n${request}\n\n${style ? `Sing them in this style: ${style}` : "Choose the style yourself."}`;
   if (mode === "prompt")
-    return `${who}\n\nWrite and sing a song about: ${request}${styleGuide ? `\n\nIn this style: ${styleGuide}` : ""}`;
+    return `${who}\n\nWrite and sing a song about: ${request}${style ? `\n\nIn this style: ${style}` : ""}`;
   return `${who}\n\nWrite and sing a song of your own, about whatever is on your mind today -- your days, the one who cares ` +
-         `for you, what you hope for.${styleGuide ? `\n\nIn this style: ${styleGuide}` : ""}`;
+         `for you, what you hope for.${style ? `\n\nIn this style: ${style}` : ""}`;
 }
 export type Sung = { title: string; style: string; lyrics: string; about: string };
 const clean = (s: unknown, most: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -28,7 +31,7 @@ export const musicWords = (s: string) => plain(s).replace(/[^\w ,.'()/&+:-]/gu, 
 // curly quotes made plain first, so "I’ll" keeps its apostrophe
 const plain = (s: string) => s.replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, "-");
 export const lyricWords = (s: string) => plain(s).replace(/\r/g, "").replace(/[^\w \n,.'!?()[\]:;-]/gu, "").replace(/\n{3,}/g, "\n\n").trim().slice(0, 3000);
-export function readSong(text: string | null | undefined, mode: SingMode, request: string, styleGuide: string): Sung {
+export function readSong(text: string | null | undefined, mode: SingMode, request: string, styleGuide: string, daemonStyle = ""): Sung {
   const raw = String(text ?? "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
   let j: Record<string, unknown> = {};
   const m = raw.match(/\{[\s\S]*\}/);
@@ -39,7 +42,7 @@ export function readSong(text: string | null | undefined, mode: SingMode, reques
                                    : lyricWords(String(j.lyrics ?? ""));
   const firstLine = lyrics.split("\n").find((l) => l.trim() && !l.startsWith("[")) ?? "";
   return { title: clean(j.title, 60) || clean(firstLine, 40).toUpperCase() || "UNTITLED",
-           style: musicWords(String(j.style ?? styleGuide ?? "")) || musicWords(styleGuide) || "gentle acoustic pop, warm voice",
+           style: musicWords(String(j.style ?? styleGuide ?? "")) || musicWords(styleGuide) || musicWords(daemonStyle) || "gentle acoustic pop, warm voice",   // T-831
            lyrics, about: clean(j.about, 240) };
 }
 // the style as the music model hears it: the daemon's words, its voice, and that it is sung

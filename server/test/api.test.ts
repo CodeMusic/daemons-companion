@@ -208,6 +208,18 @@ describe("the true voice, and the voices' generation (C-303)", () => {
     expect(asked[0].input).toContain("Four is a longer sentence");
   });
 
+  it("says a lane's post in its daemon's voice, composed on the clock (HEAR IT)", async () => {
+    await post("/api/talk/settings", { tiiny: { url: tiinyBase, tts: "tiiny-voice", model: "tiiny-9b" } });
+    const { MASK_VOICE } = await import("../src/psyche/mask.js");
+    asked.length = 0;
+    const life = await post("/api/ai/speak", { text: "Found a quiet bench by the river.", voice: "lane:art", species: 1 });
+    expect(life.final).toBe(true);
+    expect(asked.at(-1)?.instructions).toContain("Not a human adult");     // a daemon's recipe, not the INDEX's
+    expect(asked.at(-1)?.instructions).not.toContain(MASK_VOICE);
+    await post("/api/ai/speak", { text: "Shipped the fix.", voice: "lane:art", species: 1, side: "work" });
+    expect(asked.at(-1)?.instructions).toContain(MASK_VOICE);
+  });
+
   it("tells the generation on its own, and MAKE THE VOICES AGAIN moves it", async () => {
     expect((await get("/api/voices/generation")).generation).toBe("3.0");
     const t = await post("/api/talk/settings", { voicesAgain: true });

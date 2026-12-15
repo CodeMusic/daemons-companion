@@ -47,7 +47,7 @@ enum Place {
   static func site(_ p: String) -> String? { p.hasPrefix("site:") ? String(p.dropFirst(5)) : nil }
   static func tab(_ p: String) -> String? { p.hasPrefix("tab:") ? String(p.dropFirst(4)) : nil }
   static let siteNames = ["gate": "THE GATE", "dashboard": "THE DASHBOARD", "eudaimonia": "EUDAIMONIA", "engine": "THE ENGINE ROOM", "hoard": "THE HOARD",
-                          "blog": "THE BLOG", "downdrift": "DOWNDRIFT", "projects": "PROJECTS"]
+                          "blog": "THE BLOG", "downdrift": "DOWNDRIFT", "projects": "PROJECTS", "social": "SOCIAL"]
   static let tabSymbols = ["today": "sun.horizon.fill", "game": "gamecontroller.fill", "daemon": "pawprint.fill", "journey": "map.fill",
                            "library": "books.vertical.fill", "you": "person.fill", "places": "mappin.and.ellipse", "aether": "sparkles",
                            "settings": "gearshape.fill", "dev": "chevron.left.forwardslash.chevron.right"]

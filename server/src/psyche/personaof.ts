@@ -36,6 +36,7 @@ export type PersonaFacts = {
   care?: CareFacts | null;    // C-266's care, 0..100 each
   goals?: { goal: string; step?: string }[];   // what its person is working on
   dream?: string;             // last night's
+  motif?: string;             // T-831 (the dreams plan, Task 5): a sign that keeps coming back in its dreams
   day?: DayFacts | null;      // the Xenith day: the virtue over its shadow, the chakra (C-73)
   voice?: string;             // the recipe it speaks in, made by its own companion (a trainer's own kept there)
   met?: Met | null;           // C-762
@@ -88,7 +89,7 @@ export function factsFrom(raw: unknown, edition = "CONTENT"): PersonaFacts | nul
   const level = Number(c.level);
   const gender = c.gender === "male" || c.gender === "female" || c.gender === "none" ? c.gender as Gender : base.gender;   // C-359: its own companion knows
   return { ...base, gender, level: Number.isFinite(level) ? Math.max(1, Math.min(100, Math.round(level))) : null,
-           mood: clip(c.mood, 30) || undefined, care, goals, dream: clip(c.dream, 240) || undefined, day,
+           mood: clip(c.mood, 30) || undefined, care, goals, dream: clip(c.dream, 240) || undefined, motif: clip(c.motif, 40) || undefined, day,
            voice: clip(c.voice, 600) || undefined, ...(Array.isArray(c.inMind) ? { inMind: mindOf(c.inMind) } : {}) };
 }
 
@@ -121,6 +122,7 @@ export function personaOf(f: PersonaFacts, o: { roomy?: boolean; person?: string
     f.met?.by ? `${f.met.by} found you${f.met.place ? ` at ${f.met.place}` : ""}; from there you were brought out of ${f.met.region ?? "the game"} into this world, the people's own.` : "",
     f.mood || care ? `Today you feel ${[f.mood, care].filter(Boolean).join("; ")}.` : "",
     f.dream ? `Last night you dreamt: ${f.dream}` : "",
+    f.motif ? `Something keeps coming back in your dreams: ${f.motif.toLowerCase()}. You do not know why.` : "",   // T-831, DRAFT
     f.day ? `Today is ${f.day.day}${f.day.theme ? `, a day of ${f.day.theme}` : ""}: its virtue is ${f.day.virtue}, held over its shadow, ${f.day.shadow}; its centre is the ${f.day.chakra}.` : "",
     f.inMind?.length ? `You have in mind just now: ${f.inMind.map((m) => m.words).join("; ")}.` : "",
     goals.length ? `Your person is working on: ${goals.map((g) => g.step ? `${g.goal} (next: ${g.step})` : g.goal).join("; ")}.` : "",

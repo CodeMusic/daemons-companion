@@ -45,7 +45,7 @@ import schoolJson from "../data/school.json" with { type: "json" };
 const GROVES = grovesJson, SCHOOL = schoolJson;
 import { readIndex } from "./game/save/index.js";
 import { bubblesHeard, bubblesNow, giveNews, markBubble } from "./core.js";   // C-803
-import { indexOf, artName, awayNow, careGiven, indexSongsWith, songNow, trainSong, careOwner, tendedBy, caresFor, soundings, carriedDaemon, daemonExpression, daemonFeelings, daemonLife, doStep, ENTRY_LIMIT, entry, grown, setWalk, skyOf, sync, today, walk, type Host } from "./core.js";
+import { indexOf, artName, awayNow, careGiven, indexSongsWith, songNow, songHow, songHowNow, trainSong, careOwner, tendedBy, caresFor, soundings, carriedDaemon, daemonExpression, daemonState, daemonFeelings, daemonLife, doStep, ENTRY_LIMIT, entry, grown, setWalk, skyOf, sync, today, walk, type Host } from "./core.js";
 
 const SPECIES = speciesJson as unknown as Record<string, any>;
 
@@ -54,7 +54,7 @@ export type Reply = { status: number; body: unknown };
 
 const STEP = /^\/api\/steps\/(\d+)\/(done|undo)$/, SPECIES_ID = /^\/api\/species\/(\d+)$/, CARE = /^\/api\/daemon\/(feed|water|train|sleep|wake)$/;
 import { ACTS, castsSince, sendCast, takeCast, type Via } from "./devices/broadcast.js";   // C-134
-import { centreOf, checkNight, dayOfDream, dreamAuthors, dreamBooks, dreamsOf, keepNight, rested, titleOf, type Dream } from "./damagotchi/dreams.js";   // C-200; C-308: titleOf; T-531: dayOfDream; C-412: centreOf
+import { centreOf, checkNight, dayOfDream, dreamAuthors, dreamBooks, dreamsOf, keepNight, logDreamt, rested, titleOf, type Dream } from "./damagotchi/dreams.js";   // C-200; C-308: titleOf; T-531: dayOfDream; C-412: centreOf
 import { askFind, checkFix, fixesOf, walkedSince, keepFix, type Fix } from "./where.js";   // C-174
 import { bondAdd, evolvedOf } from "./damagotchi/evolve.js";
 import { boardSong, setTry, songOf, SONGS, summonsFor, triesOf, wordsOf } from "./damagotchi/ownsong.js";   // C-418; C-419 (3): summonsFor
@@ -188,7 +188,8 @@ export function route(h: Host, store: Store, a: Ask, now = new Date()): Reply {
     // C-418: its own song now, and the part it is learning -- for the widget, which draws and sings TRAIN on its own
     if (path === "/api/daemon/song") {
       const s = songNow(h, store, deviceId, now);
-      return ok(s ? { ...s, part: songOf(s.species, s.shiny).at(-1) ?? null, window: SONGS.window, candidates: SONGS.static.candidates,
+      return ok(s ? { ...s, part: songOf(s.species, s.shiny).at(-1) ?? null, how: songHowNow(h, store, deviceId, now),   // T-831: as it feels now
+                      window: SONGS.window, candidates: SONGS.static.candidates,
                       floor: SONGS.static.floor, chord: SONGS.static.chord ?? 2, cents: SONGS.static.cents ?? 9,
                       trueCents: SONGS.static.trueCents ?? 6 } : null);   // DAEMONS T-611: the static's chord
     }
@@ -313,9 +314,11 @@ export function route(h: Host, store: Store, a: Ask, now = new Date()): Reply {
     }   // T-423: THE SUBTLE LAYER, once found (?preview=1, a bench check)
     if (path === "/api/index") {                                        // C-24: the save's own INDEX, OPUS's margins with it
       const ix = readIndex(save, h.edition), known = indexSongsWith(h, store, deviceId, now);
+      const carriedNow = songNow(h, store, deviceId, now), carriedHow = songHowNow(h, store, deviceId, now);
       // C-419: a bound daemon with a song carries how much of its own part the INDEX sings (1, whole); C-482: a shiny's
       return ok({ ...ix, hemisphere: hemisphereOf(h.edition), entries: ix.entries.map((e) => (e.bound && songOf(e.species).length
-        ? { ...e, song: known.share[e.species] ?? 1, ...(known.shiny[e.species] ? { shiny: true } : {}) } : e)) });
+        ? { ...e, song: known.share[e.species] ?? 1, ...(known.shiny[e.species] ? { shiny: true } : {}),
+            how: e.species === carriedNow?.species ? carriedHow : songHow(store, e.species, now) } : e)) });   // T-831: its nature; the carried one's mood too
     }
     // C-199 (3): the INDEX as a watch reads it -- every daemon met, in a line each; then one entry at a time (its picture
     // is /api/device/art?species=, its voice the reading's, kept on the card once heard)
@@ -609,7 +612,7 @@ function lifeNow(h: Host, store: Store, deviceId: string, now: Date): Reply {
   const mask = !!(d && save && readSubtle(save).held && maskOf(store, now).mask);   // C-357, THE MASK
   return ok({ ...lf, expression: daemonExpression(store, now, lf, d?.species ?? null, who), grown: d ? grown(d, store) : null, level: d?.level ?? null,
             thrive: thriveOf(store, now), vesselUnder, mask, maskUnder: mask ? MASK_UNDER : null,
-            song: songNow(h, store, deviceId, now),                                     // C-418: its own song, as it knows it
+            song: ((sn) => (sn ? { ...sn, how: songHowNow(h, store, deviceId, now) } : null))(songNow(h, store, deviceId, now)),   // C-418: its own song, as it knows it; T-831: as it feels now
             measures: measuresOf(mealsIn(store.interactionsSince(new Date(now.getTime() - 48 * 3600000), who)), now),   // C-636: beside FED and WATERED
             maskEyes: mask && form !== null ? faceOf(artName(form))?.eyes ?? null : null,
             eyes: form !== null ? faceOf(artName(form))?.eyes ?? null : null });   // C-555: for a reverie's spirals   // C-119; C-207: the week, for the den's glow and marks; C-357: its eyes, checked (faces.json)
@@ -658,7 +661,14 @@ export function takeNight(h: Host, store: Store, detail: string, deviceId: strin
   const n = checkNight({ from: new Date(from * 1000), to: new Date(to * 1000), stirs, tucked: tucked === 1 });
   if (typeof n === "string") return n;
   const d = carriedDaemon(h, store, deviceId);
-  const dream = keepNight(store, n, { nickname: d?.nickname ?? "", species: d?.species ?? 0, personality: d?.personality ?? null, device: deviceId });
+  // T-831 (the dreams plan): the mind it wakes in -- its written dream is chosen to fit it (Task 4), and what it wakes
+  // from moves it a little, once for each new dream (Task 3)
+  let st: ReturnType<typeof daemonState> | null = null;
+  try { st = d ? daemonState(store, new Date(n.to), caresFor(store, d.personality), d.species) : null; } catch { /* written by the hash */ }
+  const dream = keepNight(store, n, { nickname: d?.nickname ?? "", species: d?.species ?? 0, personality: d?.personality ?? null, device: deviceId }, st);
+  if (d && !store.getSetting(`dream.woke.${dream.id}`)) {
+    try { logDreamt(store, dream, st); store.setSetting(`dream.woke.${dream.id}`, "1"); } catch { /* the night is kept */ }
+  }
   // one rested night a day toward the bond, by the day it ended -- nights sent without a key cannot pump it (the review)
   const restedDay = `dream.restedDay.${d?.personality ?? 0}.${new Date(n.to).toLocaleDateString("en-CA")}`;
   if (d && rested(n) && !store.getSetting(`dream.rested.${dream.id}`) && !store.getSetting(restedDay)) {

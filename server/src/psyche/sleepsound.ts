@@ -21,6 +21,8 @@
 import { cleanStyle, DAEMON_MUSIC, REVERIE_MUSIC, type ReverieKind, type ReverieSide } from "./reverie.js";   // C-554
 import { Synesthesia } from "./synesthesia.js";
 import { notesOf, passingNotes } from "./palette.js";   // C-490: its own key
+import { performanceOf, styleOf } from "./songstyle.js";   // T-831
+import type { Nature, State } from "./mind/types.js";
 
 export type SleepContext = {
   species?: number | null;
@@ -31,6 +33,10 @@ export type SleepContext = {
   feelings?: { glad?: number; mad?: number; sad?: number; calm?: number; restless?: number } | null;
   care?: { rest: number; hunger: number; thirst: number; companionship: number } | null;
   month?: number | null;   // 1..12, C-386: the key's month (now's, when unsaid)
+  // T-831, SONGS OF THE MIND: its nature (OCEAN) and how it feels (ONE MIND's State). Given, they choose the piece's mood
+  // and add its family and era to the room; not given, the piece is exactly as before.
+  nature?: Nature | null;
+  state?: Pick<State, "mood" | "base" | "restless"> | null;
 };
 
 export type SleepRecipe = {
@@ -89,6 +95,17 @@ const MOOD: Record<ReturnType<typeof moodBand>, { words: string; minor: boolean;
   still: { words: "peaceful, still, dreamy", minor: false, bpm: 56 },
 };
 
+// T-831: a State's tag, as the bands a sleep piece is made for (RESTLESS, felt strongly, its own)
+export const SLEEP_BPM_MOST = 66;
+export function bandOfTag(tag: string, restless = 0): ReturnType<typeof moodBand> {
+  if (restless >= 6) return "restless";
+  if (["euphoric", "warm", "triumphant"].includes(tag)) return "glad";
+  if (["melancholic", "joyless", "lonely", "adrift", "flat", "listless"].includes(tag)) return "sad";
+  if (tag === "anxious") return "afraid";
+  if (tag === "furioso") return "cross";
+  return "still";
+}
+
 // a cheap stable hash (FNV-1a), so the key and the seed are the same on the phone and the hub
 export function fnv(s: string): number {
   let h = 0x811c9dc5;
@@ -99,7 +116,9 @@ export function fnv(s: string): number {
 export function sleepRecipe(c: SleepContext, image?: string | null): SleepRecipe {
   const types = typesOf(c.types).filter((t) => TYPE_SOUND[t]);
   const room = types.length ? TYPE_SOUND[types[0]] + (types[1] && types[1] !== types[0] ? `, a touch of ${TYPE_SOUND[types[1]].split(",")[0]}` : "") : DEFAULT_SOUND;
-  const mood = moodBand(c.feelings), m = MOOD[mood];
+  const style = c.nature || c.state ? styleOf(c.nature ?? null) : null;
+  const perf = c.state && style ? performanceOf(c.state, style) : null;
+  const mood = perf ? bandOfTag(perf.tag, c.state?.restless ?? 0) : moodBand(c.feelings), m = MOOD[mood];
   const care = c.care;
   const rest = care ? band3(care.rest, 30, 70) : 1, near = care ? band3(care.companionship, 30, 70) : 1;
   const thirsty = !!care && care.thirst >= 60, hungry = !!care && care.hunger >= 60;
@@ -112,11 +131,14 @@ export function sleepRecipe(c: SleepContext, image?: string | null): SleepRecipe
   const own = notesOf(c.species);
   const keyscale = own ? Synesthesia.keyscale(own.key, own.key.minor) : Synesthesia.keyscale(Synesthesia.month(month), m.minor);
   const picture = (image ?? "").replace(/[^\w ,'-]/g, "").trim().slice(0, 80);
-  const caption = [room, m.words, ...carry, closeness, passingNotes(own), picture, ALWAYS].filter(Boolean).join(", ");
-  const bands = { types: types.join("/") || "none", mood, rest: ["worn", "rested", "fresh"][rest], near: ["far", "near", "close"][near],
-                  thirsty: thirsty ? "yes" : "no", hungry: hungry ? "yes" : "no" };
+  const feel = perf && perf.tag !== "calm" ? perf.tag : "", kind = style ? `touches of ${style.family}, ${style.era}` : "";   // T-831
+  const caption = [room, kind, m.words, feel, ...carry, closeness, passingNotes(own), picture, ALWAYS].filter(Boolean).join(", ");
+  const bands: Record<string, string> = { types: types.join("/") || "none", mood, rest: ["worn", "rested", "fresh"][rest], near: ["far", "near", "close"][near],
+                  thirsty: thirsty ? "yes" : "no", hungry: hungry ? "yes" : "no",
+                  ...(style ? { family: style.family } : {}), ...(perf ? { tag: perf.tag } : {}) };   // T-831: remade when these change
   const key = `s${sp}-m${month}-${fnv(JSON.stringify(bands)).toString(36)}`;
-  return { key, caption, bpm: m.bpm, keyscale, seconds: SLEEP_SECONDS, seed: fnv(`daemon-${sp}`) % 2147483647, bands };
+  const bpm = perf ? Math.min(SLEEP_BPM_MOST, Math.round(m.bpm * perf.tempo)) : m.bpm;   // T-831: its mood's pace, a sleep piece's still
+  return { key, caption, bpm, keyscale, seconds: SLEEP_SECONDS, seed: fnv(`daemon-${sp}`) % 2147483647, bands };
 }
 
 // DRAFT: what the screen says about why this piece -- the bands in words

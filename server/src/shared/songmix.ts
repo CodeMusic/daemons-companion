@@ -2,6 +2,7 @@
 // C-749: the song's layout (a daemon's part as sung at its share, a song's parts in time) and the mixer that turns it into a WAV on the game's own
 // instrument -- once, for the phone (app/sound/) and the hub (Hermes), so a daemon sings the same on both.
 import { heardAt, ringBeats, type Heard, type SongPart } from "../damagotchi/ownsong.js";
+import { HOOK, styleFor, tempoAt, type How, type Performance, type SongStyle } from "../psyche/songstyle.js";   // T-831: types and two pure helpers
 
 // Samples (-1..1) as a mono 16-bit WAV file's bytes, at `rate`; anything past full scale is held there
 // C-487: `channels` 2 for a stereo sound, its samples interleaved left, right
@@ -137,7 +138,9 @@ export function twinkle(n: Pick<Heard, "candidates">, at: number, ms: number, ou
 }
 
 // one part, as sung at `share`, laid into the notes from `t0` (ms); `tried`, the notes the player asked it to try
-export function voicePart(part: SongPart, share: number, t0: number, notes: Voicing[], tried: Record<number, number> = {}) {
+export function voicePart(part: SongPart, share: number, t0: number, notes: Voicing[], tried: Record<number, number> = {},
+                          style?: SongStyle, perf?: Performance, seed = 0) {
+  if (style && perf) { voicedOf(performPart(part, share, t0, style, perf, seed, tried), notes); return; }   // T-831
   const beat = 60000 / part.bpm;
   let t = t0;
   heardAt(part, share).forEach((n, i) => {
@@ -157,10 +160,21 @@ export function voicePart(part: SongPart, share: number, t0: number, notes: Voic
 // C-419 (DAEMONS T-595: the INDEX's SONG): a whole SONG -- its line's parts, oldest first, each at its own share (the
 // earlier parts whole), a breath between them, as the game's INDEX sings it
 export const PART_GAP_MS = 700;
-/** When each part of a song begins, and when each of its notes does (ms from the start), and how long it all is. */
-export function songTimes(parts: SongPart[]): { starts: number[]; notes: number[][]; ms: number } {
+/** When each part of a song begins, and when each of its notes does (ms from the start), and how long it all is.
+ *  T-831: with a How, as it is performed -- the same times the mixer lays the tune at, so the staves keep time. */
+export function songTimes(parts: SongPart[], how?: How | null): { starts: number[]; notes: number[][]; ms: number } {
   const starts: number[] = [], notes: number[][] = [];
   let t = 0;
+  if (how) {
+    const gap = PART_GAP_MS / how.perf.tempo;
+    for (const p of parts) {
+      const c = clockOf(p, how.perf);
+      starts.push(t);
+      notes.push(c.tune.map((u) => t + u));
+      t += c.ms + gap;
+    }
+    return { starts, notes, ms: Math.max(0, t - gap) };
+  }
   for (const p of parts) {
     const beat = 60000 / p.bpm;
     let u = t;
@@ -170,9 +184,120 @@ export function songTimes(parts: SongPart[]): { starts: number[]; notes: number[
   }
   return { starts, notes, ms: Math.max(0, t - PART_GAP_MS) };
 }
-/** What songUri lays out, without the instrument: each part at its share in `shares` (1, whole, where one is missing). */
-export function songVoicings(parts: SongPart[], shares: number[]): Voicing[] {
-  const notes: Voicing[] = [], { starts } = songTimes(parts);
-  parts.forEach((p, i) => voicePart(p, shares[i] ?? 1, starts[i], notes));
+/** What songUri lays out, without the instrument: each part at its share in `shares` (1, whole, where one is missing).
+ *  T-831: with a How, each part voiced by its own form's style and the singer's performance. */
+export function songVoicings(parts: SongPart[], shares: number[], how?: How | null): Voicing[] {
+  const notes: Voicing[] = [], { starts } = songTimes(parts, how);
+  parts.forEach((p, i) => how
+    ? voicePart(p, shares[i] ?? 1, starts[i], notes, {}, styleFor(how, p, i), how.perf, how.seed + i)
+    : voicePart(p, shares[i] ?? 1, starts[i], notes));
   return notes;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// T-831, SONGS OF THE MIND (DAEMONS docs/superpowers/plans/2026-12-13-songs-of-the-mind.md, Task 2): the approved notes,
+// PERFORMED -- "personality writes the song once; mood performs it every time it is played". The tune's pitches never
+// change, nothing is added to the tune or taken from it, and a note not yet learned stays its static (heardAt's
+// candidates); what moves is when and how long each note sounds, how loud, and what is played under it: a harmony a
+// third below a learned note (E high), and the bass laid out by the family's backing. The hook (a part's first seven
+// notes, T-598) is never hurried by RESTLESS. Every number DRAFT.
+
+const scaleOf = (part: Pick<SongPart, "minor">) => (part.minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]);
+/** k steps along the part's key from a note (a note off the key steps from the key note below it), as heardAt steps. */
+export function keyStep(part: Pick<SongPart, "tonic" | "minor">, m: number, k: number): number {
+  const sc = scaleOf(part), inKey = (n: number) => sc.includes((((n - part.tonic) % 12) + 12) % 12);
+  let n = m;
+  while (!inKey(n)) n--;
+  for (let i = 0; i < Math.abs(k); i++) { n += Math.sign(k); while (!inKey(n)) n += Math.sign(k); }
+  return n;
+}
+
+/** A part's clock as performed: where each tune note starts (ms from the part's start) and where each beat falls. The
+ *  written tempo times the performance's, rising with RESTLESS after the hook; each tune note after it pushes ahead by
+ *  up to 20 ms. */
+export function clockOf(part: SongPart, perf: Performance): { tune: number[]; beatAt: (b: number) => number; ms: number } {
+  const total = part.notes.reduce((n, [, b]) => n + b, 0);
+  const hookBeats = part.notes.slice(0, HOOK).reduce((n, [, b]) => n + b, 0);
+  const STEP = 0.125, edges: number[] = [0];
+  for (let b = 0; b < total + STEP / 2; b += STEP) {
+    const p = total > hookBeats ? (b - hookBeats) / (total - hookBeats) : 0;
+    edges.push(edges[edges.length - 1] + (STEP * 60000) / (part.bpm * tempoAt(perf, b < hookBeats ? 0 : p)));
+  }
+  const beatAt = (b: number) => {
+    const i = Math.max(0, Math.min(edges.length - 2, Math.floor(b / STEP))), f = b / STEP - i;
+    return edges[i] + (edges[i + 1] - edges[i]) * f;
+  };
+  let b = 0;
+  const tune = part.notes.map(([, beats], i) => {
+    const at = Math.max(0, beatAt(b) - (i >= HOOK ? 20 * perf.drift : 0));
+    b += beats;
+    return at;
+  });
+  return { tune, beatAt, ms: beatAt(total) };
+}
+
+/** One tune note as performed: its index, start and length, and either its pitch (learned, or tried) or its static. */
+export type Sung = { i: number; at: number; ms: number; vel: number; midi: number | null; candidates: number[] | null };
+export type Performed = { tune: Sung[]; harmony: Voicing[]; bass: Voicing[] };
+
+// a small seeded generator (mulberry32), so the same mood plays the same rubato
+function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/** A part as performed at `share`, its three layers apart (so a test can see the tune is the tune). */
+export function performPart(part: SongPart, share: number, t0: number, style: SongStyle, perf: Performance, seed = 0,
+                            tried: Record<number, number> = {}): Performed {
+  const c = clockOf(part, perf), tune: Sung[] = [], harmony: Voicing[] = [], bass: Voicing[] = [];
+  let b = 0;
+  heardAt(part, share).forEach((n, i) => {
+    const at = t0 + c.tune[i], ms = (c.beatAt(b + ringBeats(n.beats)) - c.beatAt(b)) * perf.length;   // T-613: the rest is a breath
+    b += n.beats;
+    if (n.sure >= 1) {
+      tune.push({ i, at, ms, vel: 0.8 * perf.level, midi: n.midi, candidates: null });
+      if (style.voices === 3) harmony.push({ midi: keyStep(part, n.midi, -2), at, ms, vel: (0.35 + 0.1 * (style.blend + 1)) * perf.level });
+    } else if (tried[i] !== undefined) tune.push({ i, at, ms, vel: 0.75 * perf.level, midi: tried[i], candidates: null });   // C-587
+    else tune.push({ i, at, ms, vel: 0.55 * perf.level, midi: null, candidates: n.candidates });                            // its static, untouched
+  });
+  // the bass: the context, quiet until the tune is known, as full as the style and as loud as the mood
+  const full = 0.22 + (style.fullness >= 0 ? 0.12 : 0.06) * style.fullness;
+  const vel = style.voices === 1 ? 0.08 * perf.level : (full + 0.25 * share) * (style.blend <= -0.4 ? 0.6 : 1) * perf.level;
+  const rand = seeded(seed), lay = (midi: number, from: number, beats: number, k: number, eighth = false) => {
+    const swung = eighth && k % 2 === 1 ? from + perf.swing * 0.5 : from;
+    const wander = perf.rubato ? (rand() * 2 - 1) * 30 * perf.rubato : 0;
+    const at = Math.max(t0, t0 + c.beatAt(swung) + wander);
+    bass.push({ midi, at, ms: (c.beatAt(from + beats) - c.beatAt(from)) * 0.9, vel });
+  };
+  let at = 0;
+  part.bass.forEach(([midi, beats], j) => {
+    const next = part.bass[j + 1]?.[0];
+    if (style.backing === "broken" && beats >= 1) {
+      const run = [midi, keyStep(part, midi, 4), midi + 12, keyStep(part, midi, 4)];
+      for (let k = 0; k < Math.floor(beats * 2); k++) lay(run[k % 4], at + k * 0.5, 0.5, k, true);
+    } else if (style.backing === "pulse" && beats >= 1) {
+      for (let k = 0; k < Math.floor(beats * 2); k++) lay(midi, at + k * 0.5, 0.5, k, true);
+    } else if (style.backing === "walk" && beats >= 1 && next !== undefined && next !== midi) {
+      lay(midi, at, beats - 0.5, 0);
+      lay(keyStep(part, next, -1), at + beats - 0.5, 0.5, 1, true);   // the approach, a step of the key below
+    } else {
+      lay(midi, at, beats, 0);
+      if (style.backing === "drone") {
+        let d = midi - 12;
+        while ((((d - part.tonic) % 12) + 12) % 12) d--;                // the part's tonic, under the bass
+        bass.push({ midi: d, at: bass[bass.length - 1].at, ms: (c.beatAt(at + beats) - c.beatAt(at)) * 0.98, vel: vel * 0.5 });
+      }
+    }
+    at += beats;
+  });
+  return { tune, harmony, bass };
+}
+
+/** A performed part laid into the mixer's notes: the static as a twinkle (C-587), as today. */
+function voicedOf(p: Performed, notes: Voicing[]) {
+  for (const n of p.tune) {
+    if (n.midi !== null) notes.push({ midi: n.midi, at: n.at, ms: n.ms, vel: n.vel });
+    else twinkle({ candidates: n.candidates ?? [] }, n.at, n.ms, notes, n.vel);
+  }
+  notes.push(...p.harmony, ...p.bass);
 }

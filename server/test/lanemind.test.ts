@@ -18,7 +18,7 @@ describe("a lane's mind", () => {
     expect(mindFromJson(JSON.stringify({ v: 2 }))).toBeNull();
   });
   it("takes only the core's own kinds, never shifts of a lane's own, in time order", () => {
-    const got = laneEvents([{ kind: "liked", at: now - 10 }, { kind: "unknown-event", at: now }, { kind: "made-up", at: now },
+    const got = laneEvents([{ kind: "liked", at: now - 10 }, { kind: "not-a-kind", at: now }, { kind: "made-up", at: now },
                             { kind: "posted", at: now - 20, shifts: { glad: 10 } },
                             { kind: "liked-by-user", at: now + 99_999, why: "  Chris liked the necklace  " }, null, "x"], now);
     expect(got.map((e) => e.kind)).toEqual(["posted", "liked", "made-up", "liked-by-user"]);

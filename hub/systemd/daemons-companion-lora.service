@@ -4,13 +4,16 @@
 Description=The DAEMONS companion's LoRa433 gateway on the hub
 After=daemons-companion.service
 Wants=daemons-companion.service
+# a radio that does not answer stops after five tries in ten minutes, rather than starting again forever (C-168)
+StartLimitIntervalSec=600
+StartLimitBurst=5
 
 [Service]
 Type=simple
 User=daemons
 Group=daemons
-# the module's SPI (/dev/spidev0.0) and, when lora.json names one, its RST line (/dev/gpiochip*): both given to the
-# daemons group by phase6.sh's udev rule
+# the module's SPI (/dev/spidev0.0), and its CS line and (when lora.json names one) its RST line (/dev/gpiochip*):
+# all given to the daemons group by phase6.sh's udev rule
 Environment=DAEMONS_STATE=/var/lib/daemons-companion
 ExecStart=/usr/bin/python3 /opt/daemons-companion/hub/lora433.py
 Restart=always

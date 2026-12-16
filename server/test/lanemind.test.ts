@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AddressInfo } from "node:net";
 import { makeServer } from "../src/api.js";
 import { DEFAULTS } from "../src/shared/config.js";
-import { keptFromJson, laneEvents, laneLitMind, laneMind, laneWho, mindFromJson, natureFrom } from "../src/psyche/lanemind.js";
+import { keptFromJson, laneBonds, laneEvents, laneLitMind, laneMind, laneWho, mindFromJson, natureFrom } from "../src/psyche/lanemind.js";
 import { PUSHES } from "../src/psyche/mind/pushes.js";
 import natures from "../data/natures.json" with { type: "json" };
 import species from "../data/species.json" with { type: "json" };
@@ -74,6 +74,15 @@ describe("a lane's mind, memory-lit (T-831)", () => {
     expect(back?.memory.traces[0].tags).toEqual(["bootrom"]);
     const other = laneLitMind(back, natureFrom([5, 0, 0, 0, 0]), who, [], now);
     expect(other.kept.memory.traces).toEqual([]);
+  });
+  it("FAMILIES: keeps the partner and family bonds SOCIAL sends, held to 0..10, and rests companionship higher with a partner", () => {
+    expect(laneBonds({ partner: 14, family: "3", other: 9 })).toEqual({ partner: 10, family: 3 });
+    expect(laneBonds(null)).toEqual({});
+    const alone = laneLitMind(null, n, who, [], now);
+    const paired = laneLitMind(alone.kept, n, who, [], now + 1, undefined, { partner: 8, family: 4 });
+    expect(paired.kept.mind.partner).toBe(8);
+    expect(paired.kept.mind.family).toBe(4);
+    expect(paired.state.base.companionship).toBeGreaterThan(alone.state.base.companionship);
   });
 });
 

@@ -185,7 +185,7 @@ import { weatherNow, weatherToday } from "./psyche/context.js";
 import { adoptMemory, ADOPTED, consolidate, dayMaterial, forgetRemembered, gameDay, gameNow, heldDayMaterial, keepRemembered, memoryDue, memoryKey, quietDay, readGame, rememberedOf, RETRY_MIN, type GameNow, type Remembered } from "./psyche/memory.js";   // C-253
 import { buildPersona, personaFresh, readPersona, signatureOf, skyLine, todayOf, TODAY_SYSTEM, withToday, type DayPersonaFacts, type Persona } from "./psyche/persona.js";   // C-338
 import { imagePromptOf, paintAsk, paintStyle, PAINT_SYSTEM, readPainting } from "./psyche/easel.js";   // C-338
-import { keptFromJson, laneEvents, laneLitMind, laneWho, LANE_NAME, natureFrom } from "./psyche/lanemind.js";   // EUDAIMONIA SOCIAL stage 3: a lane's daemon's mind
+import { keptFromJson, laneBonds, laneEvents, laneLitMind, laneWho, LANE_NAME, natureFrom } from "./psyche/lanemind.js";   // EUDAIMONIA SOCIAL stage 3: a lane's daemon's mind
 import { maskWords, workVoice } from "./psyche/mask.js";   // DAEBOOK stage 3.1: THE MASK, a daemon ON THE CLOCK
 import { PLAINER, dialectWords, overdone } from "./psyche/dialect.js";   // THE DIALECT: how daemons talk (2026-12-14)
 import { comfyPaint, EASEL_HOST } from "./machine/comfy.js";   // C-387: the image door the painter is rendered through
@@ -4596,8 +4596,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         });
       }
       // EUDAIMONIA SOCIAL stage 3: a lane's daemon's mind (psyche/lanemind.ts), kept as mind.lane.<lane>. GET ?species=N reads
-      // it; POST {species, events: [{kind, at, why?, tags?}]} folds in what happened in SOCIAL (only kinds the core's PUSHES name).
-      // A lane's daemon of another species is a new mind. Answers {state}.
+      // it; POST {species, events: [{kind, at, why?, tags?}], bonds?: {partner?, family?}} folds in what happened in SOCIAL (only
+      // kinds the core's PUSHES name; FAMILIES stage 3: the bonds SOCIAL keeps, 0..10). A lane's daemon of another species is a
+      // new mind. Answers {state}.
       if (path.startsWith("/api/mind/lane/") && (req.method === "GET" || req.method === "POST")) {
         const lane = path.slice("/api/mind/lane/".length);
         if (!LANE_NAME.test(lane)) return send(res, 404, { error: "no such lane" });   // DRAFT
@@ -4607,7 +4608,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const now = Date.now(), key = `mind.lane.${lane}`;
         // T-831: felt through its memory, kept beside the mind ({mind, memory}; a bare mind kept before reads with none)
         const types: string[] = Array.isArray(SPECIES[String(species)]?.types) ? SPECIES[String(species)].types : [];
-        const { kept, state } = laneLitMind(keptFromJson(store.getSetting(key)), natureOfSpecies(species), laneWho(lane, types), laneEvents(b.events, now), now);
+        const { kept, state } = laneLitMind(keptFromJson(store.getSetting(key)), natureOfSpecies(species), laneWho(lane, types), laneEvents(b.events, now), now,
+          undefined, laneBonds(b.bonds));
         store.setSetting(key, JSON.stringify(kept));
         return send(res, 200, { lane, species, state });
       }

@@ -1,9 +1,25 @@
 {
- "latest": 1013,
+ "latest": 1014,
  "builds": [
   {
+   "build": 1014,
+   "commit": "3a54d375",
+   "date": "2026-12-16",
+   "sections": [
+    {
+     "ticket": "C-801",
+     "title": "SING, AT ONCE",
+     "lines": [
+      "Sing in CHAT starts on the tap: the daemon sings its own verse, kept on this phone, at home or away",
+      "Then, if the hub has it in time, a new verse about what you said",
+      "Away from home the singing voice is heard now, not the tune alone"
+     ]
+    }
+   ]
+  },
+  {
    "build": 1013,
-   "commit": "2a94a0bf",
+   "commit": "21ad596f",
    "date": "2026-12-16",
    "sections": [
     {

@@ -1,0 +1,25 @@
+# C-168 Phase 6: the hub's LoRa433 (an SX1278 on SPI4) as a gateway between the boards' radio and the companion's
+# broadcasts (hub/lora433.py). hub/phase6.sh installs it.
+[Unit]
+Description=The DAEMONS companion's LoRa433 gateway on the hub
+After=daemons-companion.service
+Wants=daemons-companion.service
+
+[Service]
+Type=simple
+User=daemons
+Group=daemons
+# the module's SPI (/dev/spidev0.0) and, when lora.json names one, its RST line (/dev/gpiochip*): both given to the
+# daemons group by phase6.sh's udev rule
+Environment=DAEMONS_STATE=/var/lib/daemons-companion
+ExecStart=/usr/bin/python3 /opt/daemons-companion/hub/lora433.py
+Restart=always
+RestartSec=10
+MemoryMax=40M
+Nice=5
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

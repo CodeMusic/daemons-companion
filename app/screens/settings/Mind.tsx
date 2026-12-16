@@ -12,6 +12,14 @@ import { HubEndpoints } from "./HubEndpoints";   // C-280 (1)
 import { LEND_ABOUT, LEND_SAID, lendOf, onLending, setLend, type Lend, type Lending } from "../../platform/lend";   // C-360
 
 const RING_SAID: Record<Ring, string> = { anywhere: "ANYWHERE", home: "AT HOME", phone: "THIS PHONE" };
+// C-779 (the user, 2026-12-15): a painting, a song or a sleep sound may draw on a few words of the journal. Words DRAFT.
+type JournalOut = "auto" | "without" | "home" | "anywhere";
+const JOURNAL_SAID: [JournalOut, string, string][] = [
+  ["auto", "AUTO", "A piece about you, or made after an entry you kept with a feeling, is made at home if a mind at home answers. A mind out in the world never sees your journal."],
+  ["without", "LEAVE IT OUT", "Any mind may make it, in the usual order. A mind out in the world never sees your journal."],
+  ["home", "ONLY AT HOME", "Paintings, songs and sleep sounds are thought up at home only. With no mind at home answering, they wait or fail."],
+  ["anywhere", "ANYWHERE", "A few words of your journal go to whichever mind makes it, one out in the world too."],
+];
 const KIND_SAID: Record<Kind, string> = { talk: "TALK", guide: "THE GUIDE" };
 type Trace = { at: string; kind: Kind; ring: Ring; from: string; heard?: string; thought?: string; said?: string;
                ms: { hear?: number; think?: number; voice?: number }; covered?: boolean; failed?: string[] };
@@ -58,6 +66,7 @@ function LendCard({ ink }: { ink: string }) {
 export function MindCard({ ink }: { ink: string }) {
   const [s, setS] = useState<Sense | null>(null);
   const [chooses, setChooses] = useState<boolean | null | undefined>(undefined);   // C-480
+  const [journal, setJournal] = useState<JournalOut | null>(null);   // C-779: null, a hub that does not know it
   const [rings, setRings] = useState<Record<Kind, Ring> | null>(null);
   const [e, setE] = useState<{ url: string; model: string; name: string; key: string; keySet: boolean; world?: boolean } | null>(null);
   const [models, setModels] = useState<string[]>([]);
@@ -90,15 +99,19 @@ export function MindCard({ ink }: { ink: string }) {
     look();
     if (ON_PHONE) Promise.all([ringOf("talk"), ringOf("guide")]).then(([talk, guide]) => setRings({ talk, guide }));
     else setRings({ talk: "anywhere", guide: "anywhere" });   // the site: every ring is a phone's own
-    api<{ chooseMind?: boolean }>("/api/talk/settings")
-      .then((t) => setChooses(!!t.chooseMind)).catch(() => setChooses(null));
+    api<{ chooseMind?: boolean; journalOut?: JournalOut }>("/api/talk/settings")
+      .then((t) => { setChooses(!!t.chooseMind); setJournal(t.journalOut ?? null); }).catch(() => setChooses(null));
   }, []);
-  if (!s || !rings || !e || chooses === undefined) return <Pending title="THE MIND" height={ON_PHONE ? [1650, 1300] : [1199, 857]} />;   // C-344: its place held
+  if (!s || !rings || !e || chooses === undefined) return <Pending title="THE MIND" height={ON_PHONE ? [1780, 1390] : [1320, 945]} />;   // C-344: its place held
 
   const pick = async (k: Kind, r: Ring) => { await setRing(k, r); setRings({ ...rings, [k]: r }); };
   // C-480: the daemon chooses its mind for the hub's write-ups, or the minds are asked in their usual order
   const pickChoose = async (on: boolean) => {
     try { await api("/api/talk/settings", { chooseMind: on }); setChooses(on); } catch (err) { setNote((err as Error).message); }
+  };
+  // C-779: where the journal may go when a painting, a song or a sleep sound is made
+  const pickJournal = async (v: JournalOut) => {
+    try { await api("/api/talk/settings", { journalOut: v }); setJournal(v); } catch (err) { setNote((err as Error).message); }
   };
   const keep = async () => {
     if (!e.url.trim()) { setNote("Its address first: a base ending in /v1."); return; }
@@ -163,6 +176,13 @@ export function MindCard({ ink }: { ink: string }) {
             : "The hub's minds are asked strongest first, as they are doing now."}</Small>
         </YStack>
       ) : null}
+      {journal ? (
+        <YStack gap={4}>
+          <Eyebrow color="$color10">YOUR JOURNAL IN WHAT IT MAKES</Eyebrow>
+          <Choice value={journal} ink={ink} options={JOURNAL_SAID.map(([v, label]) => [v, label] as [JournalOut, string])} onPick={pickJournal} />
+          <Small color="$color10">{JOURNAL_SAID.find(([v]) => v === journal)?.[2] ?? ""}</Small>
+        </YStack>
+      ) : null}{/* C-779, DRAFT */}
       {rings.talk === "phone" && !s.phone.mind ? <Small color="$color8">{`This phone cannot think for itself (${s.phone.why ?? "it needs iOS 26 and Apple Intelligence"}), so TALK will not answer here.`}</Small> : null}
 
       {ON_PHONE ? <>

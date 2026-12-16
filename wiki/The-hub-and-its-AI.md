@@ -104,6 +104,19 @@ stories and files, whatever the rings say. With no mind at home answering, they 
 [local cloud](Talk-to-your-daemon#what-it-takes) set up before 7 December 2026 may still pass them to OpenRouter when
 its own models are down, if you gave it a key: run `seer/bindSeer.sh` again (C-778).
 
+**Your journal in what it makes** (C-779): a painting, a song or a sleep sound may draw on a few words from your last
+two weeks of journal entries. In THE MIND you choose how far those words go:
+
+| Choice | What happens |
+|---|---|
+| **AUTO** (the default) | A piece you ask for about yourself, or one made after an entry you kept with a feeling, is made at home if a mind at home answers. A mind out in the world never sees the journal |
+| **LEAVE IT OUT** | Any mind may make it, in the usual order. A mind out in the world never sees the journal |
+| **ONLY AT HOME** | These are thought up at home only. With no mind at home answering, they wait or fail |
+| **ANYWHERE** | The words go to whichever mind makes it |
+
+This is about the journal alone: your goals and the daemon's last dream are part of who the daemon is that day, and still
+reach the mind that makes the piece.
+
 **THE HUB'S ENDPOINTS** (C-280), at the foot of THE MIND: any number of OpenAI-compatible models -- an address ending
 `/v1`, a key, a model and a name -- asked in the order listed (↑ and ↓ move one), after the Tiiny and before the
 boards. A key stays on the hub and is never shown again; each endpoint's dot says whether it answered in the last

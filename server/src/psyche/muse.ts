@@ -34,16 +34,44 @@ const JOURNAL_DAYS = 14, THREADS = 2, THREAD_MOST = 180;
 const clip = (s: string, most: number) => s.replace(/\s+/g, " ").trim().slice(0, most);
 
 /** The newest entries of the person's own (standard) journals from the last fortnight, each its title and a few words. */
-export function journalThreads(store: Store, now = new Date(), most = THREADS): string[] {
+export const journalThreads = (store: Store, now = new Date(), most = THREADS): string[] => threadsOf(store, now, most).map((x) => x.text);
+
+/** The same, each with whether its entry was kept with a feeling (C-779). */
+export function threadsOf(store: Store, now = new Date(), most = THREADS): { text: string; felt: boolean }[] {
   const since = now.getTime() - JOURNAL_DAYS * 86_400_000;
-  const out: { at: string; text: string }[] = [];
+  const out: { at: string; text: string; felt: boolean }[] = [];
   for (const j of journalsOf(store).filter((x) => x.kind === "standard" && x.last && Date.parse(x.last) >= since).slice(0, 3)) {
     for (const e of journalOf(store, j.id, now)?.entries.slice(0, most) ?? []) {
       if (Date.parse(e.at) < since) continue;
-      out.push({ at: e.at, text: clip(`${e.title ? `${e.title}: ` : ""}${e.body}`, THREAD_MOST) });
+      out.push({ at: e.at, text: clip(`${e.title ? `${e.title}: ` : ""}${e.body}`, THREAD_MOST), felt: !!e.feeling });
     }
   }
-  return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, most).map((x) => x.text);
+  return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, most).map(({ text, felt }) => ({ text, felt }));
+}
+
+// C-779: where a journal's threads may go when a painting, a song or a sleep sound is made.
+//   auto      an important piece is made at home first; a mind in the world is never given the threads (the default)
+//   without   the usual order; a mind in the world is never given the threads
+//   home      these are made by home minds only
+//   anywhere  the threads go to whichever mind is asked
+export const JOURNAL_OUTS = ["auto", "without", "home", "anywhere"] as const;
+export type JournalOut = (typeof JOURNAL_OUTS)[number];
+export const JOURNAL_OUT_KEY = "muse.journal";
+export const journalOut = (v: unknown): JournalOut => JOURNAL_OUTS.find((x) => x === v) ?? "auto";
+
+// Judged here, by rule, so that no model has to read the journal to say whether it may
+const OF_THEMSELVES = /\b(journal|diary|about me|how i(?:'m| am|'ve been| have been)?\s+(?:feel|felt|feeling|doing)|my (?:own )?(?:day|week|month|year|life|mood|feelings?|heart|grief|family|mum|mom|dad|mother|father|partner|wife|husband|child|children|kids?|son|daughter|friends?|work|job|health))\b/i;
+export const important = (request: string, threads: { felt: boolean }[]) =>
+  threads.length > 0 && (threads.some((t) => t.felt) || OF_THEMSELVES.test(request.replace(/\u2019/g, "'")));
+
+/** How one piece is to be written: what to ask, what to ask a mind in the world instead, and which minds may be asked. */
+export type MuseAsk = { ask: string; away?: string; ring?: "home"; homeFirst?: boolean };
+export function museAsk(how: JournalOut, request: string, threads: { text: string; felt: boolean }[],
+                        ask: (journal: string[], away: boolean) => string): MuseAsk {
+  const whole = ask(threads.map((t) => t.text), false);
+  if (how === "home") return { ask: whole, ring: "home" };
+  if (how === "anywhere" || !threads.length) return { ask: whole };
+  return { ask: whole, away: ask([], true), ...(how === "auto" && important(request, threads) ? { homeFirst: true } : {}) };
 }
 
 /** The synesthesia of now, in words for a thinker: the month and the day, each its note, its colour and its virtue. */

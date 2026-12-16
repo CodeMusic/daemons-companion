@@ -47,6 +47,8 @@ export type WriteJob = { signal?: AbortSignal; spent?: (t: { in?: number; out?: 
                          night?: boolean;                   // C-543: a memory or a dream: the computers that lend MEMORY may write it
                          strong?: boolean;                  // C-689: needs a strong mind: waits for one that is busy, never falls to a weak one
                          waits?: (mind: string | null) => void;   // C-689: waiting in that mind's queue; null, its turn has come
+                         away?: string;                     // C-779: what a mind in the world is asked instead (the journal left out)
+                         homeFirst?: boolean;               // C-779: every mind at home before any in the world, and never raced
                          ring?: "home" | "world" };         // C-518 night 7: THE BRAIN's ring -- "home": home minds only, choosing on or off
 export const STOPPED = "stopped";
 async function timed<T>(ms: number, run: (signal: AbortSignal) => Promise<T>, outer?: AbortSignal): Promise<T> {

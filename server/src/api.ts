@@ -90,7 +90,7 @@ import { SAY_HOW, metOf, sayLine } from "./damagotchi/hermessay.js";   // C-762
 import { cardOf, dayFacts, personaOf, speciesFacts, systemOf, type PersonaFacts } from "./psyche/personaof.js";   // C-329: a persona from what is known of a daemon
 import { recover as recoverDialogues, setDialogueThinker } from "./damagotchi/dialogue.js";   // C-329: DAEMONS IN DIALOGUE
 import { playerContextOf } from "./psyche/playervoice.js";        // C-323: the player's, from their save
-import { preferTiiny } from "./machine/tiinyfirst.js";   // C-249: the Tiiny first, for all the house's AI
+import { preferTiiny, staysWith } from "./machine/tiinyfirst.js";   // C-249: the Tiiny first, for all the house's AI
 import { connectome, isAddress } from "./machine/brain/connectome.js";   // C-533, C-518 night 7
 import { admit, isTheHub, Slots, type Sender } from "./machine/brain/door.js";   // C-533, C-518 night 8: THE BRAIN's door
 import { readChoice, selectAsk, SELECT_TOKENS } from "./machine/brain/select.js";   // C-695
@@ -101,7 +101,7 @@ import { bondTrend, feelingsSaid, keepBondDay, selfOf, SELF_INSTRUCTIONS, type S
 import { readProfile } from "./game/save/profile.js";
 import { sleepRecipe, sleepSaid, sleepAsk, cleanImage, moodMinor, reverieRecipe, SLEEP_SYSTEM, type SleepContext } from "./psyche/sleepsound.js";   // C-334; C-554
 import { driftFrom, driftFromMind, reverieAsk, REVERIE_SYSTEM, type ReverieKind, type ReverieSide } from "./psyche/reverie.js";   // C-554: REVERIE's MAKE
-import { journalThreads, museKey, museOf, paintPalette } from "./psyche/muse.js";   // C-386
+import { JOURNAL_OUT_KEY, JOURNAL_OUTS, journalOut, journalThreads, museAsk, museKey, museOf, paintPalette, threadsOf, type MuseAsk } from "./psyche/muse.js";   // C-386; C-779
 import { notesOf as threeNotesOf, passingNotes } from "./psyche/palette.js";   // C-490: what a daemon makes, in its own three notes
 import { balanceOf, typeSide } from "./psyche/lean.js";   // C-486: a dream's side and the player's view
 import { hemisphereOf } from "./psyche/months.js";   // C-386
@@ -1179,12 +1179,19 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // C-554: a few words from the house's mind -- the Tiiny's quick thinker first (it answers in a few seconds), then the
   // player's endpoints, then the house's module, as DAEMONS IN DIALOGUE asks; null when none answers in time (the
   // INDEX image's chain, C-334, now shared with REVERIE's MAKE)
-  const mindSays = (system: string, ask: string, tokens: number, ms = 25_000): Promise<string | null> => {
+  // how (C-779): what a mind in the world is asked instead, and whether only home minds, or those first, are asked
+  const mindSays = (system: string, ask: string, tokens: number, ms = 25_000, how: Omit<MuseAsk, "ask"> = {}): Promise<string | null> => {
     const tryAll = async (): Promise<string | null> => {
-      const t = tiinyNow();
-      if (t) try { return fit(await tiinyChat(t.at, t.quick || t.model, system, [], ask, fetch, ms, tokens)); } catch { /* the next mind */ }   // C-700: these are said aloud
-      for (const n of endpointsNowAll(false)) try { return fit(await chatOn(n.e, n.model, system, [], ask, fetch, ms, tokens)); } catch { /* the next */ }
-      return house.any ? safeAnswer(await house.write(system, ask, tokens).catch(() => null)) : null;
+      const t = tiinyNow(), model = t ? t.quick || t.model : "", near = how.ring || how.homeFirst;
+      const homeName = t && near ? homeModel(model, t.held ?? []) || model : model;
+      const given = (stays: boolean) => (stays ? ask : how.away ?? ask);
+      const ends = endpointsNowAll(how.ring === "home"), named = near ? endpointsNowAll(true) : [];
+      const minds = [...(t ? [{ stays: staysWith(t, homeName), say: (u: string) => tiinyChat(t.at, homeName, system, [], u, fetch, ms, tokens) }] : []),
+                     ...ends.map((x) => named.find((y) => y.e.id === x.e.id) ?? x)
+                       .map((n) => ({ stays: n.home, say: (u: string) => chatOn(n.e, n.model, system, [], u, fetch, ms, tokens) }))];
+      const asked = how.ring ? minds.filter((m) => m.stays) : how.homeFirst ? [...minds.filter((m) => m.stays), ...minds.filter((m) => !m.stays)] : minds;
+      for (const m of asked) try { return fit(await m.say(given(m.stays))); } catch { /* the next mind */ }   // C-700: these are said aloud
+      return house.any ? safeAnswer(await house.write(system, ask, tokens, how).catch(() => null)) : null;
     };
     return seen(TASKS, { kind: "work", title: "a few words for a picture or a sound" },   // C-319, DRAFT
                 () => Promise.race([tryAll().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]));
@@ -1298,10 +1305,11 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
                             waits: (m) => { TASKS.update(task.id, m ? { state: "waiting", mind: m } : { state: "thinking" }); },
                             named: (m) => TASKS.named(task.id, m) };   // C-402   // C-319 later: its hand-offs
     // quick (C-383): this one write by the quick thinker, thinking off, whatever the task's own
-    const write = async (system: string, user: string, most?: number, quick?: boolean) => {
+    // how (C-779): what a mind in the world is asked instead, and which minds may be
+    const write = async (system: string, user: string, most?: number, quick?: boolean, how?: Omit<MuseAsk, "ask">) => {
       if (ctl.signal.aborted) throw new Error(STOPPED);
       sizeIn += system.length + user.length; TASKS.update(task.id, { size: { in: sizeIn } });
-      const t = await house.write(system, user, most, quick === undefined ? job : { ...job, quick });
+      const t = await house.write(system, user, most, quick === undefined && !how ? job : { ...job, ...(quick === undefined ? {} : { quick }), ...how });
       if (t) { sizeOut += t.length; TASKS.update(task.id, { size: { out: sizeOut } }); }
       return t;
     };
@@ -1672,6 +1680,11 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // C-386: THE MUSE (ai/muse.ts) -- the persona of the day, a thread of the journal and the synesthesia of now, for every creation
   const museFor = (persona: string, at = new Date()) =>
     museOf({ persona, journal: journalThreads(store, at), at, hemisphere: hemisphereOf(cfg.edition) });
+  // C-779: the same muse for a painting, a song or a sleep sound, with THE MIND's choice of where the journal may go. `ask`
+  // makes the words from a muse; away, those for a mind in the world
+  const museFrom = (persona: string, request: string, at: Date, ask: (muse: string, away: boolean) => string): MuseAsk =>
+    museAsk(journalOut(store.getSetting(JOURNAL_OUT_KEY)), request, threadsOf(store, at),
+            (journal, away) => ask(museOf({ persona, journal, at, hemisphere: hemisphereOf(cfg.edition) }), away));
   const paint = (personality: number, request: string, by?: string): PaintingRow | { error: string } => {
     const now = new Date(), got = personaNow(personality, now);
     if (!got) return { error: "That daemon is not here to paint." };   // DRAFT
@@ -1686,7 +1699,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
                                state: "painting", task: w.task.id, ...(by ? { by } : {}) };
     keepPainting(row);
     (async () => {
-      const said = await w.write(PAINT_SYSTEM, paintAsk(museFor(got.persona.text, now), request, style), 400);   // C-386: its muse
+      const { ask, ...how } = museFrom(got.persona.text, request, now, (muse) => paintAsk(muse, request, style));   // C-386: its muse
+      const said = await w.write(PAINT_SYSTEM, ask, 400, undefined, how);
       const p = readPainting(said, request);
       updatePainting(id, { title: p.title, scene: p.scene, about: p.about });
       const scene = await enhanced(p.scene);   // C-372
@@ -1931,7 +1945,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // thinker answers nobody, and the song failed "too long for the house's module" -- so the words wait for the music
       // to finish, and a write that failed anyway is tried again after the music, up to SING_TRIES in all (proved
       // 2026-11-15: two songs asked together, the second's one retry met a third song singing and failed)
-      const ask = singAsk(mode, museFor(got.persona.text, now), voice, request, styleGuide, ownStyle);   // C-386: its muse; T-831: its music
+      const { ask, ...how } = museFrom(got.persona.text, request, now,
+                                       (muse) => singAsk(mode, muse, voice, request, styleGuide, ownStyle));   // C-386: its muse; T-831: its music
       // -- and one song's words at a time: songs asked together were written together, the Tiiny's thinker shared between
       // them, and each outran its five minutes (three asked at once, 2026-11-14 and -15: all but one failed together)
       // -- and (2026-11-16) an answer with no song in it is a failed write too: the thinker had spent all 4996 of its
@@ -1943,7 +1958,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           await musicIdle();
           if (i > 1) await new Promise((r) => setTimeout(r, SING_AGAIN_MS));
           const quick = i > 1 ? true : undefined;
-          return last ? w.write(SING_SYSTEM, ask, 900, quick) : w.write(SING_SYSTEM, ask, 900, quick).catch(() => null);
+          return last ? w.write(SING_SYSTEM, ask, 900, quick, how) : w.write(SING_SYSTEM, ask, 900, quick, how).catch(() => null);
         });
         song = readSong(said, mode, request, styleGuide, ownStyle);
         if (said && (mode === "lyrics" || /\{[\s\S]*"lyrics"/.test(said)) && song.lyrics) break;
@@ -1962,8 +1977,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       coversBusy = coversBusy.then(() => Promise.all([sleepTracks().idle(), songs().idle()])).then(async () => {
         const c = ledgered({ kind: "painting", title: `${f.nickname} paints the cover of '${song.title}'` });   // DRAFT
         try {
-          const p = readPainting(writerNow() ? await c.write(PAINT_SYSTEM, paintAsk(museFor(got.persona.text, now),
-                      `the cover of your song '${song.title}' -- ${song.about || song.lyrics.split("\n").slice(0, 4).join(" ")}`, style), 400) : null, song.title);
+          // C-779: the song's own words may allude to the journal, so a mind in the world is given its title alone
+          const cover = `the cover of your song '${song.title}'`, words = song.about || song.lyrics.split("\n").slice(0, 4).join(" ");
+          const { ask, ...how } = museFrom(got.persona.text, request, now, (muse, away) => paintAsk(muse, away ? cover : `${cover} -- ${words}`, style));
+          const p = readPainting(writerNow() ? await c.write(PAINT_SYSTEM, ask, 400, undefined, how) : null, song.title);
           songs().setCover(row.id, await comfyPaint(store.getSetting("easel.host") || EASEL_HOST, imagePromptOf(p.scene, style, paintPalette(now, threeNotesOf(f.species))),
                                                     randomBytes(4).readUInt32BE(0), fetch, c.signal));
           c.end("done");
@@ -3156,7 +3173,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
                                       tiiny: tiinyView((k) => store.getSetting(k)), voices: voiceGeneration((k) => store.getSetting(k)),
                                       endpoints: endpointsView((k) => store.getSetting(k)),   // C-280 (1): never a key, only keySet
                                       rings: { dream: "home" },   // C-307; C-670: always (an older app still asks)
-                                      chooseMind: store.getSetting("mind.choose") === "1" });   // C-480
+                                      chooseMind: store.getSetting("mind.choose") === "1",   // C-480
+                                      journalOut: journalOut(store.getSetting(JOURNAL_OUT_KEY)) });   // C-779
       if (req.method === "GET" && path === "/api/talk/settings") return send(res, 200, await talkView());
       // C-569: THE WIRE -- a wired person's line for any host (the playground, a Pi, mGBA), one persona table and one
       // checker (game/wire.ts); the Tiiny's quick thinker first, then the player's endpoints, then the house's boards
@@ -3486,8 +3504,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         // C-386: from its MUSE -- everything it is tonight, not its entry alone -- so a piece made again feels new
         const carried = carriedDaemon({ ...cfg, savePath: savePathOf(cfg, store) }, store, deviceId);
         const got = carried ? personaNow(carried.personality >>> 0) : null;
-        const muse = got ? museFor(got.persona.text) : null, asking = sleepAsk(c, muse);
-        const image = c.entry || muse ? cleanImage(await mindSays(SLEEP_SYSTEM, asking, 40)) : null;
+        const { ask: asking, ...how }: MuseAsk = got ? museFrom(got.persona.text, "", new Date(), (muse) => sleepAsk(c, muse)) : { ask: sleepAsk(c, null) };
+        const image = c.entry || got ? cleanImage(await mindSays(SLEEP_SYSTEM, asking, 40, undefined, how)) : null;
         const r = sleepRecipe(c, image);
         try {
           const t = sleepTracks().ask(r, { species: c.species ?? 0, nickname: c.nickname ?? "", said: sleepSaid(r, c.nickname || "your daemon"),
@@ -3979,6 +3997,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (b.first !== undefined && !["n8n", "module", "tiiny"].includes(b.first)) return send(res, 400, { error: "first is module, n8n or tiiny" });
         if (b.first === "tiiny" && !tiinyIn((k) => store.getSetting(k))) return send(res, 400, { error: "Give the Tiiny's address first." });   // DRAFT
         if (b.rings?.dream !== undefined && !["anywhere", "home"].includes(b.rings.dream)) return send(res, 400, { error: "rings.dream is anywhere or home" });
+        if (b.journalOut !== undefined && !JOURNAL_OUTS.includes(b.journalOut)) return send(res, 400, { error: `journalOut is ${JOURNAL_OUTS.join(", ")}` });
+        if (b.journalOut !== undefined) store.setSetting(JOURNAL_OUT_KEY, b.journalOut);   // C-779
         if (typeof b.chooseMind === "boolean") store.setSetting("mind.choose", b.chooseMind ? "1" : null);   // C-480
         if (b.provider !== undefined) store.setSetting("talk.provider", b.provider);
         if (b.first !== undefined) setTalkFirst(store, b.first);   // C-211

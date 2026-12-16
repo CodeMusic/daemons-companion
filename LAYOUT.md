@@ -19,6 +19,7 @@ How the app *navigates* (tabs, the iPad split, the game view mounted once) is in
 | `updateCompanion.sh`, `linkCompanion.sh` | flash a handheld; link it to the server over its USB cable |
 | `syncCompanion.sh` | the save kept in step between this computer and the hub, both ways (C-168), and its art and backups |
 | `.github/` | GitHub's workflows: the site built at every push to main, onto the `site` release the hub fetches (C-342); the server's and the Hermes plugins' tests at every push to main and pull request (`tests.yml`, C-741) |
+| `.claude/skills/` | skills a Claude Code session here can use: `handoff/`, how to write or receive a work handoff |
 | `.hub.example`, `.nvmrc`, `.gitignore` | `syncCompanion.sh`'s settings (copied to `.hub`, never committed), the Node version, what git ignores |
 
 ## `app/` -- the Expo app (iPhone, iPad, the Mac, and the site)

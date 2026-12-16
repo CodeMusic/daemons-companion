@@ -7,6 +7,7 @@ import { initialWindowMetrics } from "react-native-safe-area-context";
 import { Text, XStack, YStack } from "tamagui";
 import { chatSound, sing, talkRing } from "../../platform/chatVoice";
 import { ON_PHONE } from "../../platform/net";
+import { ownVerse } from "../../platform/ownVerse";
 import { canPick } from "../../platform/playerPicture";
 import { chatTheme } from "../../shared/ui/chatTheme";
 import { closeChat, useChatOpen } from "../../state/chatOpen";
@@ -39,13 +40,14 @@ function Conversation({ who: asked, begun }: { who: Who; begun: boolean }) {
   const keys = useKeyboard(), bottom = keys ? 0 : BOTTOM;
   const [canSing, setCanSing] = useState(false);
   useEffect(() => { talkRing().then((r) => setCanSing(r !== "phone")); }, []);
+  useEffect(() => { if (canSing && who.out) ownVerse(who.daemon, who.species).catch(() => {}); }, [canSing, who.out, who.daemon, who.species]);   // C-801: here before Sing is pressed
   useEffect(() => chatSound.stop, []);                     // left: whatever it was saying stops
   useEffect(() => { if (!who.out) chatSound.stop(); }, [who.out]);
   useAnnounced(seen);
 
   const on = useSyncExternalStore(chatSound.subscribe, chatSound.look, chatSound.look), song = `song:${who.daemon}`;
   const singing = on.on?.key === song ? on.on.doing : null;
-  const onSing = canSing && who.out ? () => { void sing(song, who.daemon, singAbout(room.look().turns)); } : null;
+  const onSing = canSing && who.out ? () => { void sing(song, who, singAbout(room.look().turns)); } : null;
   const send = () => { if (seen.is === "new") shrink.begin(() => room.send()); else room.send(); };
   const again = useCallback((t: string) => room.again(t), [room]), edit = useCallback((t: string) => room.edit(t), [room]);
   const close = () => { Keyboard.dismiss(); closeChat(); };

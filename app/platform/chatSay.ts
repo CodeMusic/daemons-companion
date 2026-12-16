@@ -15,7 +15,7 @@ export type SayDeps = {
   uriOf: (words: string, r: Spoke) => string | null;                               // what to play of the hub's answer, kept where it can be
   play: (uri: string, h: Hold) => Promise<void>;
   onPhone: ((text: string, h: Hold) => Promise<void>) | null;                      // its own voice, if it has one
-  sing: (about: string, daemon: number, ring: Ring, h: Hold) => Promise<void>;
+  sing: (about: string, who: { daemon: number; species: number }, ring: Ring, h: Hold) => Promise<void>;
 };
 
 export function makeChatSay(o: SayDeps) {
@@ -38,10 +38,10 @@ export function makeChatSay(o: SayDeps) {
       return o.onPhone(text, h);
     }),
     /** its own song, about something */
-    sing: (key: string, daemon: number, about: string) => o.sound.toggle(key, async (h) => {
+    sing: (key: string, who: { daemon: number; species: number }, about: string) => o.sound.toggle(key, async (h) => {
       const ring = await o.ring();
       if (ring === "phone") throw new Error("It sings with the hub, and THE MIND is set to THIS PHONE.");
-      if (h.still()) return o.sing(about, daemon, ring, h);
+      if (h.still()) return o.sing(about, who, ring, h);
     }),
   };
 }

@@ -47,6 +47,7 @@ describe("heard, by ring", () => {
 });
 
 describe("said and sung, by ring", () => {
+  const WHO = { daemon: 7, species: 1 };
   const say = (ring: string, o: any = {}) => {
     const did: any[] = [], sound = new OneSound();
     const c = makeChatSay({ sound, ring: async () => ring, hubAway: () => false, kept: () => null,
@@ -58,13 +59,13 @@ describe("said and sung, by ring", () => {
   it("the hub is told the ring", async () => {
     for (const ring of ["anywhere", "home"]) {
       const x = say(ring);
-      await x.c.speak("k", 7, "hi"); await x.c.sing("s", 7, "the sea");
-      expect(x.did).toEqual([["hub", 7, "hi", ring], ["played", "x"], ["sung", "the sea", 7, ring]]);
+      await x.c.speak("k", 7, "hi"); await x.c.sing("s", WHO, "the sea");
+      expect(x.did).toEqual([["hub", 7, "hi", ring], ["played", "x"], ["sung", "the sea", WHO, ring]]);
     }
   });
   it("only this phone: its own voice, and never a song", async () => {
     const x = say("phone");
-    await x.c.speak("k", 7, "hi"); await x.c.sing("s", 7, "the sea");
+    await x.c.speak("k", 7, "hi"); await x.c.sing("s", WHO, "the sea");
     expect(x.did).toEqual([["phone", "hi"]]);
     expect(x.why()).toContain("set to THIS PHONE");
     const y = say("phone", { onPhone: null });

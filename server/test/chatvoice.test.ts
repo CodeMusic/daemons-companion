@@ -1,7 +1,7 @@
 // C-795: CHAT's voice and song, by name -- POST /api/ai/speak and /api/sing/own with {personality} speak and sing as the
 // daemon out of the game that is named, not as the one the asking device carries. A stand-in Tiiny (its chat, its voice and
 // what each was asked) and a stand-in n8n that must never be asked; on a synthetic save, never the user's own.
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AddressInfo } from "node:net";
 import { createServer, type Server } from "node:http";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -279,4 +279,32 @@ describe("a song's words stay in the house (C-795)", () => {
       expect(farAsked.length).toBeGreaterThan(0);                       // anywhere: as before
     } finally { store.setSetting("tiiny.url", was); store.setSetting("tiiny.asr", null); }
   });
+});
+
+// C-801: away, the phone reaches the hub only through the relay, which carries JSON and no file
+describe("its sung voice as the relay can carry it (C-801)", () => {
+  const m4a = Buffer.concat([Buffer.from([0, 0, 0, 0x1c]), Buffer.from("ftypM4A "), Buffer.alloc(60, 7)]);
+  const door = createServer((req, res) => {
+    req.resume();
+    if (req.url?.endsWith(".m4a")) return void res.end(m4a);
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify(req.url?.endsWith("/make") ? { job: "j" } : { state: "done", seconds: 4 }));
+  });
+  afterAll(() => { store.setSetting("sing.url", null); door.close(); });
+  it("GET /api/sung/<id>/voice is the file's own bytes, once it is sung", async () => {
+    store.setSetting("sing.url", await listen(door));
+    const r = await post("/api/sing/own", { about: "the sea", personality: EMB });
+    expect(r.sung).toMatchObject({ state: "making" });
+    const voice = `/api/sung/${r.sung.id}/voice`;
+    expect(voice).toMatch(/^\/api\/[A-Za-z0-9\/_-]*$/);                // the only paths n8n's relay lets by
+    expect((await fetch(base + voice)).status).toBe(404);
+    await vi.waitFor(async () => expect((await fetch(base + voice)).status).toBe(200), { timeout: 15000, interval: 200 });
+    const got = await (await fetch(base + voice)).json();
+    expect(got.audioMime).toBe("audio/mp4");
+    expect(Buffer.from(got.audioBase64, "base64").equals(m4a)).toBe(true);
+    // ?personality= lists that daemon's own, carried or not; one at home is refused as CHAT's are
+    expect(await (await fetch(`${base}/api/sung?personality=${EMB}`)).json()).toMatchObject({ species: 7, shiny: expect.any(Boolean) });
+    expect((await fetch(`${base}/api/sung?personality=${TIDE}`)).status).toBe(409);
+    expect(got.audioBase64).toMatch(/^AAAA.[GWm2]Z0eX/);             // voiceFile.ts names it .m4a by this
+  }, 20000);
 });

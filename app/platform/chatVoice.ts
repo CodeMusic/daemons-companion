@@ -5,7 +5,7 @@ import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
 import { OneSound, type Hold } from "../sound/oneSound";
 import { playing } from "../sound/playing";
 import { makeChatSay, type Spoke } from "./chatSay";
-import { singAbout, stopSinging } from "./commandsRun";
+import { singNamed, stopSinging } from "./commandsRun";
 import { hushHere, mindHere, sayHere, sayingHere } from "./mind";
 import { apiLater, homeBase, OFFLINE, ON_PHONE } from "./net";
 import { chatRing, type Ring } from "./ring";
@@ -60,13 +60,10 @@ export const { speak, sing } = makeChatSay({
     }
     return !r.audioBase64 ? null : ON_PHONE && r.final === true ? keepVoice(words, r.audioBase64).uri : voiceUri("chat", r.audioBase64);
   },
-  sing: async (about, daemon, ring, h) => {
+  sing: async (about, who, ring, h) => {
     await aloud();
     if (!h.still()) return;
     h.onStop(stopSinging);
-    const { line, ms } = await singAbout(about, { personality: daemon, ring });
-    if (!line || !h.still()) return;
-    h.begun(line);
-    for (const until = Date.now() + (ms ?? 0); h.still() && Date.now() < until;) await pause(250);
+    await singNamed(about, who, ring, h);
   },
 });

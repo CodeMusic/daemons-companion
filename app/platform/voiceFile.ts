@@ -15,7 +15,9 @@ import { Directory, File, Paths } from "expo-file-system";
 import { api, apiLater, ON_PHONE } from "./net";
 import type { Spoken } from "../state/types";
 
-export const voiceExt = (b64: string) => (b64.startsWith("UklGR") ? "wav" : "mp3");   // "UklGR": RIFF, base64
+// "UklGR": RIFF, base64; an M4A has "ftyp" at its fifth byte (C-801: a sung voice)
+export const voiceExt = (b64: string) => (b64.startsWith("UklGR") ? "wav" : /^AAAA.[GWm2]Z0eX/.test(b64) ? "m4a" : "mp3");
+const MIME = { wav: "audio/wav", m4a: "audio/mp4", mp3: "audio/mpeg" };
 
 export function voiceFile(prefix: string, b64: string): File {
   const f = new File(Paths.cache, `${prefix}-${Date.now()}.${voiceExt(b64)}`);
@@ -25,7 +27,7 @@ export function voiceFile(prefix: string, b64: string): File {
 
 /** C-795: the same, as something to play: a file on the phone, the voice itself on the site */
 export const voiceUri = (prefix: string, b64: string): string =>
-  ON_PHONE ? voiceFile(prefix, b64).uri : `data:audio/${voiceExt(b64) === "wav" ? "wav" : "mpeg"};base64,${b64}`;
+  ON_PHONE ? voiceFile(prefix, b64).uri : `data:${MIME[voiceExt(b64)]};base64,${b64}`;
 
 export const KEEP_BYTES = 150 * 1024 * 1024;   // about five hours of the hub's 64 kbit MP3
 
@@ -54,13 +56,13 @@ export function forgetChatVoices(daemon?: number) {
     try { for (const f of dir().list()) if (f instanceof File && which(f.name)) try { f.delete(); } catch { /* playing, or gone */ } } catch { /* none */ }
   };
   drop(kept, (n) => n.startsWith(daemon === undefined ? "chat-" : `chat-${daemon}-`));
-  drop(() => new Directory(Paths.cache), (n) => /^chat-(sung-\d+-)?\d+\.(mp3|wav)$/.test(n));
+  drop(() => new Directory(Paths.cache), (n) => /^chat-(sung-\d+-)?\d+\.(mp3|wav|m4a)$/.test(n));
 }
 
 // A voice already kept for these words, or null
 export function keptVoice(words: string): File | null {
   const k = nameOf(words);
-  for (const ext of ["mp3", "wav"]) { const f = new File(kept(), `${k}.${ext}`); if (f.exists) return f; }
+  for (const ext of ["mp3", "wav", "m4a"]) { const f = new File(kept(), `${k}.${ext}`); if (f.exists) return f; }
   return null;
 }
 

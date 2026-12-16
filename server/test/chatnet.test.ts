@@ -99,7 +99,7 @@ describe("CHAT's words and the relay", () => {
   };
   const sent = () => relayed.filter((p) => p !== "/api/version");
   const WORDS: [string, unknown?][] = [["/api/chats"], ["/api/chat?daemon=7"], ["/api/chat?daemon=7&before=3"], ["/api/chat/say?async=1", { text: "x" }],
-    ["/api/chat/keep", { said: "x" }], ["/api/ai/speak?async=1", { text: "x", personality: 7 }], ["/api/sing/own?async=1", { about: "x", personality: 7 }],
+    ["/api/chat/keep", { said: "x" }], ["/api/ai/speak?async=1", { text: "x", personality: 7 }], ["/api/sing/own?async=1", { about: "x", personality: 7 }], [`/api/sung/${"a".repeat(32)}/voice?about=1`],
     ["/api/ai/hear?async=1", { audioBase64: "x", chat: true }]];
   const OTHERS: [string, unknown?][] = [["/api/chat/forget", { daemon: 7 }], ["/api/ai/talk?async=1", { text: "x" }], ["/api/ai/hear", {}], ["/api/ai/speak", { text: "x", daemon: true }], ["/api/today"]];
   for (const ring of ["home", "phone"])

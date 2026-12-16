@@ -297,8 +297,8 @@ export async function asThisDevice(path: string): Promise<string> {
 // (its n8n may keep what it carries): else home, the tailnet, or nowhere. Deleting a conversation carries none.
 const chatJobs = new Set<string>();                        // an answer being made of them, asked for later
 const jobOf = (path: string) => /^\/api\/device\/talk\/([^?]+)/.exec(path)?.[1];
-const CHAT_WORDS = /^\/api\/chat(s?(\?|$)|\/(?!forget(\?|$)))/, CHAT_SOUND = /^\/api\/(ai\/speak|sing\/own)(\?|$)/, HEARD = /^\/api\/ai\/hear(\?|$)/;
-const chatWords = (path: string, body: unknown) => CHAT_WORDS.test(path) || chatJobs.has(jobOf(path) ?? "")
+const CHAT_WORDS = /^\/api\/chat(s?(\?|$)|\/(?!forget(\?|$)))/, CHAT_SUNG = /^\/api\/sung\/[0-9a-f]{32}\/voice\?about=1(&|$)/, CHAT_SOUND = /^\/api\/(ai\/speak|sing\/own)(\?|$)/, HEARD = /^\/api\/ai\/hear(\?|$)/;
+const chatWords = (path: string, body: unknown) => CHAT_WORDS.test(path) || CHAT_SUNG.test(path) || chatJobs.has(jobOf(path) ?? "")
   || (CHAT_SOUND.test(path) && (body as { personality?: unknown } | null | undefined)?.personality !== undefined)
   || (HEARD.test(path) && (body as { chat?: unknown } | null | undefined)?.chat === true);
 // C-801: a 502/503/504 through the relay is the relay's own failure only when it is not the companion's own answer -- the
@@ -447,7 +447,7 @@ export const POLLED = /^\/api\/(device\/(link|state|commands)|broadcasts)/;
    // the review, 2026-10-18: news and the handheld's polls too
 // An answer the companion gives once and then forgets -- the board's waiting commands (taken as they are answered): never
 // kept, never served from what was kept, or an old command reaches the board again (the review, 2026-10-18)
-export const ONE_SHOT = /^\/api\/(device\/commands|device\/talk\/|daemon\/bubble\/voice|paintings\/|save\/|game\/)/;   // C-188: a save is never kept; C-216: nor a testing build; a talk's answer (the review: kept, then served first, mid-talk)   // C-803: nor a bubble's voice (kept as a file, bubbles.ts)
+export const ONE_SHOT = /^\/api\/(device\/commands|device\/talk\/|daemon\/bubble\/voice|sung\/|paintings\/|save\/|game\/)/;   // C-188: a save is never kept; C-216: nor a testing build; a talk's answer (the review: kept, then served first, mid-talk)   // C-803: nor a bubble's voice (kept as a file, bubbles.ts)
 
 export async function liveAndKeep<T>(path: string, servedKept: () => boolean): Promise<T> {
   const was = drops, asked = new Date().toISOString(), j = await apiLive<T>(path);

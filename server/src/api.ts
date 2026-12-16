@@ -162,7 +162,7 @@ import { BATTLE_PATHS, battleRoute } from "./game/battleroute.js";   // C-328
 import { fileURLToPath } from "node:url";
 import * as core from "./core.js";
 import { bubblesAhead, type Bubble } from "./damagotchi/bubbles.js";   // C-803
-import { boardSong, SONGS, songOf } from "./damagotchi/ownsong.js";   // C-479: a board's TRAIN, sung on the board
+import { boardSong, SONGS, songOf, shinyOf } from "./damagotchi/ownsong.js";   // C-479: a board's TRAIN, sung on the board
 import { misfit, phrasesOf, setLines, OFF, tooLongOrShort } from "./damagotchi/singabout.js";   // C-740
 import { gameDream, mindNow } from "./damagotchi/mind.js";   // C-254: the mind portal
 import { isLineKind, writtenLine, type LineKind, saying } from "./damagotchi/lines.js";
@@ -3915,15 +3915,22 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // C-710: a daemon's song SUNG, part by part -- GET /api/sung?species=N&shiny=1 (the daemon carried if none): each part's
       // words and its sung voice, the missing ones asked for now; /api/sung/<id>.m4a: a part's voice, to play over its notes
       if (req.method === "GET" && path === "/api/sung") {
-        const asked = url.searchParams.get("species"), carried = asked === null ? carriedDaemon(ecfg, store, deviceId) : null;
+        const who = namedDaemon(ecfg, store, url.searchParams.get("personality"));   // C-801: ?personality= -- CHAT's, that daemon's own
+        if (who && "error" in who) return send(res, who.status, { error: who.error, ...(who.code ? { code: who.code } : {}) });
+        const asked = who ? String(who.d.species) : url.searchParams.get("species"), carried = asked === null ? carriedDaemon(ecfg, store, deviceId) : null;
         const sp = asked === null ? carried?.species : Number(asked);
         if (sp == null || !Number.isInteger(sp) || !SPECIES[String(sp)]) return send(res, 404, { error: "no such daemon" });   // DRAFT
-        const shiny = url.searchParams.get("shiny") === "1";
-        return send(res, 200, { species: sp, singer: !!singDoor((k) => store.getSetting(k)), parts: singSong(sp, shiny, true) });
+        const shiny = who ? shinyOf(who.d.personality, who.d.otId) : url.searchParams.get("shiny") === "1";
+        return send(res, 200, { species: sp, shiny, singer: !!singDoor((k) => store.getSetting(k)), parts: singSong(sp, shiny, true) });
       }
       if (req.method === "GET" && /^\/api\/sung\/[0-9a-f]{32}$/.test(path)) {   // C-740: one part, made or being made
         const x = sungVerses().byId(path.slice("/api/sung/".length));
         return x ? send(res, 200, { sung: sungOut(x) }) : send(res, 404, { error: "no such part" });   // DRAFT
+      }
+      if (req.method === "GET" && /^\/api\/sung\/[0-9a-f]{32}\/voice$/.test(path)) {   // C-801: the same voice as JSON: the relay carries no file
+        const f = sungVerses().file(path.split("/")[3]);
+        if (!f) return send(res, 404, { error: "not sung yet" });   // DRAFT
+        return send(res, 200, { audioBase64: readFileSync(f).toString("base64"), audioMime: "audio/mp4" });
       }
       if (req.method === "GET" && /^\/api\/sung\/[0-9a-f]{32}\.m4a$/.test(path)) {
         const f = sungVerses().file(path.slice("/api/sung/".length, -4));

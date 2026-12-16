@@ -3,11 +3,14 @@
 // back, in a line, what it did; a conversation is meshTalk's. Every word DRAFT.
 import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 import type { Command } from "../../server/src/shared/voicecommands";
-import type { SongPart } from "../../server/src/damagotchi/ownsong";
+import { wordsOf, type SongPart } from "../../server/src/damagotchi/ownsong";
 import { phrasesOf } from "../../server/src/damagotchi/singabout";
-import { api, apiLater, authHeader, homeBase } from "./net";
+import { api, apiLater } from "./net";
 import { ringOf, type Ring } from "./mesh";
+import { ownVerse } from "./ownVerse";
 import { voiceUri } from "./voiceFile";
+import { singChat, type Ready } from "../sound/chatSong";
+import type { Hold } from "../sound/oneSound";
 import { ownSongUri, songTimes } from "../sound/ownSong";
 import { inTime, type How } from "../../server/src/psyche/songstyle";   // T-831
 import { siteOf, tabOf, SITES, placeName } from "../state/places";
@@ -38,9 +41,16 @@ async function sungVoice(first: Sung, wanted: () => boolean, most = 60000): Prom
     s = await api<{ sung: Sung }>(`/api/sung/${s.id}`).then((r) => r.sung).catch(() => s);
   }
   if (!s.file || !wanted()) return null;
-  const p = createAudioPlayer({ uri: `${homeBase()}${s.file}`, headers: authHeader() });
-  for (const until = Date.now() + 8000; !p.isLoaded && wanted() && Date.now() < until;) await pause(100);
-  if (p.isLoaded && wanted()) return p;
+  // C-801: asked as every other answer is, so it comes by the relay too
+  const b64 = await api<{ audioBase64?: string }>(`/api/sung/${s.id}/voice?about=1`).then((r) => r.audioBase64, () => undefined);
+  if (!b64 || !wanted()) return null;
+  return loaded(voiceUri("chat-sung-0", b64), wanted);
+}
+// a player ready to start, let go of with the rest (stopAll); null when it cannot be played
+async function loaded(uri: string, wanted: () => boolean): Promise<AudioPlayer | null> {
+  const p = createAudioPlayer({ uri });
+  for (const until = Date.now() + 8000; !p.isLoaded && wanted() && Date.now() < until;) await new Promise((ok) => setTimeout(ok, 50));
+  if (p.isLoaded && wanted()) { players.push(p); return p; }
   p.release();
   return null;
 }
@@ -75,23 +85,20 @@ export async function run(cmd: Command, ctx: Ctx): Promise<Done> {
       return { line: "" };
   }
 }
-// its own song with new words about something: the carried daemon's, or (C-795: CHAT) the one named, as far as the ring allows
-export async function singAbout(about: string, named?: { personality: number; ring: Ring }): Promise<Done> {
+// its own song with new words about something: the carried daemon's, as far as the ring allows
+async function singAbout(about: string): Promise<Done> {
   stopAll();
   const mine = turn;
   // what is sung about is the player's own words: the hub is told how far they may go, and nothing under THIS PHONE
-  const ring: Ring = named?.ring ?? await ringOf("talk");
+  const ring: Ring = await ringOf("talk");
   if (ring === "phone") return { line: "It sings with the hub, and THE MIND is set to THIS PHONE." };   // DRAFT
-  const who = named ? { personality: named.personality } : {};
-  const { lines, part, share, sung, how } = await apiLater<Own>("/api/sing/own", { about, ring, ...who });
+  const { lines, part, share, sung, how } = await apiLater<Own>("/api/sing/own", { about, ring });
   if (turn !== mine) return { line: "" };
   const melody = ownSongUri(part, share, 1, {}, how ? inTime(how) : null);   // T-831: kept to the written tempo, under the sung voice
   // C-740: SUNG on the melody's own notes, when the singing door has made it
-  // C-801: the singing door can take minutes when the Tiiny is busy (2026-12-09: 2 min 34 s) -- CHAT waits 25 s for it
-  const singer = sung && melody ? await sungVoice(sung, () => turn === mine, 25000) : null;
-  if (turn !== mine) { singer?.release(); return { line: "" }; }
+  const singer = sung && melody ? await sungVoice(sung, () => turn === mine) : null;
+  if (turn !== mine) return { line: "" };
   if (singer && melody) {
-    players.push(singer);
     play(melody); singer.play();
     return { line: lines.join("\n"), ms: partMs(part) + 1500 };
   }
@@ -111,11 +118,41 @@ export async function singAbout(about: string, named?: { personality: number; ri
   // C-801: the voice may be busy -- not made in 20 s, the line is shown and its melody played without it
   const soon = <T,>(p: Promise<T>) => Promise.race([p, new Promise<null>((ok) => setTimeout(() => ok(null), 20000))]);
   const voices = await Promise.all(lines.map((text) => soon(
-    apiLater<{ audioBase64?: string | null }>("/api/ai/speak", { text, ring, ...(named ? who : { daemon: true }) }).then((r) => r.audioBase64 ?? null).catch(() => null))));
+    apiLater<{ audioBase64?: string | null }>("/api/ai/speak", { text, ring, daemon: true }).then((r) => r.audioBase64 ?? null).catch(() => null))));
   if (turn !== mine) return { line: "" };
   if (melody) play(melody);
-  voices.forEach((b64, i) => { if (b64 && phrases[i]) play(voiceUri(`${named ? "chat-" : ""}sung-${i}`, b64), phrases[i].at); });
+  voices.forEach((b64, i) => { if (b64 && phrases[i]) play(voiceUri(`sung-${i}`, b64), phrases[i].at); });
   return { line: lines.join("\n"), ms: partMs(part) + 1500 };
+}
+// C-801: CHAT's -- the named daemon's own verse at once, then one about what was said (sound/chatSong.ts)
+export function singNamed(about: string, who: { daemon: number; species: number }, ring: Ring, h: Hold): Promise<void> {
+  stopAll();
+  const mine = turn, wanted = () => turn === mine;
+  const ready = (part: SongPart, melody: string, singer: AudioPlayer | null, words: string): Ready => ({
+    words, ms: partMs(part) + 1500, start: () => { play(melody); singer?.play(); } });
+  return singChat(h, {
+    pause: (ms) => new Promise((ok) => setTimeout(ok, ms)),
+    own: async () => {
+      const v = await ownVerse(who.daemon, who.species), melody = v && await tuned(() => ownSongUri(v.part, 1), wanted);
+      if (!v || !melody || !wanted()) return null;
+      const singer = v.voice ? await loaded(v.voice, wanted) : null;
+      return ready(v.part, melody, singer, wordsOf(v.part));
+    },
+    about: async () => {
+      const { lines, part, share, sung, how } = await apiLater<Own>("/api/sing/own", { about, ring, personality: who.daemon });
+      const singer = sung ? await sungVoice(sung, wanted) : null;
+      const melody = singer && ownSongUri(part, share, 1, {}, how ? inTime(how) : null);
+      return singer && melody ? ready(part, melody, singer, lines.join("\n")) : null;
+    },
+  });
+}
+// the instrument may still be loading
+async function tuned(make: () => string | null, wanted: () => boolean): Promise<string | null> {
+  for (const until = Date.now() + 4000; ;) {
+    const uri = make();
+    if (uri || !wanted() || Date.now() > until) return uri;
+    await new Promise((ok) => setTimeout(ok, 150));
+  }
 }
 export const stopSinging = stopAll;
 const partMs = (p: SongPart) => (p.notes.reduce((n, [, b]) => n + b, 0) * 60000) / p.bpm;

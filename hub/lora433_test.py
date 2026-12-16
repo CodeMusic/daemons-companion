@@ -111,5 +111,49 @@ check("the loop puts the companion's new broadcast on the air once", [L.decode(x
 check("and tells the companion it went by LoRa", any(t[2].get("id") == "0badcafe0030" and t[2]["via"] == "lora" for t in told))
 srv.shutdown()
 
+# ---- THE CHIP SELECT (C-168, 2026-12-16): nothing on SPI4 drives it, so the radio holds a GPIO for it ----------------
+import random as _r, types  # noqa: E402
+
+
+class Line:
+    def __init__(self): self.v, self.log = None, []
+    def request(self, consumer, type, default_vals): self.v = default_vals[0]
+    def set_value(self, v): self.v = v; self.log.append(v)
+    def release(self): pass
+
+
+class Chip:
+    lines = {}
+    def __init__(self, name): self.name = name
+    def get_line(self, n): return Chip.lines.setdefault((self.name, n), Line())
+
+
+class Spi:                                   # an SX1278 that answers only while selected; a floating CS selects it now and then
+    def open(self, bus, dev): pass
+    def xfer2(self, d):
+        cs = Chip.lines.get(("gpiochip0", 6))
+        selected = cs.v == 0 if cs else _r.random() < 0.3
+        if not selected:
+            return [0] * len(d)
+        return [0, 0x12] if d[0] == 0x42 else [0] * len(d)
+
+
+sys.modules["spidev"] = types.SimpleNamespace(SpiDev=Spi)
+sys.modules["gpiod"] = types.SimpleNamespace(Chip=Chip, LINE_REQ_DIR_OUT=1)
+_r.seed(7)
+loose = L.SX1278("/dev/spidev0.0")
+ok, got = loose.answers(50)
+check("a floating chip select is caught: some reads answer, not all", 0 < ok < len(got))
+try:
+    loose.begin()
+    check("begin refuses a radio that answers now and then", False)
+except RuntimeError as e:
+    check("begin refuses a radio that answers now and then, and says to name the CS in lora.json", '"cs"' in str(e))
+held = L.SX1278("/dev/spidev0.0", cs={"chip": "gpiochip0", "line": 6})
+ok, got = held.answers(50)
+cs = Chip.lines[("gpiochip0", 6)]
+check("with the CS held, every read answers 0x12", ok == 50)
+check("the CS goes low for each transfer and back high after", cs.log[:4] == [0, 1, 0, 1] and cs.v == 1)
+
 print("%d failed" % len(fails) if fails else "all passed")
 sys.exit(1 if fails else 0)

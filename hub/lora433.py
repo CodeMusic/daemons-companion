@@ -6,9 +6,13 @@
     python3 hub/lora433.py --listen 60     # hear for a minute and print each frame; tell no one, send nothing
 
 THE MODULE is M5Stack's LoRa433 v1.1, a Ra-02 (an SX1278), on the hub's SPI4 (/dev/spidev0.0; docs/HUB.md, Phase 0:
-no overlay needed). SPI4 has no cs-gpios, so its chip select is the bus's own NSS pin: the module's CS switch must be
-set to it. RST is optional (the chip resets itself at power-on); IRQ is not used -- the flags are read from the chip
-twice a second, which is all a frame of a fifth of a second needs.
+no overlay needed). NOTHING ON THE BUS DRIVES ITS CHIP SELECT: SPI4 has no cs-gpios, the kernel's spi-stm32 never drives
+the NSS pin in master mode (it sets SSM), and the CoreMP135's M5-Bus has no NSS pin anyway. So the module's CS switch
+is set to a plain GPIO of the M5-Bus (pin 21, PA6, or pin 23, PA5; never pin 20, which is I2C2's clock here) and this
+program holds that line low around every transfer: lora.json's "cs". Without it the CS floats and the chip answers
+only now and then (C-168, 2026-12-16: version 0x12 once, then 0x00 / 0x0C / 0x5C). RST is optional (the chip resets
+itself at power-on); IRQ is not used -- the flags are read from the chip twice a second, which is all a frame of a
+fifth of a second needs.
 
 THE RADIO is the boards' exactly (firmware/esp32/src/lora.cpp): 125 kHz, spreading factor 9, coding 4/5, sync word
 0x12, a preamble of 12, CRC on, 10 dBm on PA_BOOST. The band is 433 MHz whatever the site says: an SX1278 reaches no
@@ -29,7 +33,9 @@ What it does:
 It answers nothing itself: the boards and the companion answer acts (broadcast.ts) -- so the hub never answers itself.
 
 Settings, all optional, in /var/lib/daemons-companion/lora.json:
-    {"spi": "/dev/spidev0.0", "rst": {"chip": "gpiochip4", "line": 5}, "relay": true, "send": true, "dbm": 10}
+    {"spi": "/dev/spidev0.0", "cs": {"chip": "gpiochip0", "line": 6}, "rst": {"chip": "gpiochip1", "line": 13},
+     "relay": true, "send": true, "dbm": 10}
+("cs" is needed: the chip and line of the GPIO the CS switch is on, as gpiodetect and gpioinfo name them.)
 """
 import argparse, calendar, json, os, random, sys, time, urllib.request
 from collections import deque
@@ -170,13 +176,27 @@ class SX1278:
     SLEEP, STANDBY, TX, RXCONT, LORA = 0x00, 0x01, 0x03, 0x05, 0x80
     RXDONE, CRCERR, TXDONE = 0x40, 0x20, 0x08
 
-    def __init__(self, path="/dev/spidev0.0", rst=None):
+    def __init__(self, path="/dev/spidev0.0", rst=None, cs=None):
         import spidev
         bus, dev = (int(x) for x in path.rsplit("spidev", 1)[1].split("."))
         self.spi = spidev.SpiDev()
         self.spi.open(bus, dev)
         self.spi.max_speed_hz, self.spi.mode = 1000000, 0
-        self.rst = rst
+        self.rst, self.cs = rst, None
+        if cs:                                           # the module's CS, held here: nothing on SPI4 drives it
+            import gpiod
+            self.cs = gpiod.Chip(cs["chip"]).get_line(int(cs["line"]))
+            self.cs.request(consumer="daemons-lora-cs", type=gpiod.LINE_REQ_DIR_OUT, default_vals=[1])
+
+    def xfer(self, data):
+        """One transfer, with the chip selected for just its length."""
+        if self.cs:
+            self.cs.set_value(0)
+        try:
+            return self.spi.xfer2(data)
+        finally:
+            if self.cs:
+                self.cs.set_value(1)
 
     def reset(self):
         if not self.rst:
@@ -184,22 +204,35 @@ class SX1278:
         import gpiod                                     # libgpiod 1.6 (Debian 12's python3-libgpiod)
         line = gpiod.Chip(self.rst["chip"]).get_line(int(self.rst["line"]))
         line.request(consumer="daemons-lora", type=gpiod.LINE_REQ_DIR_OUT, default_vals=[1])
-        line.set_value(0); time.sleep(0.01); line.set_value(1); time.sleep(0.01)
+        line.set_value(0); time.sleep(0.01); line.set_value(1); time.sleep(0.01)   # ready 5 ms after (datasheet 7.2)
         line.release()
 
     def r(self, a):
-        return self.spi.xfer2([a & 0x7F, 0])[1]
+        return self.xfer([a & 0x7F, 0])[1]
 
     def w(self, a, v):
-        self.spi.xfer2([a | 0x80, v & 0xFF])
+        self.xfer([a | 0x80, v & 0xFF])
 
     def version(self):
         return self.r(self.VERSION)
 
+    def answers(self, n=20):
+        """How many of n reads of the version register gave 0x12, and the values read. One read proves nothing: a chip
+        select left floating answers some of them (C-168)."""
+        got = [self.version() for _ in range(n)]
+        return sum(v == 0x12 for v in got), got
+
+    def why(self, ok, got):
+        seen = " ".join("0x%02X" % v for v in sorted(set(got)))
+        return ("the SX1278 answered %d of %d reads (read %s): " % (ok, len(got), seen)
+                + ("its chip select is held by nobody -- set the CS switch to a free GPIO and name it in lora.json's "
+                   "\"cs\" (docs/HUB.md, Phase 6)" if not self.cs else "the CS switch and lora.json's \"cs\" disagree, or the cable"))
+
     def begin(self, mhz=433, dbm=10):
         self.reset()
-        if self.version() != 0x12:
-            raise RuntimeError("no SX1278 answered (version 0x%02X): the module's CS switch, or the cable" % self.version())
+        ok, got = self.answers()
+        if ok != len(got):
+            raise RuntimeError(self.why(ok, got))
         self.w(self.OPMODE, self.SLEEP); self.w(self.OPMODE, self.LORA | self.SLEEP)   # LoRa is chosen asleep
         frf = int(mhz * 1e6 * (1 << 19) / 32e6)
         self.w(self.FRF, frf >> 16); self.w(self.FRF + 1, frf >> 8); self.w(self.FRF + 2, frf)
@@ -228,13 +261,13 @@ class SX1278:
             return None
         n = self.r(self.RXBYTES)
         self.w(self.FIFOPTR, self.r(self.RXCUR))
-        b = bytes(self.spi.xfer2([self.FIFO] + [0] * n)[1:])
+        b = bytes(self.xfer([self.FIFO] + [0] * n)[1:])
         return b, self.r(self.PKTRSSI) - 164
 
     def transmit(self, b):
         self.w(self.OPMODE, self.LORA | self.STANDBY)
         self.w(self.FIFOPTR, 0)
-        self.spi.xfer2([self.FIFO | 0x80] + list(b))
+        self.xfer([self.FIFO | 0x80] + list(b))
         self.w(self.PAYLOADLEN, len(b))
         self.w(self.IRQFLAGS, 0xFF)
         self.w(self.OPMODE, self.LORA | self.TX)
@@ -306,13 +339,13 @@ def main():
     a.add_argument("--server", default=SERVER)
     o = a.parse_args()
     s = settings()
-    radio = SX1278(s.get("spi", "/dev/spidev0.0"), s.get("rst"))
+    radio = SX1278(s.get("spi", "/dev/spidev0.0"), s.get("rst"), s.get("cs"))
     if o.probe:
         radio.reset()
-        v = radio.version()
-        print("lora433: version 0x%02X -- %s" % (v, "an SX1278, ready" if v == 0x12 else
-              "no SX1278 (0x00 or 0xFF: nothing on the bus -- set the module's CS switch to SPI4's NSS)"))
-        sys.exit(0 if v == 0x12 else 1)
+        ok, got = radio.answers(100)
+        print("lora433: version 0x12 in %d of %d reads -- %s" % (ok, len(got), "an SX1278, ready" if ok == len(got)
+              else radio.why(ok, got)))
+        sys.exit(0 if ok == len(got) else 1)
     radio.begin(433, int(s.get("dbm", 10)))
     if o.listen:
         end = time.monotonic() + o.listen

@@ -13,7 +13,8 @@ Read `CONTEXT.md` (what this is), then **`LAYOUT.md` (where everything lives)**,
   file, is named on its side in `LAYOUT.md`; `server/test/layout.test.ts` fails otherwise. Nothing in `server/src/psyche/`,
   `damagotchi/` or `lifemanagement/` imports `server/src/machine/` (C-428); the same test fails if one does.
 - Move a file with `git mv`, in a commit that only moves it and fixes its imports, so `git log --follow` keeps its history.
-- Tickets are `C-` ids, permanent, **held in Redmine** (project `companion`; DAEMONS' `tools/tickets.py`, and its
-  CLAUDE.md for the commands). `TODO.md` here is Redmine's mirror, rebuilt nightly: never edit a ticket row by hand.
+- Tickets are `C-` ids, permanent, **held in PRAXIS** (project `companion`; DAEMONS' `tools/tickets.py`, and its
+  CLAUDE.md for the commands; Redmine, which held them until 2026-12-16, is a read-only archive). `TODO.md` here is
+  PRAXIS's mirror, rebuilt nightly: never edit a ticket row by hand.
   Commit messages and code comments cite the ids (`// C-264: ...`); keep those comments when code moves.
 - This repository is **public**: nothing personal goes in it. DAEMONS is said **DAY-mons** (`app/AGENTS.md`).

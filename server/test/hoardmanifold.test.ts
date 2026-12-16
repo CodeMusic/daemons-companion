@@ -4,7 +4,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
+import { tmpdir, networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { makeServer } from "../src/api.js";
@@ -106,5 +106,17 @@ describe("MANIFOLD's key, asked of the hub (d-Suite 4.1)", () => {
     expect((await (await fetch(`${hub}/api/hoard/files`, { headers: as(M) })).json()).files.map((f: { id: string }) => f.id)).toEqual([up.file.id]);
     expect((await fetch(`${hub}/api/engine/hoard`, { headers: as(M) })).status).toBe(403);
     expect((await fetch(`${hub}/api/goals`, { headers: as(M) })).status).toBe(403);
+  });
+  it("opens them from another machine too, and no other door", async ({ skip }) => {
+    const ip = Object.values(networkInterfaces()).flat().find((i) => i && !i.internal && i.family === "IPv4")?.address;
+    if (!ip) return skip();
+    const net = makeServer({ ...DEFAULTS, database: ":memory:", savePath: null }, store);
+    await new Promise<void>((r) => net.listen(0, ip, () => r()));
+    const at = `http://${ip}:${(net.address() as AddressInfo).port}`;
+    try {
+      expect((await fetch(`${at}/api/hoard/files`, { headers: as(M) })).status).toBe(200);
+      expect((await fetch(`${at}/api/hoard/files`, { headers: as("mf_not-the-key") })).status).toBe(403);
+      for (const p of ["/api/engine/hoard", "/api/goals"]) expect((await fetch(at + p, { headers: as(M) })).status).toBe(403);
+    } finally { net.close(); }
   });
 });

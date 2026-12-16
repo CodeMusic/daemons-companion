@@ -6,6 +6,7 @@
 // Pure. MIND.
 import { DEFAULT_CONFIG, TRAITS, type Mind, type MindConfig, type MindEvent, type Nature, type State } from "./mind/types.js";
 import { mindNew, mindPush } from "./mind/push.js";
+import { mindSetFamily, mindSetPartner } from "./mind/hand.js";
 import { mindRead } from "./mind/read.js";
 import { PUSHES } from "./mind/pushes.js";
 import { litFold, litPush, litRead, memoryNew, memoryNormalize, type LitState, type LitWho, type Memory } from "./mind/lit/index.js";
@@ -76,6 +77,15 @@ export function laneEvents(v: unknown, now: number): (MindEvent & { tags?: strin
   }).sort((a, b) => a.at - b.at);
 }
 
+/** FAMILIES stage 3: the partner and family bonds (0..10) SOCIAL keeps for a lane's daemon; anything else is left out. */
+export type LaneBonds = { partner?: number; family?: number };
+export function laneBonds(v: unknown): LaneBonds {
+  const o = v && typeof v === "object" ? v as Record<string, unknown> : {};
+  const one = (x: unknown) => (x === undefined || x === null || !Number.isFinite(Number(x)) ? undefined : Math.max(0, Math.min(10, Number(x))));
+  const partner = one(o.partner), family = one(o.family);
+  return { ...(partner !== undefined ? { partner } : {}), ...(family !== undefined ? { family } : {}) };
+}
+
 /** The lane's mind after the events, and how it reads now. A mind of another species is started again from that species. */
 export function laneMind(kept: Mind | null, nature: Nature, events: MindEvent[], now: number, config: MindConfig = DEFAULT_CONFIG): { mind: Mind; state: State } {
   const same = kept && TRAITS.every((t) => kept.species[t] === nature[t]);
@@ -89,11 +99,14 @@ export function laneMind(kept: Mind | null, nature: Nature, events: MindEvent[],
  * night's wake, each event through litPush, State out with the split, the hour's noise and what lit the last event.
  */
 export function laneLitMind(kept: LaneKept | null, nature: Nature, who: LitWho, events: (MindEvent & { tags?: string[] })[], now: number,
-  config: MindConfig = DEFAULT_CONFIG): { kept: LaneKept; state: State & LitState } {
+  config: MindConfig = DEFAULT_CONFIG, bonds: LaneBonds = {}): { kept: LaneKept; state: State & LitState } {
   const same = kept && TRAITS.every((t) => kept.mind.species[t] === nature[t]);
   let mind = same ? kept.mind : mindNew(nature, now);
   let memory = same ? kept.memory : memoryNew();
   if (memory.folded < lastWake(new Date(now)).getTime()) memory = litFold(memory, now);
+  // FAMILIES stage 3: a bond only moves a resting value, so it is set before the events and only when it changed
+  if (bonds.partner !== undefined && bonds.partner !== (mind.partner ?? 0)) mind = mindSetPartner(mind, bonds.partner, now, config);
+  if (bonds.family !== undefined && bonds.family !== (mind.family ?? 0)) mind = mindSetFamily(mind, bonds.family, now, config);
   for (const e of events) ({ mind, memory } = litPush(mind, memory, e, now, who, config));
   return { kept: { mind, memory }, state: litRead(mind, memory, now, config) };
 }

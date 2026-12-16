@@ -1,9 +1,69 @@
 {
- "latest": 1012,
+ "latest": 1013,
  "builds": [
   {
+   "build": 1013,
+   "commit": "2a94a0bf",
+   "date": "2026-12-16",
+   "sections": [
+    {
+     "ticket": "C-360",
+     "title": "THE MESH for all work, not only thought: each job to the most reliable node with the most potential free now",
+     "lines": [
+      "Voices and hearing through THE MESH's router — a Tiiny whose voice or ear failed three times rests ten minutes behind the house's module instead of costing every reading and every hearing its whole wait (DRAFT)",
+      "Silence is an answer, not a fault — a quiet recording no longer rests a healthy Tiiny's ear (the review's change)"
+     ],
+     "setup": {
+      "title": "THE MESH",
+      "where": "SETTINGS › THE MIND › THIS PHONE IN THE MESH; the machines in GET {hub}/api/mesh",
+      "needs": [
+       "the hub",
+       "a Mac on the home network or the tailnet, for a node"
+      ],
+      "steps": [
+       "A Mac joins THE MESH as a node: from a checkout of the companion on it, run hub/mesh.sh install (it pairs with the hub and starts at login). roverbyteseer and THE HANDS' Mac are nodes already.",
+       "On this phone: SETTINGS, THE MIND, THIS PHONE IN THE MESH -- CHARGING AT HOME (the default), WHENEVER OPEN, ONLY ITS OWN WORK or NEVER.",
+       "A phone lends its thinking only where Apple Intelligence runs; the card says whether it is lending now, and why not."
+      ],
+      "wiki": "The-hub-and-its-AI",
+      "draft": true
+     }
+    },
+    {
+     "ticket": "C-779",
+     "title": "YOUR JOURNAL IN WHAT IT MAKES",
+     "lines": [
+      "SETTINGS, VOICES, THE MIND: choose where your journal may go when a painting, a song or a sleep sound is made",
+      "AUTO, the default, tries your own machines first for what matters, and a mind out in the world never sees your journal"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "ALSO",
+     "lines": [
+      "FAMILIES stage 1: the one mind's partner and family bonds, a child's born nature, the family PUSHES",
+      "T-831: a daemon dreams as it is (dreams plan, Task 2)",
+      "T-831: what a daemon wakes from moves it a little (dreams plan, Task 3)",
+      "T-831: a written dream fits the daemon (dreams plan, Task 4)",
+      "T-831: a dream leaves a signature, and many leave a motif (dreams plan, Task 5)",
+      "T-831: openness tilts how the two tellings join (dreams plan, Task 6)",
+      "T-831: the game is told how the night felt (dreams plan, Task 7)",
+      "DAEBOOK stage 3.1: THE MASK, a daemon ON THE CLOCK (psyche/mask.ts; /api/ai/say side: work)",
+      "THE HOARD: MANIFOLD, the company's files, an owner of their own (d-Suite 4.1)",
+      "CALLOW SCHOOL stage 4: the teacher in the house style (teaching.ts, POST /api/ai/school)",
+      "T-453: species.json in companion_export's own key order, so —check agrees again (same data; nature before seasons)",
+      "THE DIALECT: every daemon talks it, lightly (psyche/dialect.ts, through /api/ai/say)",
+      "HEAR IT: /api/ai/speak says a SOCIAL lane's words in its daemon's voice",
+      "HoardPut: MANIFOLD's words in INTO, so the app typechecks again (d-Suite stage 4)",
+      "FAMILIES stage 3: a lane's mind takes the partner and family bonds SOCIAL keeps",
+      "THE HOARD: MANIFOLD's key works from the site's machine (d-Suite 4.1)"
+     ]
+    }
+   ]
+  },
+  {
    "build": 1012,
-   "commit": "6632c8f9",
+   "commit": "8dab4ef9",
    "date": "2026-12-13",
    "sections": [
     {
@@ -45,7 +105,26 @@
       "T-849, T-831: SEND and CALL HOME carry the mind (ONE MIND part 5)",
       "SONGS OF THE MIND, tasks 3 to 5: every song is performed as its daemon feels (T-831)",
       "T-831: MEMORY-LIT FEELINGS, the lit/ folder beside ONE MIND's core",
-      "T-831: lane daemons' minds are memory-lit"
+      "T-831: lane daemons' minds are memory-lit",
+      "SOCIAL as a site, and a SOCIAL key beside the DAEMON tab's gear",
+      "The easel: ImageScaleToTotalPixels now needs resolution_steps"
+     ]
+    }
+   ]
+  },
+  {
+   "build": 1011,
+   "commit": "2d75aef5",
+   "date": "2026-12-12",
+   "sections": [
+    {
+     "ticket": "C-803",
+     "title": "THE DAEMON SPEAKS",
+     "lines": [
+      "Now and then your daemon looks up and says something in a bubble of one to three symbols, each on its own note, so the words come framed in a chord",
+      "It says when it is hungry, thirsty, sleepy or missing you the same way, gently and only when it is so",
+      "A shimmering 📣 is an announcement in its own voice, and a speech key means it has something to say: both are voiced before they show, so a tap plays at once",
+      "✕ closes a bubble; DAEMON › MESSAGES keeps everything it has said, and the home-screen widget shows the bubbles too"
      ]
     }
    ]

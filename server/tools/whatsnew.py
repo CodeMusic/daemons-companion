@@ -29,14 +29,17 @@ PATHS = ["app", "server/src", "server/data"]          # what reaches a build: th
 FIRST = 930                                           # the first TestFlight build
 # C-210 names most builds' commits in its own words; these it names another way
 KNOWN = {932: "a449dbc", 951: "0b6a659", 987: "1258a4f", 998: "3e65c32", 999: "ec81aac",
-         1003: "4620546", 1004: "d62d227", 1005: "31fce68", 1006: "fbc57b8", 1007: "d64d4d5", 1008: "0de2d3a", 1009: "2a7de1e", 1010: "2be231a2"}   # 998, 999: recorded in prose; 987: C-210 names a commit no longer in history (C-739);
+         1003: "4620546", 1004: "d62d227", 1005: "31fce68", 1006: "fbc57b8", 1007: "d64d4d5", 1008: "0de2d3a", 1009: "2a7de1e", 1010: "2be231a2", 1011: "2d75aef5", 1012: "8dab4ef9"}   # 998, 999: recorded in prose; 987: C-210 names a commit no longer in history (C-739);
 # 1003 to 1006: recorded only in C-210's notes, which the mirror's row does not carry, so each later build dropped them
 # a ticket whose title the user's later word overtook, and the lines that would tell the old one (C-663, 2026-12-07)
 TITLES = {"C-663": "TRAIN becomes LEARN"}
 OVERTAKEN = {"TRAIN is TEACH, everywhere it is read (C-663)", "TEACH is LEARN, everywhere it is read (C-663)",
              "C-663: TEACH in SET UP's widget step, and three of the docs the review found"}
 # a ticket told in these words instead of its commits' (which end in its id): its title, and its lines (DRAFT)
-WORDS = {"C-795": ("CHAT: write to any daemon you have brought out of the game",
+WORDS = {"C-779": ("YOUR JOURNAL IN WHAT IT MAKES",
+                   ["SETTINGS, VOICES, THE MIND: choose where your journal may go when a painting, a song or a sleep sound is made",
+                    "AUTO, the default, tries your own machines first for what matters, and a mind out in the world never sees your journal"]),
+         "C-795": ("CHAT: write to any daemon you have brought out of the game",
                    ["DAEMON, CHAT: a conversation with each daemon out of the game, in its own colours",
                     "What you write and what you say aloud are one conversation, and it remembers",
                     "Away from home the iPhone's own AI answers, and the hub hears of it later"]),
@@ -88,6 +91,7 @@ def sections_for(commits: list[tuple[str, str]], titles: dict[str, str]) -> list
         if subj in OVERTAKEN:
             subj = "C-663: The care button TRAIN is LEARN now, everywhere it is read"
         told = re.search(r"\((C-\d+)\)$", subj)
+        told = told if told and told.group(1) in WORDS else re.match(r"^(C-\d+):", subj)     # or the id its subject starts with
         if told and told.group(1) in WORDS:
             t = told.group(1)
             by.setdefault(t, {"ticket": t, "title": WORDS[t][0], "lines": list(WORDS[t][1])})

@@ -653,6 +653,102 @@
      }
     }
    ]
+  },
+  {
+   "name": "a breakup is a trauma: sad and lonely at once, and N a point up for good",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "kind": "breakup",
+      "at": 0
+     }
+    },
+    {
+     "at": 0,
+     "expect": {
+      "mood.sad": 3,
+      "mood.companionship": -3,
+      "nature.N": 1
+     }
+    },
+    {
+     "at": 14400000,
+     "expect": {
+      "mood.sad": 0,
+      "nature.N": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "making up ends the quarrel it was stuck on, and mad fades from where it stands",
+   "species": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   },
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "kind": "quarrel",
+      "at": 0,
+      "why": "words"
+     }
+    },
+    {
+     "at": 0,
+     "event": {
+      "kind": "quarrel",
+      "at": 0,
+      "why": "words"
+     }
+    },
+    {
+     "at": 0,
+     "event": {
+      "kind": "quarrel",
+      "at": 0,
+      "why": "words"
+     }
+    },
+    {
+     "at": 0,
+     "expect": {
+      "thought.axis": "mad"
+     }
+    },
+    {
+     "at": 3600000,
+     "event": {
+      "kind": "made-up",
+      "at": 3600000
+     }
+    },
+    {
+     "at": 3600000,
+     "expect": {
+      "thought": null,
+      "mood.mad": 6
+     }
+    },
+    {
+     "at": 14400000,
+     "expect": {
+      "mood.mad": 1.5
+     }
+    }
+   ]
   }
  ],
  "packs": [

@@ -41,9 +41,10 @@ export function mindPush(mind: Mind, e: MindEvent, now: number, config: MindConf
 
   // 2. the thought: a mood pushed further out and now thoughtAt or more from base, with a why; of two, the furthest
   const why = oneLine(e.why);
+  const resolved = e.resolved ?? row?.resolved ?? false; // talk, or a row that ends what it was stuck on (made-up)
   const rounds = Math.round(((n.N + 10) / 20) * cfg.maxRounds);
   let cause: { axis: Axis; dev: number } | null = null;
-  if (!e.resolved && cfg.ruminate && why && rounds >= 1) {
+  if (!resolved && cfg.ruminate && why && rounds >= 1) {
     for (const x of made) {
       const dev = x.v - base[x.axis];
       if (Math.abs(dev) >= cfg.thoughtAt && Math.sign(dev) === Math.sign(x.d) && (!cause || Math.abs(dev) > Math.abs(cause.dev))) cause = { axis: x.axis, dev };
@@ -57,7 +58,7 @@ export function mindPush(mind: Mind, e: MindEvent, now: number, config: MindConf
     const is = held.v - base[th.axis];
     if (Math.abs(is) < cfg.thoughtEndWithin || Math.sign(is) !== Math.sign(was)) next.thought = null;
   }
-  if (next.thought && (e.resolved || cause)) {
+  if (next.thought && (resolved || cause)) {
     const a = next.thought.axis;
     next.m[a] = { v: valueAt(next, a, base, now, T), at: now }; // the old thought ends, its axis fading on from here
     next.thought = null;

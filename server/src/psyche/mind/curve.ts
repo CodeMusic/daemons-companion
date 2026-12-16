@@ -29,7 +29,7 @@ export function oneLine(why: unknown): string {
   return line.length > MAX_WHY ? `${line.slice(0, MAX_WHY - 1).trimEnd()}…` : line;
 }
 
-type Parts = { species: Nature; drift: Nature; bond: number };
+type Parts = { species: Nature; drift: Nature; bond: number; partner: number; family: number };
 const obj = (x: unknown): Record<string, any> => (x !== null && typeof x === "object" ? (x as Record<string, any>) : {});
 
 /**
@@ -41,8 +41,8 @@ export function mindNormalize(mind: unknown, now: number, base: Mood | ((n: Part
   const t = finite(now) ? now : 0;
   const species = Object.fromEntries(TRAITS.map((k) => [k, clamp(obj(r.species)[k])])) as Nature;
   const drift = Object.fromEntries(TRAITS.map((k) => [k, Math.round(clamp(obj(r.drift)[k], 0, -FENCE, FENCE))])) as Nature;
-  const bond = clamp(r.bond, 0, 0, 10);
-  const b = typeof base === "function" ? base({ species, drift, bond }) : base;
+  const bond = clamp(r.bond, 0, 0, 10), partner = clamp(r.partner, 0, 0, 10), family = clamp(r.family, 0, 0, 10);
+  const b = typeof base === "function" ? base({ species, drift, bond, partner, family }) : base;
   const m = {} as Mind["m"];
   for (const a of AXES) {
     const e = obj(obj(r.m)[a]);
@@ -64,7 +64,7 @@ export function mindNormalize(mind: unknown, now: number, base: Mood | ((n: Part
     .slice(0, MAX_CAUSES)
     .map((c) => ({ kind: c.kind as string, why: oneLine(c.why), at: c.at as number, axis: c.axis as Axis, size: clamp(c.size, 0, -20, 20) }));
   return {
-    v: 1, species, drift, bond, m, thought, extreme, drifted,
+    v: 1, species, drift, bond, partner, family, m, thought, extreme, drifted,
     together: finite(r.together) ? r.together : t,
     causes,
     seen: finite(r.seen) ? r.seen : t,

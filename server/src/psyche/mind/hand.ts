@@ -1,6 +1,6 @@
 // C-290: this file runs on the phone too (C-111) -- the app imports it, directly or through another file -- so keep it free of Node-only APIs (node:*, fs).
 // T-831: changes by hand (Settings > Mind), ported from the Tiiny's setValues and rebase (C-794). The base mood is not
-// set by hand here: it follows the nature and the bond. Pure. MIND.
+// set by hand here: it follows the nature and the bonds. Pure. MIND.
 import { AXES, TRAITS, type Mind, type MindConfig, type Mood, type Nature } from "./types.js";
 import { HOUR, clamp, isTime, sane, valueAt } from "./curve.js";
 import { baseOf } from "./nature.js";
@@ -58,13 +58,24 @@ export function mindSetSpecies(mind: Mind, species: Nature, now: number, config:
   return next;
 }
 
-/** Its bond (0..10), which only moves belonging's resting value. */
-export function mindSetBond(mind: Mind, bond: number, now: number, config: MindConfig): Mind {
+/** One of its bonds (0..10), each only moving a resting value; each mood fades to the new base from where it stands. */
+function setBond(mind: Mind, which: "bond" | "partner" | "family", value: number, now: number, config: MindConfig): Mind {
   const c = sane(config);
   const next = mindSettle(mind, now, c);
-  if (!isTime(now) || !num(bond)) return next;
+  if (!isTime(now) || !num(value)) return next;
   holdHere(next, now, c.returnHours * HOUR);
-  next.bond = clamp(bond, 0, 0, 10);
+  next[which] = clamp(value, 0, 0, 10);
   letGoIfNear(next, now, c);
   return next;
 }
+
+/** Its friendship bond (0..10), which only moves belonging's resting value. */
+export const mindSetBond = (mind: Mind, bond: number, now: number, config: MindConfig): Mind => setBond(mind, "bond", bond, now, config);
+
+/** Its partner bond (0..10), which only raises companionship's resting value (the families design, 2026-12-13). */
+export const mindSetPartner = (mind: Mind, partner: number, now: number, config: MindConfig): Mind =>
+  setBond(mind, "partner", partner, now, config);
+
+/** Its family bond (0..10): belonging rests at the larger of it and friendship (the families design, 2026-12-13). */
+export const mindSetFamily = (mind: Mind, family: number, now: number, config: MindConfig): Mind =>
+  setBond(mind, "family", family, now, config);

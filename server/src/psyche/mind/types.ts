@@ -23,6 +23,9 @@ export type Thought = { axis: Axis; why: string; rounds: number; since: number }
  * A daemon's mind. Times are milliseconds.
  * - `species` is what it was born with; `drift` what life has added, each within the fence. Its nature is the two summed.
  * - `bond` (0..10) is the platform's friendship: its own bond, which only raises belonging's resting value.
+ * - `partner` (0..10) is a romance's bond (DAEMONS families design, 2026-12-13): it raises companionship's resting value.
+ * - `family` (0..10) is the bond with its parents or children: belonging rests at the larger of it and `bond`.
+ *   A child's `species` is its born nature (forkNature), so its fence of 4 is measured from where it was born.
  * - `m[axis]` is the value at time `at`; it returns in a straight line to the base from there (or holds, in a thought).
  * - `extreme` is time spent at the drift line or beyond, the last few days of it; `drifted[trait]` when that trait last moved.
  * - `together` is when anything was last done together (RESTLESS builds from it).
@@ -33,6 +36,8 @@ export type Mind = {
   species: Nature;
   drift: Nature;
   bond: number;
+  partner: number;
+  family: number;
   m: Record<Axis, { v: number; at: number }>;
   thought: Thought | null;
   extreme: { axis: Axis; sign: 1 | -1; from: number; to: number }[];

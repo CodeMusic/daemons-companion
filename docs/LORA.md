@@ -51,10 +51,12 @@ Both are a daemon's routines: the board must be carrying one (the frame carries 
 One layout on every chip, 26 bytes and then the word:
 
 ```
-'D' 'A'  kind  hops  FROM(4)  SPECIES(2)  ID(2)  TO(4)  NAME(10)  TEXT(0..40)
+'D' 'A'  kind  hops  FROM(4)  SPECIES(2)  ID(2)  TO(4)  NAME(10)  TEXT(0..80)
 ```
 
-- **kind**: 1 BEACON (I am here), 2 WAVE, 3 SAY, 4 CALL (who is there?).
+- **kind**: 1 BEACON (I am here), 2 WAVE, 3 SAY, 4 CALL (who is there?), 5 ACT and 6 REPLY (C-134, docs/BROADCAST.md),
+  7 TABLE (C-151, the CASINO's; never passed on), 8 RELAY (C-175, a watch's own news for its companion).
+- **TEXT**: eighty letters since C-123; a board not updated since keeps the first forty.
 - **hops**: how many times it may still be passed on; sent as 2.
 - **FROM**: the board's hourly tag -- **the same four random bytes its Bluetooth beacon carries** (meet.cpp), new every
   hour, so a board cannot be followed from one hour to the next and the server tells our own companions from strangers
@@ -106,4 +108,5 @@ flashes on the other. `SHOT` draws the NEARBY screen.
 - **The Fire's LoRa433 module** (the DIP switch table), and the Cardputer ADV's cap (C-78).
 - **The T-Deck's GPS**: its clock set from the sky, or where a meeting happened (private by design: only on the user's
   own board).
-- **Trading or battling** over LoRa stays on the back burner (PLAN 11).
+- **A friend nearby, and an offer pointed at** (C-222): designed in docs/LINKS.md (DRAFT, not built). A trade itself is never
+  sent over LoRa; battling stays on the back burner (PLAN 11).

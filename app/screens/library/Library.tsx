@@ -13,6 +13,7 @@ import { HermeticBook, type HermeticT } from "../../shared/pages/Hermetic";   //
 import { DAWN, EudaimonBook, type EudaimonT } from "../../shared/pages/Eudaimon";   // C-297
 import { Mending, UNITY, UnityBook, type UnityT } from "../../shared/pages/Unity";   // C-299
 import { ORIGIN, OriginBook, type OriginT } from "./Origin";   // DAEMONS T-533
+import { QuotationsBook, QuotationsCover } from "./Quotations";   // C-489
 import { ShadowBook, SHADOW, type ShadowT } from "./Shadow";   // C-474
 import { DAEMICOM, DaemicomBook, type DaemicomId, type DaemicomT } from "./Daemicom";   // DAEMONS T-622
 import { seeMending, useMendingSeen } from "../../state/mended";   // C-299: the mending, once
@@ -31,7 +32,7 @@ import { StreamBook } from "./Stream";
 import { SharesBook } from "./Shares";
 
 export function LibraryScreen() {
-  type Opened = "manual" | "quick" | "companion" | "watch" | "glass" | "cardputer" | "kodedot" | "embodied" | "site" | "social" | "tiiny" | "word" | "school" | "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | "origin" | "shadow" | DaemicomId | "notebook" | "songbook" | "stream" | "shares" | "storybook" | "mentions" | "daemondreams" | `dreams-${string}`;   // C-456: a DREAM-BOOK
+  type Opened = "manual" | "quick" | "companion" | "watch" | "glass" | "cardputer" | "kodedot" | "embodied" | "site" | "social" | "tiiny" | "word" | "school" | "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | "origin" | "shadow" | "quotations" | DaemicomId | "notebook" | "songbook" | "stream" | "shares" | "storybook" | "mentions" | "daemondreams" | `dreams-${string}`;   // C-456: a DREAM-BOOK
   const [book, setBook] = usePlace<Opened | null>("library.book", null);   // C-309: kept through a refresh, and the app opened again
   const [sub] = useApi<SubtleT>(`/api/subtle${previewQuery() ? "?preview=1" : ""}`);   // T-423: THE SUBTLE LAYER, once the save holds it
   const [dreamVols] = useApi<{ authors?: DreamAuthor[] }>("/api/dreambooks");   // C-456: the DREAM-BOOKS; C-483: a book a daemon
@@ -100,6 +101,7 @@ export function LibraryScreen() {
   if (kit) return open(<DaemicomBook b={kit} />);
   if (book === "notebook") return open(<NotebookCard skip="SONGBOOK" />);   // C-156: moved here from YOU
   if (book === "songbook") return open(<SongbookBook />);
+  if (book === "quotations") return open(<QuotationsBook />);   // C-489, DRAFT
   if (book === "stream") return open(<StreamBook />);
   if (book === "shares") return open(<SharesBook />);   // C-589
   if (book === "storybook") return <YStack gap={14}>{back}<StorybookScreen ink={BOOK.boards} /></YStack>;   // C-633, DRAFT
@@ -171,6 +173,8 @@ export function LibraryScreen() {
     { name: "YOUR OWN PAGES", books: [
       { id: "notebook", title: "NOTEBOOK", about: "The pages you have found, read as the game keeps them.", cloth: "#7a5a2e", onPress: () => setBook("notebook") },
       { id: "songbook", title: "SONGBOOK", about: "The songs you have learned, in their colours, to hear again.", cloth: "#2d6a74", onPress: () => setBook("songbook") },
+      { id: "quotations", title: "THE BOOK OF QUOTATIONS", about: "Each daemon's quotation, as far as it has sung it to you.", cloth: "#1d1a28", onPress: () => setBook("quotations"),
+        cover: (w: number, h: number) => <QuotationsCover w={w} h={h} /> },   // C-489, DRAFT
       { id: "stream", title: "STREAM", about: "Every lesson a MARK or a ROOT has opened.", cloth: "#3d4f8a", onPress: () => setBook("stream") },
       { id: "shares", title: "CONTENT SHARES", about: "Every song and post the pages' QR codes open.", cloth: "#6a2d4f", onPress: () => setBook("shares") },   // C-589, DRAFT
       { id: "storybook", title: "STORYBOOK", about: "Stories your daemon tells you, a page and a picture at a time.", cloth: "#8a5a2b", onPress: () => setBook("storybook") },   // C-633, DRAFT

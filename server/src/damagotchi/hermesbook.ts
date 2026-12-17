@@ -1,4 +1,4 @@
-// C-744 (docs/HERMES.md 2, 5): the hub's HERMES book -- who may text the Hermes agent (iMessage) and at what level.
+// C-744 (daemons-hermes docs/HERMES.md 2, 5): the hub's HERMES book -- who may text the Hermes agent (iMessage) and at what level.
 // Kept in the hub's settings as JSON; every handle is a HASH (Texts.hash, the hub's own salt), never a number or an
 // address. The Hermes plugin reads it over HTTP (Task 2). MIND: it never imports the machine.
 import cardsJson from "../../data/index_cards.json" with { type: "json" };

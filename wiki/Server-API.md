@@ -281,7 +281,7 @@ only its own.
 
 ## The HERMES book (C-744, C-745)
 
-Who may text the Hermes agent, and at what level ([HERMES](https://github.com/CodeMusic/daemons-companion/blob/main/docs/HERMES.md)).
+Who may text the Hermes agent, and at what level ([HERMES](https://github.com/CodeMusic/daemons-hermes/blob/main/docs/HERMES.md)).
 The agent's plugin and THE ENGINE ROOM read and write it. **At home and on the tailnet only**, never through the relay.
 A handle arrives raw and is kept only as a hash; none is ever sent back.
 

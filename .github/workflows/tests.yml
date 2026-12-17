@@ -49,12 +49,3 @@ jobs:
         if: ${{ !cancelled() }}          # a type error does not hide a failing test
         run: npm test
         working-directory: server
-  hermes:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.11" }        # Hermes's own
-      - run: pip install -q pytest
-      - run: python -m pytest -q -W error seer/hermes

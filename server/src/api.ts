@@ -3327,7 +3327,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const n = (k: string) => { try { return (JSON.parse(store.getSetting(k) ?? "[]") as unknown[]).length; } catch { return 0; } };
         return send(res, 200, { path: `/text/${textKey()}`, trainers: n("text.senders"), blocked: n("text.blocked") });
       }
-      // C-744 (docs/HERMES.md): the HERMES book -- who may text the Hermes agent and at what level. The agent's plugin and
+      // C-744 (daemons-hermes docs/HERMES.md): the HERMES book -- who may text the Hermes agent and at what level. The agent's plugin and
       // THE ENGINE ROOM read and write it; at home and on the tailnet only, never through the relay. Handles arrive raw,
       // are kept only as hashes, and are never sent back (people and requests carry `shown`).
       if (path.startsWith("/api/hermes/")) {

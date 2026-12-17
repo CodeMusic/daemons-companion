@@ -2,7 +2,7 @@
 
 **Text RoverByte, and it answers**: in iMessage, from a Mac that is always on. It talks, speaks out loud, sings, shows you
 its picture, and lets you talk with the daemons sent over from your game. It is optional, and more work to set up than anything else
-here: it runs on [Hermes Agent](https://github.com/CodeMusic/daemons-companion/blob/main/seer/hermes/README.md) with
+here: it runs on [Hermes Agent](https://github.com/CodeMusic/daemons-hermes/blob/main/README.md) with
 BlueBubbles, beside [the hub](The-hub-and-its-AI). Everything RoverByte says is still a draft.
 
 ## What anyone let in can text
@@ -59,6 +59,6 @@ It looks for sentences like these; very different wording is ordinary talk.
 
 ## Setting it up
 
-[seer/hermes/README.md](https://github.com/CodeMusic/daemons-companion/blob/main/seer/hermes/README.md) has every step, and how to go
-back. [docs/HERMES.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/HERMES.md) is the design. The hub's routes are in
+[daemons-hermes](https://github.com/CodeMusic/daemons-hermes/blob/main/README.md) has every step, and how to go
+back. [docs/HERMES.md](https://github.com/CodeMusic/daemons-hermes/blob/main/docs/HERMES.md) is the design. The hub's routes are in
 [Server API](Server-API#the-hermes-book-c-744-c-745).

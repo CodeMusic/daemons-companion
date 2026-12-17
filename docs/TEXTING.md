@@ -2,7 +2,7 @@
 
 *DRAFT, 2026-11-29. **The hub's half is built and on main**: the texting door and the switchboard (3, 4.1-4.2), the
 night reading the texts (3.3) and each daemon's own memory (3.2). **The Hermes half is built too, and differently from
-what this note first planned**: `docs/HERMES.md` is its design and `seer/hermes/README.md` how it is installed; on the
+what this note first planned**, in daemons-hermes: its `docs/HERMES.md` is the design and its `README.md` how it is installed; on the
 Hermes path they replace 3.4 and 4.1-4.4 (section 7). Hermes runs at v0.13.0, so read 4.2's and 4.4's "v0.23" as a plan
 never tested. **Not built**: the house board's fallback when the Tiiny is away (3.5).*
 
@@ -318,7 +318,7 @@ plugin API are known. 5 can go any time and is not texting's to block on.
 - **Guests get the short self**, never the trainer's name, memory or party (3.5).
 - **Several daemons in one group chat**, each answering when named (4.2).
 
-**Changed (the owner, 2026-12-04, approved 2026-12-05; docs/HERMES.md):** for texts reaching Hermes, Hermes *is*
+**Changed (the owner, 2026-12-04, approved 2026-12-05; daemons-hermes `docs/HERMES.md`):** for texts reaching Hermes, Hermes *is*
 RoverByte and takes other daemons' forms with **PERSPECTIVE** (MOCK's move): one set of skills and memory, the form's
 persona, voice and sprite. That replaces 3.4 and 4.1–4.4's switchboard on the Hermes path; the hub's door and each
 daemon's own memory stay for the companion's other doors.

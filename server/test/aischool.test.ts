@@ -47,6 +47,10 @@ describe("CALLOW SCHOOL's teacher", () => {
       expect((await (await post("/api/ai/school", { species: 255, ask: "mark", question: "Name one", key: "taproot", given: "a tap root" })).json()).right).toBe(true);
       reply = "no idea";
       expect((await (await post("/api/ai/school", { species: 255, ask: "mark", question: "Name one", key: "taproot", given: "x" })).json()).error).toMatch(/could not be read/);
+      // the user, 2026-12-16: a lesson's diagram, asked alone, and the rung it came from
+      reply = "DIAGRAM: flow | Growth\nSTEP: Seed\nSTEP: Sprout\nSTEP: Tree";
+      const d = await (await post("/api/ai/school", { species: 255, ask: "diagram", course: "Trees", module: "Roots", lesson: "Growing" })).json();
+      expect(d).toMatchObject({ diagram: { kind: "flow", steps: ["Seed", "Sprout", "Tree"] }, provider: "tiiny:big", rung: "tiiny" });
     } finally { await set({ url: "", model: "", quick: "" }); cloud.close(); }
   }, 30_000);
 });

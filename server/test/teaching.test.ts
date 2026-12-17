@@ -98,3 +98,34 @@ describe("4.6 teachers by fit", () => {
     expect(teacherFor("signal processing", all, [2, 3])!.id).toBe(1);
   });
 });
+
+// the user, 2026-12-16: "callow lessons to have diagrams too" -- the teacher names the parts, code draws them
+import { diagramWords, LESSON_ASK as BOOK_ASK, readDiagram } from "../src/lifemanagement/teaching.js";
+describe("a lesson's diagram", () => {
+  const lesson = "PLACARD: Water goes round\nBOARD: sun lifts water\nBOOK: The sun warms the sea.\n";
+  it("is asked for with the lesson, and read into one of five shapes", () => {
+    expect(BOOK_ASK).toContain("DIAGRAM: <flow, cycle, parts, compare or map>");
+    const l = readLesson(lesson + "DIAGRAM: cycle | The water cycle\nSTEP: Evaporation\nSTEP: Condensation\nSTEP: Rain");
+    expect(l?.diagram).toEqual({ kind: "cycle", title: "The water cycle", steps: ["Evaporation", "Condensation", "Rain"] });
+    expect(l?.book).toEqual(["The sun warms the sea."]);
+  });
+  it("reads parts, compare and map, each with its limits", () => {
+    expect(readDiagram("DIAGRAM: parts | A cell\nWHOLE: Cell\nPART: Nucleus\nPART: Membrane")).toMatchObject({ kind: "parts", whole: "Cell", parts: ["Nucleus", "Membrane"] });
+    expect(readDiagram("DIAGRAM: compare | Two trees\nSIDES: Oak | Pine\nROW: broad leaves | needles")).toMatchObject({ sides: ["Oak", "Pine"], rows: [["broad leaves", "needles"]] });
+    const map = readDiagram("**DIAGRAM:** map | Food\nLINK: Sun -> Grass | feeds\nLINK: Grass → Rabbit | eaten by");
+    expect(map).toMatchObject({ kind: "map", links: [{ from: "Sun", to: "Grass", label: "feeds" }, { from: "Grass", to: "Rabbit", label: "eaten by" }] });
+    const many = readDiagram("DIAGRAM: flow\n" + Array.from({ length: 12 }, (_, i) => `STEP: s${i}`).join("\n"));
+    expect(many && "steps" in many ? many.steps.length : 0).toBe(7);
+  });
+  it("leaves off a diagram that does not hold together; the lesson stands", () => {
+    const l = readLesson(lesson + "DIAGRAM: flow | Too short\nSTEP: Only one");
+    expect(l).not.toBeNull();
+    expect(l?.diagram).toBeUndefined();
+    expect(readDiagram("DIAGRAM: spiral\nSTEP: a\nSTEP: b")).toBeNull();
+    expect(readDiagram("STEP: a\nSTEP: b")).toBeNull();
+  });
+  it("can be told in words, for the teacher's sources and anyone who cannot see it", () => {
+    expect(diagramWords({ kind: "cycle", title: "Rain", steps: ["Sea", "Cloud"] })).toBe("Rain: Sea, then Cloud, and back to Sea");
+    expect(diagramWords({ kind: "map", title: "", links: [{ from: "A", to: "B", label: "" }] })).toBe("A leads to B");
+  });
+});

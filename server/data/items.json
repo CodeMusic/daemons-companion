@@ -1352,7 +1352,7 @@
  },
  "260": {
   "name": "TOKEN CASE",
-  "description": "A token spends only where it was issued. Holds the GAME CORNER's COINS, up to 9,999.",
+  "description": "A token spends only where it was issued. Holds the DAEMICOM's COINS, up to 9,999.",
   "pocket": "POCKET_KEY_ITEMS",
   "importance": 1
  },

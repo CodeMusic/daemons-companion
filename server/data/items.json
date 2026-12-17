@@ -1351,7 +1351,7 @@
   "importance": 1
  },
  "260": {
-  "name": "TOKEN CASE",
+  "name": "WALLET",
   "description": "A token spends only where it was issued. Holds the DAEMICOM's COINS, up to 9,999.",
   "pocket": "POCKET_KEY_ITEMS",
   "importance": 1

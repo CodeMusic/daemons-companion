@@ -203,7 +203,8 @@ import { inventoryList, readDreamSigns, signsOfDream, symbolAgain } from "./psyc
 import { readRecipePage } from "./lifemanagement/recipes.js";   // C-433
 import { formToShare, mineView, takeForm } from "./lifemanagement/myforms.js";   // C-433
 import { learningView, LESSON_ASK, lessonOf, lessonWriting, lessonWritten, MARK_ASK, markAsk, markQuiz, newCourse, proposeSyllabus, quizQuestions, readMarks, readSyllabus, SYLLABUS_ASK, tutorState, type Mark } from "./lifemanagement/learning.js";   // C-433
-import { briefing, CHAT_ASK, citesOnly, houseRecipe, LESSON_ASK as BOARD_LESSON_ASK, MARK_SHORT_ASK, markShortAbout, paperAsk, proposalIn, readLesson, readPaper, readPlan, readShortMark, SYLLABUS_ASK as PLAN_ASK, syllabusAbout, type Briefing, type Part, type PlanModule } from "./lifemanagement/teaching.js";   // CALLOW SCHOOL stage 4
+import { localFirst, type Asker } from "./machine/localfirst.js";   // the user, 2026-12-16: local first, OpenRouter last
+import { briefing, CHAT_ASK, citesOnly, DIAGRAM_ASK, readDiagram, houseRecipe, LESSON_ASK as BOARD_LESSON_ASK, MARK_SHORT_ASK, markShortAbout, paperAsk, proposalIn, readLesson, readPaper, readPlan, readShortMark, SYLLABUS_ASK as PLAN_ASK, syllabusAbout, type Briefing, type Part, type PlanModule } from "./lifemanagement/teaching.js";   // CALLOW SCHOOL stage 4
 import { actionDone, allHeard, audioGone, endMeeting, forgetMeeting, markSame, meetingForWatch, meetingOf, meetingsOf, beganAt, partHeard, partsOfPcm, setState, startMeeting, writeUp } from "./lifemanagement/meetings.js";   // C-212
 import { isCapture, mediaOfCapture } from "./shared/omi.js";   // C-697: an Omi pendant's capture, as audio ffmpeg reads
 import { readGuide } from "./game/save/guide.js";
@@ -1001,7 +1002,7 @@ export const DEVICE_DOOR = [
   (m: string) => m === "OPTIONS",
 ];
 // CALLOW SCHOOL stage 4: what each of the teacher's asks hands the thinker, and how its answer is read (teaching.ts)
-const SCHOOL_ASKS = ["syllabus", "lesson", "paper", "mark", "chat"];
+const SCHOOL_ASKS = ["syllabus", "lesson", "diagram", "paper", "mark", "chat"];
 type SchoolTask = { how: string; ask: string; tokens: number; read: (t: string) => Record<string, unknown> | null };
 const words = (v: unknown, most: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, most) : "");
 function schoolTask(kind: string, b: any): SchoolTask | null {
@@ -1016,6 +1017,14 @@ function schoolTask(kind: string, b: any): SchoolTask | null {
     if (!lesson) return null;
     return { how: BOARD_LESSON_ASK, ask: `The course: ${course}. The module: ${module}. The lesson: ${lesson}.`, tokens: 1100,
              read: (t) => { const l = readLesson(t); return l ? { lesson: l } : null; } };
+  }
+  // the user, 2026-12-16: a lesson's diagram asked alone (one written before lessons had them, or drawn again)
+  if (kind === "diagram") {
+    const lesson = words(b.lesson, 120), book = words(b.book, 3000);
+    if (!lesson) return null;
+    return { how: DIAGRAM_ASK, ask: `The course: ${words(b.course, 120)}. The module: ${words(b.module, 120)}. The lesson: ${lesson}.` +
+               (book ? `\nWhat the lesson says:\n${book}` : ""), tokens: 400,
+             read: (t) => { const d = readDiagram(t); return d ? { diagram: d } : null; } };
   }
   if (kind === "paper") {
     const size = Math.max(3, Math.min(30, Number(b.size) || 5)), shorts = Math.max(0, Math.min(5, Number(b.shorts) || 0));
@@ -2332,6 +2341,27 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     }
     return { error: "No thinker in the house answered." };                                       // DRAFT
   };
+  // CALLOW SCHOOL's teacher, local first (machine/localfirst.ts; the user, 2026-12-16): the Tiiny under a name that stays
+  // home, the local cloud and the player's endpoints at home, the house's boards, and only then AWAY -- the local cloud's
+  // name that leads on to OpenRouter, or an endpoint out in the world -- unless the hub's school.away is "off". The first
+  // answer that reads is kept.
+  const schoolThink = <T,>(setup: string, ask: string, history: { said: string; answer: string }[], tokens: number,
+                           read: (t: string) => T | null, nickname: string) => {
+    const askers: Asker[] = [], tiiny = tiinyIn((k) => store.getSetting(k)), held = TALK_HEALTH.tiiny?.models ?? [];
+    if (tiiny && atHome(tiiny.url)) {
+      const model = homeModel(pickThinker(tiiny, held), held);
+      if (model) askers.push({ rung: "tiiny", name: `tiiny:${model}`, ask: () => tiinyChat(tiiny, model, setup, history, ask, fetch, 240_000, tokens).then(fit) });
+    }
+    for (const n of endpointsNowAll(false)) askers.push({ rung: n.home ? "local-cloud" : "away", name: `endpoint:${n.e.name}`,
+      ask: () => chatOn(n.e, n.model, setup, history, ask, fetch, 240_000, tokens) });
+    if (house.any) askers.push({ rung: "house", name: "house", ask: async () => (await house.talk({ text: ask, history, daemon: { nickname }, speak: false, home: true,
+      fixed: { setup, question: ask } }, null))?.answer ?? "" });
+    if (tiiny) {
+      const out = ["seer-talk-away", "seer-talk"].find((m) => held.includes(m));   // the local cloud's way out (seer/make.py)
+      if (out) askers.push({ rung: "away", name: `tiiny:${out}`, ask: () => tiinyChat(tiiny, out, setup, history, ask, fetch, 240_000, tokens, false, false).then(fit) });
+    }
+    return localFirst(askers, read, store.getSetting("school.away") !== "off");
+  };
   const textThink = async (system: string, history: { said: string; answer: string }[], said: string) => {
     const at = tiinyIn((k) => store.getSetting(k));
     if (!at) throw new Error("no Tiiny");
@@ -3172,6 +3202,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
                                       modules: await house.view(), moduleAddresses: store.getSetting("ai.moduleAddresses") ?? "",
                                       tiiny: tiinyView((k) => store.getSetting(k)), voices: voiceGeneration((k) => store.getSetting(k)),
                                       endpoints: endpointsView((k) => store.getSetting(k)),   // C-280 (1): never a key, only keySet
+                                      schoolAway: store.getSetting("school.away") !== "off",   // CALLOW SCHOOL's teacher may fall back to the world
                                       rings: { dream: "home" },   // C-307; C-670: always (an older app still asks)
                                       chooseMind: store.getSetting("mind.choose") === "1",   // C-480
                                       journalOut: journalOut(store.getSetting(JOURNAL_OUT_KEY)) });   // C-779
@@ -4007,6 +4038,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (b.journalOut !== undefined && !JOURNAL_OUTS.includes(b.journalOut)) return send(res, 400, { error: `journalOut is ${JOURNAL_OUTS.join(", ")}` });
         if (b.journalOut !== undefined) store.setSetting(JOURNAL_OUT_KEY, b.journalOut);   // C-779
         if (typeof b.chooseMind === "boolean") store.setSetting("mind.choose", b.chooseMind ? "1" : null);   // C-480
+        if (typeof b.schoolAway === "boolean") store.setSetting("school.away", b.schoolAway ? null : "off");   // the user, 2026-12-16: OpenRouter as the teacher's fallback
         if (b.provider !== undefined) store.setSetting("talk.provider", b.provider);
         if (b.first !== undefined) setTalkFirst(store, b.first);   // C-211
         if (b.indexVoice !== undefined) store.setSetting("index.voice", b.indexVoice);
@@ -4616,10 +4648,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           .filter((x: unknown) => x && typeof (x as { said?: unknown }).said === "string" && typeof (x as { answer?: unknown }).answer === "string")
           .map((x: { said: string; answer: string }) => ({ said: x.said.slice(0, 2000), answer: x.answer.slice(0, 2000) })) : [];
         return answer(PRIORITY.chatter, async () => {
-          const r = await thinkAs(setup, t.ask, history, t.tokens, true, me.nickname);
-          if (!("answer" in r)) return r;
-          const out = t.read(r.answer);
-          return out ? { ...out, provider: r.provider } : { error: "The teacher's answer could not be read. Ask again." };   // DRAFT
+          const r = await schoolThink(setup, t.ask, history, t.tokens, t.read, me.nickname);
+          return "error" in r ? { error: r.error } : { ...r.value, provider: r.by, rung: r.rung };
         });
       }
       // EUDAIMONIA SOCIAL stage 3: a lane's daemon's mind (psyche/lanemind.ts), kept as mind.lane.<lane>. GET ?species=N reads

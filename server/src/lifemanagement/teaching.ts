@@ -39,9 +39,79 @@ export function houseRecipe(name: string, n: Nature | null): string {
     characterOf(name, n),
     "Teach THE BOARD, THEN THE BOOK: first what fits on a chalk board, read from the back of the room; then the book, which explains it.",
     "Ask the learner to PREDICT before you show them, then let them SEE.",
+    "Where the shape of an idea helps, give it as a diagram: plain labels, nothing a picture would need to explain.",
     "Write plainly, for a beginner. Prefer one true example to three vague ones.",
     UNSURE,
   ].join("\n");
+}
+
+// ---- a lesson's diagram: the teacher names its parts, code draws it (the user, 2026-12-16: "callow lessons to have
+// diagrams too") -- a model only fills words, so it never draws: it writes one of five shapes in tagged lines, and the
+// app lays the shape out. A diagram that does not read is left off; the lesson stands without it. Every word DRAFT.
+export const DIAGRAM_KINDS = ["flow", "cycle", "parts", "compare", "map"] as const;
+export type DiagramKind = typeof DIAGRAM_KINDS[number];
+export type Diagram =
+  | { kind: "flow" | "cycle"; title: string; steps: string[] }                          // in order; a cycle comes back round
+  | { kind: "parts"; title: string; whole: string; parts: string[] }                    // a whole and what it is made of
+  | { kind: "compare"; title: string; sides: [string, string]; rows: [string, string][] }   // two things, point by point
+  | { kind: "map"; title: string; links: { from: string; to: string; label: string }[] };   // ideas and how they connect
+export const DIAGRAM_MOST = { steps: 7, parts: 7, rows: 6, links: 8, words: 40 };
+export const DIAGRAM_ASK = [
+  "Where a picture would help, add ONE diagram after the lesson, in these tagged lines (leave it out if none would):",
+  "DIAGRAM: <flow, cycle, parts, compare or map> | <its title>",
+  "  flow or cycle: STEP: <a short step> (2 to 7 of these, in order)",
+  "  parts: WHOLE: <the whole>, then PART: <a part> (2 to 7)",
+  "  compare: SIDES: <one thing> | <the other>, then ROW: <this side> | <that side> (1 to 6)",
+  "  map: LINK: <an idea> -> <another idea> | <how they connect> (2 to 8)",
+  "Each label at most five words.",
+].join("\n");
+const label = (v: string) => clean(v.replace(/[|]/g, " "), DIAGRAM_MOST.words);
+type DiagramDraft = { kind: string; title: string; steps: string[]; whole: string; parts: string[]; sides: string[]; rows: [string, string][];
+                      links: { from: string; to: string; label: string }[] };
+const newDraft = (kind: string, title: string): DiagramDraft => ({ kind, title, steps: [], whole: "", parts: [], sides: [], rows: [], links: [] });
+/** one tagged line into the diagram being read; false when the tag is not a diagram's */
+function diagramLine(d: DiagramDraft, tag: string, v: string): boolean {
+  const two = v.split("|").map((x) => label(x)).filter(Boolean);
+  if (tag === "STEP") d.steps.length < DIAGRAM_MOST.steps && label(v) && d.steps.push(label(v));
+  else if (tag === "WHOLE") d.whole = label(v);
+  else if (tag === "PART") d.parts.length < DIAGRAM_MOST.parts && label(v) && d.parts.push(label(v));
+  else if (tag === "SIDES") { if (two.length === 2) d.sides = two; }
+  else if (tag === "ROW") { if (two.length === 2 && d.rows.length < DIAGRAM_MOST.rows) d.rows.push([two[0], two[1]]); }
+  else if (tag === "LINK") {
+    const [ends, how = ""] = v.split("|"), m = /^(.+?)\s*(?:->|→|=>)\s*(.+)$/.exec(ends ?? "");
+    if (m && d.links.length < DIAGRAM_MOST.links && label(m[1]) && label(m[2])) d.links.push({ from: label(m[1]), to: label(m[2]), label: label(how) });
+  } else return false;
+  return true;
+}
+/** the shape, or null when it does not hold together (too few parts, a kind not known) */
+export function diagramOf(d: DiagramDraft | null): Diagram | null {
+  if (!d) return null;
+  const kind = d.kind.toLowerCase() as DiagramKind, title = d.title || "";
+  if ((kind === "flow" || kind === "cycle") && d.steps.length >= 2) return { kind, title, steps: d.steps };
+  if (kind === "parts" && d.whole && d.parts.length >= 2) return { kind, title, whole: d.whole, parts: d.parts };
+  if (kind === "compare" && d.sides.length === 2 && d.rows.length >= 1) return { kind, title, sides: [d.sides[0], d.sides[1]], rows: d.rows };
+  if (kind === "map" && d.links.length >= 2) return { kind, title, links: d.links };
+  return null;
+}
+/** a diagram written alone (a lesson's, asked again): its tagged lines read */
+export function readDiagram(text: string): Diagram | null {
+  let d: DiagramDraft | null = null;
+  for (const raw of text.split("\n")) {
+    const m = tagged(raw);
+    if (!m) continue;
+    const tag = m[1].trim().toUpperCase(), v = m[2].trim();
+    if (tag === "DIAGRAM") { const [k, t = ""] = v.split("|"); d = newDraft(clean(k, 12), label(t)); }
+    else if (d) diagramLine(d, tag, v);
+  }
+  return diagramOf(d);
+}
+/** a diagram as words, for the teacher's sources and for anyone who cannot see it */
+export function diagramWords(d: Diagram): string {
+  const t = d.title ? `${d.title}: ` : "";
+  if ("steps" in d) return t + d.steps.join(", then ") + (d.kind === "cycle" ? `, and back to ${d.steps[0]}` : "");
+  if (d.kind === "parts") return t + `${d.whole} is made of ${d.parts.join(", ")}`;
+  if (d.kind === "compare") return t + d.rows.map(([a, b]) => `${d.sides[0]}: ${a}; ${d.sides[1]}: ${b}`).join(". ");
+  return t + d.links.map((l) => `${l.from} ${l.label || "leads to"} ${l.to}`).join("; ");
 }
 
 /** what a lesson is written as: these tagged lines and nothing else (read leniently by readLesson) */
@@ -56,19 +126,22 @@ export const LESSON_ASK = [
   "A CLOSER LOOK: <one subtlety or common mistake>",
   "PREDICT: <a question to guess at before reading on>",
   "SEE: <the answer, and why>",
+  DIAGRAM_ASK,
 ].join("\n");
 
 export type BoardLesson = { placard: string; objectives: string[]; board: string[]; book: string[]; spotlight: string; source: boolean;
-                            tryit: string; closer: string; predict: string; see: string };
+                            tryit: string; closer: string; predict: string; see: string; diagram?: Diagram | null };
 export function readLesson(text: string): BoardLesson | null {
   const l: BoardLesson = { placard: "", objectives: [], board: [], book: [], spotlight: "", source: false, tryit: "", closer: "", predict: "", see: "" };
-  let last: keyof BoardLesson | null = null;
+  let last: keyof BoardLesson | null = null, d: DiagramDraft | null = null;
   for (const raw of text.split("\n")) {
     const m = tagged(raw);
     if (!m) { if (last === "book" && raw.trim()) l.book[l.book.length - 1] += " " + raw.trim(); continue; }
     const tag = m[1].trim().toUpperCase(), v = clean(m[2], 1200);
     if (!v) continue;
     last = null;
+    if (tag === "DIAGRAM") { const [k, t = ""] = v.split("|"); d ??= newDraft(clean(k, 12), label(t)); continue; }
+    if (d && diagramLine(d, tag, m[2].trim())) continue;
     if (tag === "PLACARD") l.placard = v.slice(0, 80);
     else if (tag === "OBJECTIVE") l.objectives.length < 4 && l.objectives.push(v);
     else if (tag === "BOARD") l.board.length < BOARD_LINES && l.board.push(v.slice(0, 60));   // never a sixth line
@@ -80,7 +153,9 @@ export function readLesson(text: string): BoardLesson | null {
     else if (tag === "PREDICT") l.predict = v;
     else if (tag === "SEE") l.see = v;
   }
-  return l.placard && l.board.length && l.book.length ? l : null;
+  if (!l.placard || !l.board.length || !l.book.length) return null;
+  const drawn = diagramOf(d);
+  return drawn ? { ...l, diagram: drawn } : l;
 }
 
 // ---- 4.2 the syllabus, whole or in part --------------------------------------------------------------------------------

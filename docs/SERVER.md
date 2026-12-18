@@ -81,8 +81,9 @@ when the owner presses PAUSE, from the tray or the dashboard, for an hour, until
 mesh's work taken out (its jobs' processes, a build's container, a thought's model server): the most loaded of CPU,
 memory pressure, GPU, heat, battery and someone at the keyboard, over one minute. Under **30%** it takes new work
 (again only under **25%**, so it does not flap at the line); **30-70%** it finishes what it holds; **70-80%** it takes
-nothing; **over 80%** it stops the job straining it most and hands it back to the hub (`handedBack` on
-`/api/mesh/done`), which gives it to another able node, the hub last, and does not count it against the node's
+nothing, and asks the hub whether another accepting node could take its heaviest job (`/api/mesh/offer`): if one could,
+and the job is not past half its expected time, it is handed back to go there, else it is finished here; **over 80%**
+it stops the job straining it most and hands it back to the hub (`handedBack` on `/api/mesh/done`), which gives it to another able node, the hub last, and does not count it against the node's
 reliability. The mesh's own share is capped (50% of the CPU, DRAFT). Every job today is **retry-only** -- a build, an
 ffmpeg job, a thought -- so a handed-back job starts again elsewhere; a job that can checkpoint (encoding, renders cut
 into pieces) would pause and resume instead, and is not built yet. *Seen 2026-11-30 on roverbyteseer:* a build handed

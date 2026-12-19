@@ -45,16 +45,16 @@ export function mp3Piece(args: string[], seconds: number, i: number, n: number):
 export async function mp3InPieces(ff: FF, args: string[], ins: Record<string, string>, out: string, seconds: number, o: { title: string; expectMs: number }): Promise<void> {
   const n = piecesFor(o.expectMs);
   if (n === 1) return ff(args, ins, { mp3: out }, o);
-  const at = `${out}.piece`;
+  const at = (i: number) => `${out}.piece${i}`;      // a name each: a node late with one must not touch the next
   try {
     writeFileSync(out, "");
     for (let i = 0; i < n; i++) {
       const p = mp3Piece(args, seconds, i, n);
-      await ff(p.args, ins, { mp3: at }, { title: `${o.title} (${i + 1} of ${n})`, expectMs: Math.round(o.expectMs / n) });
-      const all = mp3Frames(readFileSync(at)), own = all.slice(p.lead, p.frames === null ? undefined : p.lead + p.frames);
+      await ff(p.args, ins, { mp3: at(i) }, { title: `${o.title} (${i + 1} of ${n})`, expectMs: Math.round(o.expectMs / n) });
+      const all = mp3Frames(readFileSync(at(i))), own = all.slice(p.lead, p.frames === null ? undefined : p.lead + p.frames);
       if (!own.length || (p.frames !== null && own.length < p.frames)) throw new Error(`piece ${i + 1} of ${n} came short`);
       appendFileSync(out, Buffer.concat(own));
+      rmSync(at(i), { force: true });
     }
-  } catch (e) { rmSync(out, { force: true }); throw e; }
-  finally { rmSync(at, { force: true }); }
+  } catch (e) { for (const p of [out, ...Array.from({ length: n }, (_, i) => at(i))]) rmSync(p, { force: true }); throw e; }
 }

@@ -1,9 +1,9 @@
 // C-627: a long encode cut into pieces -- the seams are not heard, the sound keeps step, and a piece handed back is the only one made twice
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { mp3Frames, mp3InPieces, mp3Piece, piecesFor } from "../src/machine/pieces.js";
 import { argvFor, ProcMesh, runFfmpeg, safeArgs } from "../src/machine/procmesh.js";
 import { FOUND_FFMPEG } from "../src/machine/voice.js";
@@ -45,7 +45,7 @@ describe("cutting", () => {
     const out = join(dir, "bad.mp3");
     await expect(mp3InPieces(async () => { throw new Error("no node"); }, recipe, {}, out, S, { title: "x", expectMs: 180_000 })).rejects.toThrow("no node");
     await expect(mp3InPieces(async (_a, _i, o) => writeFileSync(o.mp3, frame(1)), recipe, {}, out, S, { title: "x", expectMs: 180_000 })).rejects.toThrow(/short/);
-    expect([existsSync(out), existsSync(`${out}.piece`)]).toEqual([false, false]);
+    expect(readdirSync(dir).filter((f) => f.startsWith("bad.mp3"))).toEqual([]);
   });
 });
 
@@ -71,6 +71,36 @@ describe("a piece handed back (C-627)", () => {
     expect(made).toEqual(["a: n (1 of 3)", "b: n (2 of 3)", "a: n (3 of 3)"]);
     expect(mp3Frames(readFileSync(out)).map((f) => f[9]).filter((x, i, all) => x !== all[i - 1])).toEqual([1, 2, 1]);
     expect(mesh.nodes.get("a")!.history).toEqual([true, true]);                       // the hand-back is not held against it
+  });
+  it("a node that ends a piece late does not touch the one it makes next", async () => {
+    vi.useFakeTimers();
+    try {
+      const mesh = new ProcMesh(null, { speed: 0.1 }), out = join(dir, "late.mp3"), per = mp3Piece(recipe, S, 0, 3).frames!;
+      const both = () => { mesh.heard({ id: "a", caps: ["ffmpeg"], cores: 128, speed: 90 }); mesh.heard({ id: "b", caps: ["ffmpeg"], cores: 128, speed: 50 }); };
+      const send = (node: string, id: string, frames: number) => writeFileSync(mesh.outputPart(id, node, "mp3")!, Buffer.concat(Array.from({ length: frames }, () => frame(1))));
+      both();
+      const whole = mp3InPieces((x, i, o, w) => mesh.ffmpeg(x, i, o, w), recipe, {}, out, S, { title: "n", expectMs: 180_000 });
+      const ended = whole.then(() => "made", (e: Error) => e.message);
+      const first = mesh.take("a")!;
+      for (let t = 0; t < 8; t++) { await vi.advanceTimersByTimeAsync(5_000); both(); }                               // a is slow: b is given piece 1 too
+      expect(mesh.take("b")?.id).toBe(first.id);
+      send("a", first.id, per + 4); mesh.done(first.id, "a", true);
+      await vi.advanceTimersByTimeAsync(1);
+      const held = mesh.take("a");
+      if (held) mesh.done(held.id, "a", false, "handed back", true);
+      const second = mesh.take("b")!;
+      expect(second.title).toBe("n (2 of 3)");
+      send("b", second.id, per + 12);
+      mesh.done(first.id, "b", true);                                                  // piece 1, late
+      mesh.done(second.id, "b", true);
+      await vi.advanceTimersByTimeAsync(1);
+      const third = mesh.take("a") ?? mesh.take("b");
+      expect(third?.title).toBe("n (3 of 3)");
+      const by = third!.given.find((g) => g.taken)!.node;
+      send(by, third!.id, per + 8); mesh.done(third!.id, by, true);
+      expect(await ended).toBe("made");
+      expect(readdirSync(dir).filter((f) => f.startsWith("late.mp3"))).toEqual(["late.mp3"]);
+    } finally { vi.useRealTimers(); }
   });
 });
 

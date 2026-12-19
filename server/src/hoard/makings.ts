@@ -17,13 +17,13 @@
 // asked when the job is queued and again when it runs. Every word a person reads is DRAFT.
 import { safeAnswer } from "../answersafe.js";   // C-700
 import { randomBytes } from "node:crypto";
-import { createReadStream, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, createReadStream, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Store } from "../shared/store.js";
 import { askedAsk, cleanAnswer, imagineAsk, readImagined, readPersona, readSeen, readSong, sequenceSongAsk, textVoiceAsk, underscoreCaption,
          SEE_PROMPT, type FileSelf, type Mouth, type Seen } from "../psyche/photovoice.js";
 import { Hoard, HoardError } from "./hoard.js";
-import { FPS, LEVELS, SIDE, glowStills, hearableArgs, jawStills, joinArgs, joinWavs, mouthLevels, pixelArgs, plainWavArgs, pngOf, selectCommands, speakArgs, squareArgs, stillArgs,
+import { FPS, LEVELS, SIDE, glowStills, hearableArgs, jawStills, JOIN_MS, joinArgs, joinLastArgs, joinPieceArgs, joinWavs, mouthLevels, pixelArgs, plainWavArgs, pngOf, runsOf, selectCommands, soundFor, speakArgs, squareArgs, stillArgs,
          voiceFileArgs, wavPcm } from "./render.js";
 import { canRead, looksOf, stageOf, MUSIC_PROMPT_MOST, SCENES_MOST, SPOKEN_MOST, TITLE_MOST, WORDS_MOST, type HoardFile, type Who } from "./rules.js";
 
@@ -48,6 +48,7 @@ export type MakeKind = (typeof MAKE_KINDS)[number];
 export type JobState = "waiting" | "making" | "done" | "failed" | "stopped";
 export type Job = { id: string; kind: MakeKind; title: string; state: JobState; step: string; progress: number; at: number; started: number | null;
                     ended: number | null; error: string | null; owner: string; ownerName: string; device: string; args: Record<string, any>; result: string | null };
+export const JOIN_PIECE_MS = 60_000;   // DRAFT: a video longer than two of these is joined a piece at a time (C-627)
 export const PIECE = 1000;       // DRAFT: the most said in one breath
 export { SCENES_MOST, SPOKEN_MOST };
 const STOPPED = "stopped";
@@ -391,14 +392,38 @@ class Making {
     }
     return this.joined(scenes, music, track, {});
   }
+  /** C-627: a run of scenes at a time, each kept here once made, so a node that must stop gives up only its own run */
+  private async joinedInPieces(scenes: { video: string }[], runs: { from: number; to: number; seconds: number }[], music: "none" | "under" | "song", track: string): Promise<string> {
+    const picture = this.path("picture"), said = this.path("said"), sound = music !== "song";
+    let frames = 0;
+    for (let i = 0; i < runs.length; i++) {
+      const r = runs[i], video = this.path("run"), count = this.path("count"), heard = this.path("heard");
+      this.step(`putting it together (${i + 1} of ${runs.length})`, 0.9 + (0.06 * i) / runs.length);
+      await this.K.ffmpeg(joinPieceArgs(r.to - r.from, frames, sound), Object.fromEntries(scenes.slice(r.from, r.to).map((s, k) => [`scene${k}`, s.video])),
+                          { video, count, ...(sound ? { said: heard } : {}) }, { title: `${this.j.title}: joined (${i + 1} of ${runs.length})`, expectMs: 5000 + r.seconds * JOIN_MS });
+      const here = statSync(count).size;
+      if (!here) throw new Error("a part of the video came empty");
+      appendFileSync(picture, readFileSync(video));
+      if (sound) appendFileSync(said, soundFor(readFileSync(heard), here));
+      frames += here;
+      for (const p of [video, count, heard]) rmSync(p, { force: true });
+    }
+    this.step("putting it together", 0.96);
+    const out = this.path("video");
+    await this.K.ffmpeg(joinLastArgs(music), { video: picture, ...(sound ? { said } : {}), ...(music !== "none" ? { music: track } : {}) }, { video: out },
+                        { title: `${this.j.title}: joined`, expectMs: 20_000 });
+    return out;
+  }
   private async joined(scenes: { video: string; of: string; phrase: string; persona: string; by: string; seconds: number }[], music: "none" | "under" | "song", track: string,
                        more: Record<string, unknown>): Promise<string> {
     this.step("putting it together", 0.92);
-    const out = this.path("video");
-    const ins: Record<string, string> = Object.fromEntries(scenes.map((s, i) => [`scene${i}`, s.video]));
-    if (music !== "none") ins.music = track;
-    const total = scenes.reduce((t, s) => t + s.seconds, 0);
-    await this.K.ffmpeg(joinArgs(scenes.length, music), ins, { video: out }, { title: `${this.j.title}: joined`, expectMs: 20_000 + total * 3000 });
+    const total = scenes.reduce((t, s) => t + s.seconds, 0), runs = runsOf(scenes.map((s) => s.seconds), JOIN_PIECE_MS);
+    const out = runs.length > 1 ? await this.joinedInPieces(scenes, runs, music, track) : this.path("video");
+    if (runs.length < 2) {
+      const ins: Record<string, string> = Object.fromEntries(scenes.map((s, i) => [`scene${i}`, s.video]));
+      if (music !== "none") ins.music = track;
+      await this.K.ffmpeg(joinArgs(scenes.length, music), ins, { video: out }, { title: `${this.j.title}: joined`, expectMs: 20_000 + total * JOIN_MS });
+    }
     const title = String(this.j.args.title || this.j.title);
     return this.keep(out, { name: `${title.replace(/[\\/:"]/g, "").slice(0, 80)}.mp4`, mime: "video/mp4", kind: "video", of: null,
       meta: { title, music, seconds: Math.round(total), scenes: scenes.map((s) => ({ of: s.of, phrase: s.phrase, by: s.by })), ...more } });

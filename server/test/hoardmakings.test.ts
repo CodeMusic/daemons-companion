@@ -351,6 +351,20 @@ describe("THE HOARD's makings (C-605)", () => {
     expect(join_.ins).toEqual(["scene0", "scene1", "scene2", "music"]);
     expect(join_.args.join(" ")).toContain("amix=inputs=2");
   });
+  it("joins a long video a run of scenes at a time, keeping each run (C-627)", async () => {
+    reset();
+    const was = makers.speak, stand = makers.ffmpeg;
+    makers.speak = async () => tone(25);
+    makers.ffmpeg = async (args, ins, outs, o) => { await stand(args, ins, outs, o); if (outs.count) writeFileSync(outs.count, Buffer.alloc(300)); };
+    const j = M.ask("video", { music: "none", scenes: [{ of: loaf.id, say: "words", words: "One." }, { of: loaf.id, say: "words", words: "Two." }, { of: loaf.id, say: "words", words: "Three." }] }, A);
+    await M.idle();
+    makers.speak = was; makers.ffmpeg = stand;
+    expect(jobOf(j.id, A)).toMatchObject({ state: "done", error: null });
+    const runs = calls.ffmpeg.slice(-4);
+    expect(runs.map((r) => r.outs.join())).toEqual(["video,count,said", "video,count,said", "video,count,said", "video"]);
+    expect(runs.slice(0, 3).map((r) => r.args[r.args.indexOf("-output_ts_offset") + 1])).toEqual(["1.000000", "26.000000", "51.000000"]);   // each starts where the last ended
+    expect(runs[3].ins).toEqual(["video", "said"]);
+  });
   it("with no speakers, a song carries the words: its lyrics from what the pictures hold", async () => {
     reset();
     const j = M.ask("video", { music: "song", musicPrompt: "slow folk", scenes: [{ of: loaf.id }, { of: loaf.id }] }, A);

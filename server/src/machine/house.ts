@@ -314,7 +314,10 @@ export class House {
         try { return await job(m, h); } finally { this.busy.delete(m.url); }
       }
       if (!this.modules().filter(may).some((m) => this.held.get(m.url) && can(this.held.get(m.url)!)) || this.now() > until) return null;
-      await new Promise((r) => setTimeout(r, 2000));
+      await new Promise<void>((ok) => {                        // C-319: a stop ends the wait at once
+        const end = () => { clearTimeout(t); signal?.removeEventListener("abort", end); ok(); }, t = setTimeout(end, 2000);
+        signal?.addEventListener("abort", end, { once: true });
+      });
     }
   }
   // a recording's words (a part of a meeting: half a minute, 16 kHz); null when no module can hear
@@ -329,7 +332,7 @@ export class House {
       const said = await chat(m.url, h.llm!, [{ role: "system", content: system }, { role: "user", content: user }], { maxTokens, timeoutMs: 180000, signal: job?.signal });
       if (said.tokens) job?.spent?.({ out: said.tokens });
       return said.text.trim();
-    }, undefined, undefined, (m) => !(job?.private || job?.ring === "home") || atHome(m.url));   // C-795: a module's address may be given anywhere
+    }, undefined, job?.signal, (m) => !(job?.private || job?.ring === "home") || atHome(m.url));   // C-795: a module's address may be given anywhere
   }
 }
 

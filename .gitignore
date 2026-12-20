@@ -27,6 +27,8 @@ seer/out/
 # T-636: Syncthing shares the private, git-ignored files between the two machines; its own files stay out of git
 .stignore
 .stfolder/
+# and a private file's conflict copy, which no rule for the file itself would ignore (T-817)
+*.sync-conflict-*
 .stversions/
 
 # C-750: the new-daemon texts' state (runtime, never committed)

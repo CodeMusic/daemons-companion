@@ -115,6 +115,10 @@ back to the shelves.
   question at a time, marked here with the letter and every miss shown with its answer. **It is practice: your save is
   never written.** Under the seventh board, **FULL TEXTBOOK** opens **PRINCIPLES OF MIND**, the TEXTBOOK written out
   as a university textbook (C-276), and the shelf's CALLOW SCHOOL wears its cover.
+- **THE STREAM** and **SUNG INTO BEING** (C-816) -- two printed books on HISTORY AND STUDY, read as PDFs and heard with
+  LISTEN. THE STREAM is the lectures of the MARKS and the ROOTS taught in full (the STREAM on YOUR OWN PAGES holds only
+  the lessons your save has opened). SUNG INTO BEING is every daemon's song by its key; in its recording each daemon
+  sings its own verse.
 - **THE GUIDE** -- only once your save has found it. Its 8-bit cover (its title and author set in the app's own type --
   the art carries none of the game's lettering, which is Nintendo's), CONTENTS by part, and each chapter on the book's
   own dark page, with BACK, CONTENTS and NEXT; its last chapter ends on READ, the link its QR code opens. **ASK THE

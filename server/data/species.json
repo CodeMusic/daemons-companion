@@ -43,7 +43,21 @@
    "E": 0,
    "A": 3,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "2": {
   "constant": "IVYSAUR",
@@ -89,7 +103,13 @@
    "E": 2,
    "A": 1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   }
+  ]
  },
  "3": {
   "constant": "VENUSAUR",
@@ -129,7 +149,21 @@
    "E": 3,
    "A": 1,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "FRONTIERS",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   }
+  ]
  },
  "4": {
   "constant": "CHARMANDER",
@@ -175,7 +209,17 @@
    "E": 0,
    "A": 2,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "5": {
   "constant": "CHARMELEON",
@@ -221,7 +265,17 @@
    "E": 0,
    "A": -3,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "NUMBER",
+    "strength": 1
+   }
+  ]
  },
  "6": {
   "constant": "CHARIZARD",
@@ -261,7 +315,21 @@
    "E": -1,
    "A": -2,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "NUMBER",
+    "strength": 1
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "7": {
   "constant": "SQUIRTLE",
@@ -307,7 +375,21 @@
    "E": 5,
    "A": -1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "8": {
   "constant": "WARTORTLE",
@@ -353,7 +435,17 @@
    "E": 3,
    "A": -1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 2
+   },
+   {
+    "discipline": "NUMBER",
+    "strength": 1
+   }
+  ]
  },
  "9": {
   "constant": "BLASTOISE",
@@ -393,7 +485,21 @@
    "E": 1,
    "A": 1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 3
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "10": {
   "constant": "CATERPIE",
@@ -447,7 +553,13 @@
    "E": 4,
    "A": 1,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   }
+  ]
  },
  "11": {
   "constant": "METAPOD",
@@ -502,7 +614,13 @@
    "E": 1,
    "A": 3,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   }
+  ]
  },
  "12": {
   "constant": "BUTTERFREE",
@@ -542,7 +660,21 @@
    "E": 6,
    "A": 0,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "13": {
   "constant": "WEEDLE",
@@ -597,7 +729,17 @@
    "E": 4,
    "A": -4,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "14": {
   "constant": "KAKUNA",
@@ -652,7 +794,17 @@
    "E": 3,
    "A": 2,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "15": {
   "constant": "BEEDRILL",
@@ -692,7 +844,21 @@
    "E": 5,
    "A": -3,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "16": {
   "constant": "PIDGEY",
@@ -748,7 +914,17 @@
    "E": 1,
    "A": 2,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 3
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "17": {
   "constant": "PIDGEOTTO",
@@ -804,7 +980,17 @@
    "E": 1,
    "A": 3,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "18": {
   "constant": "PIDGEOT",
@@ -844,7 +1030,17 @@
    "E": 6,
    "A": 1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 3
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "19": {
   "constant": "RATTATA",
@@ -898,7 +1094,17 @@
    "E": -1,
    "A": 0,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "20": {
   "constant": "RATICATE",
@@ -945,7 +1151,17 @@
    "E": 0,
    "A": 0,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "21": {
   "constant": "SPEAROW",
@@ -1001,7 +1217,21 @@
    "E": 4,
    "A": 1,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "22": {
   "constant": "FEAROW",
@@ -1050,7 +1280,17 @@
    "E": 3,
    "A": 0,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "23": {
   "constant": "EKANS",
@@ -1106,7 +1346,13 @@
    "E": 2,
    "A": -6,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   }
+  ]
  },
  "24": {
   "constant": "ARBOK",
@@ -1155,7 +1401,17 @@
    "E": -1,
    "A": -5,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   },
+   {
+    "discipline": "NUMBER",
+    "strength": 1
+   }
+  ]
  },
  "25": {
   "constant": "PIKACHU",
@@ -1209,7 +1465,17 @@
    "E": 6,
    "A": -2,
    "N": 5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   }
+  ]
  },
  "26": {
   "constant": "RAICHU",
@@ -1248,7 +1514,17 @@
    "E": 5,
    "A": -2,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   }
+  ]
  },
  "27": {
   "constant": "SANDSHREW",
@@ -1304,7 +1580,17 @@
    "E": -2,
    "A": 0,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "NUMBER",
+    "strength": 1
+   }
+  ]
  },
  "28": {
   "constant": "SANDSLASH",
@@ -1353,7 +1639,13 @@
    "E": -4,
    "A": -2,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   }
+  ]
  },
  "29": {
   "constant": "NIDORAN_F",
@@ -1407,7 +1699,17 @@
    "E": 0,
    "A": -5,
    "N": 5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   }
+  ]
  },
  "30": {
   "constant": "NIDORINA",
@@ -1461,7 +1763,17 @@
    "E": 0,
    "A": -2,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "31": {
   "constant": "NIDOQUEEN",
@@ -1501,7 +1813,21 @@
    "E": 1,
    "A": -9,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   },
+   {
+    "discipline": "NUMBER",
+    "strength": 1
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "32": {
   "constant": "NIDORAN_M",
@@ -1555,7 +1881,13 @@
    "E": 0,
    "A": -4,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   }
+  ]
  },
  "33": {
   "constant": "NIDORINO",
@@ -1609,7 +1941,13 @@
    "E": 0,
    "A": -4,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 3
+   }
+  ]
  },
  "34": {
   "constant": "NIDOKING",
@@ -1649,7 +1987,17 @@
    "E": -2,
    "A": -5,
    "N": 6
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "35": {
   "constant": "CLEFAIRY",
@@ -1703,7 +2051,13 @@
    "E": -3,
    "A": 1,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "36": {
   "constant": "CLEFABLE",
@@ -1742,7 +2096,17 @@
    "E": -3,
    "A": 0,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "37": {
   "constant": "VULPIX",
@@ -1798,7 +2162,13 @@
    "E": 2,
    "A": -4,
    "N": 5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "38": {
   "constant": "NINETALES",
@@ -1837,7 +2207,17 @@
    "E": 4,
    "A": -4,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "39": {
   "constant": "JIGGLYPUFF",
@@ -1891,7 +2271,13 @@
    "E": -3,
    "A": 0,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "40": {
   "constant": "WIGGLYTUFF",
@@ -1930,7 +2316,13 @@
    "E": -1,
    "A": 0,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 3
+   }
+  ]
  },
  "41": {
   "constant": "ZUBAT",
@@ -1986,7 +2378,17 @@
    "E": 0,
    "A": -5,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   }
+  ]
  },
  "42": {
   "constant": "GOLBAT",
@@ -2042,7 +2444,17 @@
    "E": 1,
    "A": -6,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   }
+  ]
  },
  "43": {
   "constant": "ODDISH",
@@ -2100,7 +2512,17 @@
    "E": -2,
    "A": -1,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "44": {
   "constant": "GLOOM",
@@ -2164,7 +2586,17 @@
    "E": 2,
    "A": -2,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 3
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "45": {
   "constant": "VILEPLUME",
@@ -2204,7 +2636,21 @@
    "E": -1,
    "A": -2,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "46": {
   "constant": "PARAS",
@@ -2259,7 +2705,21 @@
    "E": 2,
    "A": 4,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 3
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "47": {
   "constant": "PARASECT",
@@ -2307,7 +2767,17 @@
    "E": 2,
    "A": 1,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 3
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   }
+  ]
  },
  "48": {
   "constant": "VENONAT",
@@ -2363,7 +2833,17 @@
    "E": 6,
    "A": 1,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "49": {
   "constant": "VENOMOTH",
@@ -2412,7 +2892,21 @@
    "E": 2,
    "A": -2,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "50": {
   "constant": "DIGLETT",
@@ -2466,7 +2960,17 @@
    "E": -6,
    "A": 0,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   }
+  ]
  },
  "51": {
   "constant": "DUGTRIO",
@@ -2513,7 +3017,13 @@
    "E": -5,
    "A": 2,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   }
+  ]
  },
  "52": {
   "constant": "MEOWTH",
@@ -2568,7 +3078,13 @@
    "E": -2,
    "A": 3,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "53": {
   "constant": "PERSIAN",
@@ -2615,7 +3131,17 @@
    "E": 0,
    "A": 1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "54": {
   "constant": "PSYDUCK",
@@ -2672,7 +3198,13 @@
    "E": -1,
    "A": 1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "55": {
   "constant": "GOLDUCK",
@@ -2722,7 +3254,13 @@
    "E": -1,
    "A": 1,
    "N": -6
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "56": {
   "constant": "MANKEY",
@@ -2776,7 +3314,17 @@
    "E": 1,
    "A": -7,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "NUMBER",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "57": {
   "constant": "PRIMEAPE",
@@ -2823,7 +3371,13 @@
    "E": -2,
    "A": 0,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "NUMBER",
+    "strength": 2
+   }
+  ]
  },
  "58": {
   "constant": "GROWLITHE",
@@ -2879,7 +3433,13 @@
    "E": 4,
    "A": -4,
    "N": 7
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 3
+   }
+  ]
  },
  "59": {
   "constant": "ARCANINE",
@@ -2918,7 +3478,17 @@
    "E": 2,
    "A": -1,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "60": {
   "constant": "POLIWAG",
@@ -2973,7 +3543,13 @@
    "E": -1,
    "A": 1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 3
+   }
+  ]
  },
  "61": {
   "constant": "POLIWHIRL",
@@ -3034,7 +3610,13 @@
    "E": 3,
    "A": 1,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "62": {
   "constant": "POLIWRATH",
@@ -3074,7 +3656,17 @@
    "E": 1,
    "A": -1,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "NUMBER",
+    "strength": 1
+   }
+  ]
  },
  "63": {
   "constant": "ABRA",
@@ -3128,7 +3720,17 @@
    "E": -3,
    "A": 0,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "64": {
   "constant": "KADABRA",
@@ -3182,7 +3784,13 @@
    "E": -2,
    "A": 0,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   }
+  ]
  },
  "65": {
   "constant": "ALAKAZAM",
@@ -3221,7 +3829,13 @@
    "E": -3,
    "A": 0,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   }
+  ]
  },
  "66": {
   "constant": "MACHOP",
@@ -3276,7 +3890,13 @@
    "E": -1,
    "A": -3,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "NUMBER",
+    "strength": 2
+   }
+  ]
  },
  "67": {
   "constant": "MACHOKE",
@@ -3331,7 +3951,13 @@
    "E": -2,
    "A": -2,
    "N": -5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "NUMBER",
+    "strength": 2
+   }
+  ]
  },
  "68": {
   "constant": "MACHAMP",
@@ -3370,7 +3996,13 @@
    "E": -2,
    "A": -1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "NUMBER",
+    "strength": 2
+   }
+  ]
  },
  "69": {
   "constant": "BELLSPROUT",
@@ -3428,7 +4060,17 @@
    "E": -2,
    "A": -4,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "70": {
   "constant": "WEEPINBELL",
@@ -3486,7 +4128,17 @@
    "E": 3,
    "A": -4,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "71": {
   "constant": "VICTREEBEL",
@@ -3526,7 +4178,17 @@
    "E": -2,
    "A": -4,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "72": {
   "constant": "TENTACOOL",
@@ -3582,7 +4244,17 @@
    "E": -1,
    "A": -1,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 3
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "73": {
   "constant": "TENTACRUEL",
@@ -3630,7 +4302,21 @@
    "E": 1,
    "A": -1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 3
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "74": {
   "constant": "GEODUDE",
@@ -3686,7 +4372,17 @@
    "E": -3,
    "A": 3,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "75": {
   "constant": "GRAVELER",
@@ -3742,7 +4438,17 @@
    "E": -3,
    "A": 0,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "76": {
   "constant": "GOLEM",
@@ -3782,7 +4488,21 @@
    "E": -3,
    "A": -1,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "77": {
   "constant": "PONYTA",
@@ -3836,7 +4556,13 @@
    "E": 5,
    "A": -2,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "78": {
   "constant": "RAPIDASH",
@@ -3883,7 +4609,13 @@
    "E": 5,
    "A": -3,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "79": {
   "constant": "SLOWPOKE",
@@ -3947,7 +4679,17 @@
    "E": -1,
    "A": 2,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "80": {
   "constant": "SLOWBRO",
@@ -3998,7 +4740,21 @@
    "E": -4,
    "A": 3,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "81": {
   "constant": "MAGNEMITE",
@@ -4053,7 +4809,21 @@
    "E": 1,
    "A": -3,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "82": {
   "constant": "MAGNETON",
@@ -4101,7 +4871,21 @@
    "E": 1,
    "A": 0,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "83": {
   "constant": "FARFETCHD",
@@ -4154,7 +4938,17 @@
    "E": 0,
    "A": 1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "84": {
   "constant": "DODUO",
@@ -4209,7 +5003,17 @@
    "E": 3,
    "A": 0,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "85": {
   "constant": "DODRIO",
@@ -4249,7 +5053,17 @@
    "E": 0,
    "A": 0,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "86": {
   "constant": "SEEL",
@@ -4304,7 +5118,13 @@
    "E": -3,
    "A": 0,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "87": {
   "constant": "DEWGONG",
@@ -4353,7 +5173,17 @@
    "E": -1,
    "A": 1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "88": {
   "constant": "GRIMER",
@@ -4407,7 +5237,17 @@
    "E": 0,
    "A": -4,
    "N": 5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "89": {
   "constant": "MUK",
@@ -4456,7 +5296,13 @@
    "E": 0,
    "A": -7,
    "N": 6
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   }
+  ]
  },
  "90": {
   "constant": "SHELLDER",
@@ -4513,7 +5359,13 @@
    "E": -3,
    "A": -1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "91": {
   "constant": "CLOYSTER",
@@ -4553,7 +5405,17 @@
    "E": -8,
    "A": 1,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "92": {
   "constant": "GASTLY",
@@ -4609,7 +5471,17 @@
    "E": -4,
    "A": -4,
    "N": 8
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "93": {
   "constant": "HAUNTER",
@@ -4665,7 +5537,17 @@
    "E": -4,
    "A": -4,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "94": {
   "constant": "GENGAR",
@@ -4705,7 +5587,17 @@
    "E": -4,
    "A": -4,
    "N": 7
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "95": {
   "constant": "ONIX",
@@ -4761,7 +5653,17 @@
    "E": -2,
    "A": 1,
    "N": -5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "96": {
   "constant": "DROWZEE",
@@ -4816,7 +5718,13 @@
    "E": -2,
    "A": 2,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   }
+  ]
  },
  "97": {
   "constant": "HYPNO",
@@ -4863,7 +5771,13 @@
    "E": -1,
    "A": 1,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   }
+  ]
  },
  "98": {
   "constant": "KRABBY",
@@ -4918,7 +5832,13 @@
    "E": 0,
    "A": -1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "99": {
   "constant": "KINGLER",
@@ -4968,7 +5888,13 @@
    "E": 0,
    "A": 0,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "100": {
   "constant": "VOLTORB",
@@ -5022,7 +5948,21 @@
    "E": 3,
    "A": 2,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "101": {
   "constant": "ELECTRODE",
@@ -5069,7 +6009,21 @@
    "E": 3,
    "A": 1,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "102": {
   "constant": "EXEGGCUTE",
@@ -5125,7 +6079,21 @@
    "E": 2,
    "A": 5,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "103": {
   "constant": "EXEGGUTOR",
@@ -5165,7 +6133,21 @@
    "E": 2,
    "A": 6,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "104": {
   "constant": "CUBONE",
@@ -5220,7 +6202,17 @@
    "E": -4,
    "A": 2,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   }
+  ]
  },
  "105": {
   "constant": "MAROWAK",
@@ -5268,7 +6260,13 @@
    "E": -2,
    "A": -1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   }
+  ]
  },
  "106": {
   "constant": "HITMONLEE",
@@ -5307,7 +6305,13 @@
    "E": 1,
    "A": -4,
    "N": -4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "NUMBER",
+    "strength": 2
+   }
+  ]
  },
  "107": {
   "constant": "HITMONCHAN",
@@ -5346,7 +6350,17 @@
    "E": 1,
    "A": -6,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "NUMBER",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   }
+  ]
  },
  "108": {
   "constant": "LICKITUNG",
@@ -5385,7 +6399,17 @@
    "E": 0,
    "A": 0,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "109": {
   "constant": "KOFFING",
@@ -5439,7 +6463,13 @@
    "E": 0,
    "A": -5,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   }
+  ]
  },
  "110": {
   "constant": "WEEZING",
@@ -5488,7 +6518,17 @@
    "E": 0,
    "A": -7,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "111": {
   "constant": "RHYHORN",
@@ -5543,7 +6583,17 @@
    "E": 0,
    "A": -1,
    "N": -4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "112": {
   "constant": "RHYDON",
@@ -5583,7 +6633,17 @@
    "E": -3,
    "A": 1,
    "N": -4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "113": {
   "constant": "CHANSEY",
@@ -5637,7 +6697,17 @@
    "E": 0,
    "A": 5,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "114": {
   "constant": "TANGELA",
@@ -5685,7 +6755,17 @@
    "E": 0,
    "A": 1,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "115": {
   "constant": "KANGASKHAN",
@@ -5732,7 +6812,17 @@
    "E": 0,
    "A": 5,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "116": {
   "constant": "HORSEA",
@@ -5787,7 +6877,13 @@
    "E": -1,
    "A": 1,
    "N": -4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "117": {
   "constant": "SEADRA",
@@ -5844,7 +6940,13 @@
    "E": 0,
    "A": 0,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "118": {
   "constant": "GOLDEEN",
@@ -5899,7 +7001,13 @@
    "E": 2,
    "A": 0,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "119": {
   "constant": "SEAKING",
@@ -5947,7 +7055,17 @@
    "E": 0,
    "A": 2,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   }
+  ]
  },
  "120": {
   "constant": "STARYU",
@@ -6004,7 +7122,13 @@
    "E": 2,
    "A": 2,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "121": {
   "constant": "STARMIE",
@@ -6044,7 +7168,17 @@
    "E": -1,
    "A": 3,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "122": {
   "constant": "MR_MIME",
@@ -6083,7 +7217,13 @@
    "E": 1,
    "A": 0,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   }
+  ]
  },
  "123": {
   "constant": "SCYTHER",
@@ -6140,7 +7280,17 @@
    "E": 5,
    "A": 1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "124": {
   "constant": "JYNX",
@@ -6180,7 +7330,21 @@
    "E": -1,
    "A": -2,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "125": {
   "constant": "ELECTABUZZ",
@@ -6229,7 +7393,21 @@
    "E": 6,
    "A": -1,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "126": {
   "constant": "MAGMAR",
@@ -6278,7 +7456,13 @@
    "E": 1,
    "A": -3,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "127": {
   "constant": "PINSIR",
@@ -6327,7 +7511,13 @@
    "E": 3,
    "A": 0,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   }
+  ]
  },
  "128": {
   "constant": "TAUROS",
@@ -6374,7 +7564,13 @@
    "E": 2,
    "A": 2,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "129": {
   "constant": "MAGIKARP",
@@ -6429,7 +7625,17 @@
    "E": -1,
    "A": 4,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "130": {
   "constant": "GYARADOS",
@@ -6478,7 +7684,17 @@
    "E": 1,
    "A": 0,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "131": {
   "constant": "LAPRAS",
@@ -6526,7 +7742,21 @@
    "E": -3,
    "A": 5,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "132": {
   "constant": "DITTO",
@@ -6573,7 +7803,13 @@
    "E": -1,
    "A": 1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "133": {
   "constant": "EEVEE",
@@ -6677,7 +7913,17 @@
     "entry": "It keeps the leaves that land on it. One\nautumn it feared a number all year.\nThe year ended. Nothing else did.",
     "final": true
    }
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "134": {
   "constant": "VAPOREON",
@@ -6738,7 +7984,21 @@
     "entry": "Takes the last trips of the year slowly.\nWhoever it taught in summer steers now.\nIt rides along and lets them.",
     "final": true
    }
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "135": {
   "constant": "JOLTEON",
@@ -6799,7 +8059,13 @@
     "entry": "Ranges every track in reach. Once it\nranged into a building far bigger than\nits own and came back hungry for more.",
     "final": true
    }
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 2
+   }
+  ]
  },
  "136": {
   "constant": "FLAREON",
@@ -6860,7 +8126,13 @@
     "entry": "Its lights blink across a field and are\nanswered from somewhere moving. They\nagreed on the words years ago.",
     "final": true
    }
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "NUMBER",
+    "strength": 3
+   }
+  ]
  },
  "137": {
   "constant": "PORYGON",
@@ -6906,7 +8178,17 @@
    "E": -2,
    "A": 4,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "138": {
   "constant": "OMANYTE",
@@ -6953,7 +8235,17 @@
    "E": 0,
    "A": 2,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "139": {
   "constant": "OMASTAR",
@@ -6993,7 +8285,17 @@
    "E": -3,
    "A": 0,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "140": {
   "constant": "KABUTO",
@@ -7040,7 +8342,17 @@
    "E": -2,
    "A": 2,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 3
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "141": {
   "constant": "KABUTOPS",
@@ -7080,7 +8392,21 @@
    "E": -1,
    "A": 2,
    "N": -4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "142": {
   "constant": "AERODACTYL",
@@ -7120,7 +8446,17 @@
    "E": 0,
    "A": 1,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "143": {
   "constant": "SNORLAX",
@@ -7159,7 +8495,13 @@
    "E": -3,
    "A": 0,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "144": {
   "constant": "ARTICUNO",
@@ -7199,7 +8541,21 @@
    "E": -7,
    "A": -1,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 1
+   }
+  ]
  },
  "145": {
   "constant": "ZAPDOS",
@@ -7239,7 +8595,21 @@
    "E": 4,
    "A": 2,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "146": {
   "constant": "MOLTRES",
@@ -7279,7 +8649,21 @@
    "E": 6,
    "A": 2,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "FRONTIERS",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "147": {
   "constant": "DRATINI",
@@ -7333,7 +8717,17 @@
    "E": 0,
    "A": 2,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "148": {
   "constant": "DRAGONAIR",
@@ -7387,7 +8781,17 @@
    "E": 0,
    "A": -1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "149": {
   "constant": "DRAGONITE",
@@ -7427,7 +8831,21 @@
    "E": 0,
    "A": -1,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "150": {
   "constant": "MEWTWO",
@@ -7467,7 +8885,21 @@
    "E": -1,
    "A": 0,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "FRONTIERS",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   }
+  ]
  },
  "151": {
   "constant": "MEW",
@@ -7506,7 +8938,21 @@
    "E": 1,
    "A": 5,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "FRONTIERS",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "152": {
   "constant": "CHIKORITA",
@@ -7560,7 +9006,13 @@
    "E": 0,
    "A": 2,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   }
+  ]
  },
  "153": {
   "constant": "BAYLEEF",
@@ -7614,7 +9066,17 @@
    "E": 1,
    "A": 2,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "NUMBER",
+    "strength": 1
+   }
+  ]
  },
  "154": {
   "constant": "MEGANIUM",
@@ -7661,7 +9123,21 @@
    "E": 0,
    "A": 5,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   },
+   {
+    "discipline": "NUMBER",
+    "strength": 1
+   }
+  ]
  },
  "155": {
   "constant": "CYNDAQUIL",
@@ -7717,7 +9193,17 @@
    "E": 2,
    "A": -3,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "156": {
   "constant": "QUILAVA",
@@ -7773,7 +9259,17 @@
    "E": 4,
    "A": -4,
    "N": 5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "157": {
   "constant": "TYPHLOSION",
@@ -7822,7 +9318,13 @@
    "E": 0,
    "A": -4,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "158": {
   "constant": "TOTODILE",
@@ -7876,7 +9378,13 @@
    "E": 0,
    "A": 1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "159": {
   "constant": "CROCONAW",
@@ -7930,7 +9438,17 @@
    "E": 0,
    "A": 1,
    "N": -4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "160": {
   "constant": "FERALIGATR",
@@ -7977,7 +9495,13 @@
    "E": 0,
    "A": 1,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "161": {
   "constant": "SENTRET",
@@ -8032,7 +9556,13 @@
    "E": 1,
    "A": 0,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "162": {
   "constant": "FURRET",
@@ -8081,7 +9611,17 @@
    "E": -1,
    "A": 4,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "163": {
   "constant": "HOOTHOOT",
@@ -8138,7 +9678,17 @@
    "E": 1,
    "A": 1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 3
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "164": {
   "constant": "NOCTOWL",
@@ -8186,7 +9736,17 @@
    "E": 2,
    "A": 2,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "165": {
   "constant": "LEDYBA",
@@ -8242,7 +9802,21 @@
    "E": 9,
    "A": 5,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "166": {
   "constant": "LEDIAN",
@@ -8292,7 +9866,21 @@
    "E": 8,
    "A": 4,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "167": {
   "constant": "SPINARAK",
@@ -8348,7 +9936,21 @@
    "E": 1,
    "A": 1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "168": {
   "constant": "ARIADOS",
@@ -8396,7 +9998,21 @@
    "E": 3,
    "A": -2,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "169": {
   "constant": "CROBAT",
@@ -8446,7 +10062,17 @@
    "E": 5,
    "A": -5,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "170": {
   "constant": "CHINCHOU",
@@ -8507,7 +10133,21 @@
    "E": 2,
    "A": 5,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 1
+   }
+  ]
  },
  "171": {
   "constant": "LANTURN",
@@ -8555,7 +10195,21 @@
    "E": 1,
    "A": 1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 1
+   }
+  ]
  },
  "172": {
   "constant": "PICHU",
@@ -8611,7 +10265,17 @@
    "E": 5,
    "A": -3,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   }
+  ]
  },
  "173": {
   "constant": "CLEFFA",
@@ -8667,7 +10331,13 @@
    "E": -2,
    "A": 0,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "174": {
   "constant": "IGGLYBUFF",
@@ -8723,7 +10393,13 @@
    "E": -3,
    "A": 2,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "175": {
   "constant": "TOGEPI",
@@ -8779,7 +10455,21 @@
    "E": -1,
    "A": 7,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "176": {
   "constant": "TOGETIC",
@@ -8827,7 +10517,21 @@
    "E": 1,
    "A": 4,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 3
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "177": {
   "constant": "NATU",
@@ -8883,7 +10587,17 @@
    "E": 1,
    "A": 1,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "178": {
   "constant": "XATU",
@@ -8933,7 +10647,21 @@
    "E": 0,
    "A": 1,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "179": {
   "constant": "MAREEP",
@@ -8988,7 +10716,17 @@
    "E": 0,
    "A": -2,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   }
+  ]
  },
  "180": {
   "constant": "FLAAFFY",
@@ -9042,7 +10780,17 @@
    "E": 3,
    "A": -2,
    "N": 8
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   }
+  ]
  },
  "181": {
   "constant": "AMPHAROS",
@@ -9089,7 +10837,17 @@
    "E": 7,
    "A": -1,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   }
+  ]
  },
  "182": {
   "constant": "BELLOSSOM",
@@ -9136,7 +10894,17 @@
    "E": 1,
    "A": 1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "183": {
   "constant": "MARILL",
@@ -9193,7 +10961,13 @@
    "E": 1,
    "A": 2,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "184": {
   "constant": "AZUMARILL",
@@ -9242,7 +11016,13 @@
    "E": 3,
    "A": 1,
    "N": -6
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "185": {
   "constant": "SUDOWOODO",
@@ -9291,7 +11071,17 @@
    "E": -1,
    "A": -1,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 3
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "186": {
   "constant": "POLITOED",
@@ -9338,7 +11128,17 @@
    "E": 0,
    "A": 0,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "NUMBER",
+    "strength": 1
+   }
+  ]
  },
  "187": {
   "constant": "HOPPIP",
@@ -9394,7 +11194,17 @@
    "E": 2,
    "A": 1,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "188": {
   "constant": "SKIPLOOM",
@@ -9451,7 +11261,21 @@
    "E": 2,
    "A": 3,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "189": {
   "constant": "JUMPLUFF",
@@ -9501,7 +11325,21 @@
    "E": 1,
    "A": 3,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "190": {
   "constant": "AIPOM",
@@ -9549,7 +11387,13 @@
    "E": -2,
    "A": 0,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "191": {
   "constant": "SUNKERN",
@@ -9609,7 +11453,13 @@
    "E": -1,
    "A": 3,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   }
+  ]
  },
  "192": {
   "constant": "SUNFLORA",
@@ -9656,7 +11506,21 @@
    "E": 2,
    "A": 2,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "193": {
   "constant": "YANMA",
@@ -9705,7 +11569,21 @@
    "E": 5,
    "A": 2,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "194": {
   "constant": "WOOPER",
@@ -9763,7 +11641,17 @@
    "E": -4,
    "A": 2,
    "N": -7
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "195": {
   "constant": "QUAGSIRE",
@@ -9813,7 +11701,21 @@
    "E": 0,
    "A": 2,
    "N": -6
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "196": {
   "constant": "ESPEON",
@@ -9884,7 +11786,17 @@
     "entry": "Flies low in autumn, under the wind,\nback over the field where it first flew.\nThe field is smaller than it was.",
     "final": true
    }
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "197": {
   "constant": "UMBREON",
@@ -9953,7 +11865,17 @@
     "entry": "Watches the first frost from under its\nscreen. It knows before anyone what\nthe lake will do.",
     "final": true
    }
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "198": {
   "constant": "MURKROW",
@@ -10004,7 +11926,17 @@
    "E": -6,
    "A": -4,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "199": {
   "constant": "SLOWKING",
@@ -10054,7 +11986,17 @@
    "E": -2,
    "A": 1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "200": {
   "constant": "MISDREAVUS",
@@ -10104,7 +12046,13 @@
    "E": -6,
    "A": -6,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   }
+  ]
  },
  "201": {
   "constant": "UNOWN",
@@ -10151,7 +12099,21 @@
    "E": 1,
    "A": 0,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   }
+  ]
  },
  "202": {
   "constant": "WOBBUFFET",
@@ -10199,7 +12161,17 @@
    "E": -4,
    "A": -5,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "203": {
   "constant": "GIRAFARIG",
@@ -10249,7 +12221,17 @@
    "E": 2,
    "A": 3,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 3
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "204": {
   "constant": "PINECO",
@@ -10304,7 +12286,13 @@
    "E": -1,
    "A": -2,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   }
+  ]
  },
  "205": {
   "constant": "FORRETRESS",
@@ -10352,7 +12340,17 @@
    "E": -3,
    "A": 1,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "206": {
   "constant": "DUNSPARCE",
@@ -10399,7 +12397,13 @@
    "E": 1,
    "A": 3,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "207": {
   "constant": "GLIGAR",
@@ -10449,7 +12453,17 @@
    "E": -1,
    "A": 0,
    "N": -8
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "208": {
   "constant": "STEELIX",
@@ -10499,7 +12513,21 @@
    "E": -5,
    "A": -5,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "209": {
   "constant": "SNUBBULL",
@@ -10555,7 +12583,17 @@
    "E": 1,
    "A": 0,
    "N": 6
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "210": {
   "constant": "GRANBULL",
@@ -10604,7 +12642,13 @@
    "E": 4,
    "A": 1,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 3
+   }
+  ]
  },
  "211": {
   "constant": "QWILFISH",
@@ -10654,7 +12698,17 @@
    "E": 1,
    "A": -2,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "212": {
   "constant": "SCIZOR",
@@ -10704,7 +12758,21 @@
    "E": 1,
    "A": -3,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "213": {
   "constant": "SHUCKLE",
@@ -10753,7 +12821,21 @@
    "E": 1,
    "A": 4,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "214": {
   "constant": "HERACROSS",
@@ -10801,7 +12883,17 @@
    "E": 2,
    "A": 1,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "NUMBER",
+    "strength": 1
+   }
+  ]
  },
  "215": {
   "constant": "SNEASEL",
@@ -10852,7 +12944,21 @@
    "E": -8,
    "A": -6,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   },
+   {
+    "discipline": "LIFE",
+    "strength": 1
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "216": {
   "constant": "TEDDIURSA",
@@ -10907,7 +13013,13 @@
    "E": -1,
    "A": 0,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "217": {
   "constant": "URSARING",
@@ -10956,7 +13068,13 @@
    "E": 0,
    "A": 0,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "218": {
   "constant": "SLUGMA",
@@ -11010,7 +13128,13 @@
    "E": 1,
    "A": -3,
    "N": 5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "219": {
   "constant": "MAGCARGO",
@@ -11058,7 +13182,17 @@
    "E": -2,
    "A": -5,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "220": {
   "constant": "SWINUB",
@@ -11114,7 +13248,17 @@
    "E": -5,
    "A": -2,
    "N": -5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 3
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "221": {
   "constant": "PILOSWINE",
@@ -11164,7 +13308,17 @@
    "E": -3,
    "A": -1,
    "N": -5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 3
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "222": {
   "constant": "CORSOLA",
@@ -11214,7 +13368,21 @@
    "E": -1,
    "A": 1,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "LIFE",
+    "strength": 1
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "223": {
   "constant": "REMORAID",
@@ -11270,7 +13438,17 @@
    "E": 0,
    "A": 4,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "224": {
   "constant": "OCTILLERY",
@@ -11317,7 +13495,21 @@
    "E": 1,
    "A": 4,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "225": {
   "constant": "DELIBIRD",
@@ -11368,7 +13560,21 @@
    "E": -4,
    "A": 2,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "226": {
   "constant": "MANTINE",
@@ -11418,7 +13624,17 @@
    "E": 5,
    "A": 3,
    "N": -7
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "227": {
   "constant": "SKARMORY",
@@ -11468,7 +13684,21 @@
    "E": -2,
    "A": -8,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 3
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "228": {
   "constant": "HOUNDOUR",
@@ -11524,7 +13754,21 @@
    "E": -4,
    "A": -4,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "229": {
   "constant": "HOUNDOOM",
@@ -11574,7 +13818,17 @@
    "E": -3,
    "A": -5,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "230": {
   "constant": "KINGDRA",
@@ -11622,7 +13876,17 @@
    "E": 1,
    "A": 1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 3
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "231": {
   "constant": "PHANPY",
@@ -11677,7 +13941,17 @@
    "E": -2,
    "A": -1,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "232": {
   "constant": "DONPHAN",
@@ -11726,7 +14000,17 @@
    "E": -3,
    "A": -1,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "233": {
   "constant": "PORYGON2",
@@ -11775,7 +14059,21 @@
    "E": 0,
    "A": 2,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "234": {
   "constant": "STANTLER",
@@ -11823,7 +14121,17 @@
    "E": -1,
    "A": 0,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "235": {
   "constant": "SMEARGLE",
@@ -11870,7 +14178,13 @@
    "E": 0,
    "A": 1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "236": {
   "constant": "TYROGUE",
@@ -11938,7 +14252,13 @@
    "E": -4,
    "A": -3,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "NUMBER",
+    "strength": 2
+   }
+  ]
  },
  "237": {
   "constant": "HITMONTOP",
@@ -11987,7 +14307,13 @@
    "E": 0,
    "A": -3,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "NUMBER",
+    "strength": 2
+   }
+  ]
  },
  "238": {
   "constant": "SMOOCHUM",
@@ -12044,7 +14370,17 @@
    "E": -2,
    "A": -1,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "239": {
   "constant": "ELEKID",
@@ -12098,7 +14434,17 @@
    "E": 5,
    "A": -2,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   }
+  ]
  },
  "240": {
   "constant": "MAGBY",
@@ -12154,7 +14500,13 @@
    "E": 1,
    "A": -5,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "241": {
   "constant": "MILTANK",
@@ -12203,7 +14555,21 @@
    "E": 2,
    "A": 4,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "242": {
   "constant": "BLISSEY",
@@ -12252,7 +14618,13 @@
    "E": 1,
    "A": 0,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "243": {
   "constant": "RAIKOU",
@@ -12291,7 +14663,17 @@
    "E": 8,
    "A": -2,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   }
+  ]
  },
  "244": {
   "constant": "ENTEI",
@@ -12330,7 +14712,13 @@
    "E": -1,
    "A": -4,
    "N": 7
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "245": {
   "constant": "SUICUNE",
@@ -12369,7 +14757,13 @@
    "E": 1,
    "A": 3,
    "N": -4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "246": {
   "constant": "LARVITAR",
@@ -12424,7 +14818,17 @@
    "E": -2,
    "A": 0,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "247": {
   "constant": "PUPITAR",
@@ -12481,7 +14885,17 @@
    "E": -7,
    "A": 1,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "248": {
   "constant": "TYRANITAR",
@@ -12531,7 +14945,17 @@
    "E": -4,
    "A": -5,
    "N": 5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "249": {
   "constant": "LUGIA",
@@ -12571,7 +14995,21 @@
    "E": -4,
    "A": 6,
    "N": -4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "250": {
   "constant": "HO_OH",
@@ -12611,7 +15049,21 @@
    "E": 4,
    "A": -3,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "251": {
   "constant": "CELEBI",
@@ -12651,7 +15103,21 @@
    "E": 2,
    "A": -1,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   },
+   {
+    "discipline": "LIFE",
+    "strength": 1
+   }
+  ]
  },
  "252": {
   "constant": "OLD_UNOWN_B",
@@ -12730,7 +15196,13 @@
    "E": -6,
    "A": 2,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   }
+  ]
  },
  "254": {
   "constant": "OLD_UNOWN_D",
@@ -12770,7 +15242,17 @@
    "E": -2,
    "A": 3,
    "N": -6
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 3
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "255": {
   "constant": "OLD_UNOWN_E",
@@ -12809,7 +15291,21 @@
    "E": 5,
    "A": 1,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "256": {
   "constant": "OLD_UNOWN_F",
@@ -12848,7 +15344,17 @@
    "E": 5,
    "A": 5,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "257": {
   "constant": "OLD_UNOWN_G",
@@ -12894,7 +15400,21 @@
    "E": -3,
    "A": 6,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "258": {
   "constant": "OLD_UNOWN_H",
@@ -12933,7 +15453,17 @@
    "E": 2,
    "A": 7,
    "N": -8
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 2
+   }
+  ]
  },
  "259": {
   "constant": "OLD_UNOWN_I",
@@ -12979,7 +15509,17 @@
    "E": 2,
    "A": 5,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "260": {
   "constant": "OLD_UNOWN_J",
@@ -13018,7 +15558,17 @@
    "E": -1,
    "A": 3,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "261": {
   "constant": "OLD_UNOWN_K",
@@ -13064,7 +15614,21 @@
    "E": 7,
    "A": 5,
    "N": 5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "262": {
   "constant": "OLD_UNOWN_L",
@@ -13110,7 +15674,17 @@
    "E": 9,
    "A": 2,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 3
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   }
+  ]
  },
  "263": {
   "constant": "OLD_UNOWN_M",
@@ -13150,7 +15724,21 @@
    "E": 2,
    "A": 3,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "264": {
   "constant": "OLD_UNOWN_N",
@@ -13211,7 +15799,21 @@
     "entry": "In autumn it sings the year's songs over,\nslower each time, until it knows which\nones it will keep.",
     "final": true
    }
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 3
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "265": {
   "constant": "OLD_UNOWN_O",
@@ -13272,7 +15874,21 @@
     "entry": "Each autumn the marks on its tail grow a\nline. Nobody can read them. It reads them\naloud, and the others nod.",
     "final": true
    }
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "FRONTIERS",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   }
+  ]
  },
  "266": {
   "constant": "OLD_UNOWN_P",
@@ -13568,7 +16184,17 @@
    "E": 0,
    "A": 2,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "278": {
   "constant": "GROVYLE",
@@ -13622,7 +16248,21 @@
    "E": 1,
    "A": 2,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 3
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "279": {
   "constant": "SCEPTILE",
@@ -13669,7 +16309,21 @@
    "E": 0,
    "A": 5,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "280": {
   "constant": "TORCHIC",
@@ -13723,7 +16377,17 @@
    "E": 2,
    "A": -2,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "281": {
   "constant": "COMBUSKEN",
@@ -13778,7 +16442,17 @@
    "E": 1,
    "A": -4,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "NUMBER",
+    "strength": 1
+   }
+  ]
  },
  "282": {
   "constant": "BLAZIKEN",
@@ -13826,7 +16500,17 @@
    "E": 2,
    "A": -4,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "NUMBER",
+    "strength": 1
+   }
+  ]
  },
  "283": {
   "constant": "MUDKIP",
@@ -13882,7 +16566,17 @@
    "E": 0,
    "A": 0,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "284": {
   "constant": "MARSHTOMP",
@@ -13939,7 +16633,21 @@
    "E": 0,
    "A": 1,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "285": {
   "constant": "SWAMPERT",
@@ -13989,7 +16697,17 @@
    "E": -1,
    "A": 1,
    "N": -4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "286": {
   "constant": "POOCHYENA",
@@ -14045,7 +16763,13 @@
    "E": -7,
    "A": -5,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   }
+  ]
  },
  "287": {
   "constant": "MIGHTYENA",
@@ -14092,7 +16816,13 @@
    "E": -9,
    "A": -7,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   }
+  ]
  },
  "288": {
   "constant": "ZIGZAGOON",
@@ -14148,7 +16878,13 @@
    "E": 1,
    "A": 0,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "289": {
   "constant": "LINOONE",
@@ -14197,7 +16933,13 @@
    "E": 0,
    "A": 1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "290": {
   "constant": "WURMPLE",
@@ -14257,7 +16999,17 @@
    "E": 4,
    "A": 2,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 3
+   },
+   {
+    "discipline": "NUMBER",
+    "strength": 1
+   }
+  ]
  },
  "291": {
   "constant": "SILCOON",
@@ -14311,7 +17063,13 @@
    "E": 4,
    "A": 2,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   }
+  ]
  },
  "292": {
   "constant": "BEAUTIFLY",
@@ -14359,7 +17117,21 @@
    "E": 9,
    "A": 4,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "293": {
   "constant": "CASCOON",
@@ -14413,7 +17185,13 @@
    "E": 4,
    "A": 2,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   }
+  ]
  },
  "294": {
   "constant": "DUSTOX",
@@ -14461,7 +17239,17 @@
    "E": 3,
    "A": 0,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "295": {
   "constant": "LOTAD",
@@ -14518,7 +17306,17 @@
    "E": 0,
    "A": 3,
    "N": -6
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "LIFE",
+    "strength": 1
+   }
+  ]
  },
  "296": {
   "constant": "LOMBRE",
@@ -14573,7 +17371,21 @@
    "E": 1,
    "A": 3,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "LIFE",
+    "strength": 1
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "297": {
   "constant": "LUDICOLO",
@@ -14621,7 +17433,21 @@
    "E": 2,
    "A": 3,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "LIFE",
+    "strength": 1
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 1
+   }
+  ]
  },
  "298": {
   "constant": "SEEDOT",
@@ -14677,7 +17503,13 @@
    "E": 0,
    "A": 1,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   }
+  ]
  },
  "299": {
   "constant": "NUZLEAF",
@@ -14732,7 +17564,17 @@
    "E": 0,
    "A": 0,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "300": {
   "constant": "SHIFTRY",
@@ -14780,7 +17622,21 @@
    "E": -2,
    "A": 1,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "301": {
   "constant": "NINCADA",
@@ -14841,7 +17697,21 @@
    "E": 1,
    "A": 3,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "302": {
   "constant": "NINJASK",
@@ -14889,7 +17759,17 @@
    "E": 8,
    "A": 3,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "303": {
   "constant": "SHEDINJA",
@@ -14939,7 +17819,21 @@
    "E": -1,
    "A": 4,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "304": {
   "constant": "TAILLOW",
@@ -15000,7 +17894,17 @@
    "E": 1,
    "A": 1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "305": {
   "constant": "SWELLOW",
@@ -15048,7 +17952,17 @@
    "E": 0,
    "A": 0,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "306": {
   "constant": "SHROOMISH",
@@ -15104,7 +18018,17 @@
    "E": 3,
    "A": 1,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "307": {
   "constant": "BRELOOM",
@@ -15154,7 +18078,17 @@
    "E": 0,
    "A": -3,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "NUMBER",
+    "strength": 1
+   }
+  ]
  },
  "308": {
   "constant": "SPINDA",
@@ -15201,7 +18135,17 @@
    "E": 0,
    "A": 0,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "309": {
   "constant": "WINGULL",
@@ -15260,7 +18204,17 @@
    "E": 2,
    "A": 2,
    "N": -4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "310": {
   "constant": "PELIPPER",
@@ -15310,7 +18264,21 @@
    "E": 4,
    "A": 5,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "311": {
   "constant": "SURSKIT",
@@ -15367,7 +18335,21 @@
    "E": 3,
    "A": 6,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "312": {
   "constant": "MASQUERAIN",
@@ -15417,7 +18399,21 @@
    "E": 6,
    "A": 7,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "PEOPLE",
+    "strength": 3
+   },
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "NUMBER",
+    "strength": 1
+   }
+  ]
  },
  "313": {
   "constant": "WAILMER",
@@ -15474,7 +18470,21 @@
    "E": 7,
    "A": 3,
    "N": -5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 2
+   },
+   {
+    "discipline": "NUMBER",
+    "strength": 1
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "314": {
   "constant": "WAILORD",
@@ -15524,7 +18534,21 @@
    "E": 0,
    "A": 7,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "315": {
   "constant": "SKITTY",
@@ -15580,7 +18604,13 @@
    "E": -4,
    "A": -1,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "316": {
   "constant": "DELCATTY",
@@ -15629,7 +18659,13 @@
    "E": -2,
    "A": 1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 3
+   }
+  ]
  },
  "317": {
   "constant": "KECLEON",
@@ -15677,7 +18713,13 @@
    "E": -2,
    "A": 3,
    "N": -4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "318": {
   "constant": "BALTOY",
@@ -15732,7 +18774,17 @@
    "E": -3,
    "A": 1,
    "N": -5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "319": {
   "constant": "CLAYDOL",
@@ -15780,7 +18832,17 @@
    "E": -3,
    "A": 1,
    "N": -5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "320": {
   "constant": "NOSEPASS",
@@ -15827,7 +18889,13 @@
    "E": -3,
    "A": 1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 2
+   }
+  ]
  },
  "321": {
   "constant": "TORKOAL",
@@ -15876,7 +18944,17 @@
    "E": 2,
    "A": 0,
    "N": 5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "322": {
   "constant": "SABLEYE",
@@ -15926,7 +19004,17 @@
    "E": -9,
    "A": -9,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "323": {
   "constant": "BARBOACH",
@@ -15986,7 +19074,21 @@
    "E": -1,
    "A": 2,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "324": {
   "constant": "WHISCASH",
@@ -16036,7 +19138,21 @@
    "E": 0,
    "A": 3,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "325": {
   "constant": "LUVDISC",
@@ -16083,7 +19199,17 @@
    "E": 2,
    "A": 6,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "326": {
   "constant": "CORPHISH",
@@ -16137,7 +19263,13 @@
    "E": 0,
    "A": -2,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "327": {
   "constant": "CRAWDAUNT",
@@ -16185,7 +19317,17 @@
    "E": -5,
    "A": 1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "328": {
   "constant": "FEEBAS",
@@ -16239,7 +19381,13 @@
    "E": -1,
    "A": 1,
    "N": -6
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "329": {
   "constant": "MILOTIC",
@@ -16286,7 +19434,13 @@
    "E": 0,
    "A": 2,
    "N": -7
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "330": {
   "constant": "CARVANHA",
@@ -16341,7 +19495,17 @@
    "E": -3,
    "A": -4,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "331": {
   "constant": "SHARPEDO",
@@ -16389,7 +19553,17 @@
    "E": 0,
    "A": -2,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "332": {
   "constant": "TRAPINCH",
@@ -16445,7 +19619,13 @@
    "E": -6,
    "A": -4,
    "N": -6
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   }
+  ]
  },
  "333": {
   "constant": "VIBRAVA",
@@ -16502,7 +19682,17 @@
    "E": -3,
    "A": 0,
    "N": -7
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 3
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "334": {
   "constant": "FLYGON",
@@ -16552,7 +19742,17 @@
    "E": -4,
    "A": -1,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "335": {
   "constant": "MAKUHITA",
@@ -16608,7 +19808,13 @@
    "E": -3,
    "A": -4,
    "N": -4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "NUMBER",
+    "strength": 2
+   }
+  ]
  },
  "336": {
   "constant": "HARIYAMA",
@@ -16657,7 +19863,13 @@
    "E": -1,
    "A": -4,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "NUMBER",
+    "strength": 2
+   }
+  ]
  },
  "337": {
   "constant": "ELECTRIKE",
@@ -16711,7 +19923,17 @@
    "E": 6,
    "A": -2,
    "N": 5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   }
+  ]
  },
  "338": {
   "constant": "MANECTRIC",
@@ -16758,7 +19980,21 @@
    "E": 8,
    "A": -2,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "339": {
   "constant": "NUMEL",
@@ -16815,7 +20051,21 @@
    "E": 1,
    "A": -3,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "340": {
   "constant": "CAMERUPT",
@@ -16863,7 +20113,21 @@
    "E": 1,
    "A": -3,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "341": {
   "constant": "SPHEAL",
@@ -16918,7 +20182,17 @@
    "E": 2,
    "A": 1,
    "N": -5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "342": {
   "constant": "SEALEO",
@@ -16973,7 +20247,17 @@
    "E": -2,
    "A": -1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "343": {
   "constant": "WALREIN",
@@ -17021,7 +20305,21 @@
    "E": -3,
    "A": 0,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 3
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "344": {
   "constant": "CACNEA",
@@ -17077,7 +20375,17 @@
    "E": -1,
    "A": 1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "345": {
   "constant": "CACTURNE",
@@ -17125,7 +20433,21 @@
    "E": -3,
    "A": 1,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "346": {
   "constant": "SNORUNT",
@@ -17181,7 +20503,13 @@
    "E": -4,
    "A": 0,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   }
+  ]
  },
  "347": {
   "constant": "GLALIE",
@@ -17228,7 +20556,13 @@
    "E": -8,
    "A": -2,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 3
+   }
+  ]
  },
  "348": {
   "constant": "LUNATONE",
@@ -17276,7 +20610,21 @@
    "E": -2,
    "A": 0,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "349": {
   "constant": "SOLROCK",
@@ -17324,7 +20672,21 @@
    "E": -2,
    "A": 0,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "350": {
   "constant": "AZURILL",
@@ -17380,7 +20742,17 @@
    "E": -1,
    "A": 0,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "351": {
   "constant": "SPOINK",
@@ -17435,7 +20807,17 @@
    "E": 0,
    "A": 3,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "352": {
   "constant": "GRUMPIG",
@@ -17484,7 +20866,13 @@
    "E": 0,
    "A": 0,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   }
+  ]
  },
  "353": {
   "constant": "PLUSLE",
@@ -17535,7 +20923,21 @@
    "E": 8,
    "A": 2,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "354": {
   "constant": "MINUN",
@@ -17586,7 +20988,17 @@
    "E": 2,
    "A": 2,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 2
+   }
+  ]
  },
  "355": {
   "constant": "MAWILE",
@@ -17635,7 +21047,17 @@
    "E": -5,
    "A": -9,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "356": {
   "constant": "MEDITITE",
@@ -17691,7 +21113,21 @@
    "E": -5,
    "A": -2,
    "N": -6
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "NUMBER",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "357": {
   "constant": "MEDICHAM",
@@ -17739,7 +21175,17 @@
    "E": -2,
    "A": -3,
    "N": -5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "NUMBER",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "358": {
   "constant": "SWABLU",
@@ -17794,7 +21240,17 @@
    "E": 1,
    "A": 3,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 3
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "359": {
   "constant": "ALTARIA",
@@ -17842,7 +21298,21 @@
    "E": 3,
    "A": 2,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "360": {
   "constant": "WYNAUT",
@@ -17898,7 +21368,13 @@
    "E": 1,
    "A": -4,
    "N": 5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 3
+   }
+  ]
  },
  "361": {
   "constant": "DUSKULL",
@@ -17953,7 +21429,17 @@
    "E": -7,
    "A": -3,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "362": {
   "constant": "DUSCLOPS",
@@ -18002,7 +21488,13 @@
    "E": -5,
    "A": 2,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   }
+  ]
  },
  "363": {
   "constant": "ROSELIA",
@@ -18056,7 +21548,17 @@
    "E": 3,
    "A": -6,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "364": {
   "constant": "SLAKOTH",
@@ -18111,7 +21613,13 @@
    "E": -3,
    "A": 1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "365": {
   "constant": "VIGOROTH",
@@ -18166,7 +21674,13 @@
    "E": 3,
    "A": 1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "366": {
   "constant": "SLAKING",
@@ -18215,7 +21729,17 @@
    "E": -1,
    "A": 1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "367": {
   "constant": "GULPIN",
@@ -18269,7 +21793,13 @@
    "E": 2,
    "A": -8,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   }
+  ]
  },
  "368": {
   "constant": "SWALOT",
@@ -18316,7 +21846,17 @@
    "E": 1,
    "A": -5,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "369": {
   "constant": "TROPIUS",
@@ -18366,7 +21906,21 @@
    "E": 1,
    "A": 5,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "370": {
   "constant": "WHISMUR",
@@ -18422,7 +21976,17 @@
    "E": -4,
    "A": 0,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "371": {
   "constant": "LOUDRED",
@@ -18478,7 +22042,17 @@
    "E": 2,
    "A": 0,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "372": {
   "constant": "EXPLOUD",
@@ -18527,7 +22101,13 @@
    "E": -2,
    "A": 0,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 2
+   }
+  ]
  },
  "373": {
   "constant": "CLAMPERL",
@@ -18587,7 +22167,13 @@
    "E": -1,
    "A": 1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "374": {
   "constant": "HUNTAIL",
@@ -18634,7 +22220,13 @@
    "E": -2,
    "A": 2,
    "N": 3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   }
+  ]
  },
  "375": {
   "constant": "GOREBYSS",
@@ -18681,7 +22273,17 @@
    "E": 0,
    "A": 2,
    "N": -7
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "376": {
   "constant": "ABSOL",
@@ -18730,7 +22332,17 @@
    "E": -6,
    "A": -1,
    "N": 5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   }
+  ]
  },
  "377": {
   "constant": "SHUPPET",
@@ -18785,7 +22397,17 @@
    "E": -9,
    "A": -2,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "LIFE",
+    "strength": 1
+   }
+  ]
  },
  "378": {
   "constant": "BANETTE",
@@ -18834,7 +22456,17 @@
    "E": -7,
    "A": -1,
    "N": 5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   }
+  ]
  },
  "379": {
   "constant": "SEVIPER",
@@ -18885,7 +22517,13 @@
    "E": 3,
    "A": -9,
    "N": 4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "ERROR",
+    "strength": 2
+   }
+  ]
  },
  "380": {
   "constant": "ZANGOOSE",
@@ -18936,7 +22574,13 @@
    "E": 0,
    "A": 0,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 3
+   }
+  ]
  },
  "381": {
   "constant": "RELICANTH",
@@ -18986,7 +22630,21 @@
    "E": 0,
    "A": 2,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "382": {
   "constant": "ARON",
@@ -19043,7 +22701,21 @@
    "E": -4,
    "A": -3,
    "N": -4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "383": {
   "constant": "LAIRON",
@@ -19100,7 +22772,17 @@
    "E": -4,
    "A": -3,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "384": {
   "constant": "AGGRON",
@@ -19150,7 +22832,21 @@
    "E": -3,
    "A": -2,
    "N": -2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 2
+   },
+   {
+    "discipline": "LANGUAGE",
+    "strength": 1
+   }
+  ]
  },
  "385": {
   "constant": "CASTFORM",
@@ -19197,7 +22893,17 @@
    "E": 0,
    "A": 1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LANGUAGE",
+    "strength": 3
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "386": {
   "constant": "VOLBEAT",
@@ -19248,7 +22954,17 @@
    "E": 2,
    "A": 3,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "HISTORY",
+    "strength": 1
+   }
+  ]
  },
  "387": {
   "constant": "ILLUMISE",
@@ -19299,7 +23015,21 @@
    "E": 7,
    "A": 6,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "PEOPLE",
+    "strength": 2
+   },
+   {
+    "discipline": "LIFE",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 1
+   }
+  ]
  },
  "388": {
   "constant": "LILEEP",
@@ -19356,7 +23086,21 @@
    "E": -2,
    "A": 1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 3
+   },
+   {
+    "discipline": "LIFE",
+    "strength": 1
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "389": {
   "constant": "CRADILY",
@@ -19406,7 +23150,21 @@
    "E": -2,
    "A": 1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 2
+   },
+   {
+    "discipline": "LIFE",
+    "strength": 1
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "390": {
   "constant": "ANORITH",
@@ -19463,7 +23221,21 @@
    "E": -1,
    "A": 5,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 2
+   },
+   {
+    "discipline": "LIFE",
+    "strength": 1
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "391": {
   "constant": "ARMALDO",
@@ -19513,7 +23285,21 @@
    "E": 0,
    "A": 4,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 3
+   },
+   {
+    "discipline": "LIFE",
+    "strength": 1
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "392": {
   "constant": "RALTS",
@@ -19568,7 +23354,21 @@
    "E": -1,
    "A": 6,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 3
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "393": {
   "constant": "KIRLIA",
@@ -19623,7 +23423,17 @@
    "E": -1,
    "A": 6,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 2
+   }
+  ]
  },
  "394": {
   "constant": "GARDEVOIR",
@@ -19672,7 +23482,17 @@
    "E": 0,
    "A": 2,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "ERROR",
+    "strength": 1
+   }
+  ]
  },
  "395": {
   "constant": "BAGON",
@@ -19728,7 +23548,17 @@
    "E": 1,
    "A": -2,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "396": {
   "constant": "SHELGON",
@@ -19784,7 +23614,13 @@
    "E": -4,
    "A": -2,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 3
+   }
+  ]
  },
  "397": {
   "constant": "SALAMENCE",
@@ -19834,7 +23670,21 @@
    "E": 5,
    "A": -1,
    "N": -4
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "398": {
   "constant": "BELDUM",
@@ -19889,7 +23739,17 @@
    "E": -2,
    "A": 1,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "399": {
   "constant": "METANG",
@@ -19944,7 +23804,17 @@
    "E": -3,
    "A": 1,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "400": {
   "constant": "METAGROSS",
@@ -19994,7 +23864,21 @@
    "E": -4,
    "A": -1,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 1
+   }
+  ]
  },
  "401": {
   "constant": "REGIROCK",
@@ -20033,7 +23917,17 @@
    "E": -2,
    "A": 0,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "HISTORY",
+    "strength": 2
+   },
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 1
+   }
+  ]
  },
  "402": {
   "constant": "REGICE",
@@ -20072,7 +23966,13 @@
    "E": -4,
    "A": -2,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   }
+  ]
  },
  "403": {
   "constant": "REGISTEEL",
@@ -20111,7 +24011,13 @@
    "E": -4,
    "A": -5,
    "N": 0
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 2
+   }
+  ]
  },
  "404": {
   "constant": "KYOGRE",
@@ -20150,7 +24056,21 @@
    "E": 0,
    "A": 5,
    "N": -1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 3
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "405": {
   "constant": "GROUDON",
@@ -20189,7 +24109,13 @@
    "E": -3,
    "A": 3,
    "N": -8
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "EARTH AND SKY",
+    "strength": 2
+   }
+  ]
  },
  "406": {
   "constant": "RAYQUAZA",
@@ -20229,7 +24155,21 @@
    "E": -2,
    "A": 2,
    "N": -5
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 1
+   }
+  ]
  },
  "407": {
   "constant": "LATIAS",
@@ -20269,7 +24209,21 @@
    "E": 1,
    "A": 8,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "PEOPLE",
+    "strength": 2
+   }
+  ]
  },
  "408": {
   "constant": "LATIOS",
@@ -20309,7 +24263,21 @@
    "E": 3,
    "A": 4,
    "N": 1
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "SYSTEMS",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "409": {
   "constant": "JIRACHI",
@@ -20349,7 +24317,17 @@
    "E": -8,
    "A": 0,
    "N": -3
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 1
+   }
+  ]
  },
  "410": {
   "constant": "DEOXYS",
@@ -20388,7 +24366,21 @@
    "E": 1,
    "A": 0,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "FRONTIERS",
+    "strength": 2
+   },
+   {
+    "discipline": "MAKING",
+    "strength": 1
+   }
+  ]
  },
  "411": {
   "constant": "CHIMECHO",
@@ -20437,6 +24429,20 @@
    "E": -2,
    "A": 0,
    "N": 2
-  }
+  },
+  "faculty": [
+   {
+    "discipline": "FRONTIERS",
+    "strength": 2
+   },
+   {
+    "discipline": "MIND",
+    "strength": 2
+   },
+   {
+    "discipline": "MUSIC AND ART",
+    "strength": 1
+   }
+  ]
  }
 }

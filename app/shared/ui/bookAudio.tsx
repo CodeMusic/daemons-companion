@@ -147,6 +147,11 @@ export function Listen({ which, warning }: { which: Recorded; warning?: string }
   const total = info?.duration ?? status.duration ?? 0;
   const k = here && here.kind === "entry" ? entries.indexOf(here) : entries.filter((c) => c.start <= now + 0.5).length - 1;
   const r = Math.min(l.edge, 3);
+  // a book of hundreds of entries (SUNG INTO BEING: a daemon each) draws its ribbon by section; the keys still step by entry
+  const many = entries.length > 120;
+  const ribbon = many ? (info?.chapters ?? []).filter((c) => c.kind === "section") : entries;
+  const span = (i: number) => many ? (ribbon[i + 1]?.start ?? total) - ribbon[i].start : ribbon[i].end - ribbon[i].start;
+  const kr = many ? ribbon.filter((c) => c.start <= now + 0.5).length - 1 : k;
   // the module's keys: the day's (Action) with no book open; in a book, outlined in its ink, cornered as it is
   const Key = ({ label, onPress }: { label: string; onPress: () => unknown }) => plain ? <Action label={label} onPress={onPress} /> : (
     <XStack role="button" cursor="pointer" onPress={() => { onPress(); }} paddingHorizontal={14} paddingVertical={8}
@@ -171,13 +176,13 @@ export function Listen({ which, warning }: { which: Recorded; warning?: string }
         ))}
       </XStack>
       {/* the book as its chapters, the one heard lit */}
-      {entries.length && total ? (
+      {ribbon.length && total ? (
         <XStack height={8} gap={2}>
-          {entries.map((c, i) => (
-            <YStack key={i} flex={Math.max(1, c.end - c.start)} borderRadius={r} cursor={mine ? "pointer" : "default"}
+          {ribbon.map((c, i) => (
+            <YStack key={i} flex={Math.max(1, span(i))} borderRadius={r} cursor={mine ? "pointer" : "default"}
                     onPress={() => mine && to(c.start)} aria-label={c.title}
-                    backgroundColor={i === k && mine ? l.ink : wash(l.ink, i < k && mine ? 0.45 : 0.16)}
-                    opacity={i === k && playing ? 0.6 + 0.4 * breath : 1} />
+                    backgroundColor={i === kr && mine ? l.ink : wash(l.ink, i < kr && mine ? 0.45 : 0.16)}
+                    opacity={i === kr && playing ? 0.6 + 0.4 * breath : 1} />
           ))}
         </XStack>
       ) : null}

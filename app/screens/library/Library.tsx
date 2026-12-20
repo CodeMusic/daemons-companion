@@ -32,7 +32,7 @@ import { StreamBook } from "./Stream";
 import { SharesBook } from "./Shares";
 
 export function LibraryScreen() {
-  type Opened = "manual" | "quick" | "companion" | "watch" | "glass" | "cardputer" | "kodedot" | "embodied" | "site" | "social" | "tiiny" | "word" | "school" | "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | "origin" | "shadow" | "quotations" | DaemicomId | "notebook" | "songbook" | "stream" | "shares" | "storybook" | "mentions" | "daemondreams" | `dreams-${string}`;   // C-456: a DREAM-BOOK
+  type Opened = "manual" | "quick" | "companion" | "watch" | "glass" | "cardputer" | "kodedot" | "embodied" | "site" | "social" | "tiiny" | "word" | "streambook" | "sung" | "school" | "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | "origin" | "shadow" | "quotations" | DaemicomId | "notebook" | "songbook" | "stream" | "shares" | "storybook" | "mentions" | "daemondreams" | `dreams-${string}`;   // C-456: a DREAM-BOOK
   const [book, setBook] = usePlace<Opened | null>("library.book", null);   // C-309: kept through a refresh, and the app opened again
   const [sub] = useApi<SubtleT>(`/api/subtle${previewQuery() ? "?preview=1" : ""}`);   // T-423: THE SUBTLE LAYER, once the save holds it
   const [dreamVols] = useApi<{ authors?: DreamAuthor[] }>("/api/dreambooks");   // C-456: the DREAM-BOOKS; C-483: a book a daemon
@@ -89,6 +89,8 @@ export function LibraryScreen() {
   if (book === "social") return open(<ManualBook which="social" />);
   if (book === "tiiny") return open(<ManualBook which="tiiny" />);
   if (book === "word") return open(<ManualBook which="word" />);   // C-274
+  if (book === "streambook") return open(<ManualBook which="streambook" />);
+  if (book === "sung") return open(<ManualBook which="sung" />);
   if (book === "school") return open(<SchoolScreen />);
   if (book === "guide" && g?.held) return open(<GuideBook g={g} />);
   if (book === "subtle" && sub?.held) return open(<SubtleBook b={sub} />);
@@ -155,6 +157,9 @@ export function LibraryScreen() {
         about: !s ? "The seven floors, the TEXTBOOK and the paper."
           : s.diploma ? `DIPLOMA${s.best !== null ? ` · MARK ${s.best}` : ""}`
           : s.textbook ? `The TEXTBOOK · ${s.floors.filter(Boolean).length} of ${s.floors.length} floors` : "The seven floors and the paper." },
+      // the STREAM's lessons taught in full, and every daemon's song: printed books, read and heard as the manuals are. DRAFT
+      { id: "streambook", title: "THE STREAM", about: manualAbout("streambook"), cloth: "#2b3a6b", onPress: () => setBook("streambook") },
+      { id: "sung", title: "SUNG INTO BEING", about: manualAbout("sung"), cloth: "#10162c", onPress: () => setBook("sung") },
     ] },
     // C-549 (DAEMONS T-617; the user, 2026-11-24: the DAEMONS EMBODIED design "on the library like the others"): a shelf for
     // DESIGNS, so a design is never taken for the manual of something that exists. The shelf and its name are DRAFT: the

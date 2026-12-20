@@ -49,6 +49,8 @@ export const LOOKS: Record<string, BookLook> = {
   notebook: look("NOTEBOOK", "#7a5a2e", "#f5efe4", "#8a7a62", "¶", 3, "even", 3, 14, false, false),
   songbook: look("SONGBOOK", "#2d6a74", "#e9f3f4", "#5f8389", "♪", 1.2, "swell", 18, 16),
   stream:   look("STREAM", "#3d4f8a", "#ecf0f8", "#6c7696", "≈", 4, "tide", 8, 22),
+  streambook: look("THE STREAM", "#3d4f8a", "#ecf0f8", "#6c7696", "≋", 4, "tide", 4, 22),   // the STREAM's own blue, bound as a textbook
+  sung:     look("SUNG INTO BEING", "#2f8f5b", "#f3f6ee", "#6b7f72", "♫", 2.4, "swell", 14, 20, true, true),   // the summoning's green, moving as a song does
 };
 export const PLAIN: BookLook = look("", "#5b6b8c", "transparent", "#7a7f8a", "•", 3, "even", 4, 16);
 

@@ -59,6 +59,26 @@ the script lists them one line a board, under LilyGO and M5Stack.
 and the wrong build flashed over it replaces what it had. The **ESP32-S3-BOX-3** runs ESPHome and never says HELLO:
 skip it here (any answer that is not a number skips a board) and use its own script.
 
+## Flash from a browser (DRAFT)
+
+THE ENGINE ROOM's **DEVICES** page can flash a board plugged into the computer it is open on, with nothing installed:
+**IN THIS BROWSER**, then **CONNECT A BOARD**. It needs **Chrome or Edge on a computer**, and the page opened over
+**HTTPS** (browsers allow Web Serial nowhere else, but for `localhost`). Safari and phones cannot do it; use the script.
+
+1. Stop anything holding the board's port, such as `linkCompanion.sh`.
+2. Choose its port from the browser's list. The page listens for its HELLO, reads its chip, and starts it again.
+3. It says which build the board takes, and writes only after **YES, FLASH**. Each piece is checked once written, and the
+   board's own settings (its networks, its key) are kept.
+
+It keeps the script's rules: a board is given only its own build, one that says nothing has to be named, and one in
+`NEVER_FLASH` is refused. That list is in `.hub` on the computer THE HANDS run on, so press **LOOK** in **ON THE CABLE**
+once (and again when the list changes): until the hub has it, no board is written to. A `NEVER_FLASH` entry for a board
+behind a USB-serial chip is that chip's serial, which a browser cannot read, so with one there the page refuses every
+such board. **The Dial** and **the Tab5** are not flashed this way: use the script.
+
+The builds are made on GitHub at every change to the firmware, with no Wi-Fi in them: link the board by cable afterwards
+if it is new.
+
 ## Link: `linkCompanion.sh`
 
 ```sh

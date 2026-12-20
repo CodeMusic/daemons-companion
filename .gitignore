@@ -31,3 +31,6 @@ seer/out/
 
 # C-750: the new-daemon texts' state (runtime, never committed)
 notify.json
+
+# C-475: the boards' builds the hub fetched, beside its database
+firmware-builds/

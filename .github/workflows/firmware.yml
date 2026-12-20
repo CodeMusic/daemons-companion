@@ -1,0 +1,56 @@
+# C-475: the boards' firmware, built at every push to main that changes it and kept in one rolling release, `firmware`:
+# firmware-<build>.bin for each board and manifest.json saying where its pieces go (firmware/esp32/browser_image.py).
+# The hub fetches what is asked for (server/src/site/boards.ts) and THE ENGINE ROOM flashes it from a browser. A pull
+# request builds them all and publishes nothing. Left to THE HANDS: the Dial (flashed in short
+# pieces) and the Tab5 (its M5GFX 0.2.32 is gone from the registry, so a fresh checkout does not build it).
+name: firmware
+on:
+  push:
+    branches: [main]
+    paths: ["firmware/esp32/**", "firmware/common/**", ".github/workflows/firmware.yml"]
+  pull_request:
+    paths: ["firmware/esp32/**", "firmware/common/**", ".github/workflows/firmware.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: "firmware-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [t-embed, t-watch-s3, t-watch-ultra, t-glass, t-deck, t-display-pro, t-display-amoled, t5-epaper, m5-sticks3,
+              m5-stickc-plus, m5-cardputer, m5-cores3, m5-core]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: python3 firmware/esp32/browser_image.py selftest
+      - name: build
+        run: |
+          pip install -q platformio
+          pio run -d firmware/esp32 -e "${{ matrix.env }}"
+          pio run -d firmware/esp32 -e "${{ matrix.env }}" -t idedata >/dev/null
+          python3 firmware/esp32/browser_image.py pack "${{ matrix.env }}" dist
+      - uses: actions/upload-artifact@v4
+        with: { name: "firmware-${{ matrix.env }}", path: dist/ }
+  release:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: dist, pattern: "firmware-*", merge-multiple: true }
+      - name: the rolling release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          python3 firmware/esp32/browser_image.py manifest dist "$GITHUB_SHA"
+          gh release view firmware >/dev/null 2>&1 || gh release create firmware --title "The boards' firmware" \
+            --notes "Built by .github/workflows/firmware.yml from main at every change to the firmware (C-475). THE ENGINE ROOM flashes it from a browser." --prerelease
+          gh release upload firmware dist/*.bin --clobber             # the builds first, then the manifest that names them
+          gh release upload firmware dist/manifest.json --clobber

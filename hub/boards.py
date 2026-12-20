@@ -11,7 +11,8 @@ A board is always found by its serial, never by its port (the port moves with th
   * the board is asked what it is (its HELLO, five seconds); a build named here that is not the board's own is refused;
   * a board that says nothing is flashed only with a build named here, or the one it had when this computer last
     flashed it (kept in ~/Library/Application Support/daemons-hands/boards.json, serial -> its id and build).
-`look` prints one line, BOARDS <json>, that THE ENGINE ROOM reads.
+`look` prints two lines that THE ENGINE ROOM reads: BOARDS <json>, and NEVER <json>, which is how the hub learns
+NEVER_FLASH for a board flashed from a browser (C-475) -- left out when there is no .hub to read it from.
 """
 import json
 import os
@@ -133,6 +134,8 @@ def look():
     for b in boards:
         print(f"  {b['port']}  {b['serial']}  {(b['known'] or {}).get('id') or 'not flashed here yet'}{'  NEVER FLASHED' if b['never'] else ''}")
     print("BOARDS " + json.dumps(boards))
+    if os.path.exists(os.path.join(HERE, ".hub")):
+        print("NEVER " + json.dumps(sorted(ns)))
 
 
 def flash(arg):

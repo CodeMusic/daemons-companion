@@ -76,6 +76,7 @@ import { ADMIN_HOME_ONLY, isAdminPath, serveAdmin } from "./site/admin.js";   //
 import { isDowndriftPath, serveDowndrift } from "./site/downdrift.js";   // C-507: THE DOWNDRIFT STUDIO
 import * as JOBS from "./site/jobs.js";                                       // C-342: its JOBS, for THE HANDS
 import { siteNow, siteUpdate, siteView } from "./site/sitefetch.js";
+import * as BOARDS from "./site/boards.js";   // C-475: a board flashed from a browser
 import { deviceName } from "./devices/devicenames.js";                           // C-405: a device by its name           // C-342: the site, built on every push
 import { PRIORITY, TalkJobs } from "./machine/talkjobs.js";
 import { keepSave, listSaves } from "./game/saves.js";   // C-215
@@ -256,6 +257,8 @@ export const savePathOf = (cfg: Config, store: Store) =>
   store.getSetting("save.mirror") === "on" ? mirrorPath(cfg) : store.getSetting("savePath") ?? cfg.savePath;
 // C-216: where the DEBUG patches are kept -- named in the config, or beside the site (the hub's shared/debug)
 const debugDirOf = (cfg: Config) => cfg.debugDir ?? (cfg.siteDir ? join(dirname(cfg.siteDir), "debug") : null);
+// C-475: the boards' builds the hub has fetched, beside its database
+const firmwareDirOf = (cfg: Config) => join(cfg.database === ":memory:" ? tmpdir() : dirname(cfg.database), "firmware-builds");
 // The save the companion was given, when it is not the mirror -- the one a device's game may take in, and must not lose
 const givenSave = (cfg: Config, store: Store) => store.getSetting("savePath") ?? cfg.savePath ?? null;
 const gameOf = (bytes: Uint8Array) => { const p = readProfile(bytes); return `${p.name}/${p.trainerId}/${p.secretId}`; };
@@ -2789,9 +2792,29 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (req.method === "POST" && name === "jobs") { const r = JOBS.ask(store, b.name, b.arg, who); return send(res, "error" in r ? 400 : 200, r); }
         if (req.method === "POST" && name === "jobs/calloff") return JOBS.callOff(store, String(b.id ?? "")) ? send(res, 200, { ok: true }) : send(res, 400, { error: "only a waiting job is called off" });
         if (req.method === "POST" && name === "next") return send(res, 200, { job: JOBS.next(store, who) });   // THE HANDS
-        if (req.method === "POST" && name === "report")
-          return JOBS.report(store, String(b.id ?? ""), typeof b.output === "string" ? b.output : "", typeof b.exit === "number" || b.exit === null ? b.exit : undefined)
-            ? send(res, 200, { ok: true }) : send(res, 400, { error: "no such running job" });
+        if (req.method === "POST" && name === "report") {
+          const id = String(b.id ?? "");
+          if (!JOBS.report(store, id, typeof b.output === "string" ? b.output : "", typeof b.exit === "number" || b.exit === null ? b.exit : undefined))
+            return send(res, 400, { error: "no such running job" });
+          const j = JOBS.list(store).find((x) => x.id === id);
+          if (j?.name === "boards-look" && j.state === "done") BOARDS.learnNever(store, j.output);   // C-475
+          return send(res, 200, { ok: true });
+        }
+        // C-475: A BOARD FLASHED FROM A BROWSER -- what may be written to the board the page read, the build, and that it was
+        if (req.method === "GET" && name === "boards") return send(res, 200, { https: PUBLIC_ADMIN_HOSTS[0] ?? null, never: BOARDS.never(store) !== null });
+        if (req.method === "POST" && (name === "boards/ask" || name === "boards/build" || name === "boards/flashed")) {
+          const board = BOARDS.readBoard(b.board), env = typeof b.env === "string" && b.env ? b.env : null;
+          if (!board) return send(res, 400, { error: "the board was not read whole" });   // DRAFT
+          try {
+            const m = await BOARDS.manifest(), d = BOARDS.decide(board, env, m, BOARDS.never(store), BOARDS.kept(store));
+            if (name === "boards/ask") return send(res, 200, "env" in d ? { ...d, commit: m.commit, build: m.boards[d.env] } : d);
+            if ("error" in d) return send(res, 403, { error: d.error });
+            if (name === "boards/flashed") { BOARDS.keep(store, board.mac, board.said ?? d.env, d.env); return send(res, 200, { ok: true }); }
+            const bytes = await BOARDS.blob(firmwareDirOf(cfg), m, d.env);
+            res.writeHead(200, { "content-type": "application/octet-stream", "content-length": bytes.length, "cache-control": "no-store" });
+            return res.end(bytes);
+          } catch (e) { return send(res, 500, { error: (e as Error).message }); }
+        }
         if (req.method === "GET" && name === "site") return send(res, 200, siteView(cfg.siteDir ?? null));
         if (req.method === "POST" && name === "site") return send(res, 200, await siteUpdate(cfg.siteDir ?? null));
         return send(res, 404, { error: "not found" });

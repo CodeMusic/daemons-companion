@@ -16,6 +16,7 @@
 // The page holds nothing of the user's: it asks the hub's API, with a paired key kept in this browser (on the hub's own
 // machine none is needed). Every word DRAFT.
 import { hoard } from "./hoard.js";   // C-600: THE HOARD's page, in its own file
+import { flash } from "./flash.js";   // C-475: a board flashed from this browser
 const KEY = "engine-room.key";
 const keyNow = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 const keep = (k) => { try { k ? localStorage.setItem(KEY, k) : localStorage.removeItem(KEY); } catch { /* a private window */ } };
@@ -559,6 +560,9 @@ const BUILDS = [["t-embed", "T-Embed (any)"], ["t-watch-s3", "T-Watch S3"], ["t-
   ["t-deck", "T-Deck"], ["t-display-pro", "T-Display-S3 Pro"], ["t-display-amoled", "T-Display-S3 AMOLED"], ["t5-epaper", "T5 E-Paper S3 Pro"], ["m5-sticks3", "StickS3"],
   ["m5-stickc-plus", "StickC-Plus"], ["m5-cardputer", "Cardputer"], ["m5-cores3", "CoreS3"], ["m5-core", "M5GO or Fire"],
   ["m5-dial", "Dial"], ["m5-tab5", "Tab5"]];
+// C-475: IN THIS BROWSER, from flash.js; a step it takes redraws DEVICES, if that is the page open
+const FLASH = flash({ api, esc, key: keyNow, builds: BUILDS, redraw: () => { if (pageNow().id === "devices") void show(true); } });
+Object.assign(ACTS, FLASH.acts);
 async function cableCard() {
   const v = await api("/api/engine/jobs").catch(() => null);
   if (!v) return "";
@@ -589,12 +593,13 @@ ACTS.boardflash = async (d) => {
 };
 ACTS.boardlink = async (d) => { await api("/api/engine/jobs", { name: "board-link", arg: d.serial }); location.hash = "jobs"; };
 async function drawDevices() {
-  const v = await api("/api/devices"), now = Date.now();
+  const [v, cable, browser] = await Promise.all([api("/api/devices"), cableCard(), FLASH.card()]), now = Date.now();
   if (stale()) return;
   $page.innerHTML = `<h1>DEVICES</h1>
     <p class="lede">Every device that has said hello to this hub, and the daemon each carries. A forgotten one leaves the list
       (its daemon back to none) until it next says hello.</p>
-    ${await cableCard()}
+    ${cable}
+    ${browser}
     ${v.devices.length ? "" : `<p class="small">No device has said hello yet.</p>`}
     ${v.devices.map((d) => `<div class="card"><div class="row">
         ${d.daemon ? `<img class="art" alt="" src="${esc(d.daemon.art)}">` : ""}

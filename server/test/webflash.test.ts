@@ -56,14 +56,14 @@ describe("what may be written to a board (C-475)", () => {
     expect(no(on("01:02:03:04:05:06", "m5-dial-0a0b0c"), null, [])).toMatch(/no m5-dial build for a browser/);
     expect(decide(on("01:02:03:04:05:06", null, { flash: 4 }), null, M, [], {})).toMatchObject({ choose: ["t-glass"] });   // only what fits it
   });
-  it("names the same builds as boards.py, and every one the workflow makes", () => {
+  it("names the same builds as boards.py, and the workflow makes every one but the Dial's and the Tab5's", () => {
     const py = JSON.parse(execFileSync("python3", ["-c", `import json,sys; sys.path.insert(0, "hub"); import boards
 ids = "t-embed-cc1101-36f484 t-display-amoled-d373b4 t-display-pro-8770a8 m5-cardputer-adv-e80a9c t-deck-plus-0a0b0c m5-stickc-plus-80cfdc m5go-606748 m5-fire m5-tab5-fb02fe xiao-0a0b0c".split()
 print(json.dumps([sorted(boards.ENVS), {i: boards.env_for(i) for i in ids}]))`], { cwd: root, encoding: "utf8" }));
     expect([...BUILDS].sort()).toEqual(py[0]);
     for (const [id, env] of Object.entries(py[1])) expect(envFor(id)).toBe(env);
     const made = readFileSync(join(root, ".github/workflows/firmware.yml"), "utf8").match(/env: \[([^\]]+)\]/)![1].split(",").map((x) => x.trim());
-    expect([...made, "m5-dial"].sort()).toEqual(py[0]);
+    expect([...made, "m5-dial", "m5-tab5"].sort()).toEqual(py[0]);
   });
   it("packs a build without touching the board's settings", () => {
     expect(() => execFileSync("python3", [join(root, "firmware/esp32/browser_image.py"), "selftest"], { stdio: "pipe" })).not.toThrow();

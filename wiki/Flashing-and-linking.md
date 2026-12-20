@@ -74,7 +74,7 @@ It keeps the script's rules: a board is given only its own build, one that says 
 `NEVER_FLASH` is refused. That list is in `.hub` on the computer THE HANDS run on, so press **LOOK** in **ON THE CABLE**
 once (and again when the list changes): until the hub has it, no board is written to. A `NEVER_FLASH` entry for a board
 behind a USB-serial chip is that chip's serial, which a browser cannot read, so with one there the page refuses every
-such board. **The Dial** is not flashed this way: it has to go up in short pieces, which the script does.
+such board. **The Dial** and **the Tab5** are not flashed this way: use the script.
 
 The builds are made on GitHub at every change to the firmware, with no Wi-Fi in them: link the board by cable afterwards
 if it is new.

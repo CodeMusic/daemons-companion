@@ -30,6 +30,11 @@ describe("THE ACCENTS", () => {
     for (const a of Object.values(ACCENTS)) for (const c of [a.deep, a.main, a.light, a.spark]) expect(c).toMatch(/^#[0-9a-f]{6}$/);
     expect(ACCENTS["THE BLACKOUT"]).toMatchObject({ main: "#8838a4", spark: "#a8ff78", breathe: true });
   });
+  it("names every place as the maps do, so a renamed place keeps its colours (T-540)", () => {
+    const places = new Set(Object.entries(maps).filter(([k]) => !k.startsWith("_")).map(([, m]) => (m as any).place));
+    expect(Object.keys(ACCENTS).filter((p) => !places.has(p))).toEqual([]);
+    expect(ask(host("THE WALLED GARDEN"), new Store(":memory:")).here).toBe("THE WALLED GARDEN");
+  });
   it("unlocks where the save was made and the towns the map has lit, and remembers a place once saved in", () => {
     const store = new Store(":memory:");
     const first = ask(host("THE BLACKOUT", ["BLANCHE TOWN"]), store);
@@ -38,6 +43,12 @@ describe("THE ACCENTS", () => {
     const later = ask(host("ROUTE 1"), store);                      // saved somewhere else: THE BLACKOUT stays unlocked
     expect(later.here).toBe("ROUTE 1");
     expect(later.unlocked).toEqual(["ROUTE 1", "THE BLACKOUT"]);
+  });
+  it("reads a place remembered under its old name as the place it is now, and drops a name with no colours (T-540)", () => {
+    const store = new Store(":memory:");
+    store.setSetting("accents_saved_in", JSON.stringify(["SAFARI ZONE", "THE WALLED GARDEN", "NOWHERE", "toString"]));
+    expect(ask(host("ROUTE 1"), store).unlocked).toEqual(["ROUTE 1", "THE WALLED GARDEN"]);
+    expect(ask(host("THE WALLED GARDEN"), store).unlocked).toEqual(["ROUTE 1", "THE WALLED GARDEN"]);
   });
 });
 

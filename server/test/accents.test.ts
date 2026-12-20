@@ -44,6 +44,12 @@ describe("THE ACCENTS", () => {
     expect(later.here).toBe("ROUTE 1");
     expect(later.unlocked).toEqual(["ROUTE 1", "THE BLACKOUT"]);
   });
+  it("reads a place remembered under its old name as the place it is now, and drops a name with no colours (T-540)", () => {
+    const store = new Store(":memory:");
+    store.setSetting("accents_saved_in", JSON.stringify(["SAFARI ZONE", "THE WALLED GARDEN", "NOWHERE", "toString"]));
+    expect(ask(host("ROUTE 1"), store).unlocked).toEqual(["ROUTE 1", "THE WALLED GARDEN"]);
+    expect(ask(host("THE WALLED GARDEN"), store).unlocked).toEqual(["ROUTE 1", "THE WALLED GARDEN"]);
+  });
 });
 
 describe("THE MONTHS", () => {

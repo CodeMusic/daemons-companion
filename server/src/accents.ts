@@ -17,8 +17,12 @@ const SECTION_NAMES: Record<string, string> = Object.fromEntries(
 
 const KEY = "accents_saved_in";
 
+// T-540: places the game has renamed, old name to new, for a name kept before the rename
+const RENAMED = new Map([["SAFARI ZONE", "THE WALLED GARDEN"]]);
+export const placeNow = (place: string): string => RENAMED.get(place) ?? place;
+
 export function savedInBefore(store: Store): string[] {
-  try { const v = JSON.parse(store.getSetting(KEY) ?? "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []; }
+  try { const v = JSON.parse(store.getSetting(KEY) ?? "[]"); return Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string").map(placeNow))].filter((p) => Object.hasOwn(ACCENTS, p)) : []; }
   catch { return []; }
 }
 

@@ -2,7 +2,7 @@
 // what the teacher is handed, and which daemon teaches. MIND: no model is asked here.
 import { describe, expect, it } from "vitest";
 import { BOARD_LINES, briefing, characterOf, citesOnly, houseRecipe, papersAt, proposalIn, readLesson, readPaper, readPlan,
-         readShortMark, regenerate, syllabusAbout, teacherFor, UNSURE, type PlanModule } from "../src/lifemanagement/teaching.js";
+         readDiscipline, readShortMark, regenerate, syllabusAbout, teacherFor, UNSURE, type PlanModule } from "../src/lifemanagement/teaching.js";
 
 const plan = (): PlanModule[] => [
   { title: "Roots", lessons: [{ title: "a" }, { title: "b" }] },
@@ -96,6 +96,18 @@ describe("4.6 teachers by fit", () => {
     expect(teacherFor("signal processing", all)!.id).toBe(3);
     expect(teacherFor("signal processing", all, [3])!.id).toBe(2);
     expect(teacherFor("signal processing", all, [2, 3])!.id).toBe(1);
+  });
+  it("FACULTY: given the course's discipline, the strongest love of it wins among equals, before nature", () => {
+    const f = (id: number, strength: number, O = 0) => ({ ...c(id, true, ["FLOW"], O), faculty: strength ? [{ discipline: "LIFE" as const, strength }] : [] });
+    const all = [f(1, 0, 9), f(2, 1), f(3, 3)];
+    expect(teacherFor("botany", all, [], "LIFE")!.id).toBe(3);
+    expect(teacherFor("botany", all, [3], "LIFE")!.id).toBe(2);   // a strength of 1 (10) outweighs an O + C of 9
+    expect(teacherFor("botany", [c(4, false, [], 0), f(5, 0)], [], "LIFE")!.id).toBe(5);   // staff still first
+  });
+  it("reads the one discipline an answer names", () => {
+    expect(readDiscipline("EARTH AND SKY.")).toBe("EARTH AND SKY");
+    expect(readDiscipline("I would say Music and Art")).toBe("MUSIC AND ART");
+    expect(readDiscipline("cooking")).toBeNull();
   });
 });
 

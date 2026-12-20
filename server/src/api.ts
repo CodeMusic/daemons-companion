@@ -204,7 +204,7 @@ import { readRecipePage } from "./lifemanagement/recipes.js";   // C-433
 import { formToShare, mineView, takeForm } from "./lifemanagement/myforms.js";   // C-433
 import { learningView, LESSON_ASK, lessonOf, lessonWriting, lessonWritten, MARK_ASK, markAsk, markQuiz, newCourse, proposeSyllabus, quizQuestions, readMarks, readSyllabus, SYLLABUS_ASK, tutorState, type Mark } from "./lifemanagement/learning.js";   // C-433
 import { localFirst, type Asker } from "./machine/localfirst.js";   // the user, 2026-12-16: local first, OpenRouter last
-import { briefing, CHAT_ASK, citesOnly, DIAGRAM_ASK, readDiagram, houseRecipe, LESSON_ASK as BOARD_LESSON_ASK, MARK_SHORT_ASK, markShortAbout, paperAsk, proposalIn, readLesson, readPaper, readPlan, readShortMark, SYLLABUS_ASK as PLAN_ASK, syllabusAbout, type Briefing, type Part, type PlanModule } from "./lifemanagement/teaching.js";   // CALLOW SCHOOL stage 4
+import { briefing, CHAT_ASK, citesOnly, DIAGRAM_ASK, DISCIPLINE_ASK, readDiagram, readDiscipline, houseRecipe, LESSON_ASK as BOARD_LESSON_ASK, MARK_SHORT_ASK, markShortAbout, paperAsk, proposalIn, readLesson, readPaper, readPlan, readShortMark, SYLLABUS_ASK as PLAN_ASK, syllabusAbout, type Briefing, type Part, type PlanModule } from "./lifemanagement/teaching.js";   // CALLOW SCHOOL stage 4
 import { actionDone, allHeard, audioGone, endMeeting, forgetMeeting, markSame, meetingForWatch, meetingOf, meetingsOf, beganAt, partHeard, partsOfPcm, setState, startMeeting, writeUp } from "./lifemanagement/meetings.js";   // C-212
 import { isCapture, mediaOfCapture } from "./shared/omi.js";   // C-697: an Omi pendant's capture, as audio ffmpeg reads
 import { readGuide } from "./game/save/guide.js";
@@ -1002,7 +1002,7 @@ export const DEVICE_DOOR = [
   (m: string) => m === "OPTIONS",
 ];
 // CALLOW SCHOOL stage 4: what each of the teacher's asks hands the thinker, and how its answer is read (teaching.ts)
-const SCHOOL_ASKS = ["syllabus", "lesson", "diagram", "paper", "mark", "chat"];
+const SCHOOL_ASKS = ["syllabus", "lesson", "diagram", "paper", "mark", "discipline", "chat"];
 type SchoolTask = { how: string; ask: string; tokens: number; read: (t: string) => Record<string, unknown> | null };
 const words = (v: unknown, most: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, most) : "");
 function schoolTask(kind: string, b: any): SchoolTask | null {
@@ -1032,6 +1032,12 @@ function schoolTask(kind: string, b: any): SchoolTask | null {
     if (!lessons.length) return null;
     return { how: paperAsk(size, shorts), ask: `The course: ${words(b.course, 120)}. The lessons:\n${lessons.join("\n")}`, tokens: 160 * size,
              read: (t) => { const q = readPaper(t); return q.length ? { questions: q } : null; } };
+  }
+  // FACULTY (the CALLOW SCHOOL design, 2026-12-20): which of the twelve a course's subject belongs to, asked once
+  if (kind === "discipline") {
+    const subject = words(b.subject, 120);
+    if (!subject) return null;
+    return { how: DISCIPLINE_ASK, ask: `The course: ${subject}`, tokens: 12, read: (t) => { const d = readDiscipline(t); return d ? { discipline: d } : null; } };
   }
   if (kind === "mark") {
     if (!words(b.question, 400) || !words(b.key, 300)) return null;

@@ -285,13 +285,37 @@ export function proposalIn(answer: string): { answer: string; lesson: string | n
   return m ? { answer: answer.replace(m[0], "").trim(), lesson: clean(m[1], 120) || null } : { answer: answer.trim(), lesson: null };
 }
 
-// ---- 4.6 teachers by fit --------------------------------------------------------------------------------------------
-export type Candidate = { id: number; name: string; types: string[]; nature: Nature | null; staff: boolean };
-/** the school's own staff first, then a moonlighting lane daemon; among them, a type the subject names, then the nature
- *  that teaches (open and careful). The learner may ask for another: `not` passes over the ones they asked away. */
-export function teacherFor(subject: string, candidates: Candidate[], not: number[] = []): Candidate | null {
+// ---- 4.6 teachers by fit, and FACULTY (the CALLOW SCHOOL design, DAEMONS docs/superpowers/specs/2026-12-20-callow-owl-and-faculty-design.md) ----
+/** FACULTY's twelve disciplines (DRAFT): what a daemon loves to teach, and what a course is read into. DAEMONS tools/faculty.py
+ *  holds the same twelve; species.json carries each daemon's `faculty`, up to three with a strength 1..3. */
+export const DISCIPLINES = ["LANGUAGE", "MIND", "NUMBER", "MAKING", "LIFE", "EARTH AND SKY", "HISTORY", "SYSTEMS", "ERROR",
+  "MUSIC AND ART", "PEOPLE", "FRONTIERS"] as const;
+export type Discipline = (typeof DISCIPLINES)[number];
+export type Faculty = { discipline: Discipline; strength: number }[];
+const COVERS: Record<Discipline, string> = {
+  LANGUAGE: "words, writing, story", MIND: "attention, memory, psychology, philosophy", NUMBER: "mathematics, logic",
+  MAKING: "code, engineering, craft", LIFE: "living things, ecology, care", "EARTH AND SKY": "physics, weather, the ground, space",
+  HISTORY: "what was, and how we know", SYSTEMS: "flows, economies, how parts make a whole",
+  ERROR: "debugging, safety, mistakes and how to learn from them", "MUSIC AND ART": "sound, colour, making to move someone",
+  PEOPLE: "how people live and work together", FRONTIERS: "the open questions",
+};
+/** the school's ask: which one discipline a course's subject belongs to */
+export const DISCIPLINE_ASK = "Say which ONE of these a course belongs to. Answer with its name alone, nothing else:\n" +
+  DISCIPLINES.map((d) => `${d} (${COVERS[d]})`).join("\n");
+/** the discipline named in an answer, or null where it names none */
+export function readDiscipline(answer: string): Discipline | null {
+  const a = answer.toUpperCase();
+  return [...DISCIPLINES].sort((x, y) => y.length - x.length).find((d) => a.includes(d)) ?? null;
+}
+
+export type Candidate = { id: number; name: string; types: string[]; nature: Nature | null; staff: boolean; faculty?: Faculty };
+/** the school's own staff first, then a moonlighting lane daemon; among them, FACULTY in the course's discipline (10 a
+ *  point of strength; without a discipline, a type the subject names, as before), then the nature that teaches (open and
+ *  careful). The learner may ask for another: `not` passes over the ones they asked away. */
+export function teacherFor(subject: string, candidates: Candidate[], not: number[] = [], discipline: Discipline | null = null): Candidate | null {
   const words = new Set(subject.toLowerCase().split(/[^a-z]+/).filter(Boolean));
-  const score = (c: Candidate) => (c.staff ? 100 : 0) + (c.types.some((t) => words.has(t.toLowerCase())) ? 30 : 0) +
-    (c.nature ? c.nature.O + c.nature.C : 0);
+  const fit = (c: Candidate) => discipline ? 10 * (c.faculty?.find((f) => f.discipline === discipline)?.strength ?? 0)
+    : (c.types.some((t) => words.has(t.toLowerCase())) ? 30 : 0);
+  const score = (c: Candidate) => (c.staff ? 100 : 0) + fit(c) + (c.nature ? c.nature.O + c.nature.C : 0);
   return candidates.filter((c) => !not.includes(c.id)).sort((a, b) => score(b) - score(a) || a.id - b.id)[0] ?? null;
 }

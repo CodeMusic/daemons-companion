@@ -30,6 +30,11 @@ describe("THE ACCENTS", () => {
     for (const a of Object.values(ACCENTS)) for (const c of [a.deep, a.main, a.light, a.spark]) expect(c).toMatch(/^#[0-9a-f]{6}$/);
     expect(ACCENTS["THE BLACKOUT"]).toMatchObject({ main: "#8838a4", spark: "#a8ff78", breathe: true });
   });
+  it("names every place as the maps do, so a renamed place keeps its colours (T-540)", () => {
+    const places = new Set(Object.entries(maps).filter(([k]) => !k.startsWith("_")).map(([, m]) => (m as any).place));
+    expect(Object.keys(ACCENTS).filter((p) => !places.has(p))).toEqual([]);
+    expect(ask(host("THE WALLED GARDEN"), new Store(":memory:")).here).toBe("THE WALLED GARDEN");
+  });
   it("unlocks where the save was made and the towns the map has lit, and remembers a place once saved in", () => {
     const store = new Store(":memory:");
     const first = ask(host("THE BLACKOUT", ["BLANCHE TOWN"]), store);

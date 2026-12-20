@@ -1,6 +1,66 @@
 {
- "latest": 1014,
+ "latest": 1015,
  "builds": [
+  {
+   "build": 1015,
+   "commit": "af7eed60",
+   "date": "2026-12-20",
+   "sections": [
+    {
+     "ticket": "C-810",
+     "title": "Hermes has a repository of its own",
+     "lines": [
+      "Hermes moves to its own repository, daemons-hermes, with its history"
+     ]
+    },
+    {
+     "ticket": "C-489",
+     "title": "THE BOOK OF QUOTATIONS in the LIBRARY: as far as it is filled, and the whole book by a code",
+     "lines": [
+      "THE BOOK OF QUOTATIONS stands in the LIBRARY, filled as far as summoning has sung it — a section a type, each line's forms with their music and quotation, the whole song beneath; THE FULL BOOK by a code is still to come (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-627",
+     "title": "Sharing by load: take work under 30% of the owner's own use, finish only to 70%, hand off above, checkpoint or cancel at 80%",
+     "lines": [
+      "A busy node's job moves when another node is accepting work, and a hand-back is never held against its node (DRAFT)",
+      "The night's MP3 and a long video are made in pieces the hub keeps, so a busy node gives up only the one in hand (DRAFT)",
+      "Each piece of the night's MP3 has its own file, so a node late with one cannot delete the next"
+     ]
+    },
+    {
+     "ticket": "C-475",
+     "title": "Flash a board from the browser (Web Serial)",
+     "lines": [
+      "A board flashed from a browser, in THE ENGINE ROOM's DEVICES (DRAFT)"
+     ]
+    },
+    {
+     "ticket": "C-816",
+     "title": "THREE BOOKS TO HEAR",
+     "lines": [
+      "LIBRARY: THE SPELL LEFT RUNNING has LISTEN now, read by the Sorcerer",
+      "HISTORY AND STUDY: THE STREAM, the lectures of the MARKS and the ROOTS taught in full, to read and to hear",
+      "HISTORY AND STUDY: SUNG INTO BEING, every daemon's song by its key, and in its recording each daemon sings its own verse"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "ALSO",
+     "lines": [
+      "The shelf's covers reprinted: THE HERMETIC LAYER, THE UNITY BOOK and THE EUDAIMON LAYER in their new art, seven others as tools/shelfcovers.py prints them now",
+      "CALLOW SCHOOL: lesson diagrams the teacher names and code draws, and the teacher asked local first",
+      "T-707: the TOKEN CASE holds the DAEMICOM's coins, as the game says it",
+      "T-864: the TOKEN CASE is the WALLET, as the game says it",
+      "T-462: profile_layout's ITS DREAMS is no longer a DRAFT",
+      "FACULTY: species and INDEX cards carry what a daemon loves to teach; a teacher fit by it (CALLOW SCHOOL design)",
+      "T-540: THE WALLED GARDEN keeps its accent, filed under its new name",
+      "T-540: a place kept as SAFARI ZONE is read as THE WALLED GARDEN"
+     ]
+    }
+   ]
+  },
   {
    "build": 1014,
    "commit": "3a54d375",

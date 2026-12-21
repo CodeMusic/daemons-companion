@@ -21,6 +21,9 @@ const SERVICE = "DAE00001-5C0D-4E5A-8C0D-E0C0DEC0DE00";
 const RX = "DAE00002-5C0D-4E5A-8C0D-E0C0DEC0DE00";   // the phone writes here
 const TX = "DAE00003-5C0D-4E5A-8C0D-E0C0DEC0DE00";   // the board notifies here
 const STATE_MS = 5000, COMMANDS_MS = 1500, LIST_MS = 60000, SELF_MS = 10 * 60000;
+// C-197: a board waits 150 s for a talk (talk.cpp overPhone): the hub is asked for 140 of them, and the phone begins only
+// with time left to hear it and think (endpoint.ts alone may take 30 s)
+const BOARD_MS = 150000, HUB_MS = 140000, HERE_MS = 45000;
 
 export type Api = <T>(path: string, body?: unknown) => Promise<T>;
 export type Handheld = {
@@ -216,9 +219,9 @@ class Link {
   // C-181: a talk asked for, then fetched by id -- no request held open past the app's 45 s, however long the module takes;
   // the board waits up to 150 s for TALKED (the hardware lane, 2026-10-28). A companion that answers at once is taken as is.
   private async askLater<T>(path: string, body: unknown): Promise<T> {
+    const until = Date.now() + HUB_MS;
     const first = await this.ask<T & { id?: string; status?: string }>(path + "?async=1", body);
     if (!first.id || first.status !== "waiting") return first;
-    const until = Date.now() + 140000;
     for (let wait = 400; Date.now() < until; wait = Math.min(wait + 200, 1500)) {
       await new Promise((ok) => setTimeout(ok, wait));
       const r = await this.ask<T & { status: string; error: string | null }>(`/api/device/talk/${first.id}`);
@@ -301,11 +304,12 @@ class Link {
       const parts = this.talkParts; this.talkParts = null;
       if (!parts) return;
       let r: { answer?: string | null; heard?: string | null; error?: string | null; audioBase64?: string | null };
+      const began = Date.now();
       try { r = await this.askLater("/api/ai/talk", { audioBase64: parts.join(""), audioMime: "audio/wav" }); }
       catch { r = { error: "The companion did not answer." }; }
       // C-197: the hub first, always; what it could not answer, this phone does
       let here: WatchAnswer | null = null;
-      if (r.error && !r.answer) {
+      if (r.error && !r.answer && Date.now() - began < BOARD_MS - HERE_MS) {
         here = await answerWatch({ device: this.deviceId ?? "", parts, carried: this.carried(), self: this.self })
           .catch((e) => ({ heard: null, answer: null, error: (e as Error).message }));
         r = here;

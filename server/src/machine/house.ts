@@ -88,6 +88,8 @@ const MINDS = 2;
 const WARM_KEEP_MS = 30 * 60_000;                         // a thinker talked to this lately is not let go to warm another
 export type Mind = { gen: number; held: { key: string; work: string; used: number }[] };                                           // thinkers alive on a module at once: the llm unit's two slots
 export type Faults = { empty: number; taskFull: number; garbled: number; last: { kind: string; at: string } | null };
+class SettingUp extends Error {}                                // LATE, the thinker being set up behind it
+
 export class House {
   // C-180: the module's signs of leaked task slots (empty answers, "task full") and garbled words, counted since the
   // server started -- in /api/talk/settings health, so the hardware lane knows when a watchdog is due
@@ -119,7 +121,7 @@ export class House {
     let work = had?.work;
     if (!work) {
       const ready = this.ready(sf, mind, m, model, prompt);
-      if (deadlineMs) { ready.catch(() => {}); throw new Error(LATE); }
+      if (deadlineMs) { ready.catch(() => {}); throw new SettingUp(LATE); }
       work = await ready;
     }
     try { return await sf.infer(work, said.slice(0, most), { ...(deadlineMs ? { firstWithinMs: deadlineMs } : {}), sentences: SAY_SENTENCES }); }
@@ -256,7 +258,9 @@ export class House {
       const at = this.now();
       try { return await this.talkOn(got, a, deadlineMs, said, (w) => { said = w; }); }
       catch (e) {
-        // C-197: the other module is asked too, unless the deadline was spent waiting on this one
+        // C-197: the other module is asked too, unless the deadline was spent waiting on this one, or this one is being
+        // set up as the daemon (no other idle one was, or it had been asked first: a second setup is not begun)
+        if (e instanceof SettingUp) throw e;
         asked.add(got.m.url);
         if ((e as Error).message === LATE) { if (deadlineMs && this.now() - at > deadlineMs / 4) throw e; }
         else this.held.delete(got.m.url);                       // what it holds, asked again: it may be gone

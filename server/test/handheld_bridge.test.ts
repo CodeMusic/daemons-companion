@@ -85,6 +85,22 @@ describe("C-197: a watch's talk -- the hub whenever it answers, else this phone"
     expect(talked().answer).toBe("from the hub");
     expect(W.here).toHaveLength(2);
   });
+  it("is not begun by the phone when the board is about to give up, and the hub is asked no longer than that", async () => {
+    vi.useFakeTimers();
+    try {
+      hub = () => new Promise((_, no) => setTimeout(() => no(new Error("away")), 110000));
+      let t = talk(); await vi.advanceTimersByTimeAsync(110000); await t;
+      expect(talked()).toMatchObject({ answer: null, error: "The companion did not answer." });
+      expect(W.here).toEqual([]);
+      const began = Date.now();
+      await link.start(async (p: string) => (p.includes("/api/ai/talk") ? new Promise((ok) => setTimeout(() => ok({ id: "1", status: "waiting" }), 40000))
+        : p.includes("/api/device/talk/") ? { status: "thinking" } : api(p)));
+      t = talk(); await vi.advanceTimersByTimeAsync(145000); await t;
+      expect(talked().error).toBe("The answer took too long.");
+      expect(Date.now() - began).toBeLessThan(150000);
+      expect(W.here).toEqual([]);
+    } finally { vi.useRealTimers(); }
+  });
   it("asks who the board's daemon is while the hub answers, by the board's name", () => {
     for (const l of ["day", "short"]) expect(asked).toContain(`/api/self?length=${l}&device=t-watch-ultra-f351d4`);
   });

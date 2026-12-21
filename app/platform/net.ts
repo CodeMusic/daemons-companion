@@ -346,11 +346,11 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
     }
     throw failed;
   };
-  // away with the relay set, home is first asked a quick question: only a home that answers it is given the long wait
-  // (the review: every talk away waited 45 s on an unreachable home before the relay)
-  const longHome = async () => {
+  // home is first asked a quick question: only a home that answers it is given the long wait (the review: every talk away
+  // waited 45 s on an unreachable home before the relay; C-197: and, with no relay, before the phone answered a watch)
+  const longHome = async (quick = 2500) => {
     for (const b of homeBases()) {
-      const stop = new AbortController(), t = setTimeout(() => stop.abort(), 2500);
+      const stop = new AbortController(), t = setTimeout(() => stop.abort(), quick);
       try { await fetch(`${b}/api/version`, { headers: auth, signal: stop.signal }); } catch { continue; } finally { clearTimeout(t); }
       stillHere();
       near = { base: b, until: Date.now() + 60000 };
@@ -372,7 +372,8 @@ export async function apiLive<T>(path: string, body?: unknown): Promise<T> {
     finally { clearTimeout(t); }
   }
   else if (!AWAY) {
-    try { r = await homeWithin(slow || 8000)(); }
+    // no relay to fall back on, so a slow home (C-109) is given as long to answer as any request
+    try { r = await (slow ? longHome(8000) : homeWithin(8000)()); }
     catch { throw new Unreachable(`The companion at ${SERVER}${TAILNET ? ` (or ${TAILNET} on the tailnet)` : ""} did not answer. Is this phone on the home Wi-Fi or the tailnet, and the companion running?`); }
   }
   else if (await barred()) {

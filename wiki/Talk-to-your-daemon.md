@@ -30,7 +30,7 @@ no model at all (C-196). To write instead, see [Chat with your daemons](Chat-wit
 | the BOX-3 | its **wake word**, or a tap on its screen: Home Assistant's own voice assistant, with the daemon for a face. With the companion as its conversation agent, the daemon answers ([Home Assistant and the BOX-3](Home-Assistant-and-the-BOX-3)) | the box **runs**; the daemon as its agent built, not yet tried in a real Home Assistant |
 | in writing | **DAEMON, CHAT**, on the phone, the iPad and the site ([Chat with your daemons](Chat-with-your-daemons), C-795) | built; needs a current phone build and hub |
 | a phone hosting on its own | -- talking needs the companion on a computer | |
-| away from home | talking and read aloud need home or the paired phone: the relay carries words, not a recording or a voice. When the hub cannot be reached, **the phone answers a board by itself** ([below](#the-phone-answers-a-board-by-itself)) | built, not yet tried on a phone |
+| away from home | in the app, talking and read aloud work through [the relay](Away-from-home). A board needs home or the paired phone: what a board asks the relay itself is words only, not a recording or a voice. When the hub cannot be reached, **the phone answers a board by itself** ([below](#the-phone-answers-a-board-by-itself)) | built, not yet tried on a phone |
 | no network at all | an LLM630 behind a T-Embed, chosen with `KIT` down the cable | client built, not yet run: [docs/LLM630.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/LLM630.md) |
 
 On a board, the back button stops the voice. **The daemon remembers**: tell it something, then ask about it -- it

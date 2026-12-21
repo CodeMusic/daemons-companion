@@ -173,7 +173,9 @@ on it.*
    (what it heard is kept), and a deadline spent waiting on one still sends the talk to n8n. A watch linked to the phone
    asks the hub through it first, every time; when the hub does not answer, the phone does (`app/platform/watchTalk.ts`):
    its own speech recognition, the player's endpoint or else Apple's model, and its own voice, within THE MIND's ring.
-   So the hub takes over again with the first talk it answers. Tested against stand-ins; not yet with two real boards,
+   So the hub takes over again with the first talk it answers. With no relay set, a silent home costs up to 8 s an address
+   (home, then the tailnet) before the phone begins; when under 45 s of the board's 150 are left, it does not begin. A
+   daemon neither board is set up for is set up on one of them. Tested against stand-ins; not yet with two real boards,
    nor on a phone.
 
 **The module as it stands (2026-10-28).** On the hub's own link (`hub/phase5.sh`): the hub 192.168.50.1/30, the module

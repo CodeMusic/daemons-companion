@@ -84,6 +84,17 @@ describe("the house", () => {
     const two = new House(() => [{ url: sUrl, name: "slow" }, { url: qUrl, name: "b" }]);
     await expect(two.talk(ask, 100)).rejects.toThrow(LATE);
   });
+  it("C-197: a daemon neither module is set up for is set up on one of them, not both", async () => {
+    const setups: string[] = [];
+    const flow = (name: string) => ({ generation: 1, taskinfo: async () => [], exit: async () => {}, reset() {}, clearOrphans: async () => {},
+      setup: async () => { setups.push(name); return "llm.1"; }, infer: async () => ({ text: `from ${name}`, firstMs: 1 }) });
+    const flows: Record<string, any> = { a: flow("a"), b: flow("b") };
+    const two = new House(() => [{ url: qUrl, name: "a" }, { url: sUrl, name: "b" }], undefined, (m) => flows[m.name]);
+    await expect(two.talk({ ...ask, speak: false })).rejects.toThrow(LATE);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(setups).toEqual(["a"]);
+    expect((await two.talk({ ...ask, speak: false })).answer).toBe("from a");
+  });
   it("keeps only modules that answer", async () => {
     const kept: Record<string, string> = {};
     const r = await setModules({ setSetting: (k, v) => { kept[k] = v; } },

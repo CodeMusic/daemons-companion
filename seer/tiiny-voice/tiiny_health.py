@@ -4,7 +4,7 @@
 Read only: it changes nothing there. SSH is the Tiiny's own (`tiiny ssh enable`), by this machine's key: TIINY_SSH is
 the host as ~/.ssh/config names it (default `tiiny`). Without it there is no reading, and nothing else is affected.
 """
-import os, re, subprocess, threading, time
+import os, re, subprocess, sys, threading, time
 
 HOST = os.environ.get("TIINY_SSH", "tiiny")
 KEEP_S = 30
@@ -41,10 +41,13 @@ def reading():
             return _last[1]
         try:
             r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "--", HOST, "sh -s"], input=SCRIPT,
-                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, universal_newlines=True, timeout=10)
-        except (OSError, subprocess.TimeoutExpired):
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=10)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            sys.stderr.write("no reading of the Tiiny: %s\n" % e.__class__.__name__)
             return None
         got = parse(r.stdout)
+        if not got:   # on a Mac "No route to host" is often its Local Network permission (seer/README.md)
+            sys.stderr.write("no reading of the Tiiny: %s\n" % ((r.stderr.strip().splitlines() or ["part of it was missing"])[-1][:200]))
         if got:
             got["at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             _last[:] = [time.monotonic(), got]

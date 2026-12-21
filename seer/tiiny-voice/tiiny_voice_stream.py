@@ -96,8 +96,9 @@ def key_ok(bearer):
 
 
 def loaded_now():
-    """What is loaded and its share of the NPU, or None when the Tiiny does not say."""
-    u = urllib.parse.urlsplit(NATIVE)
+    """What is loaded and its share of the NPU, or None when the Tiiny does not say. Asked by the voice's own
+    name for it: `api.tiiny` (NATIVE) is not always in a machine's hosts."""
+    u = urllib.parse.urlsplit(BASE)
     try:
         c = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=5)
         try:

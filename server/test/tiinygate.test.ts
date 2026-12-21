@@ -25,7 +25,8 @@ async function gate(): Promise<string> {
   const probe = createServer(), port = await listen(probe);
   await new Promise((r) => probe.close(r));
   const p = spawn("python3", [GATE], { stdio: "ignore", env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, TIINY_VOICE_PORT: String(port),
-    TIINY_VOICE_LITELLM: `http://127.0.0.1:${litePort}`, TIINY_VOICE_CONFIG: join(dir, "litellm.yaml"), TIINY_SSH: "tiiny" } });
+    TIINY_VOICE_LITELLM: `http://127.0.0.1:${litePort}`, TIINY_VOICE_CONFIG: join(dir, "litellm.yaml"), TIINY_SSH: "tiiny",
+    TIINY_NATIVE: "http://127.0.0.1:9" } });   // its other name may not resolve: what is loaded is asked by the name its voice uses
   gates.push(p);
   const url = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`${url}/health`)).ok) return url; } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 50)); }

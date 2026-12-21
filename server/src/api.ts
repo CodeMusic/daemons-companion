@@ -83,6 +83,7 @@ import { keepSave, listSaves } from "./game/saves.js";   // C-215
 import { recordSave, savedBytes, trail } from "./game/savehistory.js";   // C-364
 import { StackFlow } from "./machine/stackflow.js";
 import { keepLoaded, keepOf } from "./machine/tiinykeep.js";   // C-375
+import { readWell, type TiinyWell } from "./machine/tiinyhealth.js";   // C-818
 import { homeModel, pickQuick, pickThinker, standIn, unloaded, tiinyChat, tiinyEnhance, tiinyWhy, tiinyHear, tiinyIn, tiinyModels, tiinySpeak, tiinySpeakStream, tiinyUrl, tiinyView, STOPPED, type WriteJob, type Turn } from "./machine/tiiny.js";   // C-249
 import { ENTRY_VOICE, INDEX_VOICE, voiceGeneration, voiceRecipe } from "./psyche/voices.js";   // C-251; C-303: the voices' generation; C-387: the INDEX's and the entry's too
 import { feelingsOf } from "./psyche/feelings.js";   // HEAR IT: a lane mind's State, as the feelings a voice is shaded by
@@ -646,6 +647,7 @@ export type TalkHealth = { n8n: { ok: boolean; at: string } | null; modules: { n
                            tiiny?: { ok: boolean; at: string; models: string[]; standIn?: string | null; why?: string | null } | null;   // C-249; C-373; C-374
                            endpoints?: EndpointHealth[] };                                  // C-280 (1)
 let TALK_HEALTH: TalkHealth = { n8n: null, modules: [] };
+let TIINY_WELL: TiinyWell | null = null;   // C-818: is it well, asked beside checkTalk so a slow reading holds nothing back
 export const talkFirst = (store: Store): "module" | "n8n" => {
   const p = store.getSetting("talk.provider");
   return p ? (p === "module" ? "module" : "n8n") : TALK_HEALTH.modules.length ? "module" : "n8n";
@@ -1498,8 +1500,13 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       .then(async (any) => { if (any) TALK_HEALTH = { ...TALK_HEALTH, endpoints: await healthOfEndpoints() }; }).catch(() => {});
     TALK_HEALTH = { n8n: n8nOk, modules, tiiny: t ? { ok: !!held && !!pickThinker(t, held) && !sub, at, models: held ?? [], standIn: sub, why: tiinyWhy(t.url, held) } : null, endpoints };
   };
+  const checkWell = async () => {   // C-818
+    const t = tiinyIn((k) => store.getSetting(k));
+    TIINY_WELL = t ? await readWell(t, keepOf(store.getSetting("tiiny.keep"))) : null;
+  };
   checkTalk().catch(() => {});
-  setInterval(() => { checkTalk().catch(() => {}); }, 60_000).unref();
+  checkWell().catch(() => {});
+  setInterval(() => { checkTalk().catch(() => {}); checkWell().catch(() => {}); }, 60_000).unref();
   // The first talk of the day was a ~15 s setup on the module (p256, the hardware lane 2026-10-28): the daemon carried and,
   // once found, the GUIDE are set up ahead -- a minute after starting, then every half hour (a no-op while they hold;
   // fewer setups, since each leaks the module's llm unit a few files -- the hardware lane, 2026-10-28)
@@ -3227,7 +3234,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // C-66: who answers when you talk -- "auto" (this computer's model, OpenRouter when it is busy), "local" only (the
       // words never leave home), or "openrouter". Only the words heard go to a model, never the recording.
       // C-180: or "module" -- the modules in the house first (ai/house.ts); and, beside it, who reads the INDEX aloud
-      const talkView = async () => ({ provider: talkProvider(), first: talkFirstOf(store), health: { ...TALK_HEALTH, faults: house.faults }, connected: !!ecfg.talk.url, indexVoice: indexVoice(),
+      const talkView = async () => ({ provider: talkProvider(), first: talkFirstOf(store), health: { ...TALK_HEALTH, tiinyWell: TIINY_WELL, faults: house.faults }, connected: !!ecfg.talk.url, indexVoice: indexVoice(),
                                       modules: await house.view(), moduleAddresses: store.getSetting("ai.moduleAddresses") ?? "",
                                       tiiny: tiinyView((k) => store.getSetting(k)), voices: voiceGeneration((k) => store.getSetting(k)),
                                       endpoints: endpointsView((k) => store.getSetting(k)),   // C-280 (1): never a key, only keySet
@@ -3250,7 +3257,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (req.method === "GET" && path === "/api/wire/queue") return send(res, 200, { queue: wireQueue((k) => store.getSetting(k)) });
       // C-190 (the user, 2026-11-12, by multiple choice): THE HUB card's CHECK EVERY BRAIN NOW -- the minute's health check
       // (C-211's dots: the AI board, n8n, the Tiiny, the endpoints) run at once, and the view with its answer
-      if (req.method === "POST" && path === "/api/talk/check") { await checkTalk().catch(() => {}); return send(res, 200, await talkView()); }
+      if (req.method === "POST" && path === "/api/talk/check") { await Promise.all([checkTalk().catch(() => {}), checkWell().catch(() => {})]); return send(res, 200, await talkView()); }
       // C-303: the voices' generation (ai/voices.ts) -- a phone keeps its voices under it, and forgets them when it moves
       if (req.method === "GET" && path === "/api/voices/generation") return send(res, 200, { generation: voiceGeneration((k) => store.getSetting(k)) });
       // C-252: the daemon's self, exactly as a model is given it (the mind portal's SELF, C-254) -- this machine's own

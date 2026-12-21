@@ -78,7 +78,7 @@ changes `litellm.yaml` and nothing else. With a Tiiny, its own older names (`tii
 | port | what | installed by |
 |---|---|---|
 | 4000 | LiteLLM | `litellm/` |
-| 4001 | the Tiiny's voice, streamed (with a Tiiny) | `tiiny-voice/` |
+| 4001 | the Tiiny's voice, streamed, and how the Tiiny is (its heat, memory and disks, over SSH as `tiiny`: C-818) (with a Tiiny) | `tiiny-voice/` |
 | 4002 | sleep sounds, the keyed door to ACE-Step | `sleep-sounds/` |
 | 4003 | singing: a daemon's verse sung in its own voice (with a Tiiny; C-710) | `singing/` |
 | 8001 | ACE-Step 1.5, this machine only | `acestep/` |

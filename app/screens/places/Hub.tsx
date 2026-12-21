@@ -11,6 +11,7 @@ const kindName = (k: string) => lookFor(k)?.name ?? KIND_NAMES[k] ?? k;   // as 
 import { Action, Card, Choice, Eyebrow, Pending, Small } from "../../shared/ui/ui";
 import { Pressable } from "react-native";
 import { useApi } from "../../platform/useApi";
+import { wellSaid, type TiinyWell } from "../../../server/src/machine/tiinyhealth";   // C-818
 
 type Hub = { hub: false } | {
   hub: true; server: string; onHub: boolean;
@@ -25,9 +26,21 @@ type Hub = { hub: false } | {
 // the companion every minute). One choice for the whole companion: set here, on a watch's own settings, or on the watch.
 type First = "module" | "n8n" | "tiiny";
 type TalkSettings = { first: First; tiiny?: { url: string };
-                      health?: { n8n: { ok: boolean } | null; modules: { name: string; ok: boolean }[]; tiiny?: { ok: boolean; models: string[] } | null } };
+                      health?: { n8n: { ok: boolean } | null; modules: { name: string; ok: boolean }[]; tiiny?: { ok: boolean; models: string[] } | null; tiinyWell?: TiinyWell | null } };
 const Dot = ({ ok }: { ok: boolean | null }) =>
   <YStack width={10} height={10} borderRadius={5} backgroundColor={ok === null ? "$color6" : ok ? "#3fb950" : "#e5534b"} />;
+// C-818: is the Tiiny well -- a line under its dot, and the rest of it on a tap
+function TiinyWellRow({ well }: { well: TiinyWell }) {
+  const [open, setOpen] = useState(false);
+  const said = wellSaid(well);
+  return (
+    <Pressable onPress={() => setOpen(!open)} disabled={!said.more.length} accessibilityRole="button" accessibilityState={{ expanded: open }}
+               aria-label={`The Tiiny: ${said.line}`}>
+      <Small color={said.look ? "$color9" : undefined}>{`${said.line}${said.more.length ? (open ? " ⌄" : " ›") : ""}`}</Small>
+      {open ? <YStack paddingLeft={12}>{said.more.map((m) => <Small key={m}>{m}</Small>)}</YStack> : null}
+    </Pressable>
+  );
+}
 export function TalkFirstRow({ ink }: { ink?: string }) {
   const [t, setT, failed] = useApi<TalkSettings>("/api/talk/settings");
   const [said, setSaid] = useState("");
@@ -50,6 +63,7 @@ export function TalkFirstRow({ ink }: { ink?: string }) {
         <XStack gap={6} alignItems="center"><Dot ok={moduleOk} /><Small>{moduleOk === null ? "AI board: none known" : moduleOk ? "AI board: answering" : "AI board: not answering"}</Small></XStack>
         <XStack gap={6} alignItems="center"><Dot ok={n8nOk} /><Small>{n8nOk === null ? "n8n: not set" : n8nOk ? "n8n: reachable" : "n8n: out of reach"}</Small></XStack>
       </XStack>
+      {hasTiiny && t.health?.tiinyWell ? <TiinyWellRow well={t.health.tiinyWell} /> : null}
       <Small>{t.first === "tiiny" ? "If the Tiiny is away or silent, the AI board answers, then n8n."
         : t.first === "module" ? "The other answers when the first cannot, or is slow." : "The AI board answers when n8n cannot."}</Small>
       {!hasTiiny ? <Small>The Tiiny joins these once its address is given: Settings, WHO ANSWERS WHEN YOU TALK, THE TIINY.</Small> : null}

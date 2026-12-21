@@ -235,6 +235,7 @@ reason technical, nothing personal (the companion is public).
 | `machine/tasks.ts` | `none` -- THE ENGINE ROOM's ledger | was interoception |
 | `machine/schedule.ts` | `cortex.prefrontal (plan)` -- prospective memory (Burgess, Scott & Frith 2003) | was hypothalamus |
 | `machine/tiinykeep.ts` | `brainstem (wake)` -- arousal, on demand | |
+| `machine/tiinyhealth.ts` | `none` -- how the Tiiny's own computer is, for THE HUB card | |
 | `machine/tiiny.ts` | `host tiiny (cortex.prefrontal, cortex.language, cortex.auditory, cortex.motor)` | all four |
 | `machine/module.ts` | `host ax630c-module (cortex.language, cortex.auditory, cortex.motor)` | was bridge |
 | `machine/stackflow.ts` | `bridge` -- StackFlow | |
@@ -263,6 +264,7 @@ reason technical, nothing personal (the companion is public).
 | `firmware/esp32/src/talk.cpp` | `pathway` -- its route choice (home, phone, cable, LLM630) is the board's thalamus | reason |
 | `seer/stt/whisper_server.py` | `cortex.auditory (hear)` | |
 | `seer/tiiny-voice/tiiny_voice_stream.py` | `none` -- a keyed proxy | was motor |
+| `seer/tiiny-voice/tiiny_health.py` | `none` -- how the Tiiny's own computer is | |
 | `seer/n8n/make_workflows.py` | `pathway` -- hear, think, say | no arcuate |
 | `seer/make.py` | `thalamus (relay)` -- writes LiteLLM's names and fallbacks | added |
 | `seer/sleep-sounds/sleep_sounds.py` | `none` -- a keyed door | added |

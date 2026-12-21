@@ -516,6 +516,8 @@ void talkHold(uint32_t forMs) {
   String body = code == 200 || code == 202 ? h.getString() : "";
   h.end();
   if (code != 200 && code != 202 && kitConfigured()) { offline(rec, n); return; }   // the server did not answer: the LLM630
+  // C-197: nor is the hub there at all (no HTTP answer) -- the phone, which can answer by itself; never for a book, the hub's own
+  if (code < 0 && linkPhoneHere() && !talkToGuide && !talkToSubtle) { overPhone(rec, n); return; }
   free(rec);
   lastInput = millis();
   if (code == 202) {

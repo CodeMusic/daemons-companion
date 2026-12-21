@@ -68,6 +68,22 @@ describe("the house", () => {
     expect((await two.talk(ask)).provider).toBe("module:b");
     expect((await a).provider).toBe("module:a");
   });
+  it("C-197: a module that fails hands the talk to the other, what it heard not heard again", async () => {
+    const asked: unknown[] = [];
+    const mute = fakeModule({ silent: true }), deaf = fakeModule({ busyHearing: true, asked });
+    const [mUrl, dUrl] = await Promise.all([mute, deaf].map((x) => new Promise<string>((ok) => x.listen(0, "127.0.0.1", () => ok(`http://127.0.0.1:${(x.address() as { port: number }).port}`)))));
+    try {
+      const two = new House(() => [{ url: mUrl, name: "a" }, { url: dUrl, name: "b" }]);
+      const r = await two.talk({ ...ask, text: undefined, wav: new Uint8Array(Buffer.from("RIFFxxxxWAVE")) }, null);
+      expect(r).toMatchObject({ answer: "Good morning!", heard: "heard it", provider: "module:b" });
+      expect(JSON.stringify(asked)).toContain("They say: heard it");
+      await expect(new House(() => [{ url: mUrl, name: "a" }]).talk(ask, null)).rejects.toThrow("answered nothing");
+    } finally { mute.close(); deaf.close(); }
+  });
+  it("C-197: once the deadline is spent on one module, the talk goes elsewhere rather than to the other", async () => {
+    const two = new House(() => [{ url: sUrl, name: "slow" }, { url: qUrl, name: "b" }]);
+    await expect(two.talk(ask, 100)).rejects.toThrow(LATE);
+  });
   it("keeps only modules that answer", async () => {
     const kept: Record<string, string> = {};
     const r = await setModules({ setSetting: (k, v) => { kept[k] = v; } },

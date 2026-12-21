@@ -12,13 +12,15 @@ import { BleManager, Device, State, Subscription } from "react-native-ble-plx";
 import * as SecureStore from "expo-secure-store";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { voiceFile } from "./voiceFile";
+import { answerWatch, type Carried, type WatchAnswer } from "./watchTalk";   // C-197
+import { sayHere } from "./mind";
 
 const KEEP = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK };   // C-57: readable in a locked pocket
 
 const SERVICE = "DAE00001-5C0D-4E5A-8C0D-E0C0DEC0DE00";
 const RX = "DAE00002-5C0D-4E5A-8C0D-E0C0DEC0DE00";   // the phone writes here
 const TX = "DAE00003-5C0D-4E5A-8C0D-E0C0DEC0DE00";   // the board notifies here
-const STATE_MS = 5000, COMMANDS_MS = 1500, LIST_MS = 60000;
+const STATE_MS = 5000, COMMANDS_MS = 1500, LIST_MS = 60000, SELF_MS = 10 * 60000;
 
 export type Api = <T>(path: string, body?: unknown) => Promise<T>;
 export type Handheld = {
@@ -230,9 +232,24 @@ class Link {
     // away, n8n runs once a request: the state every half minute rather than every five seconds (docs/REMOTE.md)
     if (this.away() && Date.now() - this.stateAt < 30000) { this.sayState(); return; }
     this.stateAt = Date.now();
-    try { this.lastState = JSON.stringify(await this.ask("/api/device/state?via=phone")); await this.flush(); }
+    try { this.lastState = JSON.stringify(await this.ask("/api/device/state?via=phone")); this.keepSelf(); await this.flush(); }
     catch { /* away from the companion: the board keeps the last state it was given */ }
     this.sayState();
+  }
+  // C-197: who the board's daemon is, asked for while the companion answers -- the app keeps what a GET was answered, so
+  // self() has it away from home too. Again every ten minutes, and when the board carries another.
+  private selfAt = 0; private selfOf = "";
+  private self = async (length: "short" | "day") => {
+    const path = this.tagged(`/api/self?length=${length}`);
+    if (!this.deviceId) throw new Error("the handheld has not said who it is yet");
+    return (await this.api!<{ text: string }>(path)).text;
+  };
+  private carried(): Carried { try { return JSON.parse(this.lastState ?? "null")?.daemon ?? null; } catch { return null; } }
+  private keepSelf() {
+    const d = this.carried(), of = `${this.deviceId} ${d?.nickname} ${d?.name}`;
+    if (!d || (of === this.selfOf && Date.now() - this.selfAt < SELF_MS)) return;
+    this.selfOf = of; this.selfAt = Date.now();
+    Promise.all([this.self("day"), this.self("short")]).catch(() => { this.selfAt = Date.now() - SELF_MS + 60000; });   // in a minute
   }
   // The clock is the phone's own, stamped as it is sent: a state kept while the companion is away would otherwise carry
   // the hour it was fetched, and set the watch back to it every five seconds (C-71; the user, 2026-10-30)
@@ -286,8 +303,16 @@ class Link {
       let r: { answer?: string | null; heard?: string | null; error?: string | null; audioBase64?: string | null };
       try { r = await this.askLater("/api/ai/talk", { audioBase64: parts.join(""), audioMime: "audio/wav" }); }
       catch { r = { error: "The companion did not answer." }; }
+      // C-197: the hub first, always; what it could not answer, this phone does
+      let here: WatchAnswer | null = null;
+      if (r.error && !r.answer) {
+        here = await answerWatch({ device: this.deviceId ?? "", parts, carried: this.carried(), self: this.self })
+          .catch((e) => ({ heard: null, answer: null, error: (e as Error).message }));
+        r = here;
+      }
       this.say("TALKED " + JSON.stringify({ answer: r.answer ?? null, heard: r.heard ?? null, error: r.error ?? null, audio: false }));
       if (r.audioBase64) await sayOnPhone(r.audioBase64).catch(() => {});
+      else if (here?.answer) sayHere(here.answer);
       return;
     }
     if (word === "ASK") {

@@ -30,7 +30,7 @@ no model at all (C-196). To write instead, see [Chat with your daemons](Chat-wit
 | the BOX-3 | its **wake word**, or a tap on its screen: Home Assistant's own voice assistant, with the daemon for a face. With the companion as its conversation agent, the daemon answers ([Home Assistant and the BOX-3](Home-Assistant-and-the-BOX-3)) | the box **runs**; the daemon as its agent built, not yet tried in a real Home Assistant |
 | in writing | **DAEMON, CHAT**, on the phone, the iPad and the site ([Chat with your daemons](Chat-with-your-daemons), C-795) | built; needs a current phone build and hub |
 | a phone hosting on its own | -- talking needs the companion on a computer | |
-| away from home | talking and read aloud need home or the paired phone: the relay carries words, not a recording or a voice | |
+| away from home | talking and read aloud need home or the paired phone: the relay carries words, not a recording or a voice. When the hub cannot be reached, **the phone answers a board by itself** ([below](#the-phone-answers-a-board-by-itself)) | built, not yet tried on a phone |
 | no network at all | an LLM630 behind a T-Embed, chosen with `KIT` down the cable | client built, not yet run: [docs/LLM630.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/LLM630.md) |
 
 On a board, the back button stops the voice. **The daemon remembers**: tell it something, then ask about it -- it
@@ -90,6 +90,14 @@ Every daemon has a song of its own from the game, and in the app it sings it.
 The hub makes the singing at home, through the local cloud's singing door (`seer/singing`), which needs the Tiiny's
 voice. The carried daemon's song is made at night; any part missing when you play it plays as music, and is sung next
 time. A phone hosting on its own, or away from home, has the music alone. State: built; needs a current phone build.
+
+## The phone answers a board by itself
+
+A watch or another board linked to your phone asks the hub first, through the phone. When the hub does not answer, the
+phone does (C-197): it hears the recording itself, thinks with the endpoint of your own in **SETTINGS, THE MIND**, or
+with Apple's model on an iPhone that has it, and says the answer in its own voice while the board shows the words. It
+keeps to THE MIND's TALK ring. The next talk the hub can answer is the hub's again. ASK THE GUIDE still needs the hub.
+State: built, not yet tried on a phone; needs a current phone build.
 
 ## Or: the AI board in the house
 

@@ -158,5 +158,5 @@ stay in the app. Every word is DRAFT.
 ## Coming
 
 - The LoRa gateway: the hub relaying broadcasts between bands (HUB.md, phase 6).
-- A second AI board answering beside the first (C-197); a Module LLM on a Core (C-193).
+- A second AI board answering beside the first (C-197): built, not yet run with two boards. A Module LLM on a Core (C-193).
 - The LLM630 Compute Kit's camera recognising real animals, and later a daemon drawn over them (C-192, C-194).

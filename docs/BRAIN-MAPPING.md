@@ -120,6 +120,7 @@ the reviewer to decide. `split` marks a file that holds two regions and should b
 | `mind.ts` | host: the phone -- cortex.language, .auditory, .motor | Apple's on-device model, hearing and voice | -- | A |
 | `endpoint.ts` | the connectome and the ring | an endpoint called from the phone; at home or not | -- | A |
 | `lend.ts` | host: the phone as a MESH node | lends its thinking by its settings | -- | A |
+| `watchTalk.ts` | thalamus (the phone's) | a watch's talk answered here when the hub does not, by ring (C-197) | -- | A |
 | `rendering.ts` | none -- delivery of a voice made elsewhere | -- | cortex.motor | B |
 | `voiceFile.ts`, `sleepFile.ts`, `local.ts` | not in the pass: files and hosting, not AI | -- | -- | -- |
 

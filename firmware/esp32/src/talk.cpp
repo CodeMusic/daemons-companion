@@ -516,6 +516,9 @@ void talkHold(uint32_t forMs) {
   String body = code == 200 || code == 202 ? h.getString() : "";
   h.end();
   if (code != 200 && code != 202 && kitConfigured()) { offline(rec, n); return; }   // the server did not answer: the LLM630
+  // C-197: nor is the hub there at all (no HTTP answer) -- the phone, which can answer by itself; never for a book, the hub's
+  // own, nor when the hub took the recording and is slow to say so: that would ask it twice
+  if (code < 0 && code != HTTPC_ERROR_READ_TIMEOUT && linkPhoneHere() && !talkToGuide && !talkToSubtle) { overPhone(rec, n); return; }
   free(rec);
   lastInput = millis();
   if (code == 202) {

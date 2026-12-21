@@ -19,6 +19,7 @@ import { deviceName, whoAmI } from "../state/me";   // C-319
 import { lendOf } from "./lend";   // C-360
 import { chatRing, ringOf, type Kind, type Ring } from "./ring";
 import { hearBy } from "./hearRing";   // C-795
+import { forgetWatchTalk } from "./watchTalk";
 import type { Aloud } from "./chatClient";   // C-795: a type only -- chat.ts imports this file, and gives it onTalk
 
 export { RINGS, ringOf, setRing, type Kind, type Ring } from "./ring";
@@ -131,7 +132,7 @@ let forgotten: { hear: (n: unknown) => void; known: () => number } | null = null
 export function onTalk(f: () => Promise<Aloud>, g: typeof forgotten = null) { begin = f; forgotten = g; }
 // a conversation deleted, or its household left: not told again from here
 let cleared = 0;
-export function forgetTalk() { threads.talk.length = 0; cleared++; }
+export function forgetTalk() { threads.talk.length = 0; cleared++; forgetWatchTalk(); }   // C-197: and a watch's
 // the hub's ear alone, told how far the recording may go
 const hubHears = async (audio: () => Promise<string>, ring: Ring, mime = "audio/mp4", chat = false) =>
   (await apiLater<{ heard?: string }>("/api/ai/hear", { audioBase64: await audio(), audioMime: mime, ring, ...(chat ? { chat } : {}) })).heard ?? "";

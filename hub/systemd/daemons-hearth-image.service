@@ -8,4 +8,5 @@ Type=oneshot
 ExecStart=/usr/local/sbin/daemons-hearth-image
 Nice=19
 IOSchedulingClass=idle
-TimeoutStartSec=4h
+# C-825: the card is 64 GB since 2026-12-22 -- about 3.5 hours at the lowest priority (30 GB took 112 minutes)
+TimeoutStartSec=8h

@@ -294,8 +294,9 @@ Everything that makes the hub is in this repo; what is not is listed after.
 
 **Or from its weekly image** (C-618): once `hub/image-setup.sh` has run, the hub streams an image of its whole card to
 roverbyteseer's backup drive every Sunday at 03:30 (`ROVER_DATA/ARCHIVES/HUB IMAGES/`, the newest four kept), over
-its own key, which there can only run `hub/image-receive.sh`. Write the newest to a card of 32 GB or more
-(`zstd -dc hearth-<date>.img.zst | sudo dd of=/dev/rdiskN bs=4m` on a Mac) and the hub boots as it was that Sunday.
+its own key, which there can only run `hub/image-receive.sh`. Write the newest to a card at least as large as the
+hub's -- 64 GB since 2026-12-22 (`zstd -dc hearth-<date>.img.zst | sudo dd of=/dev/rdiskN bs=4m` on a Mac) -- and the
+hub boots as it was that Sunday.
 It is taken while the hub runs, so its data folder may be mid-write: restore the store from the newest backup (step
 7) after. **Moving to a new card**, take a still one instead -- `ssh -t debian@daemons-hearth 'sudo
 /usr/local/sbin/daemons-hearth-image --still'` stops the companion while the card is read and starts it again after,
@@ -319,6 +320,27 @@ kept). Each is kept only once every byte has arrived; a snapshot written in the 
 `image-setup.sh` installs it with the image, and `--backups-now` sends them at once. Neither these nor the image are
 encrypted yet: the drive's share needs a sign-in (no guest access), and the vault's sealed backup (C-434) is the copy
 that leaves home.
+
+**Moving the hub to a new card** (C-825; done 2026-12-22, from the first 32 GB card to a 64 GB one, the hub off about
+ninety minutes): a clone on the Mac is quicker than a `--still` image, which would stop the companion for hours at the
+hub's pace.
+
+1. `ssh -t debian@daemons-hearth 'sudo poweroff'`; once it is down, unplug it and take its card out.
+2. The old card in the Mac's reader (macOS cannot read it: **Ignore**, never Initialize). Find it by its exact size and
+   partitions (`system_profiler SPCardReaderDataType`, `diskutil list`) -- `dd` to the wrong disk erases it -- then
+   `diskutil unmountDisk /dev/diskN` and read it:
+   `sudo dd if=/dev/rdiskN bs=4m status=progress | tee >(shasum -a 256 > hearth.sha256) | zstd -1 -T0 -q > hearth.img.zst`
+   (about 15 minutes; mostly empty, it comes to about 3 GB). Check it unpacks to the card's size with the same SHA-256.
+3. The new card in, found and unmounted the same way, and written, then read back:
+   `zstd -dc hearth.img.zst | sudo dd of=/dev/rdiskM bs=4m status=progress && sync && sudo dd if=/dev/rdiskM bs=1m
+   count=<ceil(card bytes / 1 MiB)> | head -c <card bytes> | shasum -a 256` -- the same SHA-256 as the old card's.
+4. The new card in the hub, and power. **It may not start the first time** (2026-12-22: a dark screen, no network);
+   unplug it, seat the card again firmly, and power again. It comes up as it was: the same keys, address and tailnet name.
+5. A bigger card: `ssh -t debian@daemons-hearth 'sudo bash /opt/daemons-companion/hub/grow-root.sh'` (`--check` says
+   first what it would do) moves the GPT's backup copy to the card's end and the root partition's end with it -- its
+   start, name, type, GUID and flags kept -- and reboots; the filesystem grows as the hub starts.
+
+Keep the old card, untouched, until the hub has run a day on the new one.
 
 **Not in the repo, on purpose**: the store and its backups (every key and secret the companion has), `.hub`, your SSH
 key, the Tailscale login, the relay's Forward address, and the router's reservation for the hub's MAC.

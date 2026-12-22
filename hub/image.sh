@@ -13,7 +13,8 @@
 #
 # Taken while the hub runs, the image is crash-consistent at best: the system boots from it, but its data folder may be
 # mid-write -- restore the store from the newest backup after (docs/HUB.md). Taken --still, the store is whole as well.
-# Restore (a card of 32 GB or more):  zstd -dc hearth-<date>.img.zst | sudo dd of=/dev/rdiskN bs=4m   (a Mac)
+# Restore (a card at least as large as the hub's: 64 GB since 2026-12-22):
+#   zstd -dc hearth-<date>.img.zst | sudo dd of=/dev/rdiskN bs=4m   (a Mac)
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "image: run it with sudo" >&2; exit 1; }
 STILL=0

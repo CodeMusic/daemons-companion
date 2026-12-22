@@ -1,0 +1,12 @@
+{
+  "about": "A daemon's personality in words, for every platform (T-831; DAEMONS docs/superpowers/specs/2026-12-22-shared-nature-words-design.md). word: what a person reads, the user's choice, 2026-12-22. phrase: what a model is handed, DRAFT. A trait is said from `from` either way, and is `very` from `very`. Written by hand, here and nowhere else.",
+  "from": 3,
+  "very": 7,
+  "traits": {
+    "O": { "high": { "word": "curious", "phrase": "curious and imaginative" }, "low": { "word": "conventional", "phrase": "conventional, keeping to what it knows" } },
+    "C": { "high": { "word": "careful", "phrase": "careful and dependable" }, "low": { "word": "impulsive", "phrase": "impulsive and loose" } },
+    "E": { "high": { "word": "outgoing", "phrase": "outgoing and talkative" }, "low": { "word": "quiet", "phrase": "quiet and inward" } },
+    "A": { "high": { "word": "warm", "phrase": "warm and trusting" }, "low": { "word": "blunt", "phrase": "blunt and critical" } },
+    "N": { "high": { "word": "worried", "phrase": "prone to worry and easily upset" }, "low": { "word": "steady", "phrase": "steady" } }
+  }
+}

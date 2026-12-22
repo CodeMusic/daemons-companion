@@ -9,4 +9,5 @@ export { mindSetValues, mindSetSpecies, mindSetBond, mindSetPartner, mindSetFami
 export { forkNature, forkSeed, SEED_MOST } from "./nature.js";
 export { mindPack, mindUnpack, fromFeelings, TICK, type Packed, type Keep } from "./pack.js";
 export { PUSHES, type Push } from "./pushes.js";
+export { NATURE_WORDS, NATURE_SAID, natureSaid, type NatureEnd, type NatureSaid } from "./words.js";
 export * from "./lit/index.js";

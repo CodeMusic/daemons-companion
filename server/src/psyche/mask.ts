@@ -6,7 +6,8 @@
 // mood stays underneath and LEAKS when it is strong: any mood past 6 either way is told to the thinker as showing through.
 // The mask is code (how far each trait is leaned), never a model's choice. Pure; MIND (C-387): it builds words, it calls
 // nothing. Every number and every word here is DRAFT, Chris's to change.
-import { AXES, TRAITS, type Axis, type Mood, type Nature, type Trait } from "./mind/types.js";
+import { AXES, TRAITS, type Axis, type Mood, type Nature } from "./mind/types.js";
+import { natureSaid } from "./mind/words.js";
 
 /** DRAFT: how far each trait is worn at work. C and A move this share of the way to 10; N is shown at this share. */
 export const MASK = { lean: 0.5, nShown: 0.5, leakAt: 6 } as const;
@@ -33,19 +34,6 @@ export function leaksOf(mood: Mood | null | undefined): [Axis, number][] {
     .sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]));
 }
 
-// DRAFT: a word for where a trait sits, low to high
-const TRAIT_WORDS: Record<Trait, [low: string, high: string]> = {
-  O: ["sticks to what is known", "reaches for new ideas"],
-  C: ["loose and spontaneous", "careful, exact and dependable"],
-  E: ["quiet and brief", "outgoing and warm in company"],
-  A: ["blunt and direct", "generous and considerate"],
-  N: ["steady and unruffled", "anxious and quick to worry"],
-};
-function traitWord(t: Trait, v: number): string | null {
-  if (Math.abs(v) < 3) return null;
-  return (Math.abs(v) >= 7 ? "very " : "") + TRAIT_WORDS[t][v < 0 ? 0 : 1];
-}
-
 // DRAFT: how a strong mood shows through, by its sign
 const LEAK_WORDS: Record<Axis, [low: string, high: string]> = {
   glad: ["joyless, the words come out flat", "so happy it spills into the words"],
@@ -61,7 +49,7 @@ const LEAK_WORDS: Record<Axis, [low: string, high: string]> = {
 /** The words the thinker is handed ON THE CLOCK: who it is at work, and what is leaking through. */
 export function maskWords(nature: Nature | null | undefined, mood?: Mood | null): string {
   const worn = maskOf(nature);
-  const how = TRAITS.map((t) => traitWord(t, worn[t])).filter(Boolean);
+  const how = natureSaid(worn).map((x) => `${x.very ? "very " : ""}${x.phrase}`);   // T-831: every platform's words
   const lines = [
     "You are ON THE CLOCK: writing as yourself at work, for colleagues and anyone reading your work page. " +
       "Same self, work manners: careful, considerate, and you keep your worries mostly to yourself.",

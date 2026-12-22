@@ -98,7 +98,7 @@ code is ours. STOP (the brainstem's) halts every action on the body at once.
 **It notices** (the "ambient" part of the choice, kept small): the cell under a fifth, a friend's daemon heard on THE
 MESH, a goal due today, the hub back in reach -- one line on the strip, never a sound unless the user allows it.
 
-## 6. The order (each step a ticket; FRM grooms them into cycles)
+## 6. The order (each step a ticket; FRM refines them into cycles)
 
 1. **Boot into DAEMONS on THE THRESHOLD; DEPART to the desktop and its launcher back** -- built, C-646 (companion
    8a4d8777); not yet seen on the device.

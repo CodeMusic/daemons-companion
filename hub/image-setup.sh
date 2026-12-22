@@ -28,9 +28,12 @@ install -d -m 0700 /root/.ssh
 [ -f "$CONF" ] || printf 'DEST=roverbyte@roverbyteseer\nKEY=/root/.ssh/hearth_image\nDEV=/dev/mmcblk0\n' > "$CONF"
 . "$CONF"; DEST=${DEST:-roverbyte@roverbyteseer}; HOST=${DEST#*@}
 # root runs a root-owned copy, never the clone's (the clone belongs to the daemons user: running its copy as root would let
-# anything that can write the clone run as root -- deploy.sh keeps the same rule); run this again after image.sh changes
-install -o root -g root -m 0755 "$CODE/hub/image.sh" /usr/local/sbin/daemons-hearth-image
-install -o root -g root -m 0755 "$CODE/hub/offcard.sh" /usr/local/sbin/daemons-hearth-offcard
+# anything that can write the clone run as root -- deploy.sh keeps the same rule); run this again after image.sh changes.
+# Each goes in under a new name and is moved into place: GNU install writes over the old file where it is, and an image
+# running then (bash reads its script as it goes) would read the new file from the old one's place, mid-image.
+put() { install -o root -g root -m 0755 "$1" "$2.new" && mv -f "$2.new" "$2"; }
+put "$CODE/hub/image.sh" /usr/local/sbin/daemons-hearth-image
+put "$CODE/hub/offcard.sh" /usr/local/sbin/daemons-hearth-offcard
 install -m 0644 "$CODE/hub/systemd/daemons-hearth-image.service" "$CODE/hub/systemd/daemons-hearth-image.timer" \
   "$CODE/hub/systemd/daemons-hearth-offcard.service" "$CODE/hub/systemd/daemons-hearth-offcard.timer" /etc/systemd/system/
 systemctl daemon-reload

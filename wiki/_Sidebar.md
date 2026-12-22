@@ -38,3 +38,5 @@
 - [THE COMPANION: this app's manual (PDF, 85 pages)](https://github.com/CodeMusic/DAEMONS/blob/main/docs/DAEMONS-companion-manual.pdf)
 - [THE OLD WORD (PDF, 19 pages)](https://github.com/CodeMusic/DAEMONS/blob/main/docs/DAEMONS-etymology.pdf)
 - [PRINCIPLES OF MIND (PDF, 82 pages)](https://github.com/CodeMusic/DAEMONS/blob/main/docs/DAEMONS-textbook.pdf)
+- [THE STREAM (PDF, 80 pages)](https://github.com/CodeMusic/DAEMONS/blob/main/docs/DAEMONS-stream.pdf)
+- [SUNG INTO BEING (PDF, 271 pages)](https://github.com/CodeMusic/DAEMONS/blob/main/docs/DAEMONS-sung-into-being.pdf)

@@ -24,6 +24,7 @@ through. Allowed:
     GET  /tiiny/models                      the models on the device     (api/v1/models/)
     GET  /tiiny/store                       the Tiiny's model store      (api/v1/models/online_models)
     GET  /tiiny/npu                         the NPU's use                (api/v1/npu/status)
+    GET  /tiiny/health                      how its computer is (C-818)  (over SSH, tiiny_health.py; no change made)
     POST /tiiny/models/<model id>/start     load one                     (api/v1/models/<id>/start)
     POST /tiiny/models/<model id>/stop      unload one                   (api/v1/models/<id>/stop)
     GET  /v1/music/info?model=...           a music model's defaults
@@ -36,6 +37,8 @@ seer/out/litellm.yaml (TIINY_VOICE_CONFIG), whose tiiny-voice key is named by TI
 """
 import hashlib, hmac, http.client, json, os, re, sys, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import tiiny_health
 
 PORT = int(os.environ.get("TIINY_VOICE_PORT", "4001"))
 LITELLM = os.environ.get("TIINY_VOICE_LITELLM", "http://127.0.0.1:4000")
@@ -92,6 +95,24 @@ def key_ok(bearer):
     return ok
 
 
+def loaded_now():
+    """What is loaded and its share of the NPU, or None when the Tiiny does not say. Asked by the voice's own
+    name for it: `api.tiiny` (NATIVE) is not always in a machine's hosts."""
+    u = urllib.parse.urlsplit(BASE)
+    try:
+        c = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=5)
+        try:
+            c.request("GET", "/api/v1/models/npu/status", headers={"Authorization": "Bearer " + KEY} if KEY else {})
+            r = c.getresponse()
+            if r.status != 200:
+                return None
+            return [{"id": str(m["model_id"]), "npu": m["npu_usage"]} for m in json.loads(r.read())["models"] if m.get("status") == "running"]
+        finally:
+            c.close()
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
 class Voice(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -99,7 +120,10 @@ class Voice(BaseHTTPRequestHandler):
         sys.stderr.write("%s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), fmt % a))
 
     def say(self, status, msg):
-        b = json.dumps({"error": msg}).encode()
+        self.answer(status, {"error": msg})
+
+    def answer(self, status, body):
+        b = json.dumps(body).encode()
         self.send_response(status)
         self.send_header("content-type", "application/json")
         self.send_header("content-length", str(len(b)))
@@ -157,6 +181,11 @@ class Voice(BaseHTTPRequestHandler):
         path = path.rstrip("/")
         if path == "/health":
             return self.say(200, "")  # {"error": ""}: up
+        if path == "/tiiny/health":
+            if not self.keyed():
+                return
+            got = tiiny_health.reading()
+            return self.answer(200, {**got, "loaded": loaded_now()}) if got else self.say(502, "no reading of the Tiiny over SSH")
         if path in ("/tiiny/models", "/tiiny/store", "/tiiny/npu", "/v1/music/info"):
             if not self.keyed():
                 return

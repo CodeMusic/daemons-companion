@@ -71,7 +71,8 @@ phone carrying it, or from the computer it runs on. Link the watch by its cable 
   written up the same way, C-316.)
 - **Its LoRa heard by the hub itself**, once the hub has its LoRa hat, and every other LoRa chip and band (C-175).
 - **The CASINO, enhanced** for the tall screen (C-198, to ask).
-- **Its voice with the phone alone**, away from the hub (C-197).
+- **Its voice with the phone alone**, away from the hub (C-197): built, not yet tried on a watch
+  ([Talk to your daemon](Talk-to-your-daemon#the-phone-answers-a-board-by-itself)).
 - **DAEMONS on the wrist** (C-214, a spike): the classic Game Boy build in a GB emulator, from the SD card, at 2.5x,
   with a touch D-pad and A/B. Not the GBA build: the ESP32-S3 cannot run a GBA emulator fast enough, and its ROM does
   not fit in memory. The ROM is never in this repository -- you build it and put it on your own card.

@@ -29,7 +29,7 @@ PATHS = ["app", "server/src", "server/data"]          # what reaches a build: th
 FIRST = 930                                           # the first TestFlight build
 # C-210 names most builds' commits in its own words; these it names another way
 KNOWN = {932: "a449dbc", 951: "0b6a659", 987: "1258a4f", 998: "3e65c32", 999: "ec81aac",
-         1003: "4620546", 1004: "d62d227", 1005: "31fce68", 1006: "fbc57b8", 1007: "d64d4d5", 1008: "0de2d3a", 1009: "2a7de1e", 1010: "2be231a2", 1011: "2d75aef5", 1012: "8dab4ef9", 1013: "21ad596f"}   # 998, 999: recorded in prose; 987: C-210 names a commit no longer in history (C-739);
+         1003: "4620546", 1004: "d62d227", 1005: "31fce68", 1006: "fbc57b8", 1007: "d64d4d5", 1008: "0de2d3a", 1009: "2a7de1e", 1010: "2be231a2", 1011: "2d75aef5", 1012: "8dab4ef9", 1013: "21ad596f", 1014: "3a54d375"}   # 998, 999: recorded in prose; 987: C-210 names a commit no longer in history (C-739);
 # 1003 to 1006: recorded only in C-210's notes, which the mirror's row does not carry, so each later build dropped them
 # a ticket whose title the user's later word overtook, and the lines that would tell the old one (C-663, 2026-12-07)
 TITLES = {"C-663": "TRAIN becomes LEARN"}
@@ -41,7 +41,11 @@ SAID = {"CHAT's Sing is heard at once, at home and away: its own verse from this
                            "Then, if the hub has it in time, a new verse about what you said",
                            "Away from home the singing voice is heard now, not the tune alone"])}
 # a ticket told in these words instead of its commits' (which end in its id): its title, and its lines (DRAFT)
-WORDS = {"C-779": ("YOUR JOURNAL IN WHAT IT MAKES",
+WORDS = {"C-816": ("THREE BOOKS TO HEAR",
+                   ["LIBRARY: THE SPELL LEFT RUNNING has LISTEN now, read by the Sorcerer",
+                    "HISTORY AND STUDY: THE STREAM, the lectures of the MARKS and the ROOTS taught in full, to read and to hear",
+                    "HISTORY AND STUDY: SUNG INTO BEING, every daemon's song by its key, and in its recording each daemon sings its own verse"]),
+         "C-779": ("YOUR JOURNAL IN WHAT IT MAKES",
                    ["SETTINGS, VOICES, THE MIND: choose where your journal may go when a painting, a song or a sleep sound is made",
                     "AUTO, the default, tries your own machines first for what matters, and a mind out in the world never sees your journal"]),
          "C-795": ("CHAT: write to any daemon you have brought out of the game",

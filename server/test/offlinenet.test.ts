@@ -79,6 +79,33 @@ describe("a phone away from its companion", () => {
   });
 });
 
+// C-197: with no relay there is no other way to ask, but a talk still waits on a silent home only as long as any request
+describe("a talk on a phone with no relay", () => {
+  const silent = (init: any) => new Promise<Response>((_, no) => init.signal.addEventListener("abort", () => no(new Error("aborted"))));
+  it("fails after a quick question to each address of a home that is silent, never a talk's long wait", async () => {
+    const n = await net("android");
+    await n.keepTailnet("http://tail:1");
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", (url: string, init: any) => { asked.push(url); return silent(init); });
+    vi.useFakeTimers();
+    let failed: any = null;
+    void n.apiLive("/api/ai/talk?async=1", {}).catch((e: Error) => { failed = e; });
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(failed).toBeNull();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(failed).toMatchObject({ name: "Unreachable" });
+    expect(asked).toEqual(["http://home:1/api/version", "http://tail:1/api/version"]);
+  });
+  it("is still given the long wait by a home that answers", async () => {
+    const n = await net("android");
+    answer = () => new Promise((ok) => setTimeout(() => ok(json({ answer: "hi" })), 30000));
+    vi.useFakeTimers();
+    const p = n.apiLive("/api/ai/talk", {});
+    await vi.advanceTimersByTimeAsync(31000);
+    expect(await p).toEqual({ answer: "hi" });
+  });
+});
+
 describe("the site", () => {
   it("gives up on a companion that hangs, after SITE_WAIT_MS", async () => {
     const n = await net("web");

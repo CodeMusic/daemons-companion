@@ -89,6 +89,8 @@ too, and TestFlight hands one build to all three. In testing for now -- [The one
 - [THE OLD WORD](https://github.com/CodeMusic/DAEMONS/blob/main/docs/DAEMONS-etymology.pdf) -- where the word daemon came from, and why it is
   said DAY-mons.
 - [PRINCIPLES OF MIND](https://github.com/CodeMusic/DAEMONS/blob/main/docs/DAEMONS-textbook.pdf) -- CALLOW SCHOOL's TEXTBOOK as a university textbook, seven floors from Language to Error.
+- [THE STREAM](https://github.com/CodeMusic/DAEMONS/blob/main/docs/DAEMONS-stream.pdf) -- the lectures of the MARKS and the ROOTS, taught in full.
+- [SUNG INTO BEING](https://github.com/CodeMusic/DAEMONS/blob/main/docs/DAEMONS-sung-into-being.pdf) -- every daemon's song by its key: its words, its notes, and what it does.
 - [docs/FIELD-GUIDE.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/FIELD-GUIDE.md) -- a walk
   through everything, with what you should see at each step.
 - [docs/HARDWARE.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/HARDWARE.md) -- every board's pins

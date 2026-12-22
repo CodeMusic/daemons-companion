@@ -6,6 +6,7 @@
 // C-355: the hemisphere a month's season turns by -- the edition's (CONTENT north, CONTEXT south), or set by hand.
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
+import { placeNow } from "../../server/src/accents";
 import { KEEP, ON_PHONE, api } from "../platform/net";
 import { useFresh } from "../platform/useApi";
 import { ACCENT_PLACES, accentTheme, type AccentColours } from "../tamagui.config";
@@ -19,8 +20,11 @@ export const accentHeard = new Set<() => void>();
 
 const KEYS = { accent: ["accent", "daemons-accent"], hemisphere: ["hemisphere", "daemons-hemisphere"] } as const;
 
-const asAccent = (v: string | null | undefined): AccentMode =>
-  v === "off" ? "off" : v && v.startsWith("place:") && ACCENT_PLACES[v.slice(6)] ? { place: v.slice(6) } : "sync";
+const asAccent = (v: string | null | undefined): AccentMode => {
+  if (v === "off") return "off";
+  const place = v?.startsWith("place:") ? placeNow(v.slice(6)) : "";
+  return ACCENT_PLACES[place] ? { place } : "sync";
+};
 const accentText = (m: AccentMode) => (typeof m === "string" ? m : `place:${m.place}`);
 const asHemisphere = (v: string | null | undefined): HemisphereSetting => (v === "north" || v === "south" ? v : "edition");
 

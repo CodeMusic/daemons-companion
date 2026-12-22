@@ -7,7 +7,7 @@ import { unseal } from "../state/sealed";
 
 export type Recorded = "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | "textbook"
   | "quick" | "manual" | "companion" | "social" | "tiiny" | "word" | "origin" | "watch" | "glass" | "cardputer" | "kodedot" | "site"
-  | "embodied" | "lore" | "daemicom" | "familiars" | "talismans";
+  | "embodied" | "lore" | "daemicom" | "familiars" | "talismans" | "shadow" | "streambook" | "sung";
 export const AUDIO = "https://raw.githubusercontent.com/CodeMusic/DAEMONS/main/docs/books/audio/";
 export const BOOKS: Record<Recorded, { file: string; title: string; reads: string; sealed?: boolean }> = {
   guide:    { file: "guide", title: "The Programmer's Guide to the Human Mind", reads: "Read aloud in reason's voice, even and unhurried." },   // DRAFT
@@ -39,6 +39,11 @@ export const BOOKS: Record<Recorded, { file: string; title: string; reads: strin
   daemicom:  { file: "the-daemicom-user-manual", title: "The Daemicom User Manual", reads: "Read aloud dry and sensible, as a badger would." },   // DRAFT
   familiars: { file: "the-book-of-familiars", title: "The Book of Familiars", reads: "Read aloud close and low, by lamplight." },   // DRAFT
   talismans: { file: "the-book-of-talismans", title: "The Book of Talismans", reads: "Read aloud with every word placed, as a quill would." },   // DRAFT
+  // C-474 (DAEMONS T-606): the book of shadows, in the Sorcerer's voice
+  shadow:    { file: "the-spell-left-running", title: "The Spell Left Running", reads: "Read aloud by the Sorcerer, low and slow, as a spell is said." },   // DRAFT
+  // the STREAM's textbook and the book of every daemon's song, each picked by the user from three samples, 2026-12-20
+  streambook: { file: "the-stream", title: "The Stream", reads: "Read aloud by a tutor, steady, as a lesson is given." },   // DRAFT
+  sung:      { file: "sung-into-being", title: "Sung into Being", reads: "Read aloud by the keeper of the songs, and every daemon sings its own verse." },   // DRAFT
   // DAEMONS T-533: the whole book, sealed; its key is on its last page
   origin:    { file: "the-origin-audio", title: "The Origin of a Daemon", reads: "Read aloud in its teller's own voice, the whole before it branched.", sealed: true },  // DRAFT
 };

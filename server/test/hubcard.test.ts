@@ -25,6 +25,7 @@ describe("C-190: THE HUB card's actions", () => {
     expect(v.health.n8n).toMatchObject({ ok: false });
     expect(typeof v.health.n8n.at).toBe("string");
     expect(Array.isArray(v.health.modules)).toBe(true);
+    expect(v.health.tiinyWell).toBeNull();   // C-818: no Tiiny set up, so nothing said of how it is
   }, 20_000);
 
   it("TRY THE AI says the line it sent, how long it took, and why nothing answered", async () => {

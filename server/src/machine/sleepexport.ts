@@ -18,6 +18,7 @@
 import { existsSync, readFileSync, renameSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { argvFor, runFfmpeg } from "./procmesh.js";
+import { mp3InPieces } from "./pieces.js";
 import { carrierOf, driftOf, type Stage } from "../psyche/drift.js";
 
 export { carrierOf, driftOf };
@@ -95,9 +96,9 @@ export function exportMp3(folder: string, keyscale: string, drift: boolean, DRIF
   return once(folder, drift ? "export-drift.mp3" : "export.mp3", async (part) => {
     const fade = `afade=t=out:st=${SESSION_S - FADE_S}:d=${FADE_S}`;
     if (!drift) {
-      await ffmpeg(["-stream_loop", "-1", "-i", "@in:piece", "-t", String(SESSION_S), "-af", fade, "-ac", "2", "-ar", "44100",
-                    "-c:a", "libmp3lame", "-b:a", "128k", "-compression_level", "7", "-f", "mp3", "@out:mp3"],
-                   { piece: src }, { mp3: part }, { title: "the night as an MP3", expectMs: 150_000 });
+      await mp3InPieces(ffmpeg, ["-stream_loop", "-1", "-i", "@in:piece", "-filter_complex", `[0:a]atrim=0:${SESSION_S},aformat=sample_rates=44100:channel_layouts=stereo,${fade}[o]`,
+                                 "-map", "[o]", "-c:a", "libmp3lame", "-b:a", "128k", "-compression_level", "7", "-f", "mp3", "@out:mp3"],
+                        { piece: src }, part, SESSION_S, { title: "the night as an MP3", expectMs: 150_000 });
       return;
     }
     // the left ear the carrier for the whole night; the right, carrier + beat, a stage at a time (plain sine sources:

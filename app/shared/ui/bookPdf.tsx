@@ -37,6 +37,11 @@ export const BOOK: Record<Which, { title: string; about: string; says: string }>
   // taken for the game's dawn half (the user, 2026-11-22: "people do not conflate this EUDAIMONIA book with The Daemon Layer")
   site: { title: "THE SITE", about: "EUDAIMONIA, the web site: PRAXIS and ARETE, its tickets, spaces and points. Not a book of the game.",   // DRAFT
           says: "The manual of EUDAIMONIA, the web site: its tickets, its spaces and ARETE" },                                    // DRAFT
+  // the STREAM in full, as PRINCIPLES OF MIND is the TEXTBOOK in full; the app's own STREAM book holds only what a save has opened
+  streambook: { title: "THE STREAM", about: "Lectures of the MARKS and the ROOTS: every lesson, taught in full.",   // DRAFT
+                says: "The STREAM's lessons, each taught in full as a lecture" },                                   // DRAFT
+  sung: { title: "SUNG INTO BEING", about: "A book of enchantments: every daemon's song, its words, its notes, and what it does.",   // DRAFT
+          says: "Every daemon's song by its key: the words, the notes, and what the song does" },                                   // DRAFT
 };
 
 // C-264: a book read in whatever room it is given -- HOW TO PLAY's reader over the game panel -- fetched and kept as the

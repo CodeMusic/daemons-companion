@@ -470,13 +470,6 @@
    "spark": "#3162b4",
    "map": "SSAnne_Exterior"
   },
-  "SAFARI ZONE": {
-   "deep": "#295a4a",
-   "main": "#bdf729",
-   "light": "#e6d58b",
-   "spark": "#39ac9c",
-   "map": "SafariZone_Center"
-  },
   "SCUFIB CHAMBER": {
    "deep": "#604a38",
    "main": "#b09268",
@@ -610,6 +603,13 @@
    "light": "#ccec84",
    "spark": "#d5c583",
    "map": "ViridianForest"
+  },
+  "THE WALLED GARDEN": {
+   "deep": "#295a4a",
+   "main": "#bdf729",
+   "light": "#e6d58b",
+   "spark": "#39ac9c",
+   "map": "SafariZone_Center"
   },
   "THE WAY IN": {
    "deep": "#5a3941",

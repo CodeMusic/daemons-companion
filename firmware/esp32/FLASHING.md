@@ -95,6 +95,9 @@ From the repo root:
 ./updateCompanion.sh --board t-watch-s3     # a board with no companion firmware yet says nothing: say what it is
 ```
 
+Or from Chrome or Edge, with nothing installed: THE ENGINE ROOM's DEVICES, IN THIS BROWSER (C-475, DRAFT; the wiki's
+[Flashing and linking](https://github.com/CodeMusic/daemons-companion/wiki/Flashing-and-linking)).
+
 By hand, from `firmware/esp32/`: `pio run -e t-embed -t upload` or `pio run -e t-watch-s3 -t upload`.
 
 **After an upload the board can stay in its bootloader and look dead** -- the screen dark, nothing on the cable. The

@@ -43,7 +43,7 @@ export type ProcJob = {
   id: string; kind: "ffmpeg" | "build"; title: string; args: string[];      // a build's args: [recipe, commit, board]
   inputs: Record<string, string>; outputs: Record<string, string>;     // name -> the hub's own path
   expectMs: number;                                                   // how long it should take on a node of power 1
-  asked: number; given: { node: string; at: number; taken?: number }[]; state: "waiting" | "running" | "done" | "failed";
+  asked: number; given: { node: string; at: number; taken?: number; ended?: boolean }[]; state: "waiting" | "running" | "done" | "failed";
   winner?: string; error?: string;
   not?: string[];                                                     // C-561: nodes never given it (a check's first builder)
 };
@@ -91,7 +91,7 @@ export const runFfmpeg = (argv: string[]) => new Promise<void>((done, fail) =>
 // that node alone; not taken in TAKE_MS, or not answered in THINK_MOST_MS, it fails and the house asks its next mind
 export type ThinkJob = { id: string; node: string; title: string; system: string; user: string; most: number; at: number; ms: number; taken?: number;
                          home?: boolean;                                   // C-795: it may not leave the house
-                         ok: (text: string) => void; no: (e: Error) => void };
+                         ok: (text: string) => void; no: (e: Error, handedBack?: boolean) => void };
 export const THINK_MOST_MS = 120_000;
 // C-543: the night's work -- memory and dreams written by a computer that lends MEMORY (its caps include "night"), given
 // longer, for nobody is waiting
@@ -157,7 +157,8 @@ export class ProcMesh {
     setTimeout(() => { const j = this.jobs.get(id); const g = j?.given.find((x) => x.node === node);
                        if (j && j.state !== "done" && j.state !== "failed" && g && !g.taken) this.passOver(j, node, "did not take it"); }, TAKE_MS).unref?.();
     const limit = Math.max(30_000, (2 * job.expectMs) / power(n));
-    setTimeout(() => { const j = this.jobs.get(id); if (j && j.state !== "done" && j.state !== "failed") this.passOver(j, node, "too slow"); },
+    setTimeout(() => { const j = this.jobs.get(id); const g = j?.given.find((x) => x.node === node);
+                       if (j && j.state !== "done" && j.state !== "failed" && g && !g.ended) this.passOver(j, node, "too slow"); },
                limit + TAKE_MS).unref?.();
   }
   private passOver(job: ProcJob, node: string, why: string) {
@@ -192,7 +193,7 @@ export class ProcMesh {
       const end = (f: () => void) => { if (!this.thoughts.has(id)) return; this.thoughts.delete(id); if (n) n.holds = Math.max(0, n.holds - 1); f(); };
       const job: ThinkJob = { id, node: nodeId, title, system, user, most, at: this.now(), ms, home,
                               ok: (t) => end(() => { if (n) n.history = marked(n.history, true); ok(t); }),
-                              no: (e) => end(() => { if (n) n.history = marked(n.history, false); no(e); }) };
+                              no: (e, handedBack) => end(() => { if (n && !handedBack) n.history = marked(n.history, false); no(e); }) };
       this.thoughts.set(id, job);
       if (n) n.holds++;
       setTimeout(() => { const j = this.thoughts.get(id); if (j && !j.taken) j.no(new Error(`${n?.name ?? "the phone"} did not take it`)); }, TAKE_MS).unref?.();   // DRAFT
@@ -205,10 +206,10 @@ export class ProcMesh {
     if (j) j.taken = this.now();
     return j ?? null;
   }
-  thought(id: string, nodeId: string, ok: boolean, text?: string, error?: string): boolean {
+  thought(id: string, nodeId: string, ok: boolean, text?: string, error?: string, handedBack = false): boolean {
     const j = this.thoughts.get(id);
     if (!j || j.node !== nodeId) return false;
-    if (ok && text?.trim()) j.ok(text); else j.no(new Error(error || "no words came"));   // DRAFT
+    if (ok && text?.trim()) j.ok(text); else j.no(new Error(error || "no words came"), handedBack);   // DRAFT
     return true;
   }
 
@@ -277,11 +278,23 @@ export class ProcMesh {
     const p = j?.outputs[name];
     return p && j.given.some((g) => g.node === nodeId) && j.state !== "done" ? `${p}.${nodeId.replace(/[^A-Za-z0-9_-]/g, "")}` : null;
   }
+  // C-627: a node whose owner is busy offers what it holds -- is another node accepting work that could take it over?
+  // (a node asks only while it accepts, so a fresh one is accepting). Never the hub alone, and not past half the time the
+  // job should take there (DRAFT): it starts again elsewhere, so finishing is then sooner. A thought is its node's own.
+  couldMove(jobId: string, nodeId: string): boolean {
+    const j = this.jobs.get(jobId), n = this.nodes.get(nodeId), g = j?.given.find((x) => x.node === nodeId && x.taken && !x.ended);
+    if (!j || !n || !g || j.state !== "running") return false;
+    if (this.now() - g.taken! > j.expectMs / (j.kind === "build" ? 1 : power(n)) / 2) return false;
+    const tried = j.given.map((x) => x.node);
+    if (j.kind === "build") return tried.length < BUILD_TRIES && this.ableToBuild(j, tried).length > 0;
+    return !this.best("ffmpeg", tried).here;
+  }
   // handedBack (C-627): the node's owner needed the machine back, so it gave the job up to run elsewhere -- not a
   // failure, so its reliability is kept; the job goes on as a failed one would (another able node, the hub last)
   done(jobId: string, nodeId: string, ok: boolean, error?: string, handedBack = false) {
     const j = this.jobs.get(jobId);
     if (!j || !j.given.some((g) => g.node === nodeId)) return false;
+    for (const g of j.given) if (g.node === nodeId) g.ended = true;
     const n = this.nodes.get(nodeId);
     if (n && !n.here) n.holds = Math.max(0, n.holds - 1);
     this.finish(j, nodeId, ok, error, handedBack);

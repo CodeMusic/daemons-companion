@@ -32,7 +32,7 @@ Either works; choose by whether a computer is always on.
 | the save | the file `savePath` names, read in place | a copy in the hub's shared folder; `./syncCompanion.sh` keeps it and the computer's in step, both ways |
 | when the computer sleeps | the phone, the boards and the relay lose the companion | nothing changes |
 | the site | `./bindCompanion.sh`, at localhost:8081 | the hub serves it: `http://<hub>:4730` at home, or its tailnet name anywhere; a browser pairs once with a code from the hub's screen. `./syncCompanion.sh site` sends a new build. Machine-only settings (pairing codes, network, relay, Home Assistant) show only through the tunnel |
-| THE ENGINE ROOM (C-330, C-342) | -- | the hub's admin, one web app at `http://daemons-hearth:4730/admin/` (home network and tailnet only), added to the phone's home screen; pairs once with a code from the hub's screen or from any paired ENGINE ROOM (KEYS). Its JOBS do what the command line did: the save, art, DEBUG patches, backups, deploy and the commons' keeper, run by THE HANDS on the computer (`hub/hands.sh install`, once); the site is built on GitHub at every push and the hub fetches it by itself |
+| THE ENGINE ROOM (C-330, C-342) | -- | the hub's admin, one web app at `http://daemons-hearth:4730/admin/` (home network and tailnet only), added to the phone's home screen; pairs once with a code from the hub's screen or from any paired ENGINE ROOM (KEYS). Its JOBS do what the command line did: the save, art, DEBUG patches, backups, deploy and the commons' keeper, run by THE HANDS on the computer (`hub/hands.sh install`, once); the site is built on GitHub at every push and the hub fetches it by itself. DEVICES also flashes a board from the browser it is open in (C-475, DRAFT), on its HTTPS name: the builds come from the `firmware` release, and the hub learns NEVER_FLASH from a LOOK by THE HANDS -- until it has, it refuses every board |
 | pairing a phone | the site's PAIR A PHONE | hold the hub's screen for two seconds: a code, the address and the tailnet name (C-170) |
 | linking a board by cable | `./linkCompanion.sh` | the same, through the tunnel (the board then finds the hub over Wi-Fi) |
 
@@ -168,6 +168,15 @@ on it.*
    `index.voice` chooses the INDEX's reader: n8n's cloned voice (the default) or the module. The list is written by the
    hub's discovery (`ai/discover.ts`, the hardware lane) through `setModules`, which keeps only modules that answer; the
    server never scans the network.
+11. **Two boards, and the phone alone (C-197).** With the Compute Kit's address given beside the hub's module, a talk goes
+   to an idle board already set up as that daemon, else to any idle one; a board that fails at once hands it to the other
+   (what it heard is kept), and a deadline spent waiting on one still sends the talk to n8n. A watch linked to the phone
+   asks the hub through it first, every time; when the hub does not answer, the phone does (`app/platform/watchTalk.ts`):
+   its own speech recognition, the player's endpoint or else Apple's model, and its own voice, within THE MIND's ring.
+   So the hub takes over again with the first talk it answers. With no relay set, a silent home costs up to 8 s an address
+   (home, then the tailnet) before the phone begins; when under 45 s of the board's 150 are left, it does not begin. A
+   daemon neither board is set up for is set up on one of them. Tested against stand-ins; not yet with two real boards,
+   nor on a phone.
 
 **The module as it stands (2026-10-28).** On the hub's own link (`hub/phase5.sh`): the hub 192.168.50.1/30, the module
 .2 by DHCP. The hub cannot share its internet (no nftables NAT in its kernel), so the module fetches packages through the

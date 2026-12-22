@@ -81,11 +81,16 @@ when the owner presses PAUSE, from the tray or the dashboard, for an hour, until
 mesh's work taken out (its jobs' processes, a build's container, a thought's model server): the most loaded of CPU,
 memory pressure, GPU, heat, battery and someone at the keyboard, over one minute. Under **30%** it takes new work
 (again only under **25%**, so it does not flap at the line); **30-70%** it finishes what it holds; **70-80%** it takes
-nothing; **over 80%** it stops the job straining it most and hands it back to the hub (`handedBack` on
-`/api/mesh/done`), which gives it to another able node, the hub last, and does not count it against the node's
-reliability. The mesh's own share is capped (50% of the CPU, DRAFT). Every job today is **retry-only** -- a build, an
-ffmpeg job, a thought -- so a handed-back job starts again elsewhere; a job that can checkpoint (encoding, renders cut
-into pieces) would pause and resume instead, and is not built yet. *Seen 2026-11-30 on roverbyteseer:* a build handed
+nothing, and asks the hub whether another accepting node could take its heaviest job (`/api/mesh/offer`): if one could,
+and the job is not past half its expected time, it is handed back to go there, else it is finished here; **over 80%**
+it stops the job straining it most and hands it back to the hub (`handedBack` on `/api/mesh/done`), which gives it to another able node, the hub last, and does not count it against the node's
+reliability. The mesh's own share is capped (50% of the CPU, DRAFT). A job handed back starts again elsewhere, so the
+hub **cuts the long ones into pieces** and gives them out one at a time (DRAFT: about a minute's work each on the slowest
+node): the night's plain MP3 by time (`machine/pieces.ts`), a magic video at its scenes
+(`hoard/render.ts`). Each finished piece is kept on the hub, so a hand-back loses only the piece in hand and the rest is
+made elsewhere. A node sees only ordinary ffmpeg jobs. The pieces are kept while the job runs, not through a restart of
+the hub. A build, a thought and any other ffmpeg job are still **retry-only**, DRIFT DOWN's night and a REVERIE's render among them:
+their later pieces would make every tone before them again (35% and 89% more work, measured 2026-12-19). *Seen 2026-11-30 on roverbyteseer:* a build handed
 back at 86% of its owner's use, its container killed, the other build finished; with no other builder, that board kept
 its older entry on THE SHELF.
 

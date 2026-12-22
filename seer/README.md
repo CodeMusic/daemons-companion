@@ -42,6 +42,9 @@ second copy.
   ear), VoiceDesign (the voice) and the 9B (the quick thinker). An update may also remove a model: download it again.
 - **The hub says which.** Its minds list (MIND AT WORK) names the Tiiny as `roverbyteseer can't be reached`,
   `<model> standing in` (LiteLLM's fallback answering under the Tiiny's name, C-373) or `not loaded: <models>`.
+- **On a Mac, `No route to host` in `~/Library/Logs/daemons-tiinyvoice.log`** though the Tiiny answers a terminal (C-818):
+  macOS is keeping the service's Python off the home network. Turn on its `python3` in System Settings, Privacy & Security,
+  Local Network, then restart the service. A new Homebrew Python may need it again.
 
 ## How the parts stay in step
 
@@ -78,7 +81,7 @@ changes `litellm.yaml` and nothing else. With a Tiiny, its own older names (`tii
 | port | what | installed by |
 |---|---|---|
 | 4000 | LiteLLM | `litellm/` |
-| 4001 | the Tiiny's voice, streamed (with a Tiiny) | `tiiny-voice/` |
+| 4001 | the Tiiny's voice, streamed, and how the Tiiny is (its heat, memory and disks, over SSH as `tiiny`: C-818) (with a Tiiny) | `tiiny-voice/` |
 | 4002 | sleep sounds, the keyed door to ACE-Step | `sleep-sounds/` |
 | 4003 | singing: a daemon's verse sung in its own voice (with a Tiiny; C-710) | `singing/` |
 | 8001 | ACE-Step 1.5, this machine only | `acestep/` |

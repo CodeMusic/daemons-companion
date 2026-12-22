@@ -76,12 +76,14 @@ import { ADMIN_HOME_ONLY, isAdminPath, serveAdmin } from "./site/admin.js";   //
 import { isDowndriftPath, serveDowndrift } from "./site/downdrift.js";   // C-507: THE DOWNDRIFT STUDIO
 import * as JOBS from "./site/jobs.js";                                       // C-342: its JOBS, for THE HANDS
 import { siteNow, siteUpdate, siteView } from "./site/sitefetch.js";
+import * as BOARDS from "./site/boards.js";   // C-475: a board flashed from a browser
 import { deviceName } from "./devices/devicenames.js";                           // C-405: a device by its name           // C-342: the site, built on every push
 import { PRIORITY, TalkJobs } from "./machine/talkjobs.js";
 import { keepSave, listSaves } from "./game/saves.js";   // C-215
 import { recordSave, savedBytes, trail } from "./game/savehistory.js";   // C-364
 import { StackFlow } from "./machine/stackflow.js";
 import { keepLoaded, keepOf } from "./machine/tiinykeep.js";   // C-375
+import { readWell, type TiinyWell } from "./machine/tiinyhealth.js";   // C-818
 import { homeModel, pickQuick, pickThinker, standIn, unloaded, tiinyChat, tiinyEnhance, tiinyWhy, tiinyHear, tiinyIn, tiinyModels, tiinySpeak, tiinySpeakStream, tiinyUrl, tiinyView, STOPPED, type WriteJob, type Turn } from "./machine/tiiny.js";   // C-249
 import { ENTRY_VOICE, INDEX_VOICE, voiceGeneration, voiceRecipe } from "./psyche/voices.js";   // C-251; C-303: the voices' generation; C-387: the INDEX's and the entry's too
 import { feelingsOf } from "./psyche/feelings.js";   // HEAR IT: a lane mind's State, as the feelings a voice is shaded by
@@ -204,7 +206,7 @@ import { readRecipePage } from "./lifemanagement/recipes.js";   // C-433
 import { formToShare, mineView, takeForm } from "./lifemanagement/myforms.js";   // C-433
 import { learningView, LESSON_ASK, lessonOf, lessonWriting, lessonWritten, MARK_ASK, markAsk, markQuiz, newCourse, proposeSyllabus, quizQuestions, readMarks, readSyllabus, SYLLABUS_ASK, tutorState, type Mark } from "./lifemanagement/learning.js";   // C-433
 import { localFirst, type Asker } from "./machine/localfirst.js";   // the user, 2026-12-16: local first, OpenRouter last
-import { briefing, CHAT_ASK, citesOnly, DIAGRAM_ASK, readDiagram, houseRecipe, LESSON_ASK as BOARD_LESSON_ASK, MARK_SHORT_ASK, markShortAbout, paperAsk, proposalIn, readLesson, readPaper, readPlan, readShortMark, SYLLABUS_ASK as PLAN_ASK, syllabusAbout, type Briefing, type Part, type PlanModule } from "./lifemanagement/teaching.js";   // CALLOW SCHOOL stage 4
+import { briefing, CHAT_ASK, citesOnly, DIAGRAM_ASK, DISCIPLINE_ASK, readDiagram, readDiscipline, houseRecipe, LESSON_ASK as BOARD_LESSON_ASK, MARK_SHORT_ASK, markShortAbout, paperAsk, proposalIn, readLesson, readPaper, readPlan, readShortMark, SYLLABUS_ASK as PLAN_ASK, syllabusAbout, type Briefing, type Part, type PlanModule } from "./lifemanagement/teaching.js";   // CALLOW SCHOOL stage 4
 import { actionDone, allHeard, audioGone, endMeeting, forgetMeeting, markSame, meetingForWatch, meetingOf, meetingsOf, beganAt, partHeard, partsOfPcm, setState, startMeeting, writeUp } from "./lifemanagement/meetings.js";   // C-212
 import { isCapture, mediaOfCapture } from "./shared/omi.js";   // C-697: an Omi pendant's capture, as audio ffmpeg reads
 import { readGuide } from "./game/save/guide.js";
@@ -256,6 +258,8 @@ export const savePathOf = (cfg: Config, store: Store) =>
   store.getSetting("save.mirror") === "on" ? mirrorPath(cfg) : store.getSetting("savePath") ?? cfg.savePath;
 // C-216: where the DEBUG patches are kept -- named in the config, or beside the site (the hub's shared/debug)
 const debugDirOf = (cfg: Config) => cfg.debugDir ?? (cfg.siteDir ? join(dirname(cfg.siteDir), "debug") : null);
+// C-475: the boards' builds the hub has fetched, beside its database
+const firmwareDirOf = (cfg: Config) => join(cfg.database === ":memory:" ? tmpdir() : dirname(cfg.database), "firmware-builds");
 // The save the companion was given, when it is not the mirror -- the one a device's game may take in, and must not lose
 const givenSave = (cfg: Config, store: Store) => store.getSetting("savePath") ?? cfg.savePath ?? null;
 const gameOf = (bytes: Uint8Array) => { const p = readProfile(bytes); return `${p.name}/${p.trainerId}/${p.secretId}`; };
@@ -643,6 +647,7 @@ export type TalkHealth = { n8n: { ok: boolean; at: string } | null; modules: { n
                            tiiny?: { ok: boolean; at: string; models: string[]; standIn?: string | null; why?: string | null } | null;   // C-249; C-373; C-374
                            endpoints?: EndpointHealth[] };                                  // C-280 (1)
 let TALK_HEALTH: TalkHealth = { n8n: null, modules: [] };
+let TIINY_WELL: TiinyWell | null = null;   // C-818: is it well, asked beside checkTalk so a slow reading holds nothing back
 export const talkFirst = (store: Store): "module" | "n8n" => {
   const p = store.getSetting("talk.provider");
   return p ? (p === "module" ? "module" : "n8n") : TALK_HEALTH.modules.length ? "module" : "n8n";
@@ -1002,7 +1007,7 @@ export const DEVICE_DOOR = [
   (m: string) => m === "OPTIONS",
 ];
 // CALLOW SCHOOL stage 4: what each of the teacher's asks hands the thinker, and how its answer is read (teaching.ts)
-const SCHOOL_ASKS = ["syllabus", "lesson", "diagram", "paper", "mark", "chat"];
+const SCHOOL_ASKS = ["syllabus", "lesson", "diagram", "paper", "mark", "discipline", "chat"];
 type SchoolTask = { how: string; ask: string; tokens: number; read: (t: string) => Record<string, unknown> | null };
 const words = (v: unknown, most: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, most) : "");
 function schoolTask(kind: string, b: any): SchoolTask | null {
@@ -1032,6 +1037,12 @@ function schoolTask(kind: string, b: any): SchoolTask | null {
     if (!lessons.length) return null;
     return { how: paperAsk(size, shorts), ask: `The course: ${words(b.course, 120)}. The lessons:\n${lessons.join("\n")}`, tokens: 160 * size,
              read: (t) => { const q = readPaper(t); return q.length ? { questions: q } : null; } };
+  }
+  // FACULTY (the CALLOW SCHOOL design, 2026-12-20): which of the twelve a course's subject belongs to, asked once
+  if (kind === "discipline") {
+    const subject = words(b.subject, 120);
+    if (!subject) return null;
+    return { how: DISCIPLINE_ASK, ask: `The course: ${subject}`, tokens: 12, read: (t) => { const d = readDiscipline(t); return d ? { discipline: d } : null; } };
   }
   if (kind === "mark") {
     if (!words(b.question, 400) || !words(b.key, 300)) return null;
@@ -1489,8 +1500,13 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       .then(async (any) => { if (any) TALK_HEALTH = { ...TALK_HEALTH, endpoints: await healthOfEndpoints() }; }).catch(() => {});
     TALK_HEALTH = { n8n: n8nOk, modules, tiiny: t ? { ok: !!held && !!pickThinker(t, held) && !sub, at, models: held ?? [], standIn: sub, why: tiinyWhy(t.url, held) } : null, endpoints };
   };
+  const checkWell = async () => {   // C-818
+    const t = tiinyIn((k) => store.getSetting(k));
+    TIINY_WELL = t ? await readWell(t, keepOf(store.getSetting("tiiny.keep"))) : null;
+  };
   checkTalk().catch(() => {});
-  setInterval(() => { checkTalk().catch(() => {}); }, 60_000).unref();
+  checkWell().catch(() => {});
+  setInterval(() => { checkTalk().catch(() => {}); checkWell().catch(() => {}); }, 60_000).unref();
   // The first talk of the day was a ~15 s setup on the module (p256, the hardware lane 2026-10-28): the daemon carried and,
   // once found, the GUIDE are set up ahead -- a minute after starting, then every half hour (a no-op while they hold;
   // fewer setups, since each leaks the module's llm unit a few files -- the hardware lane, 2026-10-28)
@@ -2789,9 +2805,29 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (req.method === "POST" && name === "jobs") { const r = JOBS.ask(store, b.name, b.arg, who); return send(res, "error" in r ? 400 : 200, r); }
         if (req.method === "POST" && name === "jobs/calloff") return JOBS.callOff(store, String(b.id ?? "")) ? send(res, 200, { ok: true }) : send(res, 400, { error: "only a waiting job is called off" });
         if (req.method === "POST" && name === "next") return send(res, 200, { job: JOBS.next(store, who) });   // THE HANDS
-        if (req.method === "POST" && name === "report")
-          return JOBS.report(store, String(b.id ?? ""), typeof b.output === "string" ? b.output : "", typeof b.exit === "number" || b.exit === null ? b.exit : undefined)
-            ? send(res, 200, { ok: true }) : send(res, 400, { error: "no such running job" });
+        if (req.method === "POST" && name === "report") {
+          const id = String(b.id ?? "");
+          if (!JOBS.report(store, id, typeof b.output === "string" ? b.output : "", typeof b.exit === "number" || b.exit === null ? b.exit : undefined))
+            return send(res, 400, { error: "no such running job" });
+          const j = JOBS.list(store).find((x) => x.id === id);
+          if (j?.name === "boards-look" && j.state === "done") BOARDS.learnNever(store, j.output);   // C-475
+          return send(res, 200, { ok: true });
+        }
+        // C-475: A BOARD FLASHED FROM A BROWSER -- what may be written to the board the page read, the build, and that it was
+        if (req.method === "GET" && name === "boards") return send(res, 200, { https: PUBLIC_ADMIN_HOSTS[0] ?? null, never: BOARDS.never(store) !== null });
+        if (req.method === "POST" && (name === "boards/ask" || name === "boards/build" || name === "boards/flashed")) {
+          const board = BOARDS.readBoard(b.board), env = typeof b.env === "string" && b.env ? b.env : null;
+          if (!board) return send(res, 400, { error: "the board was not read whole" });   // DRAFT
+          try {
+            const m = await BOARDS.manifest(), d = BOARDS.decide(board, env, m, BOARDS.never(store), BOARDS.kept(store));
+            if (name === "boards/ask") return send(res, 200, "env" in d ? { ...d, commit: m.commit, build: m.boards[d.env] } : d);
+            if ("error" in d) return send(res, 403, { error: d.error });
+            if (name === "boards/flashed") { BOARDS.keep(store, board.mac, board.said ?? d.env, d.env); return send(res, 200, { ok: true }); }
+            const bytes = await BOARDS.blob(firmwareDirOf(cfg), m, d.env);
+            res.writeHead(200, { "content-type": "application/octet-stream", "content-length": bytes.length, "cache-control": "no-store" });
+            return res.end(bytes);
+          } catch (e) { return send(res, 500, { error: (e as Error).message }); }
+        }
         if (req.method === "GET" && name === "site") return send(res, 200, siteView(cfg.siteDir ?? null));
         if (req.method === "POST" && name === "site") return send(res, 200, await siteUpdate(cfg.siteDir ?? null));
         return send(res, 404, { error: "not found" });
@@ -3198,7 +3234,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // C-66: who answers when you talk -- "auto" (this computer's model, OpenRouter when it is busy), "local" only (the
       // words never leave home), or "openrouter". Only the words heard go to a model, never the recording.
       // C-180: or "module" -- the modules in the house first (ai/house.ts); and, beside it, who reads the INDEX aloud
-      const talkView = async () => ({ provider: talkProvider(), first: talkFirstOf(store), health: { ...TALK_HEALTH, faults: house.faults }, connected: !!ecfg.talk.url, indexVoice: indexVoice(),
+      const talkView = async () => ({ provider: talkProvider(), first: talkFirstOf(store), health: { ...TALK_HEALTH, tiinyWell: TIINY_WELL, faults: house.faults }, connected: !!ecfg.talk.url, indexVoice: indexVoice(),
                                       modules: await house.view(), moduleAddresses: store.getSetting("ai.moduleAddresses") ?? "",
                                       tiiny: tiinyView((k) => store.getSetting(k)), voices: voiceGeneration((k) => store.getSetting(k)),
                                       endpoints: endpointsView((k) => store.getSetting(k)),   // C-280 (1): never a key, only keySet
@@ -3221,7 +3257,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (req.method === "GET" && path === "/api/wire/queue") return send(res, 200, { queue: wireQueue((k) => store.getSetting(k)) });
       // C-190 (the user, 2026-11-12, by multiple choice): THE HUB card's CHECK EVERY BRAIN NOW -- the minute's health check
       // (C-211's dots: the AI board, n8n, the Tiiny, the endpoints) run at once, and the view with its answer
-      if (req.method === "POST" && path === "/api/talk/check") { await checkTalk().catch(() => {}); return send(res, 200, await talkView()); }
+      if (req.method === "POST" && path === "/api/talk/check") { await Promise.all([checkTalk().catch(() => {}), checkWell().catch(() => {})]); return send(res, 200, await talkView()); }
       // C-303: the voices' generation (ai/voices.ts) -- a phone keeps its voices under it, and forgets them when it moves
       if (req.method === "GET" && path === "/api/voices/generation") return send(res, 200, { generation: voiceGeneration((k) => store.getSetting(k)) });
       // C-252: the daemon's self, exactly as a model is given it (the mind portal's SELF, C-254) -- this machine's own
@@ -3808,8 +3844,12 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (req.method === "POST" && path === "/api/mesh/done") {
           const b = await body(req), id = String(b.id ?? ""), err = typeof b.error === "string" ? b.error.slice(0, 200) : undefined;
           const node = b.node === "phone" && bearer ? `phone-${createHash("sha256").update(bearer).digest("hex").slice(0, 10)}` : String(b.node ?? "");
-          if (MESH.thoughts.has(id)) return send(res, MESH.thought(id, node, b.ok === true, typeof b.text === "string" ? b.text.slice(0, 20000) : undefined, err) ? 200 : 404, { ok: true });
+          if (MESH.thoughts.has(id)) return send(res, MESH.thought(id, node, b.ok === true, typeof b.text === "string" ? b.text.slice(0, 20000) : undefined, err, b.handedBack === true) ? 200 : 404, { ok: true });
           return send(res, MESH.done(id, node, b.ok === true, err, b.handedBack === true) ? 200 : 404, { ok: true });   // C-627
+        }
+        if (req.method === "POST" && path === "/api/mesh/offer") {   // C-627: could another node take this job over?
+          const b = await body(req);
+          return send(res, 200, { elsewhere: MESH.couldMove(String(b.id ?? ""), String(b.node ?? "")) });
         }
         const io = path.match(/^\/api\/mesh\/(in|out)\/([0-9a-f]{24})\/([A-Za-z0-9._-]{1,40})$/);
         if (io && io[1] === "in" && req.method === "GET") {

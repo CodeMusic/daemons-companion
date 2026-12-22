@@ -5,8 +5,9 @@
 // finds them: the hub's discovery, or by hand); what each can do is learned from its own /v1/models, never assumed.
 //
 // One talk at a time on each module (one small model; a second waits rather than slowing the first). A talk asks the
-// first idle module; with none idle, or no first words within the deadline, it is LATE and the caller takes it elsewhere
-// (n8n, the way it goes today). No node: imports -- the words and the WAV are plain bytes.
+// first idle module, one already set up as this daemon before the others; one that fails at once hands it to the next
+// (C-197: the Module LLM and the Compute Kit). With none idle, or no first words within the deadline, it is LATE and the
+// caller takes it elsewhere (n8n, the way it goes today). No node: imports -- the words and the WAV are plain bytes.
 import { fit } from "../answersafe.js";   // C-700
 import { chat, hear, LATE, listModels, pickModels, speak, type ModuleModel } from "./module.js";
 import type { StackFlow, Thought } from "./stackflow.js";
@@ -87,6 +88,8 @@ const MINDS = 2;
 const WARM_KEEP_MS = 30 * 60_000;                         // a thinker talked to this lately is not let go to warm another
 export type Mind = { gen: number; held: { key: string; work: string; used: number }[] };                                           // thinkers alive on a module at once: the llm unit's two slots
 export type Faults = { empty: number; taskFull: number; garbled: number; last: { kind: string; at: string } | null };
+class SettingUp extends Error {}                                // LATE, the thinker being set up behind it
+
 export class House {
   // C-180: the module's signs of leaked task slots (empty answers, "task full") and garbled words, counted since the
   // server started -- in /api/talk/settings health, so the hardware lane knows when a watchdog is due
@@ -118,7 +121,7 @@ export class House {
     let work = had?.work;
     if (!work) {
       const ready = this.ready(sf, mind, m, model, prompt);
-      if (deadlineMs) { ready.catch(() => {}); throw new Error(LATE); }
+      if (deadlineMs) { ready.catch(() => {}); throw new SettingUp(LATE); }
       work = await ready;
     }
     try { return await sf.infer(work, said.slice(0, most), { ...(deadlineMs ? { firstWithinMs: deadlineMs } : {}), sentences: SAY_SENTENCES }); }
@@ -224,10 +227,13 @@ export class House {
     return next;
   }
 
-  // The first module that is idle and can think (and hear, when it was a recording); null when every one is busy
-  private async free(needsHearing: boolean): Promise<{ m: ModuleAt; h: Held } | null> {
-    for (const m of this.modules()) {
-      if (this.busy.has(m.url)) continue;
+  // The first module that is idle and can think (and hear, when it was a recording); null when every one is busy.
+  // C-197: one holding a thinker set up with `prompt` is asked before the others; those in `not` were asked already
+  private async free(needsHearing: boolean, prompt = "", not = new Set<string>()): Promise<{ m: ModuleAt; h: Held } | null> {
+    const ready = (m: ModuleAt) => !!this.minds.get(m.url)?.held.some((x) => x.key === prompt);
+    const all = this.modules();
+    for (const m of [...all.filter(ready), ...all.filter((x) => !ready(x))]) {
+      if (this.busy.has(m.url) || not.has(m.url)) continue;
       const h = await this.models(m);
       if (h.llm && (!needsHearing || (h.stt && !this.deaf(m.url))) && !this.busy.has(m.url)) return { m, h };
     }
@@ -239,16 +245,35 @@ export class House {
   async talk(a: TalkAsk, deadlineMs: number | null = DEADLINE_MS): Promise<TalkAnswer> {
     // with nowhere else to go (deadlineMs null), a busy module is waited on -- behind the setup or talk it is on -- never
     // LATE at once (the hardware lane, 2026-10-28: n8n down, the first talk after a new persona answered n8n's error)
-    let got = await this.free(!a.text && !!a.wav);
+    const asked = new Set<string>(), prompt = a.fixed ? a.fixed.setup : a.guide ? GUIDE_SETUP : persona(steady(a));
+    let said: string | null = null;                             // heard by a module that then failed: not heard again
+    const next = () => this.free(!a.text && !!a.wav && said === null, prompt, asked);
+    let got = await next();
     for (const until = this.now() + 60_000; !got && !deadlineMs && this.modules().length && this.now() < until; ) {
       await new Promise((r) => setTimeout(r, 250));
-      got = await this.free(!a.text && !!a.wav);
+      got = await next();
     }
     if (!got) throw new Error(LATE);
-    const { m, h } = got;
+    for (;;) {
+      const at = this.now();
+      try { return await this.talkOn(got, a, deadlineMs, said, (w) => { said = w; }); }
+      catch (e) {
+        // C-197: the other module is asked too, unless the deadline was spent waiting on this one, or this one is being
+        // set up as the daemon (no other idle one was, or it had been asked first: a second setup is not begun)
+        if (e instanceof SettingUp) throw e;
+        asked.add(got.m.url);
+        if ((e as Error).message === LATE) { if (deadlineMs && this.now() - at > deadlineMs / 4) throw e; }
+        else this.held.delete(got.m.url);                       // what it holds, asked again: it may be gone
+        const other = await next();
+        if (!other) throw e;
+        got = other;
+      }
+    }
+  }
+  private async talkOn({ m, h }: { m: ModuleAt; h: Held }, a: TalkAsk, deadlineMs: number | null, was: string | null, hears: (words: string) => void): Promise<TalkAnswer> {
     this.busy.add(m.url);
     try {
-      let heard: string | null = null, text = a.text?.trim() ?? "";
+      let heard: string | null = was, text = a.text?.trim() || was || "";
       if (!text && a.wav) {
         // a module's hearing that does not answer in HEAR_MS (Whisper beside the LLM and MeloTTS: "Server busy" after
         // 30 s, the hardware lane 2026-10-28) is LATE -- the recording goes elsewhere, and that module is not asked to
@@ -256,6 +281,7 @@ export class House {
         try { heard = (await hear(m.url, h.stt!, Buffer.from(a.wav), deadlineMs ? HEAR_MS : undefined)).text.trim(); }
         catch (e) { if (!deadlineMs) throw e; this.deafUntil.set(m.url, this.now() + DEAF_MS); throw new Error(LATE); }
         text = heard;
+        hears(heard);
         if (!text) return { answer: "", heard: "", audio: null, provider: `module:${m.name}`, firstMs: null };
       }
       const messages = [{ role: "system", content: TALK_SYSTEM },
@@ -292,11 +318,16 @@ export class House {
   // Words in a module's voice (the INDEX, when it is set to the module); null when no module can speak. A module has
   // one voice, so a recipe (C-303: a daemon telling of itself) is the Tiiny's to follow (tiinyfirst.ts), not its
   async voice(text: string, _recipe?: string, _home = false): Promise<{ audio: Uint8Array; provider: string } | null> {
-    for (const m of this.modules()) {
+    // C-197: an idle module before a busy one, and the next when one fails
+    const all = this.modules();
+    let failed: unknown = null;
+    for (const m of [...all.filter((x) => !this.busy.has(x.url)), ...all.filter((x) => this.busy.has(x.url))]) {
       const h = await this.models(m);
       if (!h.tts) continue;
-      return { audio: new Uint8Array((await speak(m.url, h.tts, text)).audio), provider: `module:${m.name}` };
+      try { return { audio: new Uint8Array((await speak(m.url, h.tts, text)).audio), provider: `module:${m.name}` }; }
+      catch (e) { failed = e; }
     }
+    if (failed) throw failed;
     return null;
   }
 

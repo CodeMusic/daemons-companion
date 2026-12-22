@@ -4,8 +4,8 @@
 // words on the right). Its page is the incantation's parchment and its ink the hat's night, as the game prints it
 // (DAEMONS tools/gensubtle.py SHADOW_PALETTE); its marks are in the ink too, the virtues' gold kept for its plates, too
 // faint on parchment for words. The cover and the plates are the game's own (data/art/shadow_*.png), the cover's title set
-// here in our type where the game letters it (the game's font is FireRed's). Its recording, in the Sorcerer's voice, comes
-// with the next minor release; until then a page is read aloud as any is. Every word DRAFT.
+// here in our type where the game letters it (the game's font is FireRed's). LISTEN, under the contents, is its recording
+// in the Sorcerer's voice (DAEMONS docs/books/audio/the-spell-left-running.mp3). Every word DRAFT.
 import { useState } from "react";
 import { Text, XStack, YStack } from "tamagui";
 import { Action, Art, Card, Eyebrow, Small } from "../../shared/ui/ui";
@@ -13,6 +13,7 @@ import { useApi } from "../../platform/useApi";
 import { previewQuery } from "../../state/preview";
 import { setPlace } from "../../state/place";
 import { TurningPicture } from "../../shared/ui/bookPicture";
+import { Listen } from "../../shared/ui/bookAudio";
 import { LayerPages, type EudaimonT, type LayerPalette } from "../../shared/pages/Eudaimon";
 
 export type ShadowT = EudaimonT;
@@ -45,7 +46,7 @@ function Cover() {
 }
 
 export function ShadowBook({ b }: { b: ShadowT }) {
-  return <LayerPages b={b} P={SHADOW} green={SHADOW.mark} id="shadow" cover={<Cover />}
+  return <LayerPages b={b} P={SHADOW} green={SHADOW.mark} id="shadow" cover={<Cover />} under={<Listen which="shadow" />}
                      picture={(e, scale) => <TurningPicture book="shadow" e={e} scale={scale} />} />;
 }
 

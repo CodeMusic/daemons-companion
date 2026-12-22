@@ -168,6 +168,47 @@ export function joinArgs(n: number, music: "none" | "under" | "song"): string[] 
   return [...ins, ...(music === "none" ? [] : ["-i", "@in:music"]), "-filter_complex", graph, "-map", "[v]", "-map", audio, "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
           "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", "-f", "mp4", "@out:video"];
 }
+// ---- C-627: a long video joined a piece at a time, cut at its scenes ----
+// Each piece is a run of whole scenes: its picture encoded, its sound as plain samples, and one grey pixel a frame, whose
+// bytes are its frames counted exactly -- so the next piece starts on the very next frame, and the sound keeps step.
+export const SOUND = 44100;
+export const JOIN_MS = 3000;                               // what a second of joined video should take on a node of power 1
+/** the scenes in runs, each at least `least` ms of work; one run: not worth cutting */
+export function runsOf(seconds: number[], least: number): { from: number; to: number; seconds: number }[] {
+  const runs: { from: number; to: number; seconds: number }[] = [];
+  let from = 0, sum = 0;
+  seconds.forEach((s, i) => { sum += s; if (sum * JOIN_MS >= least) { runs.push({ from, to: i + 1, seconds: sum }); from = i + 1; sum = 0; } });
+  if (from < seconds.length) {                             // what is left over goes with the last run
+    const last = runs.pop();
+    runs.push({ from: last?.from ?? from, to: seconds.length, seconds: (last?.seconds ?? 0) + sum });
+  }
+  return runs;
+}
+/** one run of `n` scenes, its first frame the video's `start`th. MPEG-TS goes end to end; a second's head start keeps the
+ *  reordered frames' times above zero */
+export function joinPieceArgs(n: number, start: number, sound: boolean, fps = FPS): string[] {
+  const ins = Array.from({ length: n }, (_, i) => ["-i", `@in:scene${i}`]).flat();
+  const pairs = Array.from({ length: n }, (_, i) => `[${i}:v][${i}:a]`).join("");
+  const graph = `${pairs}concat=n=${n}:v=1:a=1[j][said];[j]fps=${fps},split[v][c];[c]scale=1:1,format=gray[count]${sound ? "" : ";[said]anullsink"}`;
+  return [...ins, "-filter_complex", graph,
+          "-map", "[v]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-r", String(fps), "-output_ts_offset", (1 + start / fps).toFixed(6), "-avoid_negative_ts", "disabled",
+          "-muxdelay", "0", "-muxpreload", "0", "-mpegts_flags", "initial_discontinuity", "-f", "mpegts", "@out:video",
+          "-map", "[count]", "-fps_mode", "passthrough", "-f", "rawvideo", "@out:count",
+          ...(sound ? ["-map", "[said]", "-ar", String(SOUND), "-ac", "1", "-f", "s16le", "@out:said"] : [])];
+}
+/** the pieces, already end to end, with their sound: the picture copied, never encoded twice */
+export function joinLastArgs(music: "none" | "under" | "song"): string[] {
+  const said = music === "song" ? [] : ["-f", "s16le", "-ar", String(SOUND), "-ac", "1", "-i", "@in:said"];
+  const graph = music === "under" ? `[2:a]aresample=${SOUND},volume=0.22[bed];[1:a][bed]amix=inputs=2:duration=first:dropout_transition=0[a]` : `[1:a]aresample=${SOUND}[a]`;
+  return ["-i", "@in:video", ...said, ...(music === "none" ? [] : ["-i", "@in:music"]), "-filter_complex", graph, "-map", "0:v", "-map", "[a]", "-c:v", "copy",
+          "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", "-f", "mp4", "@out:video"];
+}
+/** a piece's samples, made exactly as long as its frames */
+export function soundFor(pcm: Uint8Array, frames: number, fps = FPS): Uint8Array {
+  const out = new Uint8Array(Math.round((frames * SOUND) / fps) * 2);
+  out.set(pcm.subarray(0, out.length));
+  return out;
+}
 /** a voice (WAV) as a small file a phone plays */
 export const voiceFileArgs = () => ["-i", "@in:voice", "-c:a", "aac", "-b:a", "96k", "-ac", "1", "-movflags", "+faststart", "-f", "mp4", "@out:audio"];
 /** a voice that came as something else (an MP3), as the plain WAV its loudness is read from */

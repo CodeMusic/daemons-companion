@@ -2,7 +2,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { argvFor, free, keepSpeed, ProcMesh, reliability, safeArgs, score, SPEED_READINGS, type MeshNode } from "../src/machine/procmesh.js";
 
 const dirs: string[] = [];
@@ -70,6 +70,59 @@ describe("routing", () => {
     await p;
     expect(existsSync(join(d, "y.wav"))).toBe(true);
     expect(mesh.nodes.get("seer")!.history).toEqual([]);
+  });
+  it("does not count a handed-back job as too slow later, while the next node runs it (C-627)", async () => {
+    vi.useFakeTimers();
+    try {
+      const mesh = new ProcMesh(null, { speed: 1 }), both = () => { for (const id of ["a", "b"]) mesh.heard({ id, caps: ["ffmpeg"], cores: id === "a" ? 12 : 10, speed: 8 }); };
+      both();
+      void mesh.ffmpeg(tone, {}, { wav: join(dir(), "z.wav") }, { title: "z", expectMs: 1000 }).catch(() => {});
+      const j = mesh.take("a")!;
+      vi.advanceTimersByTime(10_000); both();
+      mesh.done(j.id, "a", false, "handed back", true);
+      expect(mesh.take("b")?.id).toBe(j.id);
+      vi.advanceTimersByTime(30_000);                                    // past a's limit, not b's
+      expect(mesh.nodes.get("a")!.history).toEqual([]);
+      expect(j.given.map((g) => g.node)).toEqual(["a", "b"]);
+    } finally { vi.useRealTimers(); }
+  });
+  it("does not hold a thought handed back against its node (C-627)", async () => {
+    const mesh = new ProcMesh(null, { speed: 1 });
+    mesh.heard({ id: "seer", caps: ["think"], cores: 12, speed: 8 });
+    const back = mesh.thinkOn("seer", "", "hello", 10, "a thought"), t = mesh.takeThought("seer")!;
+    mesh.thought(t.id, "seer", false, undefined, "handed back", true);
+    await expect(back).rejects.toThrow("handed back");
+    expect(mesh.nodes.get("seer")!.history).toEqual([]);
+    const failed = mesh.thinkOn("seer", "", "hello", 10, "a thought"), u = mesh.takeThought("seer")!;
+    mesh.thought(u.id, "seer", false, undefined, "no model");
+    await expect(failed).rejects.toThrow("no model");
+    expect(mesh.nodes.get("seer")!.history).toEqual([false]);
+  });
+  it("says whether another accepting node could take a job over, the hub not counted (C-627)", () => {
+    let t = 1_000_000;
+    const mesh = new ProcMesh(null, { speed: 1, now: () => t });
+    mesh.heard({ id: "a", caps: ["ffmpeg"], cores: 1, speed: 1 });
+    void mesh.ffmpeg(tone, {}, { wav: join(dir(), "o.wav") }, { title: "o", expectMs: 60_000 }).catch(() => {});
+    const j = [...mesh.jobs.values()][0];
+    j.given = [{ node: "a", at: t, taken: t }]; j.state = "running";
+    expect(mesh.couldMove(j.id, "a")).toBe(false);                       // only the hub is left: it stays where it is
+    mesh.heard({ id: "b", caps: ["ffmpeg"], cores: 128, speed: 100 });   // above any hub
+    expect(mesh.couldMove(j.id, "b")).toBe(false);                       // not b's to offer
+    expect(mesh.couldMove(j.id, "a")).toBe(true);
+    t += 40_000; mesh.heard({ id: "a", caps: ["ffmpeg"], cores: 1, speed: 1 });
+    expect(mesh.couldMove(j.id, "a")).toBe(false);                       // b has gone quiet: it is not accepting
+    mesh.heard({ id: "b", caps: ["ffmpeg"], cores: 128, speed: 100 });   // above any hub
+    expect(mesh.couldMove(j.id, "a")).toBe(false);                       // past half its time: finishing is sooner
+    expect(mesh.couldMove("none", "a")).toBe(false);
+  });
+  it("offers a build only to a builder that has not tried it (C-627)", () => {
+    const mesh = new ProcMesh(null, { speed: 1 }), able = (id: string) => mesh.heard({ id, caps: ["build:pizero"], cores: 8, speed: 8 });
+    able("a");
+    void mesh.build("pizero", "a".repeat(40), "pi-zero", { bin: join(dir(), "b") }, { title: "b" }).catch(() => {});
+    const j = mesh.take("a")!;
+    expect(mesh.couldMove(j.id, "a")).toBe(false);
+    able("b");
+    expect(mesh.couldMove(j.id, "a")).toBe(true);
   });
   it("throws a hedged loser's copy away", async () => {
     const d = dir(), mesh = new ProcMesh(null, { speed: 1 });

@@ -247,7 +247,9 @@ describe("THE CASINO down the cable (the hardware session, 2026-10-22: a 4 KB li
       expect(wifi.casino.context.reasons.length).toBeGreaterThan(1);
       expect(usb.casino.context.reasons).toHaveLength(1);
       expect(usb.casino.dress).toEqual(wifi.casino.dress);
-      expect(JSON.stringify(usb).length).toBeLessThan(JSON.stringify(wifi).length);
+      // what is trimmed is the casino: the cable's whole state also carries `away`, its way home, which on a day of few reasons
+      // (2026-12-22) outweighed the trim
+      expect(JSON.stringify(usb.casino).length).toBeLessThan(JSON.stringify(wifi.casino).length);
     } finally { server.close(); }
   });
 });

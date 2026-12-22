@@ -1,0 +1,11 @@
+[Unit]
+Description=The hub's nightly backups, sent off its card to the household's backup drive (C-824)
+After=network-online.target daemons-companion-backup.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/daemons-hearth-offcard
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=1h

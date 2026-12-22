@@ -1,20 +1,24 @@
 #!/bin/bash
-# C-618: set up the hub's weekly image of itself. Run it ON THE HUB (your password):
+# C-618: set up the hub's weekly image of itself -- and (C-824) its nightly backups sent off the card. Run it ON THE HUB
+# (your password):
 #
 #   ssh -t debian@daemons-hearth 'sudo bash /opt/daemons-companion/hub/image-setup.sh'          (set up, or bring up to date)
 #   ssh -t debian@daemons-hearth 'sudo bash /opt/daemons-companion/hub/image-setup.sh --now'    (and take an image now)
+#   ... image-setup.sh --backups-now (and send the nightly backups off the card now)
 #   ... image-setup.sh --rescan      (pin the receiving machine's host key again: it was rebuilt, or DEST changed)
 #
 # Installs zstd, makes the hub's own key (/root/.ssh/hearth_image) if there is none, pins the receiving machine's host
 # key (/etc/daemons-hearth-image.known_hosts), and installs and starts daemons-hearth-image.timer (Sundays, 03:30, at the
-# lowest priority; a missed Sunday runs at the next boot). Then it asks roverbyteseer with the hub's key, and if that key
+# lowest priority; a missed Sunday runs at the next boot) and daemons-hearth-offcard.timer (nightly, 04:15, after the store's
+# backup: whatever of the backups roverbyteseer does not hold yet). Then it asks roverbyteseer with the hub's key, and if that key
 # is not let in there yet, prints the one line roverbyteseer's ~/.ssh/authorized_keys needs, which lets it run
 # hub/image-receive.sh and nothing else. Safe to run again: the key and the pinned host key are kept, and a changed
 # image.sh is installed.
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "image-setup: run it with sudo" >&2; exit 1; }
-NOW=0; RESCAN=0
-for a in "$@"; do case "$a" in --now) NOW=1 ;; --rescan) RESCAN=1 ;; *) echo "image-setup: --now, --rescan, or nothing" >&2; exit 64 ;; esac; done
+NOW=0; RESCAN=0; BACKUPS_NOW=0
+for a in "$@"; do case "$a" in --now) NOW=1 ;; --backups-now) BACKUPS_NOW=1 ;; --rescan) RESCAN=1 ;;
+  *) echo "image-setup: --now, --backups-now, --rescan, or nothing" >&2; exit 64 ;; esac; done
 CODE=/opt/daemons-companion
 CONF=/etc/daemons-hearth-image.conf
 KNOWN=/etc/daemons-hearth-image.known_hosts
@@ -26,10 +30,12 @@ install -d -m 0700 /root/.ssh
 # root runs a root-owned copy, never the clone's (the clone belongs to the daemons user: running its copy as root would let
 # anything that can write the clone run as root -- deploy.sh keeps the same rule); run this again after image.sh changes
 install -o root -g root -m 0755 "$CODE/hub/image.sh" /usr/local/sbin/daemons-hearth-image
-install -m 0644 "$CODE/hub/systemd/daemons-hearth-image.service" "$CODE/hub/systemd/daemons-hearth-image.timer" /etc/systemd/system/
+install -o root -g root -m 0755 "$CODE/hub/offcard.sh" /usr/local/sbin/daemons-hearth-offcard
+install -m 0644 "$CODE/hub/systemd/daemons-hearth-image.service" "$CODE/hub/systemd/daemons-hearth-image.timer" \
+  "$CODE/hub/systemd/daemons-hearth-offcard.service" "$CODE/hub/systemd/daemons-hearth-offcard.timer" /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable -q --now daemons-hearth-image.timer
-systemctl list-timers daemons-hearth-image.timer --no-pager 2>/dev/null | head -2 || true   # head closes the pipe: never let pipefail end the script here
+systemctl enable -q --now daemons-hearth-image.timer daemons-hearth-offcard.timer
+systemctl list-timers 'daemons-hearth-*' --no-pager 2>/dev/null | head -3 || true   # head closes the pipe: never let pipefail end the script here
 echo
 
 # the receiving machine's host key, pinned for root's batch ssh (until 2026-12-22 every image failed for want of it).
@@ -56,8 +62,19 @@ else
   echo "command=\"\$HOME/bin/hearth-image-receive\",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty $(cat /root/.ssh/hearth_image.pub)"
   exit 1
 fi
+# C-824: and the receiver there takes backups too (one older than this takes images only)
+if out=$(ssh -i /root/.ssh/hearth_image -o BatchMode=yes -o ConnectTimeout=20 -o UserKnownHostsFile="$KNOWN" \
+           -o HostKeyAlias="$HOST" -o StrictHostKeyChecking=yes "$DEST" blist 2>&1); then
+  echo "image-setup: $HOST takes the nightly backups too; held there: $(grep -c . <<< "$out" || true)"
+else
+  echo "image-setup: $HOST's receiver takes images only -- copy hub/image-receive.sh to ~/bin/hearth-image-receive there; the backups wait for it" >&2
+fi
 
 if [ "$NOW" = 1 ]; then
   systemctl start --no-block daemons-hearth-image.service
   echo "image-setup: an image is being taken now, at the lowest priority (half an hour or more): journalctl -fu daemons-hearth-image"
+fi
+if [ "$BACKUPS_NOW" = 1 ]; then
+  systemctl start --no-block daemons-hearth-offcard.service
+  echo "image-setup: the nightly backups are being sent off the card now: journalctl -fu daemons-hearth-offcard"
 fi

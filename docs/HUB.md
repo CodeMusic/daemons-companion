@@ -288,7 +288,8 @@ Everything that makes the hub is in this repo; what is not is listed after.
 4. `hub/phase1.sh` (Node 22, the `daemons` user, the clone; the tests, as a check), detached as its header says.
 5. `hub/phase2.sh install`, then `sudo tailscale up` and approve it.
 6. On the computer: `.hub` from `.hub.example`, `./syncCompanion.sh art`, `./syncCompanion.sh push`.
-7. The store: a fresh hub starts from the newest backup (`./syncCompanion.sh backups` keeps them on the computer) --
+7. The store: a fresh hub starts from the newest backup -- roverbyteseer keeps the last 14 nights' (`ROVER_DATA/ARCHIVES/
+   HUB BACKUPS/`, below), and `./syncCompanion.sh backups` keeps them on the computer too --
    `hub/phase2.sh cutover <it>` -- or, moving from a computer, "The cut-over" above.
 
 **Or from its weekly image** (C-618): once `hub/image-setup.sh` has run, the hub streams an image of its whole card to
@@ -308,6 +309,16 @@ not resolve and one try was all the week had. Now `image-setup.sh` pins roverbyt
 /etc/ssh/ssh_host_ed25519_key.pub` on roverbyteseer), asks roverbyteseer with the hub's key before it finishes, and with
 `--now` takes the first image at once; the image asks again every 30 s for up to 15 minutes before it gives up, and
 stops at once on a host key that is not the pinned one (`image-setup.sh --rescan` pins it again).
+
+**Its nightly backups, off the card** (C-824): the store and the save are snapshotted every night at 03:30
+(`hub/backup.sh`, 14 kept), and until 2026-12-22 those snapshots lived only on the same card. Now, at 04:15, the hub sends
+roverbyteseer whatever of them it does not hold yet (`hub/offcard.sh`, run as root by `daemons-hearth-offcard.timer`)
+over the image's own key, which there may also put backups -- named `companion-<date>.sqlite` or `save-<date>.sav`, and
+nothing else -- into `ROVER_DATA/ARCHIVES/HUB BACKUPS/` (readable by roverbyteseer's user alone; the newest 14 of each
+kept). Each is kept only once every byte has arrived; a snapshot written in the last ten minutes waits for the next night.
+`image-setup.sh` installs it with the image, and `--backups-now` sends them at once. Neither these nor the image are
+encrypted yet: the drive's share needs a sign-in (no guest access), and the vault's sealed backup (C-434) is the copy
+that leaves home.
 
 **Not in the repo, on purpose**: the store and its backups (every key and secret the companion has), `.hub`, your SSH
 key, the Tailscale login, the relay's Forward address, and the router's reservation for the hub's MAC.

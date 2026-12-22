@@ -1,0 +1,10 @@
+[Unit]
+Description=The hub's nightly backups off its card (C-824)
+
+[Timer]
+OnCalendar=*-*-* 04:15
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

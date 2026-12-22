@@ -296,8 +296,18 @@ roverbyteseer's backup drive every Sunday at 03:30 (`ROVER_DATA/ARCHIVES/HUB IMA
 its own key, which there can only run `hub/image-receive.sh`. Write the newest to a card of 32 GB or more
 (`zstd -dc hearth-<date>.img.zst | sudo dd of=/dev/rdiskN bs=4m` on a Mac) and the hub boots as it was that Sunday.
 It is taken while the hub runs, so its data folder may be mid-write: restore the store from the newest backup (step
-7) after. The monthly starter image anyone can flash is not built yet -- it needs every key, password and the
-household's data taken out first.
+7) after. **Moving to a new card**, take a still one instead -- `ssh -t debian@daemons-hearth 'sudo
+/usr/local/sbin/daemons-hearth-image --still'` stops the companion while the card is read and starts it again after,
+so the store in the image is whole -- then write that one. The monthly starter image anyone can flash is not built
+yet -- it needs every key, password and the household's data taken out first.
+
+*Until 2026-12-22 no image was ever kept*: root's batch ssh had no host key for roverbyteseer and could accept none
+("Host key verification failed", 6 and 13 December), and on 20 December, just after a reboot, roverbyteseer's name did
+not resolve and one try was all the week had. Now `image-setup.sh` pins roverbyteseer's host key
+(`/etc/daemons-hearth-image.known_hosts`; compare the fingerprint it prints with `ssh-keygen -lf
+/etc/ssh/ssh_host_ed25519_key.pub` on roverbyteseer), asks roverbyteseer with the hub's key before it finishes, and with
+`--now` takes the first image at once; the image asks again every 30 s for up to 15 minutes before it gives up, and
+stops at once on a host key that is not the pinned one (`image-setup.sh --rescan` pins it again).
 
 **Not in the repo, on purpose**: the store and its backups (every key and secret the companion has), `.hub`, your SSH
 key, the Tailscale login, the relay's Forward address, and the router's reservation for the hub's MAC.

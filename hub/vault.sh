@@ -15,15 +15,31 @@ LABEL=ca.codemusic.daemons.vault
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 export VAULT_DIR="$HOME/Library/Application Support/daemons-vault"
 LOG="$HOME/Library/Logs/daemons-vault.log"
-TS="$(command -v tailscale || echo /Applications/Tailscale.app/Contents/MacOS/Tailscale)"
-addr() { "$TS" ip -4 2>/dev/null | head -1; }
+TS="${VAULT_TAILSCALE:-$(command -v tailscale || echo /Applications/Tailscale.app/Contents/MacOS/Tailscale)}"
+addr() { "$TS" ip -4 2>/dev/null | head -1 || true; }
 url() { echo "http://$(addr):4760"; }
+# C-823: the tailnet's address, waited for. At login launchd starts the vault before Tailscale is up; given no address it
+# listened on loopback only, where no hub reaches it, and the hub's backup could not turn on (2026-12-22). It waits up to
+# VAULT_WAIT seconds (120), then fails, so launchd (KeepAlive, ThrottleInterval 30) starts it again -- never on loopback.
+tailnet() {
+  local a waited=0
+  while (( waited <= ${VAULT_WAIT:-120} )); do
+    a="$(addr)"
+    if [[ "$a" =~ '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' ]]; then
+      (( waited > 0 )) && echo "THE VAULT: the tailnet's address came after ${waited}s" >&2
+      echo "$a"; return 0
+    fi
+    sleep 2; (( waited += 2 ))
+  done
+  return 1
+}
 
 case "${1:-}" in
   run)        # what the LaunchAgent runs
     mkdir -p "$VAULT_DIR"; chmod 700 "$VAULT_DIR"
+    host="$(tailnet)" || { echo "THE VAULT: no tailnet address after ${VAULT_WAIT:-120}s -- is Tailscale up? Not listening; launchd tries again." >&2; exit 1; }
     cd "$HERE/server"
-    VAULT_HOST="$(addr)" VAULT_PORT=4760 exec node --import tsx src/vault_main.ts ;;
+    VAULT_HOST="$host" VAULT_PORT=4760 exec node --import tsx src/vault_main.ts ;;
   install)
     (cd "$HERE/server" && npm ci --no-audit --no-fund)
     mkdir -p "$VAULT_DIR" "$(dirname "$PLIST")"; chmod 700 "$VAULT_DIR"

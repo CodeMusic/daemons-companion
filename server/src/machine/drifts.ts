@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import type { Store } from "../shared/store.js";
 import { LONG_FALL, LONG_FALL_INFO, longFallFile, type DriftFile, type DriftInfo } from "../psyche/drift.js";
+import { TWILIGHT, TWILIGHT_INFO, twilightFile } from "../psyche/twilight.js";   // C-562: made, not kept, as THE LONG FALL is
 
 const DIR = fileURLToPath(new URL("../../data/drifts/", import.meta.url));
 const CHOSEN = "reverie.drift";
@@ -28,21 +29,22 @@ function made(): DriftInfo[] {
   }
   return out.sort((a, b) => b[0] - a[0]).map(([, d]) => ({ ...d, made: true }));
 }
-/** Every drift: THE LONG FALL first, then those made here (newest first), then the library by kind, its group and name. */
+/** Every drift: THE LONG FALL and TWILIGHT first, then those made here (newest first), then the library by kind, its group and name. */
 export function driftList(dir = DIR): DriftInfo[] {
   if (!index || dir !== DIR) {
     let lib: DriftInfo[] = [];
     try { lib = JSON.parse(readFileSync(join(dir, "index.json"), "utf8")); } catch { /* no library: THE LONG FALL alone */ }
     const all = lib.filter((d) => d.id !== LONG_FALL);
-    if (dir !== DIR) return [LONG_FALL_INFO, ...made(), ...all];
+    if (dir !== DIR) return [LONG_FALL_INFO, TWILIGHT_INFO, ...made(), ...all];
     index = all;
   }
-  return [LONG_FALL_INFO, ...made(), ...index];
+  return [LONG_FALL_INFO, TWILIGHT_INFO, ...made(), ...index];
 }
 
 /** One drift's file, or null when there is no such drift. */
 export function driftFile(id: string, dir = DIR, now = new Date()): DriftFile | null {
   if (id === LONG_FALL) return longFallFile(now);
+  if (id === TWILIGHT) return twilightFile();   // as the hub knows it: skipped (only the phone has asked where your mind is)
   if (!ID.test(id)) return null;
   for (const d of [MADE, dir]) {
     const f = d ? join(d, `${id}.json`) : null;

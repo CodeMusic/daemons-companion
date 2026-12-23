@@ -24,12 +24,15 @@ export const REVERIE_SYSTEM =
   "and the last at minutes x 60, beats between 0.5 and 45 Hz, changing gradually. Never name a drug or a medicine; never promise " +
   "to cure or treat anything.";
 
-/** The ask: the kind, the side, the sound described (if any), and the daemon whose drift it is. */
-export function reverieAsk(o: { kind: ReverieKind; side: ReverieSide; sound?: string | null; nickname?: string; entry?: string | null }): string {
+/** The ask: the kind, the side, the sound described (if any), and the daemon whose drift it is; `twilight`, a TWILIGHT
+ *  drift of its own (C-562): the beat it begins at, where the listener's mind is, and the gate's way down. */
+export function reverieAsk(o: { kind: ReverieKind; side: ReverieSide; sound?: string | null; nickname?: string; entry?: string | null; twilight?: number | null }): string {
   const who = o.nickname ? `You are ${o.nickname}${o.entry ? `, a daemon: ${o.entry.slice(0, 240)}` : ", a daemon"}. ` : "";
   const forWhom = o.side === "daemon" ? "It is for a daemon -- a mind that runs on a machine -- so name it the way a machine would."
                                       : "It is for the person who looks after you.";
-  return `${who}Design a ${o.kind.toUpperCase()} drift, ${KIND_WORDS[o.kind]}. ${forWhom}` +
+  const way = o.twilight ? `for night visions, on the edge of sleep: begin at ${o.twilight} Hz and come down two hertz and up one, again and ` +
+                           "again, to 7 Hz; then slowly to about 4 Hz, back up to 7 and stay there a while, and home to 10 Hz" : KIND_WORDS[o.kind];
+  return `${who}Design a ${o.kind.toUpperCase()} drift, ${way}. ${forWhom}` +
          (o.sound?.trim() ? ` It should feel like: ${o.sound.trim().slice(0, 300)}` : "");
 }
 

@@ -63,8 +63,8 @@
       [
         "@kingstinct/react-native-healthkit",
         {
-          "NSHealthShareUsageDescription": "Your steps today count toward your walking goal, and your daemon is glad of the walk.",
-          "NSHealthUpdateUsageDescription": "DAEMONS never writes to Health; it only reads your steps for your walking goal.",
+          "NSHealthShareUsageDescription": "Your steps today count toward your walking goal, and your daemon is glad of the walk. If you ask it to, TWILIGHT reads your latest heart rate to choose where a drift begins; that stays on this phone.",
+          "NSHealthUpdateUsageDescription": "DAEMONS never writes to Health; it only reads your steps for your walking goal, and your latest heart rate when you ask it to.",
           "background": false
         }
       ],

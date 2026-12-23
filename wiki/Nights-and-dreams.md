@@ -66,6 +66,11 @@ one eye), under a ceiling you choose -- 12 Hz unless you raise it, after a warni
 them, its noise and its pulse still play. The watch's half -- the piece from its card, everything else asleep -- is
 still to come. Every word is DRAFT.
 
+**TWILIGHT** is a drift that begins where your mind is. Tap the beat of a song one of your daemons sings, from memory: tapped
+faster than it goes, your mind is running and the drift begins high; slower, it begins low. An iPhone with a recent heart
+rate in Health can use that instead, or you can skip it. Then it comes down two and up one to the edge of sleep, dips under
+it, stays a while, and brings you home. DRAFT.
+
 All of it now lives in **THE STUDIO**, at the top of DAEMON › Routines, beside IT SINGS, THE EASEL and **SYNESTHESIA,
 FELT** -- a daemon's three notes (or the week's, or the year's) as colour on the screen, a tone between the ears, and
 the NOVA and PULSETTO at the note's rate. DREAMS keeps a small REVERIE card that opens it.

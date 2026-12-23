@@ -25,6 +25,28 @@ describe("which faces are one person (C-577)", () => {
     expect(people.map((p) => p.faces)).toEqual([["a:0", "c:0"], ["b:0", "d:1"]]);
     expect(people.map((p) => p.id)).toEqual(["a:0", "b:0"]);                             // a person is known by their first face
   });
+  // faces with chosen likenesses: one person's faces are `c` alike to each other (a shared part and a part of each one's
+  // own); a look-alike is `d` alike to every one of them. Measured with the real model, 2026-12-22: one made-up person in
+  // genuinely different pictures 0.52 to 0.55; a different, look-alike made-up person 0.43 to 0.45; real strangers 0.21 at most
+  const alikeSet = (n: number, c: number, d: number) => {
+    const dims = n + 2, of = (xs: [number, number][]) => { const e = new Float32Array(dims); for (const [i, v] of xs) e[i] = v; return e; };
+    const ones = Array.from({ length: n }, (_, i) => ({ ...face(`p${i}:0`, 0), emb: of([[0, Math.sqrt(c)], [i + 1, Math.sqrt(1 - c)]]) }));
+    const a = d / Math.sqrt(c), other = { ...face("z:0", 0), emb: of([[0, a], [n + 1, Math.sqrt(1 - a * a)]]) };
+    return { ones, other };
+  };
+  it("takes one person's faces from different pictures as one, and a look-alike as someone else", () => {
+    const { ones, other } = alikeSet(2, 0.55, 0.45);
+    expect(cosine(ones[0].emb, ones[1].emb)).toBeCloseTo(0.55);
+    expect(cosine(ones[0].emb, other.emb)).toBeCloseTo(0.45);
+    expect(group([...ones, other]).map((p) => p.faces)).toEqual([["p0:0", "p1:0"], ["z:0"]]);
+  });
+  it("does not fold a look-alike into a person because that person has many pictures", () => {
+    // four pictures of one person, 0.55 alike; a look-alike 0.45 alike to each. Measured against the four TOGETHER (their
+    // average direction) the look-alike would seem 0.55 alike; it is 0.45 alike to each of them, and that is what counts
+    const { ones, other } = alikeSet(4, 0.55, 0.45);
+    expect(group([...ones, other]).map((p) => p.faces.length)).toEqual([4, 1]);
+    expect(group([other, ...ones].reverse()).map((p) => p.faces.length)).toEqual([4, 1]);
+  });
   it("gives the same people whatever order the faces come in", () => {
     const faces = [face("a:0", 0), face("b:0", 1), face("c:0", 0, { noise: [0, 0.3] }), face("d:0", 2), face("e:0", 1, { noise: [0.1, 0, 0.2] })];
     const one = group(faces), two = group([...faces].reverse()), three = group([faces[3], faces[0], faces[4], faces[2], faces[1]]);

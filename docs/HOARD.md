@@ -189,10 +189,12 @@ it is a place the renderer can use), eight at a time. For each face: its box, ho
 is (the lips' landmarks; the chin from the box), and its **direction** -- the 512 numbers two faces of one person
 share. Places are fractions of the square.
 
-**Which faces are one person** is arithmetic on the hub (`hoard/faces.ts`): two faces are the same person when their
-directions are alike enough (cosine at least `SAME`, 0.42); groups are merged until none are; the answer is the same
-whatever order the pictures were read in. A person is known by their first face, so a name given to them stays with
-them as pictures are added.
+**Which faces are one person** is arithmetic on the hub (`hoard/faces.ts`): a face joins the person whose faces it
+is, **on average**, most alike to, when that is at least `SAME` (0.5); people who have grown alike are merged until none
+are; the answer is the same whatever order the pictures were read in. A person is known by their first face, so a name
+given to them stays with them as pictures are added. The line is drawn on the careful side -- a household's pictures
+are full of relatives: one person shown twice can be seen and put right, two people shown as one cannot be told apart
+again. (There is no way yet to say by hand "these are one" or "these are two": it comes with the page.)
 
 **What is kept, and who may ask** (`hoard/people.ts`). A reading is kept by the picture's hash, once, however many
 files hold that picture. A person is put together **for each asker, from the pictures that asker may read** -- so a
@@ -205,10 +207,14 @@ picture was not read before and a reader is on. No face, no reader, or a reader 
 stands, as before. The mouth used is recorded on the creation.
 
 Seen with the real model, 2026-12-22, on roverbyteseer in a scratch hub of its own with made-up pictures (the
-household's image model painted the portraits; nobody's photographs): five pictures' faces read in two seconds; the
-same made-up person in three pictures at 0.95 or more alike, two different ones at 0.16 or less; each asker shown only
-what they may read; a portrait made to speak with its mouth where its face's is, where a deliberately low guess had
-put it on the chin.
+household's image model painted the portraits; nobody's photographs): nine pictures' faces read in under ten seconds,
+through THE MESH's own requests, by a node started with `MESH_FACES_PY`. One made-up person across pictures made from
+one another (mirrored, dimmed, beside someone else, as a HEIC) is 0.95 or more alike; the same person painted again in
+a genuinely different picture 0.52 to 0.55; a different made-up person by the same painter -- a look-alike -- 0.43 to
+0.45; the strangers in the face library's own sample picture 0.21 at most. **The first rule here (0.42, measured
+against a person's average direction) took the look-alike for the same person**; the rule above is what that taught.
+Each asker was shown only what they may read; a name was its namer's alone; a portrait was made to speak with its
+mouth where its face's is, where a deliberately low guess had put it on the chin.
 
 **Formats.** A picture is squared by ffmpeg before anything looks at it, and THE MESH tries a squaring on each of its
 machines in turn, so a phone's HEIC is read wherever one machine's ffmpeg opens it. ffmpeg 7 and newer does; the hub's

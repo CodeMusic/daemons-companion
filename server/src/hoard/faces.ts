@@ -28,8 +28,12 @@ export type Face = {
 export type Person = { id: string; faces: string[] };
 export type Reading = { model: string; pictures: Record<string, Omit<Face, "key">[]> };
 
-/** two faces at least this alike are one person (the reader's own model: buffalo_l's w600k_r50) */
-export const SAME = 0.42;
+/** Faces at least this alike are one person (the reader's own model: buffalo_l's w600k_r50). DRAFT, from what was
+ *  measured with it on 2026-12-22: one made-up person in genuinely different pictures 0.52 to 0.55 alike; a different,
+ *  look-alike made-up person 0.43 to 0.45 (0.42, the first number here, took those two for one); real strangers 0.21
+ *  at most. A household's pictures are full of relatives, so the line is drawn on the careful side: a person shown
+ *  twice can be seen and put right; two people shown as one cannot be told apart again */
+export const SAME = 0.5;
 /** a face the reader was less sure of than this is not counted: a blur, a face on a poster far away */
 export const SURE = 0.5;
 /** the most faces read from one picture (a crowd is not people the household knows) */
@@ -47,10 +51,14 @@ export function cosine(a: Float32Array, b: Float32Array): number {
 }
 const unit = (a: Float32Array) => { const l = length(a), out = new Float32Array(a.length); if (l > 0) for (let i = 0; i < a.length; i++) out[i] = a[i] / l; return out; };
 
+// A group keeps the sum of its faces' unit directions, so how alike a face (or another group) is to it ON AVERAGE --
+// the mean of every pair's likeness -- is one multiplication. Not the likeness to the group's average direction: that
+// number grows with the size of the group, and folded a look-alike into whoever had the most pictures.
 type Group = { keys: string[]; sum: Float32Array };
-const mostAlike = (groups: Group[], to: Float32Array, not = -1) => {
+const dot = (a: Float32Array, b: Float32Array) => { if (a.length !== b.length) return 0; let d = 0; for (let i = 0; i < a.length; i++) d += a[i] * b[i]; return d; };
+const mostAlike = (groups: Group[], to: Float32Array, n: number, not = -1) => {
   let best = -1, alike = -Infinity;
-  groups.forEach((g, i) => { if (i === not) return; const c = cosine(g.sum, to); if (c > alike) { alike = c; best = i; } });
+  groups.forEach((g, i) => { if (i === not) return; const c = dot(g.sum, to) / (g.keys.length * n); if (c > alike) { alike = c; best = i; } });
   return { best, alike };
 };
 
@@ -59,7 +67,7 @@ export function group(faces: Face[], same = SAME): Person[] {
   const counted = faces.filter((f) => f.det >= SURE && length(f.emb) > 0).sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   const groups: Group[] = [];
   for (const f of counted) {
-    const u = unit(f.emb), { best, alike } = mostAlike(groups, u);
+    const u = unit(f.emb), { best, alike } = mostAlike(groups, u, 1);
     if (best >= 0 && alike >= same) { const g = groups[best]; g.keys.push(f.key); for (let i = 0; i < u.length; i++) g.sum[i] += u[i]; }
     else groups.push({ keys: [f.key], sum: u });
   }
@@ -67,7 +75,7 @@ export function group(faces: Face[], same = SAME): Person[] {
   for (;;) {
     let a = -1, b = -1, alike = same;
     for (let i = 0; i < groups.length; i++) {
-      const m = mostAlike(groups, groups[i].sum, i);
+      const m = mostAlike(groups, groups[i].sum, groups[i].keys.length, i);
       if (m.best > i && m.alike >= alike) { a = i; b = m.best; alike = m.alike; }
     }
     if (a < 0) break;

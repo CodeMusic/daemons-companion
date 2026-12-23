@@ -29,13 +29,13 @@ words | grep -q "TODAY" || { echo "look: it never paired" >&2; exit 1; }
 press DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot 02-ring
 cmp -s "$OUT/01-today.png" "$OUT/02-ring.png" && { echo "look: the buttons did nothing" >&2; exit 1; }
 n=3
-for t in daemon journey library you places aether; do press BUTTON_R1; sleep 3; press DPAD_DOWN; alive "$t"; shot "$(printf %02d $n)-$t"; n=$((n + 1)); done
-press BUTTON_START; sleep 1; shot 09-menu
+for t in game daemon journey library you places aether; do press BUTTON_R1; sleep 3; press DPAD_DOWN; alive "$t"; shot "$(printf %02d $n)-$t"; n=$((n + 1)); done
+press BUTTON_START; sleep 1; shot 10-menu
 adb shell dumpsys input > "$OUT/input.txt" || true
 words > "$OUT/words.xml"; grep -q "HOW TO PLAY" "$OUT/words.xml" || { echo "look: START opened no menu" >&2; exit 1; }
-press DPAD_DOWN BUTTON_A; sleep 3; shot 10-menu-second
-press BUTTON_B; sleep 1; shot 11-settings
-press DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; sleep 1; shot 12-settings-down
-press BUTTON_R2; sleep 5; alive "the game"; shot 13-game-title
-press BUTTON_R2; sleep 2; alive "back from the game"; shot 14-swapped-back
+press DPAD_DOWN BUTTON_A; sleep 3; shot 11-settings
+press DPAD_DOWN; sleep 1; shot 12-settings-first
+press DPAD_DOWN DPAD_DOWN DPAD_DOWN; sleep 1; shot 13-settings-down
+press BUTTON_R2; sleep 5; alive "the game"; shot 14-game-title
+press BUTTON_R2; sleep 2; alive "back from the game"; shot 15-swapped-back
 echo "look: done"

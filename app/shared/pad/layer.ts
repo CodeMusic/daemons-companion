@@ -11,7 +11,7 @@ export type Acts = { press?: () => void; long?: () => void; longMs?: number; dow
 export type Scroller = { node: () => Node; to: (at: number, smooth: boolean) => void; across: boolean; at: number; whole: number; seen: number; up: Scroller | null;
                          goal?: { at: number; until: number } | null };   // `at` is where it is, `goal` where it is being sent
 export type Scope = { order: number; back?: () => void; cur: Entry | null; last: Box | null; words?: string };
-export type Entry = { node: () => Node; acts: () => Acts; words: () => string; button: () => boolean; typed: boolean; scope: Scope; scroller: Scroller | null; ring: (on: boolean) => void };
+export type Entry = { node: () => Node; acts: () => Acts; words: () => string; button: () => boolean; typed: boolean; scope: Scope; scroller: Scroller | null; bar?: boolean; ring: (on: boolean) => void };
 
 let order = 0;
 export const newScope = (back?: () => void): Scope => ({ order: order++, back, cur: null, last: null });
@@ -119,7 +119,7 @@ class Layer {
       this.start(s);
     }, SETTLE);
   }
-  private start(s: Scope) {
+  private start(s: Scope, header = false) {
     const all = this.spots(s), v = this.window();
     const seen = all.filter((x) => x.box.y + x.box.h > 0 && x.box.y < v.height);
     // the same thing drawn afresh (a card whose words came in), wherever it now stands; else whatever is nearest to it
@@ -128,7 +128,8 @@ class Layer {
     const near = s.last && [...seen].sort((a, b) => far(a.box, s.last!) - far(b.box, s.last!))[0];
     if (near && far(near.box, s.last!) < 160) { this.put(near.it); return; }
     const page = seen.filter((x) => this.down(x.it) && backRank(x.it.words(), s !== ROOT) === null);
-    this.put((first(page) ?? first(seen))?.it ?? null);
+    // the header is over every page, so a page never opens on it: one still loading waits for what it is to show
+    this.put((first(page) ?? first(seen.filter((x) => header || !x.it.bar)))?.it ?? null);
   }
   /** A new page in the same scope: the next focus is its first control, not whatever stands where the last one did. */
   turned() {
@@ -140,7 +141,13 @@ class Layer {
 
   private move(dir: Dir, smooth: boolean) {
     const s = this.top(), cur = s.cur && this.entries.has(s.cur) ? s.cur : null, main = this.mainScroller(s);
-    if (!cur) { this.start(s); if (!s.cur && main) this.scroll(main, dir === "down" ? main.seen * 0.7 : dir === "up" ? -main.seen * 0.7 : 0, smooth); return; }
+    if (!cur) {
+      this.start(s);
+      const still = !s.cur && !(main && (dir === "up" || dir === "down") && this.more(main, dir));
+      if (still) { this.start(s, true); return; }              // nothing on the page, and no more of it: the header
+      if (!s.cur && main) this.scroll(main, dir === "down" ? main.seen * 0.7 : dir === "up" ? -main.seen * 0.7 : 0, smooth);
+      return;
+    }
     if ((dir === "left" || dir === "right") && cur.acts().adjust) { cur.acts().adjust!(dir === "right" ? 1 : -1); return; }
     const box = this.seat(cur.node(), cur.scroller);
     if (!box) { this.put(null); this.start(s); return; }

@@ -46,7 +46,7 @@ import { HowToOverlay, openHowTo, showHowToWith, type HowTo } from "./shared/ui/
 import MENU from "./modules/daemons-menu";                    // C-264: the menu bar's Help
 import { TabStrip } from "./shell/TabStrip";
 import { fingers, PadMenu, useButtons, useShellButtons } from "./shell/PadMenu";   // C-696
-import { PadHidden } from "./shared/pad/join";
+import { PadBar, PadHidden } from "./shared/pad/join";
 import { atLaunch, useHandheld } from "./state/padmode";
 import { Divider, Edge, LogsDivider, LogsEdge } from "./shell/panes";
 import { isBeside, useLogsPane, useSplitPane } from "./shell/split";
@@ -166,6 +166,7 @@ function Shell() {
       {companionAway ? <Edge side="right" putAway={putAway} /> : null}
       <YStack flex={(!beside && tab !== "game") || gameAway ? 1 : undefined} width={beside && !gameAway ? besideWidth : undefined}
               display={companionAway || alone ? "none" : "flex"}>
+        <PadBar>
         <YStack paddingTop={HEADER_TOP(inHand)} paddingHorizontal={20} borderBottomWidth={3} borderBottomColor={dayColour} backgroundColor="$color1">
           <XStack alignItems="center">
             <Text fontFamily="$mono" fontSize={13} letterSpacing={2} fontWeight="600" color="$color10">DAEMONS · companion</Text>
@@ -193,6 +194,7 @@ function Shell() {
           </XStack>
           <TabStrip tab={tab} setTab={pickTab} tabs={tabs} />
         </YStack>
+        </PadBar>
         {worn ? <AccentBand colours={worn.colours} /> : null}{/* C-349: the place's four colours, under the day's rule */}
         {beside ? <FoundBeside {...found} /> : null}
         {/* C-344: a sync no longer re-makes the page (it stays where it was); only the tab tapped again does */}

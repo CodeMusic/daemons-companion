@@ -6,6 +6,7 @@ import { LAYER, newScope, ROOT, type Acts, type Entry, type Node, type Scope, ty
 
 export const ScopeContext = createContext<Scope>(ROOT);
 const HiddenContext = createContext(false);
+const BarContext = createContext(false);
 const ScrollContext = createContext<Scroller | null>(null);
 
 /** A sheet, a dialog or an overlay: while it is open the buttons stay inside it, and B closes it (`back`, or the control in
@@ -24,6 +25,11 @@ export const PadHidden: (p: { hidden: boolean; children?: ReactNode }) => ReactN
   ? ({ hidden, children }) => <HiddenContext.Provider value={useContext(HiddenContext) || hidden}>{children}</HiddenContext.Provider>
   : ({ children }) => children;
 
+/** What stands over every page (the header and its tabs): the buttons reach it, but no page opens on it. */
+export const PadBar: (p: { children?: ReactNode }) => ReactNode = PAD_READY
+  ? ({ children }) => <BarContext.Provider value={true}>{children}</BarContext.Provider>
+  : ({ children }) => children;
+
 // the words on a control, for B: its label, or the text inside it
 function wordsIn(n: ReactNode, deep = 0): string {
   if (typeof n === "string" || typeof n === "number") return String(n);
@@ -38,18 +44,18 @@ const give = (ref: any, n: any) => { if (typeof ref === "function") ref(n); else
 /** Joins one control to the layer; gives back its ref and whether the ring is on it. */
 export function useJoin(on: boolean, acts: () => Acts, words: () => string, o: { typed?: boolean; button?: () => boolean } = {}) {
   const node = useRef<Node>(null), [ringed, setRinged] = useState(false);
-  const scope = useContext(ScopeContext), hidden = useContext(HiddenContext), scroller = useContext(ScrollContext);
+  const scope = useContext(ScopeContext), hidden = useContext(HiddenContext), scroller = useContext(ScrollContext), bar = useContext(BarContext);
   const now = useRef({ acts, words, button: o.button });
   now.current = { acts, words, button: o.button };
   const entry = useRef<Entry | null>(null);
   const typed = !!o.typed;
   useEffect(() => {
     if (!on || hidden) return;
-    const e: Entry = { node: () => node.current, acts: () => now.current.acts(), words: () => now.current.words(), button: () => now.current.button?.() ?? false, typed, scope, scroller, ring: setRinged };
+    const e: Entry = { node: () => node.current, acts: () => now.current.acts(), words: () => now.current.words(), button: () => now.current.button?.() ?? false, typed, scope, scroller, bar, ring: setRinged };
     entry.current = e;
     const leave = LAYER.join(e);
     return () => { leave(); entry.current = null; setRinged(false); };
-  }, [on, hidden, scope, scroller, typed]);
+  }, [on, hidden, scope, scroller, bar, typed]);
   return { node, ringed, entry };
 }
 
@@ -107,7 +113,8 @@ export function scrollable<C>(Raw: C): C {
     const size = across ? "width" : "height";
     return (
       <ScrollContext.Provider value={s}>
-        <R scrollEventThrottle={32} {...p} ref={(n: any) => { node.current = n; give(ref, n); }}
+        {/* every step, whatever the page asked: Android drops what comes sooner, the last one too, and `at` would stay short */}
+        <R {...p} scrollEventThrottle={16} ref={(n: any) => { node.current = n; give(ref, n); }}
            onLayout={(e: any) => { s.seen = e.nativeEvent.layout[size]; p.onLayout?.(e); }}
            onContentSizeChange={(w: number, h: number) => { s.whole = across ? w : h; p.onContentSizeChange?.(w, h); }}
            onScroll={(e: any) => { const n = e.nativeEvent; s.at = n.contentOffset[across ? "x" : "y"]; if (n.contentSize) s.whole = n.contentSize[size]; if (n.layoutMeasurement) s.seen = n.layoutMeasurement[size]; p.onScroll?.(e); }} />

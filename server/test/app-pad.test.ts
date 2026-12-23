@@ -1,4 +1,5 @@
 // C-696: the button focus's plain part: the next control in a direction, the first on a screen, and which one B means.
+import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
 // the app's own files, loaded by path: they are outside this package's types
@@ -55,9 +56,9 @@ describe("what B presses", () => {
 describe("the layer", () => {
   LAYER.window = () => ({ width: 800, height: 400 });
   const pressed: string[] = [];
-  const add = (name: string, b: Box, scope: Scope = ROOT, acts: Acts = {}, button = true, scroller: unknown = null) => {
+  const add = (name: string, b: Box, scope: Scope = ROOT, acts: Acts = {}, button = true, scroller: unknown = null, bar = false) => {
     const node = { getBoundingClientRect: () => ({ x: b.x, y: b.y, width: b.w, height: b.h }) };
-    const e = { node: () => node, acts: () => ({ press: () => { pressed.push(name); }, ...acts }), words: () => name, button: () => button, typed: false, scope, scroller, ring: () => {} };
+    const e = { node: () => node, acts: () => ({ press: () => { pressed.push(name); }, ...acts }), words: () => name, button: () => button, typed: false, scope, scroller, bar, ring: () => {} };
     return LAYER.join(e);
   };
   const tap = (k: string) => { LAYER.key(k, true); LAYER.key(k, false); };
@@ -88,6 +89,31 @@ describe("the layer", () => {
     real = scroller.at = sent.at(-1)!;                       // arrived: row 4 is on the screen
     expect(40 + 4 * 190 - real).toBeLessThan(400 - 60);
     undo.forEach((f: () => void) => f());
+  });
+  it("opens a page on the page, never on the header over it, and waits for a page still loading", async () => {
+    const undo = [add("what's new", { x: 600, y: 10, w: 90, h: 20 }, ROOT, {}, true, null, true), add("choose your game", { x: 20, y: 120, w: 200, h: 40 })];
+    LAYER.turned(); tap("a"); tap("a");                      // a page that is in no scroller (GAME)
+    expect(pressed.splice(0)).toEqual(["choose your game"]);
+    undo.pop()!();
+    LAYER.turned(); tap("a"); tap("a");                      // nothing on it yet: nothing is chosen, and nothing pressed
+    expect(pressed.splice(0)).toEqual([]);
+    undo.push(add("the first card", { x: 20, y: 150, w: 700, h: 60 }));   // it came in
+    await new Promise((r) => setTimeout(r, 130));
+    tap("a");
+    expect(pressed.splice(0)).toEqual(["the first card"]);
+    tap("up"); tap("a");                                     // the header is still reached from the page
+    expect(pressed.splice(0)).toEqual(["what's new"]);
+    undo.forEach((f) => f());
+  });
+  it("reaches the header on a page with nothing to press", () => {
+    const undo = [add("settings", { x: 700, y: 10, w: 30, h: 30 }, ROOT, {}, true, null, true)];
+    LAYER.turned(); tap("up"); tap("a");
+    expect(pressed.splice(0)).toEqual(["settings"]);
+    undo.forEach((f) => f());
+  });
+  it("hears every step of a page's scroll on Android, which never says the last one it held back", async () => {
+    const src = await readFile(new URL("../../app/shared/pad/join.tsx", import.meta.url), "utf8");
+    expect(src).toMatch(/<R \{\.\.\.p\} scrollEventThrottle=\{16\}/);   // after the page's own, which may be 100
   });
   it("gives a held A its long press, and not the press as well", async () => {
     const said: string[] = [];

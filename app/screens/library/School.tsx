@@ -1,6 +1,6 @@
 // The SCHOOL: its floors, the practice paper and the DIPLOMA. (C-753: out of Library.tsx.)
 import { useState } from "react";
-import { Button, Text, XStack, YStack } from "tamagui";
+import { Button, Text, XStack, YStack } from "../../shared/pad/controls";
 import { letterOf, reflow, SCHOOL } from "../../state/data";
 import { Profile, Progress, SchoolData } from "../../state/types";
 import { Action, Card, Eyebrow, Small } from "../../shared/ui/ui";

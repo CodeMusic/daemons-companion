@@ -13,10 +13,11 @@
 // comes, sings, and goes on its way: never caught, never a battle; kept (POST /api/play/summoned). C-485 (T-610): it
 // sings its whole line as it knows it, its words appearing as it sings them (Summoned.tsx).
 import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { Instrument as Buttons } from "../../shared/pad/Instrument";   // C-696
 import { Animated, Easing, Image, PanResponder, Platform, View } from "react-native";
 import { createAudioPlayer, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder,
          useAudioRecorderState, type AudioPlayer } from "expo-audio";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { previewQuery } from "../../state/preview";
 import { soundOf } from "../../sound/tuneSound";
 import { noteVoices, type NoteVoices } from "../../sound/noteVoices";
@@ -322,6 +323,7 @@ function Instrument({ p, song, keyAt, onKey, onSongs }: { p: PlayData; song: Son
       </XStack>
       {coming ? <Summoned key={`${coming.species}`} coming={coming} onNote={risen} onGone={gone} /> : null}{/* C-485 */}
       {/* the instrument */}
+      <Buttons label={`the ${NAME}`} at={next >= 0 ? next : 0} onSound={(d) => (harp ? pluck(d, H * 0.4) : setHole(d))} onHush={() => { if (!harp) setHole(null); }}>
       <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: H, borderRadius: 8, backgroundColor: "#1d2026", overflow: "hidden" }}
             {...(harp ? harpTouch : flutePan.panHandlers)}>
         {harp ? Array.from({ length: 8 }, (_, d) => (
@@ -345,6 +347,7 @@ function Instrument({ p, song, keyAt, onKey, onSongs }: { p: PlayData; song: Son
         {came ? <Came species={came.species} ms={came.ms} top={H * 0.1} /> : null}
         {floats.map((f) => <Floating key={f.id} pcAt={f.pcAt} x={f.x} y={f.y} onDone={() => setFloats((all) => all.filter((o) => o.id !== f.id))} />)}
       </View>
+      </Buttons>
       {!harp ? (
         <XStack alignItems="center" gap={8}>
           <Text fontFamily="$mono" fontSize={11} letterSpacing={1} color="$color10">BREATH</Text>

@@ -8,7 +8,7 @@
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { byWeek, dayColour, dayName, stampOf, MAX_TURNS, MIN_TURNS, PROMPT_MOST } from "../../../server/src/damagotchi/dialogue";
 import { apiLater, apiLive, ON_PHONE } from "../../platform/net";
 import { readingVoice, voiceExt } from "../../platform/voiceFile";

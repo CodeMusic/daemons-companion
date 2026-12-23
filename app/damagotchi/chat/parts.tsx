@@ -1,7 +1,9 @@
 // C-795: CHAT's small keys, in the conversation's own colours. Each is at least 44 points to a finger.
 import type { ReactNode } from "react";
-import { ActivityIndicator, PixelRatio, Platform, Pressable, View } from "react-native";
-import { Text, XStack, YStack, type TextProps } from "tamagui";
+import { ActivityIndicator, PixelRatio, Platform, View } from "react-native";
+import { Pressable } from "../../shared/pad/native";
+import { type TextProps } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { GROWS_TO, lastLineRoom } from "../../shared/ui/chatSize";
 import { useColours } from "./useRoom";
 

@@ -16,7 +16,9 @@ vi.mock("../../app/state/dev", () => ({ devRoute: () => null, onSession: () => {
 // the phone-only modules net.ts require()s
 const load = (Module as any)._load;
 const PHONE = { handheld: null, meeting: null, keepInStep: async () => {}, dropCopy: () => {}, forgetKeys: async () => {}, fromCopy: () => null };
-(Module as any)._load = function (name: string, ...rest: unknown[]) { return /^\.\/(handheld|beacon|local|vault)$/.test(name) ? PHONE : load.call(this, name, ...rest); };
+// C-696: an Android phone carries a daemon by an id of its own too (widget.ts), with no widget to draw
+const WIDGET = { widgetId: async () => null, shareWithWidget: async () => {}, redrawWidget: () => {}, hostAlone: async () => {}, drawAlone: async () => {}, keepForLater: () => {} };
+(Module as any)._load = function (name: string, ...rest: unknown[]) { return name === "./widget" ? WIDGET : /^\.\/(handheld|beacon|local|vault)$/.test(name) ? PHONE : load.call(this, name, ...rest); };
 
 const file = new URL("../../app/platform/net.ts", import.meta.url).pathname;
 async function net(os: string): Promise<any> {

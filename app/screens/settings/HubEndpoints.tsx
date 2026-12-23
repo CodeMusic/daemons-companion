@@ -2,7 +2,7 @@
 // its chain: the Tiiny first, then these in the order given, then the house's boards, then n8n. A key is sent once and
 // never shown again. Shown on the phone and the site alike (THE MIND card, Mind.tsx). Every word DRAFT.
 import { useEffect, useState } from "react";
-import { Input, Text, XStack, YStack } from "tamagui";
+import { Input, Text, XStack, YStack } from "../../shared/pad/controls";
 import { atHome } from "../../platform/endpoint";
 import { api } from "../../platform/net";
 import { Action, Choice, Eyebrow, Small, useHeld } from "../../shared/ui/ui";

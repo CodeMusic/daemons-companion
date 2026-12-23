@@ -2,7 +2,7 @@
 // tab there would be the section for goals as well as some new sections"): JOURNEY, where GOALS was -- its sections in a
 // row, GOALS first (the one goal, its steps, WALKING) and the JOURNAL. A new section is one more pair in SECTIONS.
 import { useState } from "react";
-import { YStack } from "tamagui";
+import { YStack } from "../shared/pad/controls";
 import { Segments } from "../shared/ui/ui";
 import { GoalsScreen } from "./Goals";
 import { JournalSection } from "./Journal";

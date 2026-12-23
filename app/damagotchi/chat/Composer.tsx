@@ -1,7 +1,8 @@
 // C-795: the box a message is written in. What is in it is the conversation's draft, kept until it is sent. Every word DRAFT.
 import { useEffect, useRef } from "react";
-import { ActivityIndicator, Platform, TextInput, useWindowDimensions } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { ActivityIndicator, Platform, useWindowDimensions } from "react-native";
+import { TextInput } from "../../shared/pad/native";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { ON_PHONE } from "../../platform/net";
 import { GROWS_TO } from "../../shared/ui/chatSize";
 import { saidBy } from "../../state/chatWords";

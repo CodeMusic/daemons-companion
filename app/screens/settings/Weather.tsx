@@ -1,6 +1,6 @@
 // The place whose weather the daemons feel. (C-753: out of Settings.tsx.)
 import { useEffect, useState } from "react";
-import { Input, Text, XStack } from "tamagui";
+import { Input, Text, XStack } from "../../shared/pad/controls";
 import { api } from "../../platform/net";
 import { Action, Card, Eyebrow, Pending, Small } from "../../shared/ui/ui";
 

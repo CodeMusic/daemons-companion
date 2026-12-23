@@ -1,0 +1,75 @@
+# C-696: the Android app (the Retroid Pocket 5 first), built by GitHub, since no Mac of the house has Android's tools. The
+# app is an artifact of the run, `daemons-android`: ./bindCompanion.sh retroid fetches the newest and installs it over USB.
+# Then it is started in an emulator at the Retroid's shape, paired with a made-up companion and pressed with a gamepad's
+# buttons, and what it looked like is the artifact `daemons-android-look`. No secret, and no write to the repository.
+# Signed with the public debug key of Expo's template: fine for one's own device, never for a shop (docs/RETROID.md).
+name: android
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "server/src/**", ".github/workflows/android.yml", ".github/android-look.sh"]
+  pull_request:
+    paths: ["app/**", ".github/workflows/android.yml", ".github/android-look.sh"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: "android-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            app/package-lock.json
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17, cache: gradle }
+      - run: npm ci --no-audit --no-fund
+        working-directory: server
+      - run: npm ci --no-audit --no-fund
+        working-directory: app
+      - run: npx expo prebuild --platform android --no-install
+        working-directory: app
+        env: { CI: 1 }
+      - name: build
+        working-directory: app/android
+        run: |
+          export EXPO_PUBLIC_BUILD="$(git rev-parse --short=7 HEAD) $(date -u +%Y-%m-%d)"
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon --console=plain
+      - run: cp app/android/app/build/outputs/apk/release/app-release.apk daemons.apk && ls -l daemons.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: daemons-android, path: daemons.apk, retention-days: 30 }
+  look:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+        working-directory: server
+      - run: npm ci --no-audit --no-fund --ignore-scripts      # the server's tsconfig extends Expo's
+        working-directory: app
+      - uses: actions/download-artifact@v4
+        with: { name: daemons-android }
+      - name: let the emulator use the machine's own virtualization
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33                                        # Android 13, the Retroid Pocket 5's
+          arch: x86_64
+          target: google_apis                                  # its web view is new enough for the game's page
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: bash .github/android-look.sh
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: daemons-android-look, path: look, retention-days: 30 }

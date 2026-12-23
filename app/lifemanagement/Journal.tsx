@@ -5,8 +5,8 @@
 // READ THE SIGNS on any entry or chapter: its symbols read through the four books (server/src/psyche/signs.ts).
 // Every word here is DRAFT.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TextInput } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { TextInput } from "../shared/pad/native";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { api, ON_PHONE } from "../platform/net";
 import { useVoiceState, wholeVoice } from "../platform/rendering";
 import { VoiceButton } from "../shared/ui/voiceButton";

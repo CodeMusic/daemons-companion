@@ -8,7 +8,7 @@
 // The decks' dawn readings, the mending at DAEMON TOWER and BALANCE come later (C-297's row).
 import { useEffect, useState, type ReactNode } from "react";
 import { Cards } from "../ui/cards";   // C-313: the dawn readings, its own deck
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../pad/controls";
 import { EMERALD, goldBreathOf } from "../../../server/src/psyche/witching";
 import { SCREEN } from "../../state/data";
 import { Art, Small } from "../ui/ui";

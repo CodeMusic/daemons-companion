@@ -1,7 +1,7 @@
 // C-795: one message, and its answer -- or the dots while it is thought about, or why it was not answered. Every word DRAFT.
 import { memo, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Animated, Platform } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { chatSound, speak } from "../../platform/chatVoice";
 import { canCopy, copyWords } from "../../platform/copy";
 import { answeredBy, drawnAs, saidBy } from "../../state/chatWords";
@@ -11,7 +11,7 @@ import { SpeakKey, WordKey, Words } from "./parts";
 import { useColours } from "./useRoom";
 import { useCalm } from "./Shrink";
 
-const DEVICE = Platform.OS === "ios" && Platform.isPad ? "iPad" : "iPhone";
+const DEVICE = Platform.OS === "ios" && Platform.isPad ? "iPad" : Platform.OS === "android" ? "handheld" : "iPhone";
 
 type Props = {
   turn: Turn; daemon: number; species: number; name: string;

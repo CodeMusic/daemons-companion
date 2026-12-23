@@ -3,7 +3,7 @@
 // at its top as a wall calendar hangs, the day of the month large in the day's colour with a thin outline in the month's,
 // and the month's three letters centred at the bottom in the outline colour. Tapped, it opens THE CALENDAR (C-354).
 import { Platform, View } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../pad/controls";
 import { mix, NIGHT, PAPER } from "./pixels";
 import { useDark } from "../../state/look";
 

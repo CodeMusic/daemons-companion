@@ -41,7 +41,7 @@ class Meeting {
   nudge() { this.tick(); }
 
   private async tick() {
-    if (this.busy) return;
+    if (this.busy || !Beacon) return;                          // C-696: nothing to advertise with
     this.busy = true;
     try {
       const b = await this.api!<{ meet: boolean; species: number | null; ours: string[] }>("/api/beacons");
@@ -52,7 +52,7 @@ class Meeting {
         this.tag = Array.from({ length: 8 }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("");
         this.tagAt = Date.now();
         this.beaconUuid = `${PREFIX}${b.species.toString(16).padStart(4, "0")}-${this.tag}0001`;
-        if (!this.burstTimer) Beacon.start(this.beaconUuid);
+        if (!this.burstTimer) Beacon?.start(this.beaconUuid);
         this.on = true;
         await this.api!("/api/device/beacon", { peer: this.tag }).catch(() => {});
       }
@@ -61,7 +61,7 @@ class Meeting {
     finally { this.busy = false; }
   }
 
-  private stop() { if (this.on) { Beacon.stop(); this.on = false; } this.casting && this.stopScan(); }
+  private stop() { if (this.on) { Beacon?.stop(); this.on = false; } this.casting && this.stopScan(); }
 
   // One scan serves both: beacons go to `found` for the meeting's listen, broadcast pieces to the gatherer.
   private onDevice = (uuids: string[]) => {
@@ -110,10 +110,10 @@ class Meeting {
     this.burstTimer = setInterval(() => {
       if (Date.now() > until) {
         clearInterval(this.burstTimer!); this.burstTimer = null;
-        if (this.on && this.beaconUuid) Beacon.start(this.beaconUuid); else Beacon.stop();
+        if (this.on && this.beaconUuid) Beacon?.start(this.beaconUuid); else Beacon?.stop();
         return;
       }
-      Beacon.start(pieces[at++ % pieces.length]);
+      Beacon?.start(pieces[at++ % pieces.length]);
     }, 200);
   }
 

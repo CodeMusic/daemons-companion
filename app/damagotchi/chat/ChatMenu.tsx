@@ -1,7 +1,9 @@
 // C-795: a conversation's own menu: the player's picture, and the conversation deleted. Every word DRAFT.
 import { useState, type ReactNode } from "react";
-import { Pressable, ScrollView, View } from "react-native";
-import { Text, YStack } from "tamagui";
+import { View } from "react-native";
+import { PadScope } from "../../shared/pad/join";   // C-696
+import { Pressable, ScrollView } from "../../shared/pad/native";
+import { Text, YStack } from "../../shared/pad/controls";
 import { canPick, dropPicture, pickPicture, usePicture } from "../../platform/playerPicture";
 import { whyNot } from "../../state/chatWords";
 import { useColours } from "./useRoom";
@@ -18,6 +20,7 @@ export function ChatMenu({ name, canDelete, busy, bottom, onDelete, onClose }: P
   const pick = () => go(pickPicture, () => "That picture could not be used. Choose another.");
   const remove = () => go(onDelete, (e) => `Nothing was deleted. ${whyNot(e as Error, name, false)}`);
   return (
+    <PadScope back={sure || doing ? undefined : onClose}>
     <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, justifyContent: "flex-end", zIndex: 2 }} accessibilityViewIsModal onAccessibilityEscape={onClose} role="dialog" aria-modal>
       <Pressable accessibilityLabel="Close" accessibilityRole="button" onPress={doing ? undefined : onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.45)" }} />
       <ScrollView style={{ flexGrow: 0, maxHeight: "80%", width: "100%", maxWidth: 560, alignSelf: "center", backgroundColor: c.page, borderTopLeftRadius: 18, borderTopRightRadius: 18 }}
@@ -38,6 +41,7 @@ export function ChatMenu({ name, canDelete, busy, bottom, onDelete, onClose }: P
         </>)}
       </ScrollView>
     </View>
+    </PadScope>
   );
 }
 

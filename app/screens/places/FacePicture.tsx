@@ -1,5 +1,5 @@
 // A watch's face, drawn small. (C-753: out of Places.tsx.)
-import { Text, YStack } from "tamagui";
+import { Text, YStack } from "../../shared/pad/controls";
 import { Carried } from "../../state/types";
 import { Art } from "../../shared/ui/ui";
 

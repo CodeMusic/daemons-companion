@@ -7,7 +7,7 @@ import { placeOf, setPlace } from "./place";
 
 export const me = () => placeOf<string>("mind.me", "");
 export const setMe = (name: string) => setPlace("mind.me", name.trim().slice(0, 40) || null);
-export const deviceName = () => (!ON_PHONE ? "the site" : Platform.OS === "ios" && (Platform as { isPad?: boolean }).isPad ? "iPad" : "iPhone");
+export const deviceName = () => (!ON_PHONE ? "the site" : Platform.OS === "ios" && (Platform as { isPad?: boolean }).isPad ? "iPad" : Platform.OS === "android" ? "handheld" : "iPhone");
 export async function whoAmI(): Promise<string> {
   if (me()) return me();
   try { const t = (await api<{ trainer?: string }>("/api/self?length=short")).trainer?.trim(); if (t) { setMe(t); return t; } } catch { /* below */ }

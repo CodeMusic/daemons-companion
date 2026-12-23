@@ -17,8 +17,9 @@
 // SET UP ›, which opens its steps here (server/data/whatsnew_setup.json, copied into the notes by whatsnew.py), with
 // its manual in HOW TO PLAY and its wiki page a tap away.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Linking, ScrollView } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Linking } from "react-native";
+import { ScrollView } from "../pad/native";
+import { Text, XStack, YStack } from "../pad/controls";
 import { NOTES, stepText, wikiUrl, type BuildNotes, type Digest, type Section } from "../../../server/src/site/whatsnew";
 import { api, SERVER } from "../../platform/net";
 import type { Which } from "../../state/manual";

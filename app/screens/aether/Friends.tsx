@@ -3,7 +3,7 @@
 // be shared with them by name (its page, WHO IT IS SHARED WITH). A friend from outside the household
 // reaches it on THE AETHER's site, by a passkey (C-613). Every word DRAFT.
 import { useCallback, useEffect, useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { enterInvite, friendsNow, makeInvite, revokeFriend, type Friend, type FriendsNow } from "../../platform/aether";
 import { notYet } from "../../platform/hoard";
 import { Action, Card, Entry, Eyebrow, Small, whenSaid } from "../../shared/ui/ui";

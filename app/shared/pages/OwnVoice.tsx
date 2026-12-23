@@ -10,7 +10,7 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Platform, StyleSheet, Text, View } from "react-native";
-import { YStack } from "tamagui";
+import { YStack } from "../pad/controls";
 import type { Drawn, Patch } from "../../../server/src/damagotchi/expressions";
 import { apiLater, ON_PHONE } from "../../platform/net";
 import { readingVoice, voiceExt } from "../../platform/voiceFile";

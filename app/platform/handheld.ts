@@ -8,6 +8,7 @@
 //
 // Away from the companion, nothing is lost: the board's last state is handed back to it so it stays linked, and what
 // it did (a step ticked, a routine run) waits on the phone and goes up, in order, when the companion answers again.
+import { PermissionsAndroid, Platform } from "react-native";
 import { BleManager, Device, State, Subscription } from "react-native-ble-plx";
 import * as SecureStore from "expo-secure-store";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
@@ -47,6 +48,14 @@ async function sayOnPhone(mp3Base64: string) {
 const utf8 = new TextEncoder(), text = new TextDecoder();
 const toB64 = (s: string) => { let b = ""; for (const c of utf8.encode(s)) b += String.fromCharCode(c); return btoa(b); };
 const fromB64 = (s: string) => text.decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
+
+// C-696: iOS asks for Bluetooth by itself the first time; Android waits to be asked
+async function askAndroid() {
+  const P = PermissionsAndroid.PERMISSIONS;
+  const want = Number(Platform.Version) >= 31 ? [P.BLUETOOTH_SCAN, P.BLUETOOTH_CONNECT] : [P.ACCESS_FINE_LOCATION];
+  const said = await PermissionsAndroid.requestMultiple(want);
+  if (want.some((w) => said[w] !== PermissionsAndroid.RESULTS.GRANTED)) throw new Error("The app may not use Bluetooth. Allow it in Settings, Apps, DAEMONS, Permissions.");   // DRAFT
+}
 
 class Link {
   private ble: BleManager | null = null;
@@ -88,7 +97,8 @@ class Link {
     return this.ready();
   }
 
-  private ready(): Promise<BleManager> {
+  private async ready(): Promise<BleManager> {
+    if (Platform.OS === "android") await askAndroid();       // C-696
     const ble = this.manager();
     return new Promise((ok, fail) => {
       const give = setTimeout(() => { sub.remove(); fail(new Error("Bluetooth did not start. Try again in a moment.")); }, 15000);

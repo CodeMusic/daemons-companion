@@ -3,8 +3,8 @@
 // and the daemon eats with you (the same FEED as anywhere). A meal logged by mistake can be taken back that day
 // (server/src/lifemanagement/recipes.ts). Every word DRAFT.
 import { useState } from "react";
-import { TextInput } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { TextInput } from "../shared/pad/native";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { api, ALONE } from "../platform/net";
 import { useApi } from "../platform/useApi";
 import { Action, Card, Entry, Eyebrow, Pending, Small } from "../shared/ui/ui";

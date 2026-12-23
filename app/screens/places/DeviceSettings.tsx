@@ -1,5 +1,5 @@
 // The settings every device shares. (C-753: out of Places.tsx.)
-import { Text, YStack } from "tamagui";
+import { Text, YStack } from "../../shared/pad/controls";
 import { setPalette } from "../../state/look";
 import { api } from "../../platform/net";
 import { DeviceSettings } from "../../state/types";

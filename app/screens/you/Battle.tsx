@@ -2,7 +2,7 @@
 // battle (the household's devices, and the players on the exchange), and a request on its way. The battle itself, and a
 // request to this device, show over every screen (ui/battle.tsx). Every word DRAFT.
 import { useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { Action, Art, Card, Eyebrow, Pending, Small, useInk } from "../../shared/ui/ui";
 import { useArena } from "../../shared/ui/battle";
 import { act, arenaError, untilSaid, whereSaid } from "../../platform/battle";

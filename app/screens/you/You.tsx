@@ -1,7 +1,7 @@
 // YOU -- the trainer card, MARKS and ROOTS, the region maps, GROVES, GAME EVENTS. (C-157: out of App.tsx.)
 import { useMemo, useState } from "react";
 import { Image, View } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { GROVES, lessonParas, MARK_ART, MARKS, onNight, PLAYER_ART, REGIONS, rgbOf, rootOfMark } from "../../state/data";
 import { useDark } from "../../state/look";
 import { Profile, Progress, RegionsData, Wis } from "../../state/types";

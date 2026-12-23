@@ -3,7 +3,7 @@
 // group; under it each task has its own switch and a note on what it is. Off, a task is still done, told once plainly.
 // One setting for the household, kept by the hub (server/src/machine/perspective.ts). Every word DRAFT.
 import { useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { api } from "../../platform/net";
 import { useApi } from "../../platform/useApi";
 import { Card, Choice, Eyebrow, Small } from "../../shared/ui/ui";

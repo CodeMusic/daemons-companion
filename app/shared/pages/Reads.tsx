@@ -5,7 +5,7 @@
 // seen misread stays, says it was the mend, and counts with the calm; a week with none answered and the daemon wears a
 // mask in the den and stops sending them, until one is (server/src/psyche/intuition.ts).
 import { useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../pad/controls";
 import { useSubtleInk } from "../../state/look";
 import { ReadHow, Reads } from "../../state/types";
 import { Card, Eyebrow, Small, whenSaid } from "../ui/ui";

@@ -4,7 +4,7 @@
 // when, changes that, marks it PROTECTED (never cleaned up to make room) and removes it, behind a second tap. Someone
 // else's says whose it is, and is never offered to be removed. Every word DRAFT.
 import { useState } from "react";
-import { Text, TextArea, XStack, YStack } from "tamagui";
+import { Text, TextArea, XStack, YStack } from "../../shared/pad/controls";
 import { looksOf, sizeSaid, type Place } from "../../../server/src/hoard/rules";
 import { carryFile, changeFile, make, notYet, onceOnly, removeFile, saveOriginal, type Held, type Making, type Voice } from "../../platform/hoard";
 import { ON_PHONE } from "../../platform/net";

@@ -2,7 +2,7 @@
 // ring for each kind of work, and AN ENDPOINT of the player's own, called from this phone (C-280 (3)). Replaces C-280's
 // THIS PHONE'S MIND toggle. Every word DRAFT.
 import { useEffect, useState } from "react";
-import { Input, Text, XStack, YStack } from "tamagui";
+import { Input, Text, XStack, YStack } from "../../shared/pad/controls";
 import { meshTalk, RINGS, ringOf, sense, setRing, trailSaid, type Kind, type Ring, type Sense } from "../../platform/mesh";
 import { atHome, endpoint, endpointModels, endpointThink, forgetEndpoint, keepEndpoint } from "../../platform/endpoint";
 import { api, ON_PHONE } from "../../platform/net";

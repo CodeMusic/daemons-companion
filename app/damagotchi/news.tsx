@@ -1,6 +1,6 @@
 // What has just happened, as a line at the top of the app. (C-753: out of Daemon.tsx.)
 import { useEffect, useState } from "react";
-import { Text, XStack } from "tamagui";
+import { Text, XStack } from "../shared/pad/controls";
 import { castLine } from "../state/data";
 import { api, ON_PHONE } from "../platform/net";
 import { Cast } from "../state/types";

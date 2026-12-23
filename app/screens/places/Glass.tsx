@@ -5,8 +5,8 @@
 // glasses show for a few seconds. The preview draws what the glasses should be showing, from the same state. A note's
 // title is its first line: the editor tints that line, and renaming is editing it. Every word DRAFT.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, TextInput } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Pressable, TextInput } from "../../shared/pad/native";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { api, HANDHELD } from "../../platform/net";
 import { oneAtATime } from "../../platform/useApi";   // C-802
 import type { Carried, DeviceRow, Life, Today } from "../../state/types";

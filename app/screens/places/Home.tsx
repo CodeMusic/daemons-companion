@@ -1,6 +1,6 @@
 // HOME -- Home Assistant's rooms, each a tap, and the house asked in words (C-139); its settings card. (C-157: out of App.tsx.)
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Input, Text, XStack, YStack } from "tamagui";
+import { Input, Text, XStack, YStack } from "../../shared/pad/controls";
 import { api, apiLive, ON_PHONE, SITE_HOME } from "../../platform/net";
 import { HomeSettings, HomeView, Thing } from "../../state/types";
 import { Action, Card, Choice, Eyebrow, Pending, Small } from "../../shared/ui/ui";

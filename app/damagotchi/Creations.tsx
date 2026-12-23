@@ -5,8 +5,9 @@
 // as it passes), a tap on the cover for the spectrum; DRIFT DOWN and its beats; EXPORT as MP3, with or without DRIFT
 // DOWN, or as PulseEntrain's .imedx. Every word DRAFT.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Image, Pressable, View } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Image, View } from "react-native";
+import { Pressable } from "../shared/pad/native";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { api, TOKEN } from "../platform/net";
 import { adoptOld, coverUri, thumbUri, exportFile, keep, letGo, mine, mineSet, onMine, type Creation, type Kept } from "../platform/creations";
 import { driftOf, stageAt } from "../sound/binaural";

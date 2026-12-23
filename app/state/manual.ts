@@ -27,6 +27,13 @@ export const manualUrl = (w: Which = "player") => DOCS + PDF[w];
 export type Manual = { uri: string; release: string | null; etag: string | null; size: number; at: string };
 
 export const manualDir = () => new Directory(Paths.document, "manual");
+// C-696: a page beside the books (Android's reader), which may read them: its address
+export function writeBeside(name: string, html: string): string {
+  const f = new File(manualDir(), name);
+  if (!f.exists) f.create();
+  f.write(html);
+  return f.uri;
+}
 const pdfFile = (w: Which) => new File(manualDir(), PDF[w]);
 const infoFile = (w: Which) => new File(manualDir(), INFO[w]);
 function put(f: File, bytes: Uint8Array | string) { if (!f.exists) f.create(); f.write(bytes); }

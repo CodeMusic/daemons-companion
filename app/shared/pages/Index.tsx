@@ -2,7 +2,7 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { readingVoice, voiceExt } from "../../platform/voiceFile";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../pad/controls";
 import { api, apiLater, ON_PHONE } from "../../platform/net";
 import { Index, Reading, Spoken } from "../../state/types";
 import type { Telling } from "./OwnVoice";

@@ -15,7 +15,7 @@
 // Every word DRAFT.
 import { useCallback, useEffect, useState } from "react";
 import { canTellPosition, positionNow, positionSaid, type Position } from "../../platform/position";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { api } from "../../platform/net";
 import { Action, Art, Card, Choice, Entry, Eyebrow, Small, whenSaid } from "../../shared/ui/ui";
 

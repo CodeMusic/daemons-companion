@@ -2,7 +2,7 @@
 // journal -- every night a watch told the companion, the newest first: the dream the daemon had (the hub's telling when
 // it wrote one, otherwise the companion's own words), how long and how still the night was, and whether it was tucked in.
 import { useState } from "react";
-import { Button, Text, XStack, YStack } from "tamagui";
+import { Button, Text, XStack, YStack } from "../shared/pad/controls";
 import { View } from "react-native";
 import { api } from "../platform/net";
 import { Action, Art, Card, Eyebrow, Small, whenSaid } from "../shared/ui/ui";

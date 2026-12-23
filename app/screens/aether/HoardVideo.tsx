@@ -4,7 +4,7 @@
 // that carries the words itself, which is offered only when no picture has words of yours or a daemon speaking; a
 // title; and it is queued with the other JOBS. The hub makes it; nothing is made or spoken here. Every word DRAFT.
 import { useState } from "react";
-import { Text, TextArea, XStack, YStack } from "tamagui";
+import { Text, TextArea, XStack, YStack } from "../../shared/pad/controls";
 import { looksOf } from "../../../server/src/hoard/rules";
 import { make, notYet, onceOnly, SCENES_MOST, speaks, type Held, type Music, type Scene } from "../../platform/hoard";
 import { Action, Card, Choice, Entry, Eyebrow, Small } from "../../shared/ui/ui";

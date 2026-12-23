@@ -277,8 +277,9 @@ export type HandheldNow = import("./handheld").Handheld;
 // C-15: the phone meets others nearby (beacon.ts) -- only on the phone, which can advertise and listen
 export const MEETING: typeof import("./beacon").meeting | null = ON_PHONE ? require("./beacon").meeting : null;
 
-// C-100: the daemon on the home screen (widget.ts, targets/widget) -- an iOS widget, so only on the iPhone
-export const WIDGET: typeof import("./widget") | null = Platform.OS === "ios" ? require("./widget") : null;
+// C-100: the daemon on the home screen (widget.ts, targets/widget) -- an iOS widget; C-696: on Android there is none
+// to draw, and widget.ts keeps only what the app needs of it there: this phone's own id, so its daemon is the one it carries
+export const WIDGET: typeof import("./widget") | null = Platform.OS === "ios" || Platform.OS === "android" ? require("./widget") : null;
 
 // C-111: the companion's own rules on the phone, for a phone hosting on its own
 export const LOCAL: typeof import("./local") | null = ON_PHONE ? require("./local") : null;

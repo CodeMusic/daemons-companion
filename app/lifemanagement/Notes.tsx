@@ -4,8 +4,8 @@
 // choose KEPT IN THE HOARD as a text file of your own. C-629: a note is written in WORDS or EMOJI ALONE (Tongue.tsx).
 // server/src/lifemanagement/notes.ts keeps the rules. Every word DRAFT.
 import { useState } from "react";
-import { TextInput } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { TextInput } from "../shared/pad/native";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { pickFiles, textOf } from "../platform/files";
 import { api, ALONE } from "../platform/net";
 import { useApi } from "../platform/useApi";

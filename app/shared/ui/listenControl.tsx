@@ -1,7 +1,8 @@
 // LISTEN, HUSH and SING: the control every voice and song is started and stopped with (C-752: out of shared/pages/Index.tsx,
 // so the book recordings and a daemon's own song no longer import a page for it).
 import { View } from "react-native";
-import { Spinner, Text, XStack, YStack } from "tamagui";
+import { Spinner } from "tamagui";
+import { Text, XStack, YStack } from "../pad/controls";
 
 // LISTEN (a play mark in a ring), the spinner with its stop square, and HUSH -- each a ring and a word, so the control
 // keeps its place and its size as it changes.

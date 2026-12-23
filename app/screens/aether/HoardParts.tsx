@@ -4,7 +4,7 @@
 // of a making, and the JOBS as a page watches them. Every word DRAFT.
 import { useEffect, useState } from "react";
 import { Platform, Share as Sheet } from "react-native";
-import { Input, Text, XStack, YStack } from "tamagui";
+import { Input, Text, XStack, YStack } from "../../shared/pad/controls";
 import { minutesOf, MOST_MINUTES, type Share } from "../../../server/src/hoard/rules";
 import { friendsNow, type Friend } from "../../platform/aether";
 import { linkOf, onJobs, type Held, type Job, type JobsNow } from "../../platform/hoard";

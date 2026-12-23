@@ -3,7 +3,7 @@
 // now and how far along it is; then the rest in their order; then what was made lately. Yours can be stopped, and one
 // that failed says why and can be tried again. Read again every three seconds while one is waiting or being made
 // (platform/hoard.ts), and not otherwise. Every word DRAFT.
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { againJob, live, stopJob, type Job, type JobsNow } from "../../platform/hoard";
 import { Action, Card, Eyebrow, Small, whenSaid } from "../../shared/ui/ui";
 import { Bar } from "./HoardParts";

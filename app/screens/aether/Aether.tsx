@@ -10,7 +10,7 @@
 // PLACES no longer has THE HOARD's card: it is here. A phone hosting on its own has no hub, and so no AETHER. Every
 // word DRAFT.
 import { useCallback, useEffect, useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { looksOf, sizeSaid, type Looks } from "../../../server/src/hoard/rules";
 import { filesOf, notYet, type Held } from "../../platform/hoard";
 import { ALONE } from "../../platform/net";

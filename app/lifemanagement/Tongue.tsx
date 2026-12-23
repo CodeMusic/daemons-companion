@@ -4,7 +4,7 @@
 // keyboard's side (any emoji the phone's own keyboard has is welcome too), and an emoji entry shown as its ideas.
 // server/src/lifemanagement/tongues.ts keeps the rules. Every word DRAFT.
 import { useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { EMOJI_ROWS, hasEmoji, ideasOf, type Tongue } from "../../server/src/lifemanagement/tongues";
 
 export const TONGUE_WORDS = {   // DRAFT, every one

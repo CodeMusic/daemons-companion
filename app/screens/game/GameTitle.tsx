@@ -5,8 +5,9 @@
 // UPDATE when a new release is out, the TESTING BUILD (C-216) when there is one, and ANOTHER GAME. PLAY starts the
 // emulator, so it feels like the game simply starting. The title's art is the game's own (art/title/). Every word DRAFT.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Image, Pressable, View, useWindowDimensions } from "react-native";
-import { Text, YStack } from "tamagui";
+import { Animated, Easing, Image, View, useWindowDimensions } from "react-native";
+import { Pressable } from "../../shared/pad/native";
+import { Text, YStack } from "../../shared/pad/controls";
 import title from "../../../server/data/art/title/title.json";
 
 const NOTES = require("../../../server/data/art/play_notes.png");   // the game's note heads: 16x16 each, C..B, one above the next

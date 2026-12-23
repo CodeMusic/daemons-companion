@@ -5,7 +5,7 @@
 // size still easy to read -- and only past that does it scroll. Each tab keeps the room its word needs and the rest is
 // shared out evenly between them, so a phone's row breathes the way six did.
 import { useRef, useState } from "react";
-import { ScrollView, Text, XStack, YStack } from "tamagui";
+import { ScrollView, Text, XStack, YStack } from "../shared/pad/controls";
 import { SHOWN_TABS, TABS } from "../state/types";
 
 export function TabStrip({ tab, setTab, tabs = SHOWN_TABS }: { tab: (typeof TABS)[number]; setTab: (t: (typeof TABS)[number]) => void;

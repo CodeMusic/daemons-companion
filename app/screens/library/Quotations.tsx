@@ -16,7 +16,7 @@
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, View } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { CHORUS, keySignature, noteColours, SONGS, spell, withChorus, wordsOf, wordsSung, type SongPart, type SungWord } from "../../../server/src/damagotchi/ownsong";
 import type { BookForm, BookLine, BookSection, QuotationsBook as BookT } from "../../../server/src/library/quotations";
 import { SongStaff, SongStaves, useSinging, type SongAt } from "../../shared/ui/staff";

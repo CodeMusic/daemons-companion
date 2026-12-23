@@ -1,6 +1,6 @@
 // YOUR DEVICES: each one, what it carries and how it is linked. (C-753: out of Places.tsx.)
 import { useEffect, useState } from "react";
-import { Input, Text, XStack, YStack } from "tamagui";
+import { Input, Text, XStack, YStack } from "../../shared/pad/controls";
 import { KIND_NAMES } from "../../state/data";
 import { DeviceSprite, lookFor, makerOf, MAKERS } from "../../art/deviceSprites";
 import { remember, remembered } from "../../platform/remember";

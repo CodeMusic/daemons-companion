@@ -1,7 +1,7 @@
 // C-350: SETTINGS' THEME tab -- light or dark (C-144), the day's palette (C-90), the accents from the game (C-349) and the
 // hemisphere a month's season turns by (C-355). Every new word DRAFT.
 import { useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { LOOK, Look, setLook, setPalette } from "../../state/look";
 import { ACCENT_PLACES } from "../../tamagui.config";
 import { type AccentMode, type HemisphereSetting, sameAccent, setAccent, setHemisphere, useAccentSetting, useUnlocked, wornAccent } from "../../state/accent";

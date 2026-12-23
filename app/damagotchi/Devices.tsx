@@ -6,7 +6,7 @@
 // Every word DRAFT.
 import { useEffect, useState } from "react";
 import { View } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { NOVA, PULSETTO, type Linked } from "../platform/entrainers";
 import { ON_PHONE } from "../platform/net";
 import { headphones } from "../sound/sleepSession";

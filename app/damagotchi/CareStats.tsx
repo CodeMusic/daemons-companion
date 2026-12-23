@@ -1,5 +1,5 @@
 // How it has been looked after, over days (C-266), and what its meals have done (C-636). (C-753: out of Daemon.tsx.)
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { Life } from "../state/types";
 import type { Care } from "../../server/src/damagotchi/care";   // C-266
 

@@ -3,7 +3,7 @@ import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, 
 import { fileBase64 } from "../../platform/files";
 import { useState } from "react";
 import { Image, Linking } from "react-native";
-import { Button, Text, XStack, YStack } from "tamagui";
+import { Button, Text, XStack, YStack } from "../../shared/pad/controls";
 import { BOOK, GUIDE_COVER, SCREEN } from "../../state/data";
 import { ON_PHONE } from "../../platform/net";
 import { meshTalk } from "../../platform/mesh";   // C-307

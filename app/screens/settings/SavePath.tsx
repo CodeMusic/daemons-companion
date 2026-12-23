@@ -1,6 +1,6 @@
 // Where the save is, and the names it gives. (C-753: out of Settings.tsx.)
 import { useCallback, useEffect, useState } from "react";
-import { Input, Text, XStack, YStack } from "tamagui";
+import { Input, Text, XStack, YStack } from "../../shared/pad/controls";
 import { api } from "../../platform/net";
 import { Settings } from "../../state/types";
 import { Action, Card, Entry, Eyebrow, Small } from "../../shared/ui/ui";

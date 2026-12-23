@@ -4,7 +4,7 @@
 // from -- you, for a daemon SENT from your party; the other player, for a trade or a gift. One at a time; a tap puts it
 // away and shows the next. Every word DRAFT.
 import { useEffect, useState } from "react";
-import { Text, YStack } from "tamagui";
+import { Text, YStack } from "../pad/controls";
 import type { Arrival } from "../../../server/src/core";
 import { Art } from "./ui";
 

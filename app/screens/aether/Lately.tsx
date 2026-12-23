@@ -7,7 +7,7 @@
 //
 // An item opens its file in THE HOARD's own page. Every word DRAFT.
 import { useCallback, useEffect, useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { sizeSaid } from "../../../server/src/hoard/rules";
 import { filesOf, latelyOf, notYet, roomNow, type Held, type Lately, type Room } from "../../platform/hoard";
 import { Card, Eyebrow, Small, whenSaid } from "../../shared/ui/ui";

@@ -3,7 +3,7 @@
 // newest letter not yet read (server/src/psyche/mentions.ts newestUnread); read, it stays in the book, which reads a page at a time,
 // newest first, its cover the daemon who wrote the newest. Every word DRAFT.
 import { useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { api } from "../../platform/net";
 import { useApi } from "../../platform/useApi";
 import { Action, Art, Card, Eyebrow, Small, whenSaid } from "../../shared/ui/ui";

@@ -9,7 +9,7 @@
 // Every word DRAFT.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Platform, View } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { Action, Art, Segments, Small, whenSaid } from "../../shared/ui/ui";
 import { Bookcase, type Shelf } from "./Bookcase";
 import speciesJson from "../../../server/data/species.json";

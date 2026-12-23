@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
 import { casinoDress, Hatted, pieceArt, SeasonFalling } from "../art/casinoDress";
 import { dayRoot, hearSettings, soundLevel, tuneSound } from "../sound/tuneSound";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { almostThird, BETS, CAT, drawFrom, JACK, learn, nearChance, nearPieces, OUTCOMES, PAYS, piecesFor, pullReturn, resultDetail, STRIP, stopAt,
          stopNear, strip, tableAct, weightsFor, type Cat, type Piece } from "../../server/src/game/slots";
 import { playerId } from "../state/data";

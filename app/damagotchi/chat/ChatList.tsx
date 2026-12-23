@@ -1,8 +1,9 @@
 // C-795: DAEMON > CHAT -- every daemon out of the game, to write to; and those gone home with something said, to read. Every
 // word DRAFT.
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { ActivityIndicator } from "react-native";
+import { Pressable } from "../../shared/pad/native";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { chatsList, type Chat } from "../../platform/chat";
 import { leaving } from "../../platform/net";
 import { useFresh } from "../../platform/useApi";

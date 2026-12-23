@@ -5,7 +5,7 @@
 // open it. Held once the save holds it, or once the hour's first sight was acknowledged here (GET /api/hermetic).
 // Every word DRAFT.
 import { useEffect, useState } from "react";
-import { Button, Text, XStack, YStack } from "tamagui";
+import { Button, Text, XStack, YStack } from "../pad/controls";
 import { EMERALD, pulseNow } from "../../../server/src/psyche/witching";
 import { SCREEN } from "../../state/data";
 import { api } from "../../platform/net";

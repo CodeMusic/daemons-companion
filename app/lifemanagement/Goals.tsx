@@ -1,6 +1,6 @@
 // GOALS, JOURNEY's first section (C-298) -- the one goal, its steps and milestones, and WALKING. (C-157: out of App.tsx.)
 import { useCallback, useEffect, useState } from "react";
-import { Input, Text, XStack, YStack } from "tamagui";
+import { Input, Text, XStack, YStack } from "../shared/pad/controls";
 import { api } from "../platform/net";
 import { GoalNow, Step, Walk } from "../state/types";
 import { Action, Card, Entry, Eyebrow, Small } from "../shared/ui/ui";

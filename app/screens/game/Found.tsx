@@ -4,8 +4,8 @@
 // save held when the app opened is never shown as new. Only what the game has saved is known here: a page is found in the
 // game and shows here at the next save.
 import { useEffect, useRef, useState } from "react";
-import { ScrollView } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { ScrollView } from "../../shared/pad/native";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { api } from "../../platform/net";
 import { Index, IndexEntry, Notebook } from "../../state/types";
 import { Art, Card, Eyebrow, Small } from "../../shared/ui/ui";

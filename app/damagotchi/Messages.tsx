@@ -1,8 +1,8 @@
 // C-803: MESSAGES -- everything the daemon has said in its bubbles, newest first: the symbols (a tap sounds their chord
 // again), what they mean, and the words of an announcement or a speech, heard again where the voice is on this phone.
 // Every word DRAFT.
-import { Pressable } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Pressable } from "../shared/pad/native";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { bubbleVoice, type Heard } from "../platform/bubbles";
 import { useApi } from "../platform/useApi";
 import { Card, Small, whenSaid } from "../shared/ui/ui";

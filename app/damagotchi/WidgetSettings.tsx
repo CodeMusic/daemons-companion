@@ -3,8 +3,9 @@
 // the two lock-screen keys (the same rule between them), TALK ON THE LOCK SCREEN (iOS 18, BETA) and SOUND EFFECTS. Every
 // list is read from THE PLACES (state/places.ts), so it stays as current as the app's tabs and sites. Every word DRAFT.
 import { useState } from "react";
-import { Image, Modal, Platform, Pressable, ScrollView } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Image, Platform } from "react-native";
+import { Modal, Pressable, ScrollView } from "../shared/pad/native";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { free, type PlaceId } from "../../server/src/shared/places";
 import { placeName, placeOptions, siteOf, SITES } from "../state/places";
 import { useWidgetConfig } from "../state/widgetConfig";

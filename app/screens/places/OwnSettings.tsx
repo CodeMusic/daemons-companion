@@ -1,7 +1,7 @@
 // One device's own settings, over the ones every device shares (C-159). (C-753: out of Places.tsx.)
 import { useState } from "react";
 import { EngineRoom } from "../../shared/ui/engineRoom";   // C-330
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { ALONE, api } from "../../platform/net";
 import { Carried, DeviceSettings } from "../../state/types";
 import { Action, Choice, Small } from "../../shared/ui/ui";

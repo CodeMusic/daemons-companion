@@ -1,7 +1,7 @@
 // C-795: who is talking -- the daemon's sprite, sharp, on its stage; the player's own picture, if they chose one.
 import { memo } from "react";
 import { Image, PixelRatio } from "react-native";
-import { YStack } from "tamagui";
+import { YStack } from "../../shared/pad/controls";
 import { usePicture } from "../../platform/playerPicture";
 import { Art } from "../../shared/ui/ui";
 import { crisp } from "../../state/chatWords";

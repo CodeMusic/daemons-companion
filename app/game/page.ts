@@ -22,7 +22,8 @@ export const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 body.pad #game{height:50%}#taco{display:none}
 body.pad #taco{display:flex;height:50%;flex-direction:column;align-items:center;justify-content:center;gap:12px;
   color:#8b90a0;font:11px ui-monospace,Menlo,monospace;letter-spacing:1px;text-align:center}
-#taco svg{width:min(86%,420px);height:auto}</style></head>
+#taco svg{width:min(86%,420px);height:auto}
+body.own #game{height:100%}body.own #taco{display:none}</style></head>
 <body><div id="game"></div><div id="taco">${TACO}<div>THE CONTROLLER PLAYS THE GAME · DRAFT</div></div><script>
 const ctxs = []; const AC = window.AudioContext || window.webkitAudioContext;   // every sound context, to wake on a touch
 if (AC) { const W = function (...a) { const c = new AC(...a); ctxs.push(c); return c; }; W.prototype = AC.prototype;
@@ -107,6 +108,7 @@ window.EJS_defaultOptions = touchy ? { webgl2Enabled: "enabled", "virtual-gamepa
 let tacoOn = false, nativePad = false;
 const pads = () => !nativePad && Array.from((navigator.getGamepads && navigator.getGamepads()) || []).some((x) => x && x.connected);
 window.setTaco = (on) => { tacoOn = on; layout(); };
+window.setOwnPad = (on) => { document.body.classList.toggle("own", on); if (on) tacoOn = true; layout(); };   // C-696: the buttons are the device's own: no controller drawn, and the game on the whole screen
 window.padInput = (b, v) => { try { g().simulateInput(0, b, v); } catch (e) {} };
 window.useNativePad = () => { nativePad = true;                       // the app reads it: the page never reads it twice
   try { Object.defineProperty(navigator, "getGamepads", { value: () => [], configurable: true }); } catch (e) {} };

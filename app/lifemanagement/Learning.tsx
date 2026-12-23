@@ -3,7 +3,7 @@
 // taken) or NOT. A lesson is written by the TUTOR when it is first opened; DONE pays 3 ARETE. REVIEW brings back the cards
 // due, on a spaced schedule, 1 ARETE each. Without a mind, a course is built by hand (server/src/lifemanagement/learning.ts). Every word DRAFT.
 import { useEffect, useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { api } from "../platform/net";
 import { useApi } from "../platform/useApi";
 import { Action, Card, Entry, Eyebrow, Pending, Small } from "../shared/ui/ui";

@@ -5,7 +5,7 @@
 // A file's EARLIER VERSIONS -- what it was before it was put in again under its name -- are on its own page
 // (HoardFile.tsx, Versions below). Every word DRAFT.
 import { useCallback, useEffect, useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { sizeSaid } from "../../../server/src/hoard/rules";
 import { deletedFiles, notYet, purgeDeleted, purgeVersion, restoreDeleted, restoreVersion, versionsOf, type Gone, type Held } from "../../platform/hoard";
 import { api } from "../../platform/net";

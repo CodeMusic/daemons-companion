@@ -4,7 +4,7 @@
 // what it should sound like and its music's style, both optional; the hub's mind writes the drift and names it in that
 // daemon's voice, the music maker makes the music, THE EASEL paints its cover (server: POST /api/reverie/make). DRAFT.
 import { useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { api } from "../platform/net";
 import { Action, Entry, Eyebrow, Small } from "../shared/ui/ui";
 import { kindName, type Kind, type Side } from "./ReverieDoor";

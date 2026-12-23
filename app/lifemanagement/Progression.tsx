@@ -2,7 +2,7 @@
 // a level and its rank from every ARETE earned, the bar to the next, the days in a row; then the MAIN QUESTS (each goal,
 // its milestones as chapters along a path), the SIDE QUESTS (every other space you keep something in, each a questline)
 // and THE LOG of what was finished lately. Read from what is kept; nothing here pays (progression.ts). Every word DRAFT.
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { useApi } from "../platform/useApi";
 import { Card, Eyebrow, Pending, Small, whenSaid } from "../shared/ui/ui";
 import type { MainQuest, Progression, SideQuest } from "../../server/src/lifemanagement/progression";

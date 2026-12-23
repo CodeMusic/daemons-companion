@@ -6,9 +6,10 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { pageBeside } from "../../platform/files";   // this device's own copy of a video
 import { createElement, useEffect, useRef, useState } from "react";
-import { Image, Platform, ScrollView } from "react-native";
+import { Image, Platform } from "react-native";
+import { ScrollView } from "../../shared/pad/native";
 import { WebView } from "react-native-webview";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { looksOf, type Looks } from "../../../server/src/hoard/rules";
 import { bringHere, doorsOf, fetchBest, onceOnly, textOf, type Best, type Held } from "../../platform/hoard";
 import { ON_PHONE } from "../../platform/net";

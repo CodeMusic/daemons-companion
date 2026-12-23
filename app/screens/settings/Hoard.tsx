@@ -2,7 +2,7 @@
 // while plugged in, or only with both), and who a new file is shared with unless it is said otherwise. Both are this
 // device's own (state/hoard.ts); what the whole of THE HOARD does -- its machines, its room, what goes when it is
 // full -- is the hub's, in THE ENGINE ROOM. Every word DRAFT.
-import { Text, YStack } from "tamagui";
+import { Text, YStack } from "../../shared/pad/controls";
 import { ON_PHONE } from "../../platform/net";
 import { SHARE_SAID, setHoardKept, useHoardKept, WHEN_ABOUT, WHEN_SAID, type HoardShare, type HoardWhen } from "../../state/hoard";
 import { EngineRoom } from "../../shared/ui/engineRoom";

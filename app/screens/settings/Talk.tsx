@@ -1,6 +1,6 @@
 // Who answers a talk. (C-753: out of Settings.tsx.)
 import { useState } from "react";
-import { Input, XStack, YStack } from "tamagui";
+import { Input, XStack, YStack } from "../../shared/pad/controls";
 import { api } from "../../platform/net";
 import { EngineRoom } from "../../shared/ui/engineRoom";   // C-330: MAKE THE VOICES AGAIN moved there
 import { Action, Card, Choice, Eyebrow, Pending, Small } from "../../shared/ui/ui";

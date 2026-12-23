@@ -1,7 +1,7 @@
 // C-195: SOUNDINGS (DAEMONS 4.37) -- CRYSTAL's receiver, for real: one quiet card for each daemon away, with when it was
 // last heard and how it was doing then, as each SYNC writes it into the save for the game to read. Nothing to fix here,
 // no score and no streak (PLAN 7: it never pesters) -- only what was heard.
-import { Text, YStack } from "tamagui";
+import { Text, YStack } from "../shared/pad/controls";
 import { Card, Eyebrow, Small, whenSaid } from "../shared/ui/ui";
 import { useApi } from "../platform/useApi";   // C-344, C-752
 

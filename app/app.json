@@ -45,6 +45,7 @@
       "usesAppleSignIn": true
     },
     "android": {
+      "package": "com.codemusic.daemonscompanion",
       "adaptiveIcon": {
         "backgroundColor": "#142640",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -58,6 +59,7 @@
     },
     "plugins": [
       "./plugins/withScenes",
+      "./plugins/withHandheld",
       "expo-secure-store",
       "expo-apple-authentication",
       [

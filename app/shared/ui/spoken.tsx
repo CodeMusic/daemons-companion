@@ -3,7 +3,7 @@
 // said -- in the open book's look (bookLook.tsx): a wash of its ink, its ink's rule beside it, its glyph, breathing on its
 // tempo. The words around it are left as they are. Kept outside any screen, as places are.
 import { useSyncExternalStore, type ReactNode } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../pad/controls";
 import { useBookLook, useBreathOf, wash } from "./bookLook";
 
 let saying: { id: string; i: number } | null = null;

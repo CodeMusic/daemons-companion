@@ -3,7 +3,7 @@
 // OF A DAEMON's emblems) -- its frames turning as the game turns them, one every 0.7 s. A picture the game has not drawn yet
 // (frames 0) shows what stands in for it.
 import { useEffect, useState, type ReactNode } from "react";
-import { Text, YStack } from "tamagui";
+import { Text, YStack } from "../pad/controls";
 import { Art } from "./ui";
 
 export type BookWithArt = "subtle" | "hermetic" | "eudaimon" | "unity" | "origin" | "shadow" | "lore" | "daemicom" | "familiars" | "talismans";   // DAEMONS T-622; C-474

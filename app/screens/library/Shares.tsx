@@ -1,6 +1,6 @@
 // CONTENT SHARES (C-589). (C-753: out of Library.tsx.)
 import { Linking } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { Action, Card, Eyebrow, linkLabel, Small } from "../../shared/ui/ui";
 import { useApi } from "../../platform/useApi";
 

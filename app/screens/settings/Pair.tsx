@@ -1,7 +1,7 @@
 // pairing a phone with its companion, or the phone alone with Delta (C-53, C-111). (C-157: out of App.tsx.)
 import { useEffect, useState } from "react";
 import { Linking, Platform } from "react-native";
-import { Input, Text, YStack } from "tamagui";
+import { Input, Text, YStack } from "../../shared/pad/controls";
 import { api, AWAY, hostAlone, keepConnection, keepSiteToken, keepTailnet, LOCAL, ON_PHONE, SERVER, setConnection, WIDGET } from "../../platform/net";
 import { Action, Choice, Small } from "../../shared/ui/ui";
 

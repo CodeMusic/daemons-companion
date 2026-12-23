@@ -44,8 +44,9 @@ second copy.
   `<model> standing in` (LiteLLM's fallback answering under the Tiiny's name, C-373) or `not loaded: <models>`.
 - **On a Mac, `No route to host` in `~/Library/Logs/daemons-tiinyvoice.log`** though the Tiiny answers a terminal:
   macOS is keeping the service's Homebrew Python off the home network, and adding it under System Settings, Privacy &
-  Security, Local Network did not lift it (roverbyteseer, 2026-12-22). The health reading goes round it: ssh started by
-  sh is let through, so `daemons-tiinyread` reads the Tiiny and the gate only reads its file (C-818).
+  Security, Local Network did not lift it (roverbyteseer, 2026-12-22). So the gate runs on Apple's `/usr/bin/python3`
+  (Xcode's, as LiteLLM does), which is let through, and the health reading on ssh started by sh (`daemons-tiinyread`,
+  C-818). Run `seer/tiiny-voice/install.sh` again if an older install still starts it with `env python3`.
 
 ## How the parts stay in step
 

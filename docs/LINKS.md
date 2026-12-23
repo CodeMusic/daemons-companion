@@ -1,6 +1,7 @@
 # Links by touch and by LoRa (C-222)
 
-***DESIGN, 2026-12-17, DRAFT. Nothing here is built.*** *The user, 2026-10-28: "via device proximity (so WAN, Bluetooth,
+***DESIGN, 2026-12-17, DRAFT. Decided 2026-12-21: both links, and LoRa may ask strangers too. Piece 1 BUILT 2026-12-22
+(`server/src/commons/touch.ts`); the boards and the app are not.*** *The user, 2026-10-28: "via device proximity (so WAN, Bluetooth,
 LoRa, NFC)"; and 2026-12-16, by multiple choice: "Keep it open and design NFC and LoRa links here".* The other ways in have
 their own tickets: the internet C-278, accounts C-226, the lobby C-227, Bluetooth C-246.
 
@@ -90,10 +91,26 @@ B's board lists what A has on offer to B, and "nothing on offer" if there is non
 `accept`: the same lock, the same single write, the same SYNC. A trade needs a daemon in return, so B picks an AWAY one.
 Nothing new is stored, and a touch grants no reach that a player did not have.
 
-## 3. A friend nearby, and an offer pointed at (LoRa)
+## 3. A friend nearby, an ask on the air, and an offer pointed at (LoRa)
 
-LoRa reaches much further than a room, and anyone on the band can hear it or send a false frame. So **LoRa never starts a
-friendship**. It serves players who are friends already.
+LoRa reaches much further than a room, and anyone on the band can hear it or send a false frame. *The user, 2026-12-21, on
+THE DASHBOARD: "Both, and let LoRa ask strangers to be friends too"* -- so it may start a friendship as a touch does, and
+everything a touch must not skip, the air must not skip either:
+
+- **ASK ON THE AIR.** In NEARBY, on a stranger's daemon: the board gets an **air number** from its hub (as a touch number,
+  but good for **ten minutes**, since the other may not answer at once) and sends it in a frame of kind `9 POINT` with
+  no hops, its text `F <number>`. Their board asks its own hub who it is and shows the ask; their yes is the touch's yes.
+- **The same yes rules hold** (section 1's table): one home's players both say yes; between homes, the homes ask; a profile
+  whose guardian approves friends waits for the guardian.
+- **A profile takes no part unless its guardian has turned PLAYERS NEARBY on** (`accounts.ts` CONTROLS.lobby, which is
+  off unless they do): it cannot send an air number, and one sent to it shows nothing, not even who asked. A touch needs
+  no such control, because the two are standing together.
+- **A forged frame asks for nothing**: a number is made only by a hub, for its own player, used once. Wrong numbers are
+  counted, as a touch's are.
+- **Board side**: an ask on the air is shown only while NEARBY is open, at most one at a time, and never sounds; a board
+  with meeting off neither sends nor shows one. Built in piece 5.
+
+It also serves players who are friends already:
 
 - **A FRIEND IS NEAR.** Boards know their own home's tags today (`ours`) and no one else's. Each hub would give THE COMMONS
   its boards' current hourly tags, and take its friends' back. NEARBY then marks a friend's daemon with its player's
@@ -116,11 +133,12 @@ already allowed to see them.
 
 | piece | where | lane |
 |---|---|---|
-| **1** The touch number and the invitation code: make, look up, use once, run out; the yes rules above; tests over HTTP with two homes, as `commons.test.ts` has | `server/src/commons/` | hub |
+| **1** ***BUILT 2026-12-22.*** The touch number, the air number and the invitation code: make, look up, use once, run out, wrong ones paused; the yes rules above; `POST /commons/x/touch {kind}`, `.../touch/read {number}`, `.../touch/yes {number}` (and the same under `/accounts/x/` for a kid's device); `server/test/touch.test.ts` over HTTP with two homes and a profile | `server/src/commons/touch.ts` | hub |
 | **2** TOUCH's number and its two questions on the Ultra; reading it on the CC1101 and the Dial; the invitation card | `firmware/esp32/src/radios.cpp` | esp32 |
 | **3** TAP THE WATCH in the app, and the invitation's code in TRADE | `app/` | app |
 | **4** A touch that opens a trade | server, then boards | hub, esp32 |
-| **5** Friends' tags through THE COMMONS, then SHOW AN OFFER | server, then `lora.cpp` | hub, esp32 |
+| **5** Friends' tags through THE COMMONS, then ASK ON THE AIR and SHOW AN OFFER | server, then `lora.cpp` | hub, esp32 |
+| **6** The hub's own routes to these (its TRADE page and `/api/trade/touch*`, passed to THE COMMONS as `commonslink.ts` passes the rest) | `server/src/commons/commonslink.ts` | hub |
 
 Piece 1 can be built and tested with no hardware. Pieces 2 and 5 each need two boards in hand.
 
@@ -128,9 +146,10 @@ Piece 1 can be built and tested with no hardware. Pieces 2 and 5 each need two b
 (`runReadMyTag`'s PN532 path never calls `companionTouch`, though the other readers' path does), and it gives a 7-byte
 buffer to a read that may return the Ultra's 10-byte identifier.
 
-## For the user to decide
+## Decided, and still open
 
-1. **May LoRa ask a stranger to be friends?** Recommended: no, as above. A touch means the two people are standing
-   together; a radio heard from a street away does not, and children play.
-2. **Who accepts between homes?** Recommended: only the hub's page or a paired phone, as above.
-3. **The words** TOUCH, SHOW AN OFFER, A FRIEND IS NEAR, TAP THE WATCH: all DRAFT.
+1. **May LoRa ask a stranger to be friends?** *Decided 2026-12-21 (the user): yes*, within section 3's rules.
+2. **Who accepts between homes?** Only the hub's page or a paired phone, as above (built so in piece 1).
+3. **When a profile is shown a number by a home's player**, showing it counts as that player asking, so the profile's own
+   yes (or its guardian's) is the last one. Everywhere else the one who showed it accepts last, as with any ask.
+4. **The words** TOUCH, ASK ON THE AIR, SHOW AN OFFER, A FRIEND IS NEAR, TAP THE WATCH, and every error in `touch.ts`: all DRAFT.

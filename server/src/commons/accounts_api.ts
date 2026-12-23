@@ -37,6 +37,7 @@ import { failed } from "./exchange.js";
 import { jwksFor, kidOf, PROVIDERS, verifyIdToken, type Provider } from "./idtoken.js";
 import * as W from "./webauthn.js";
 import * as P from "./profiletrade.js";   // piece 4
+import * as T from "./touch.js";   // C-222: asking to be friends by a touch, the air or a card
 
 // devSignIn (ACCOUNTS_DEV_SIGNIN=1): a guardian signed in by name with no provider, from the commons' own machine only --
 // for trying the app against a scratch commons. Never set where anyone else reaches it.
@@ -104,7 +105,8 @@ export async function accountsRoute(store: Store, keys: A.AccountKeys, cfg: Acco
     if (!p) return no(401, "this device is not open on a profile");
     const name = path.slice("/accounts/x/".length);
     if (name === "claim") return no(404, "not found");
-    const r = await P.profileRoute(store, keys, P.playerFor(store, p), name, b ?? {});
+    const me = P.playerFor(store, p);
+    const r = T.touchRoute(store, keys, me, name, b ?? {}, now) as any ?? await P.profileRoute(store, keys, me, name, b ?? {});   // C-222
     return r?.error === "not found" ? no(404, r.error) : r?.error ? no(400, r.error) : ok(r);
   }
 

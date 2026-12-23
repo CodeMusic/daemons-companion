@@ -22,14 +22,15 @@ const tiiny = createServer((q, r) => {
   r.end(JSON.stringify({ npu_used: 8, models: [{ model_id: "Qwen/Voice", npu_usage: 8, status: "running" }] }));
 });
 const gates: ChildProcess[] = [];
-let litePort = 0;
-async function gate(native: string | null = "http://127.0.0.1:9"): Promise<string> {
+let litePort = 0, logged = "";
+async function gate(native: string | null = "http://127.0.0.1:9", config = join(dir, "litellm.yaml")): Promise<string> {
   const probe = createServer(), port = await listen(probe);
   await new Promise((r) => probe.close(r));
-  const p = spawn("python3", [GATE], { stdio: "ignore", env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, TIINY_VOICE_PORT: String(port),
-    TIINY_VOICE_LITELLM: `http://127.0.0.1:${litePort}`, TIINY_VOICE_CONFIG: join(dir, "litellm.yaml"), TIINY_HEALTH_FILE: file,
+  const p = spawn("python3", [GATE], { stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, TIINY_VOICE_PORT: String(port),
+    TIINY_VOICE_LITELLM: `http://127.0.0.1:${litePort}`, TIINY_VOICE_CONFIG: config, TIINY_HEALTH_FILE: file,
     ...(native === null ? {} : { TIINY_NATIVE: native }) } });   // its other name may not resolve: what is loaded is asked by the name its voice uses
   gates.push(p);
+  p.stderr?.on("data", (b: Buffer) => { logged += b.toString(); });
   const url = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`${url}/health`)).ok) return url; } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 50)); }
   throw new Error("the gate did not start");
@@ -109,5 +110,19 @@ describe("the Tiiny's own routes", () => {
     const r = await fetch(`${url}/tiiny/models`, { headers: { authorization: "Bearer good" } });
     expect(r.status).toBe(200);
     expect((await r.json()).models[0].model_id).toBe("Qwen/Voice");
+  }, 20_000);
+});
+
+describe("C-830: the gate says in its log why the Tiiny's voice failed", () => {
+  it("names the failure and how long it took, and answers 502", async () => {
+    const closed = join(dir, "closed.yaml");
+    writeFileSync(closed, "model_list:\n  - model_name: tiiny-voice\n    litellm_params:\n      model: openai/v\n      api_base: http://127.0.0.1:9/v1\n      api_key: k\n");
+    const url = await gate(undefined, closed);
+    logged = "";
+    const r = await fetch(`${url}/v1/audio/speech`, { method: "POST", headers: { authorization: "Bearer good", "content-type": "application/json" },
+      body: JSON.stringify({ model: "tiiny-voice", input: "Hello.", stream: true, response_format: "pcm" }) });
+    expect(r.status).toBe(502);
+    await new Promise((ok) => setTimeout(ok, 100));
+    expect(logged).toMatch(/the Tiiny failed before it answered after \d+\.\d s: ConnectionRefusedError/);
   }, 20_000);
 });

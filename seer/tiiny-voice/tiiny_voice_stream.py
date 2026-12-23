@@ -120,6 +120,11 @@ class Voice(BaseHTTPRequestHandler):
     def log_message(self, fmt, *a):  # a line per request, never a header
         sys.stderr.write("%s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), fmt % a))
 
+    def fault(self, e, t0, where):
+        """Why a call to the Tiiny failed, in the log: what, after how long, and where."""
+        sys.stderr.write("%s the Tiiny failed %s after %.1f s: %s: %s\n"
+                         % (time.strftime("%Y-%m-%d %H:%M:%S"), where, time.time() - t0, e.__class__.__name__, e))
+
     def say(self, status, msg):
         self.answer(status, {"error": msg})
 
@@ -141,6 +146,7 @@ class Voice(BaseHTTPRequestHandler):
     def forward(self, method, base, path, body=None, ctype=None, timeout=60):
         """One allowed call sent on to the Tiiny with its key, and its answer streamed back as it comes."""
         u = urllib.parse.urlsplit(base)
+        t0 = time.time()
         try:
             c = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=timeout)
             h = {"Authorization": "Bearer " + KEY} if KEY else {}
@@ -149,6 +155,7 @@ class Voice(BaseHTTPRequestHandler):
             c.request(method, u.path.rstrip("/") + path, body=body, headers=h)
             r = c.getresponse()
         except OSError as e:
+            self.fault(e, t0, "before it answered")
             return self.say(502, "the Tiiny: %s" % e.__class__.__name__)
         self.send_response(r.status)
         for k in ("content-type", "x-session-id"):
@@ -165,8 +172,10 @@ class Voice(BaseHTTPRequestHandler):
                 self.wfile.write(b"%x\r\n%s\r\n" % (len(piece), piece))
                 self.wfile.flush()
             self.wfile.write(b"0\r\n\r\n")
-        except (BrokenPipeError, ConnectionResetError):
-            pass
+        except (BrokenPipeError, ConnectionResetError) as e:
+            self.fault(e, t0, "while streaming (the asker hung up)")
+        except OSError as e:
+            self.fault(e, t0, "while streaming")
         finally:
             c.close()
 
@@ -232,12 +241,14 @@ class Voice(BaseHTTPRequestHandler):
             return self.say(400, "a JSON body")
         body["model"] = MODEL  # whatever it was called here, the Tiiny's own name for it
         u = urllib.parse.urlsplit(BASE)
+        t0 = time.time()
         try:
             c = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=60)
             c.request("POST", u.path + "/audio/speech", body=json.dumps(body).encode(),
                       headers={"content-type": "application/json", **({"Authorization": "Bearer " + KEY} if KEY else {})})
             r = c.getresponse()
         except OSError as e:
+            self.fault(e, t0, "before it answered")
             return self.say(502, "the Tiiny: %s" % e.__class__.__name__)
         self.send_response(r.status)
         self.send_header("content-type", r.getheader("content-type") or "application/octet-stream")
@@ -252,8 +263,10 @@ class Voice(BaseHTTPRequestHandler):
                 self.wfile.write(b"%x\r\n%s\r\n" % (len(piece), piece))
                 self.wfile.flush()
             self.wfile.write(b"0\r\n\r\n")
-        except (BrokenPipeError, ConnectionResetError):
-            pass  # the hub hung up
+        except (BrokenPipeError, ConnectionResetError) as e:
+            self.fault(e, t0, "while streaming (the asker hung up)")
+        except OSError as e:
+            self.fault(e, t0, "while streaming")
         finally:
             c.close()
 

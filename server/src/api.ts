@@ -477,6 +477,7 @@ const NO_MEMORY: Remembered = { yesterday: null, month: null, kept: [], day: nul
 const spiritTotalsNow = (store: Store, now = new Date()) => spiritTotals(store.interactionsSince(new Date(now.getTime() - (SPIRIT_DAYS + 1) * 86400000)), now);
 const TEXT_TOKENS = 160;  // TEXTING: a text or two
 const TALK_TOKENS = 90;   // C-249: a talk's answer through the Tiiny -- two or three sentences
+const STREAM_FIRST_MS = 10_000;   // C-830: the Tiiny's voice starts in about a second; past this the phone speaks instead
 const selfText = (ecfg: Config, store: Store, deviceId: string, length: SelfLength) =>
   selfOf(selfFacts(ecfg, store, deviceId), length, store.getSetting("self.instructions") || SELF_INSTRUCTIONS);
 // C-572: the words the daemon a body carries has learned (damagotchi/words.ts), kept by its personality under one setting
@@ -5137,8 +5138,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const whole = b.text.slice(0, 600), at = t?.at;
           if (at?.tts && at.stream && near(at.stream)) {
             const id = streams.open(), enc = mp3Into(streams, id);          // the encoder starting while the Tiiny begins
-            const st = await tiinySpeakStream({ ...at, url: at.stream }, whole, recipe, fetch, 20_000);
-            if (!st) enc.kill();
+            const st = await tiinySpeakStream({ ...at, url: at.stream }, whole, recipe, fetch, STREAM_FIRST_MS);
+            // C-830: a stream that will not start hands back at once -- the phone speaks it in its own voice -- never a whole
+            // file made after it (2026-12-22: 119 s of silence)
+            if (!st) { enc.kill(); return send(res, 200, { error: "The Tiiny's voice did not start.", provider: null, final: false }); }   // DRAFT
             else {
               streamParts(streams, id, enc, st, [], async () => null).catch(() => streams.end(id, true));
               return send(res, 200, { stream: `/api/ai/voice/${id}`, provider: `tiiny:${at.tts}`, final: true,

@@ -27,8 +27,13 @@ function rig(name: string, o: { reader?: boolean } = {}) {
   const store = new Store(":memory:"), H = new Hoard(store, join(tmp, name));
   H.setHere({ dir: mkdtempSync(join(tmp, `${name}-drive-`)), bytes: 50e6, kind: "extend" });
   const calls = { squares: 0, jobs: [] as string[][] };
+  const opens = { heic: false };                                           // whether this machine's ffmpeg opens a phone's HEIC
   const readers: Readers = {
-    ffmpeg: async (_args, ins, outs) => { calls.squares++; writeFileSync(outs.square, readFileSync(ins.photo)); },
+    ffmpeg: async (_args, ins, outs) => {
+      calls.squares++;
+      if (String(readFileSync(ins.photo)).startsWith("heic") && !opens.heic) throw new Error("Invalid data found when processing input");   // as ffmpeg says of a picture it cannot open
+      writeFileSync(outs.square, readFileSync(ins.photo));
+    },
     faces: o.reader === false ? null : async (pictures, output) => {
       calls.jobs.push(Object.keys(pictures));
       const out: Record<string, unknown> = {};
@@ -43,7 +48,7 @@ function rig(name: string, o: { reader?: boolean } = {}) {
   const P = new People(H, store, join(tmp, `${name}-work`), readers);
   const put = async (who: Who, name: string, inIt: string, share = "me") =>
     (await H.take(Readable.from([Buffer.from(`${inIt}#${name}`)]), { name, share }, who)).file;
-  return { H, P, put, calls, store };
+  return { H, P, put, calls, store, opens };
 }
 
 describe("THE PEOPLE in your pictures (C-577)", () => {
@@ -147,6 +152,28 @@ describe("THE PEOPLE in your pictures (C-577)", () => {
     broken.P.readers.faces = async () => { throw new Error("its model would not load"); };
     expect(await broken.P.mouthFor(b.sha, join(tmp, "nowhere.jpg"))).toBeNull();
     expect(broken.P.wasRead(b.sha)).toBe(false);
+  });
+  it("a picture that cannot be opened is set aside and the rest are read", async () => {
+    const { P, put, calls, opens } = rig("p");
+    await put(ada, "a.jpg", "gran"); await put(ada, "phone.heic.jpg", "heic"); await put(ada, "c.jpg", "wren");
+    await P.readAll(ada);
+    const r = P.people(ada);
+    expect(r).toMatchObject({ read: 2, unread: 0, unopened: 1, error: "", reading: false });
+    expect(r.people.map((p) => p.count)).toEqual([1, 1]);                  // gran and wren were read all the same
+    expect(calls.jobs).toEqual([["p0", "p1"]]);                            // the reader was shown only the two that opened, plainly named
+    // asked again, it is tried again -- and read, once a machine that opens it is here
+    await P.readAll(ada);
+    expect(P.people(ada)).toMatchObject({ read: 2, unopened: 1 });
+    opens.heic = true;
+    await P.readAll(ada);
+    expect(P.people(ada)).toMatchObject({ read: 3, unread: 0, unopened: 0 });
+  });
+  it("pictures that all fail to open leave the reader unasked, and stop nothing", async () => {
+    const { P, put, calls } = rig("q");
+    await put(ada, "phone.jpg", "heic");
+    await P.readAll(ada);
+    expect(calls.jobs).toEqual([]);
+    expect(P.people(ada)).toMatchObject({ read: 0, unread: 0, unopened: 1, error: "" });
   });
   it("forgets a picture's faces, and the names given to them, when the picture is gone for good", async () => {
     const { H, P, put, store } = rig("h");

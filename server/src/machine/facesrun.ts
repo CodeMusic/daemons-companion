@@ -1,4 +1,4 @@
-// BRAIN: visual (see) -- a face model on a node of THE MESH, shown the household's own pictures; what it reads goes home
+// BRAIN: cortex.visual (see) -- a face model on a node of THE MESH, shown the household's pictures; text comes back
 // C-577: HOW A NODE CALLS ITS FACE READER. A node of THE MESH that has a face model (a python with insightface and the
 // model already on the machine, named to the node as MESH_FACES_PY) says "faces" in its caps and takes THE MESH's faces
 // jobs (procmesh.ts). It runs one thing for them: its OWN copy of server/tools/faces_read.py, on the job's own pictures,

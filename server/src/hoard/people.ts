@@ -53,7 +53,8 @@ export class People {
         det REAL NOT NULL, mouth TEXT, emb BLOB NOT NULL, PRIMARY KEY (sha, n));
       CREATE TABLE IF NOT EXISTS hoard_faces_read (sha TEXT PRIMARY KEY, at INTEGER NOT NULL, n INTEGER NOT NULL, model TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS hoard_face_names (owner TEXT NOT NULL, sha TEXT NOT NULL, n INTEGER NOT NULL, label TEXT NOT NULL, at INTEGER NOT NULL,
-        PRIMARY KEY (owner, sha, n));`);
+        PRIMARY KEY (owner, sha, n));
+      CREATE TABLE IF NOT EXISTS hoard_faces_unopened (sha TEXT PRIMARY KEY, at INTEGER NOT NULL, why TEXT NOT NULL);`);
   }
 
   // ---- what is kept ----
@@ -80,18 +81,26 @@ export class People {
       .run(sha, n, f.x, f.y, f.w, f.h, f.det, f.mouth ? JSON.stringify(f.mouth) : null, new Uint8Array(f.emb.buffer, f.emb.byteOffset, f.emb.byteLength)));
     this.store.db.prepare("INSERT INTO hoard_faces_read (sha, at, n, model) VALUES (?, ?, ?, ?) ON CONFLICT (sha) DO UPDATE SET at = excluded.at, n = excluded.n, model = excluded.model")
       .run(sha, this.store.now(), faces.length, model);
+    this.store.db.prepare("DELETE FROM hoard_faces_unopened WHERE sha = ?").run(sha);
   }
+  /** a picture that could not be made ready for the reader (a format this machine's ffmpeg does not open, a broken file):
+   *  set aside, so the rest are read; it is not read, and is tried again whenever a reading is asked for */
+  private setAside(sha: string, why: string) {
+    this.store.db.prepare("INSERT INTO hoard_faces_unopened (sha, at, why) VALUES (?, ?, ?) ON CONFLICT (sha) DO UPDATE SET at = excluded.at, why = excluded.why")
+      .run(sha, this.store.now(), why.slice(0, 200));
+  }
+  private asideNow(sha: string): boolean { return !!this.store.db.prepare("SELECT 1 FROM hoard_faces_unopened WHERE sha = ?").get(sha); }
   /** a picture's mouth, from its largest face; null when it has none, or was not read */
   mouth(sha: string): Mouth | null { return mouthOfFaces(this.facesOf([String(sha)])); }
   /** faces, readings and names of pictures no file holds any more are forgotten (a file in RECENTLY DELETED still holds its) */
   tidy(): void {
-    for (const t of ["hoard_faces", "hoard_faces_read", "hoard_face_names"])
+    for (const t of ["hoard_faces", "hoard_faces_read", "hoard_face_names", "hoard_faces_unopened"])
       this.store.db.prepare(`DELETE FROM ${t} WHERE sha NOT IN (SELECT sha FROM hoard_files)`).run();
   }
 
   // ---- who may ask ----
   /** the people in the pictures this asker may read, and how far the reading is */
-  people(who: Who): { people: PersonShown[]; read: number; unread: number; able: boolean; reading: boolean; error: string } {
+  people(who: Who): { people: PersonShown[]; read: number; unread: number; unopened: number; able: boolean; reading: boolean; error: string } {
     this.tidy();
     const pics = this.pictures(who), files = new Map<string, string[]>();
     for (const p of pics) files.set(p.sha, [...(files.get(p.sha) ?? []), p.id]);
@@ -103,7 +112,8 @@ export class People {
       const anchor = by.get(p.id)!, of = [...new Set(p.faces.flatMap((k) => files.get(by.get(k)!.sha) ?? []))].sort();
       return { id: p.id, label: p.label, count: of.length, files: of, face: { file: files.get(anchor.sha)![0], x: anchor.x, y: anchor.y, w: anchor.w, h: anchor.h } };
     });
-    return { people, read: read.length, unread: shas.length - read.length, able: !!this.readers.faces, reading: this.busy > 0, error: this.error };
+    const unopened = shas.filter((s) => !this.wasRead(s) && this.asideNow(s)).length;   // tried, and could not be opened
+    return { people, read: read.length, unread: shas.length - read.length - unopened, unopened, able: !!this.readers.faces, reading: this.busy > 0, error: this.error };
   }
   /** a name for a person, the namer's own: given to the face, and the only name in its group. An empty name takes it back */
   name(who: Who, id: string, label: string): void {
@@ -158,13 +168,15 @@ export class People {
     mkdirSync(this.dir, { recursive: true });
     const work = mkdtempSync(join(this.dir, "read-"));
     try {
-      const squares: Record<string, string> = {};
-      for (const [i, sha] of shas.entries()) {
-        const square = join(work, `p${i}.jpg`);
-        await this.readers.ffmpeg(squareArgs(), { photo: await this.H.bring(sha, work) }, { square }, { title: "a picture, squared for the face reader", expectMs: 8000 });
-        squares[`p${i}`] = square;
+      const squares: Record<string, string> = {}, opened: string[] = [];
+      for (const sha of shas) {
+        const square = join(work, `p${opened.length}.jpg`);
+        // one picture that will not open (a phone's HEIC where no ffmpeg here reads it, a broken file) is set aside; the rest go on
+        try { await this.readers.ffmpeg(squareArgs(), { photo: await this.H.bring(sha, work) }, { square }, { title: "a picture, squared for the face reader", expectMs: 8000 }); }
+        catch (e) { this.setAside(sha, String((e as Error)?.message ?? e)); continue; }
+        squares[`p${opened.length}`] = square; opened.push(sha);
       }
-      await this.readSquares(shas, squares, work);
+      if (opened.length) await this.readSquares(opened, squares, work);
     } finally { rmSync(work, { recursive: true, force: true }); }
   }
   private async readSquares(shas: string[], squares: Record<string, string>, work: string): Promise<void> {

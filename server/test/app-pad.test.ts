@@ -1,5 +1,4 @@
 // C-696: the button focus's plain part: the next control in a direction, the first on a screen, and which one B means.
-import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
 // the app's own files, loaded by path: they are outside this package's types
@@ -79,14 +78,14 @@ describe("the layer", () => {
   });
   it("pressed again while the page still glides, goes on from where the page will stand", () => {
     let real = 0; const sent: number[] = [];
-    const scroller = { node: () => ({ getBoundingClientRect: () => ({ x: 0, y: 0, width: 800, height: 400 }) }), to: (at: number) => { sent.push(at); }, across: false, at: 0, whole: 2000, seen: 400, up: null };
+    const scroller = { node: () => ({ scrollTop: real, getBoundingClientRect: () => ({ x: 0, y: 0, width: 800, height: 400 }) }), to: (at: number) => { sent.push(at); }, across: false, whole: 2000, seen: 400, up: null };
     const undo = [LAYER.scrolls(scroller, ROOT)];
     for (let i = 0; i < 6; i++) { const y = 40 + i * 190; undo.push(add(`row ${i}`, { get y() { return y - real; }, x: 0, w: 700, h: 60 } as Box, ROOT, {}, true, scroller)); }
     LAYER.turned(); tap("down");                             // the first
     for (let i = 0; i < 4; i++) tap("down");                 // the page never moves meanwhile
     tap("a");
     expect(pressed.splice(0)).toEqual(["row 4"]);
-    real = scroller.at = sent.at(-1)!;                       // arrived: row 4 is on the screen
+    real = sent.at(-1)!;                       // arrived: row 4 is on the screen
     expect(40 + 4 * 190 - real).toBeLessThan(400 - 60);
     undo.forEach((f: () => void) => f());
   });
@@ -111,9 +110,19 @@ describe("the layer", () => {
     expect(pressed.splice(0)).toEqual(["settings"]);
     undo.forEach((f) => f());
   });
-  it("hears every step of a page's scroll on Android, which never says the last one it held back", async () => {
-    const src = await readFile(new URL("../../app/shared/pad/join.tsx", import.meta.url), "utf8");
-    expect(src).toMatch(/<R \{\.\.\.p\} scrollEventThrottle=\{16\}/);   // after the page's own, which may be 100
+  it("knows where a page stands though it never says it scrolled (Tamagui drops onScroll on Android)", async () => {
+    let real = 0; const node = { get scrollTop() { return real; }, getBoundingClientRect: () => ({ x: 0, y: 0, width: 800, height: 400 }) };
+    const scroller = { node: () => node, to: (at: number) => { real = at; }, across: false, whole: 2000, seen: 400, up: null, goal: null as { at: number; until: number } | null };
+    const undo = [LAYER.scrolls(scroller, ROOT)];
+    for (let i = 0; i < 6; i++) { const y = 40 + i * 190; undo.push(add(`row ${i}`, { get y() { return y - real; }, x: 0, w: 700, h: 60 } as Box, ROOT, {}, true, scroller)); }
+    LAYER.turned(); tap("down");
+    for (let i = 1; i < 6; i++) {
+      scroller.goal = null;                                  // long arrived when the next press comes
+      tap("down");
+      const top = 40 + i * 190 - real;
+      expect(top).toBeGreaterThanOrEqual(0); expect(top + 60).toBeLessThanOrEqual(400);   // wholly in view, every time
+    }
+    undo.forEach((f) => f());
   });
   it("gives a held A its long press, and not the press as well", async () => {
     const said: string[] = [];

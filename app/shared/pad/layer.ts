@@ -4,12 +4,12 @@
 import { backRank, first, nearest, type Box, type Dir, type Spot } from "./focus";
 
 export type Key = Dir | "a" | "b" | "x" | "y" | "l" | "r" | "l2" | "r2" | "start" | "select" | "wake";   // wake: Android kept the press for itself, so only the ring is due
-export type Node = { getBoundingClientRect?: () => { x: number; y: number; width: number; height: number }; contains?: (n: any) => boolean; focus?: () => void; blur?: () => void } | null;
+export type Node = { getBoundingClientRect?: () => { x: number; y: number; width: number; height: number }; contains?: (n: any) => boolean; focus?: () => void; blur?: () => void; scrollTop?: number; scrollLeft?: number } | null;
 export type Acts = { press?: () => void; long?: () => void; longMs?: number; down?: () => void; up?: () => void;
                      adjust?: (by: 1 | -1) => void;        // left and right change it (a slider)
                      keys?: (k: Key, on: boolean) => boolean };   // it takes the buttons itself while it has the focus (an instrument)
-export type Scroller = { node: () => Node; to: (at: number, smooth: boolean) => void; across: boolean; at: number; whole: number; seen: number; up: Scroller | null;
-                         goal?: { at: number; until: number } | null };   // `at` is where it is, `goal` where it is being sent
+export type Scroller = { node: () => Node; to: (at: number, smooth: boolean) => void; across: boolean; whole: number; seen: number; up: Scroller | null;
+                         goal?: { at: number; until: number } | null };   // where it is being sent, until it has arrived
 export type Scope = { order: number; back?: () => void; cur: Entry | null; last: Box | null; words?: string };
 export type Entry = { node: () => Node; acts: () => Acts; words: () => string; button: () => boolean; typed: boolean; scope: Scope; scroller: Scroller | null; bar?: boolean; ring: (on: boolean) => void };
 
@@ -18,8 +18,10 @@ export const newScope = (back?: () => void): Scope => ({ order: order++, back, c
 export const ROOT = newScope();
 
 const FIRST_REPEAT = 340, REPEAT = 110, SETTLE = 90, GLIDE = 900;
+/** Where a scroller stands, read from the page itself: Tamagui drops onScroll outside a browser, so nothing says it. */
+const standing = (s: Scroller) => { try { const n = s.node(); return (s.across ? n?.scrollLeft : n?.scrollTop) ?? 0; } catch { return 0; } };
 /** How far a scroller has still to glide: a button pressed meanwhile works from where the page will stand, not where it is. */
-const toGo = (s: Scroller) => (s.goal && Date.now() < s.goal.until ? s.goal.at - s.at : 0);
+const toGo = (s: Scroller) => (s.goal && Date.now() < s.goal.until ? s.goal.at - standing(s) : 0);
 
 class Layer {
   private entries = new Set<Entry>();
@@ -82,7 +84,6 @@ class Layer {
     if (!e) return;
     s.last = this.seat(e.node(), e.scroller); s.words = e.words();
     e.ring(this.moving);
-    console.info(`PADLOG put ${JSON.stringify(e.words().slice(0, 30))} typed=${e.typed} raw=${JSON.stringify(this.box(e.node()))} view=${JSON.stringify(e.scroller && this.box(e.scroller.node()))}`);
     this.reveal(e, smooth);
   }
   private reveal(e: Entry, smooth: boolean) {
@@ -97,12 +98,11 @@ class Layer {
   }
   private scroll(s: Scroller, by: number, smooth: boolean) {
     const most = s.whole > 0 ? Math.max(0, s.whole - s.seen) : Infinity;
-    const was = s.at + toGo(s), at = Math.max(0, Math.min(most, was + by));
-    console.info(`PADLOG scroll by=${by} at=${s.at} toGo=${toGo(s)} whole=${s.whole} seen=${s.seen} -> ${at} smooth=${smooth}`);
+    const was = standing(s) + toGo(s), at = Math.max(0, Math.min(most, was + by));
     if (Math.abs(at - was) < 1) return false;
     s.goal = { at, until: Date.now() + GLIDE }; s.to(at, smooth); return true;
   }
-  private more(s: Scroller, dir: Dir) { const at = s.at + toGo(s); return dir === "up" ? at > 2 : dir === "down" ? s.whole > 0 && at + s.seen < s.whole - 2 : false; }
+  private more(s: Scroller, dir: Dir) { const at = standing(s) + toGo(s); return dir === "up" ? at > 2 : dir === "down" ? s.whole > 0 && at + s.seen < s.whole - 2 : false; }
   private mainScroller(scope: Scope): Scroller | null {
     let best: Scroller | null = null, most = 0;
     for (const k of this.scrollers) if (k.scope === scope && !k.s.across) { const b = this.box(k.s.node()); if (b && b.w * b.h > most) { most = b.w * b.h; best = k.s; } }
@@ -136,7 +136,7 @@ class Layer {
   /** A new page in the same scope: the next focus is its first control, not whatever stands where the last one did. */
   turned() {
     for (const k of this.scrollers) if (k.scope === ROOT) k.s.goal = null;
-    if (this.moving) { const m = this.mainScroller(ROOT); m?.to(0, false); if (m) m.at = 0; }   // by the buttons, a page opens at its top
+    if (this.moving) { const m = this.mainScroller(ROOT); if (m) { m.goal = { at: 0, until: Date.now() + GLIDE }; m.to(0, false); } }   // by the buttons, a page opens at its top
     ROOT.last = null; if (ROOT.cur) { ROOT.cur.ring(false); ROOT.cur = null; }
     this.settle();
   }

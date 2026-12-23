@@ -17,17 +17,18 @@ const dir = mkdtempSync(join(tmpdir(), "gate-")), says = join(dir, "says"), aske
 let modelsUp = true;
 const lite = createServer((q, r) => { r.statusCode = q.headers.authorization === "Bearer good" ? 200 : 401; r.end("{}"); });
 const tiiny = createServer((q, r) => {
+  if (modelsUp && q.url === "/api/v1/models/") return r.end(JSON.stringify({ models: [{ model_id: "Qwen/Voice" }] }));
   if (!modelsUp || q.url !== "/api/v1/models/npu/status") { r.statusCode = 500; return r.end("{}"); }
   r.end(JSON.stringify({ npu_used: 8, models: [{ model_id: "Qwen/Voice", npu_usage: 8, status: "running" }] }));
 });
 const gates: ChildProcess[] = [];
 let litePort = 0;
-async function gate(): Promise<string> {
+async function gate(native: string | null = "http://127.0.0.1:9"): Promise<string> {
   const probe = createServer(), port = await listen(probe);
   await new Promise((r) => probe.close(r));
   const p = spawn("python3", [GATE], { stdio: "ignore", env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, TIINY_VOICE_PORT: String(port),
     TIINY_VOICE_LITELLM: `http://127.0.0.1:${litePort}`, TIINY_VOICE_CONFIG: join(dir, "litellm.yaml"), TIINY_HEALTH_FILE: file,
-    TIINY_NATIVE: "http://127.0.0.1:9" } });   // its other name may not resolve: what is loaded is asked by the name its voice uses
+    ...(native === null ? {} : { TIINY_NATIVE: native }) } });   // its other name may not resolve: what is loaded is asked by the name its voice uses
   gates.push(p);
   const url = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`${url}/health`)).ok) return url; } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 50)); }
@@ -99,5 +100,14 @@ describe("C-818: GET /tiiny/health", () => {
     writeFileSync(file, WELL); modelsUp = false;
     expect((await (await read(await gate())).json()).loaded).toBeNull();
     modelsUp = true;
+  }, 20_000);
+});
+
+describe("the Tiiny's own routes", () => {
+  it("are asked by the name its voice uses, unless TIINY_NATIVE names another", async () => {
+    const url = await gate(null);
+    const r = await fetch(`${url}/tiiny/models`, { headers: { authorization: "Bearer good" } });
+    expect(r.status).toBe(200);
+    expect((await r.json()).models[0].model_id).toBe("Qwen/Voice");
   }, 20_000);
 });

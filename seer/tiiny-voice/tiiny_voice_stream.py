@@ -46,7 +46,8 @@ CONFIG = os.path.expanduser(os.environ.get("TIINY_VOICE_CONFIG", "~/daemons-lite
 ALIAS = os.environ.get("TIINY_VOICE_ALIAS", "tiiny-voice")
 MOST_BODY = 64 * 1024
 MOST_UPLOAD = 48 * 1024 * 1024  # a meeting's audio, a song's style reference
-# the Tiiny's own API beside its OpenAI one: the same box, by its other name (both reach the TiinyOS proxy)
+# the Tiiny's own API beside its OpenAI one: the same box and the same name -- its proxy answers both by either, and
+# `api.tiiny` is not in every machine's hosts (roverbyteseer's has only openai.api.tiiny: no reload reached it, 2026-12-22)
 NATIVE = os.environ.get("TIINY_NATIVE", "")
 MODEL_ID = re.compile(r"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)?$")
 KEEP_S = 600
@@ -69,7 +70,7 @@ def tiiny_route():
 BASE, MODEL, KEY = tiiny_route()
 if not NATIVE:
     _u = urllib.parse.urlsplit(BASE)
-    NATIVE = "%s://%s%s" % (_u.scheme, (_u.hostname or "").replace("openai.api.", "api.", 1), (":%d" % _u.port) if _u.port else "")
+    NATIVE = "%s://%s" % (_u.scheme, _u.netloc)
 seen = {}  # sha256 of a key LiteLLM took -> when
 
 

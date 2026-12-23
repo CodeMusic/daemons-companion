@@ -395,6 +395,24 @@
    "wiki": "Chat-with-your-daemons",
    "book": "companion",
    "draft": true
+  },
+  "C-562": {
+   "title": "TWILIGHT",
+   "where": "DAEMON › Routines › THE STUDIO › REVERIE",
+   "needs": [
+    "the hub, up to date",
+    "headphones, for DRIFT DOWN",
+    "for your heart rate: an iPhone, and a watch or band that writes it to Health"
+   ],
+   "steps": [
+    "Open REVERIE and choose TWILIGHT under SLEEP, with DRIFT DOWN on, then PLAY.",
+    "Tap the beat of the song it names, from memory. It says where your mind is and where the drift will begin.",
+    "Or tap USE MY HEART RATE. The first time, iOS asks to read your heart rate: allow it. It uses only a reading from the last half hour, and the reading stays on this phone.",
+    "Or tap SKIP: it begins as THE TWILIGHT GATE does."
+   ],
+   "wiki": "Nights-and-dreams",
+   "book": "companion",
+   "draft": true
   }
  }
 }

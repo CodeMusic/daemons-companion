@@ -29,8 +29,10 @@ PATHS = ["app", "server/src", "server/data"]          # what reaches a build: th
 FIRST = 930                                           # the first TestFlight build
 # C-210 names most builds' commits in its own words; these it names another way
 KNOWN = {932: "a449dbc", 951: "0b6a659", 987: "1258a4f", 998: "3e65c32", 999: "ec81aac",
-         1003: "4620546", 1004: "d62d227", 1005: "31fce68", 1006: "fbc57b8", 1007: "d64d4d5", 1008: "0de2d3a", 1009: "2a7de1e", 1010: "2be231a2", 1011: "2d75aef5", 1012: "8dab4ef9", 1013: "21ad596f", 1014: "3a54d375"}   # 998, 999: recorded in prose; 987: C-210 names a commit no longer in history (C-739);
+         1003: "4620546", 1004: "d62d227", 1005: "31fce68", 1006: "fbc57b8", 1007: "d64d4d5", 1008: "0de2d3a", 1009: "2a7de1e", 1010: "2be231a2", 1011: "2d75aef5", 1012: "8dab4ef9", 1013: "21ad596f", 1014: "3a54d375", 1015: "0d5fbf09"}   # 998, 999: recorded in prose; 987: C-210 names a commit no longer in history (C-739);
 # 1003 to 1006: recorded only in C-210's notes, which the mirror's row does not carry, so each later build dropped them
+# 1012 to 1015 are the numbers they were archived with; App Store Connect took each as one more (1015 is TestFlight's
+# 1016: the archive's Info.plist, Distributions.0.uploadedBuildNumber), so there is no 1016 here and 1017 is 1017
 # a ticket whose title the user's later word overtook, and the lines that would tell the old one (C-663, 2026-12-07)
 TITLES = {"C-663": "TRAIN becomes LEARN"}
 OVERTAKEN = {"TRAIN is TEACH, everywhere it is read (C-663)", "TEACH is LEARN, everywhere it is read (C-663)",
@@ -41,7 +43,11 @@ SAID = {"CHAT's Sing is heard at once, at home and away: its own verse from this
                            "Then, if the hub has it in time, a new verse about what you said",
                            "Away from home the singing voice is heard now, not the tune alone"])}
 # a ticket told in these words instead of its commits' (which end in its id): its title, and its lines (DRAFT)
-WORDS = {"C-816": ("THREE BOOKS TO HEAR",
+WORDS = {"C-562": ("TWILIGHT: a drift from where your mind is",
+                   ["REVERIE, SLEEP: before TWILIGHT plays, tap from memory the beat of a song a daemon of yours sings",
+                    "Tapped faster than the song goes, it begins higher; slower, it begins lower. Your latest heart rate will do instead, or SKIP",
+                    "Then down two and up one, to the edge of sleep and under it, and home again"]),
+         "C-816": ("THREE BOOKS TO HEAR",
                    ["LIBRARY: THE SPELL LEFT RUNNING has LISTEN now, read by the Sorcerer",
                     "HISTORY AND STUDY: THE STREAM, the lectures of the MARKS and the ROOTS taught in full, to read and to hear",
                     "HISTORY AND STUDY: SUNG INTO BEING, every daemon's song by its key, and in its recording each daemon sings its own verse"]),

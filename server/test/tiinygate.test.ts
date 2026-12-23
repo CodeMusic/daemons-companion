@@ -113,7 +113,7 @@ describe("the Tiiny's own routes", () => {
   }, 20_000);
 });
 
-describe("C-830: the gate says in its log why the Tiiny's voice failed", () => {
+describe("C-831: the gate says in its log why the Tiiny's voice failed", () => {
   it("names the failure and how long it took, and answers 502", async () => {
     const closed = join(dir, "closed.yaml");
     writeFileSync(closed, "model_list:\n  - model_name: tiiny-voice\n    litellm_params:\n      model: openai/v\n      api_base: http://127.0.0.1:9/v1\n      api_key: k\n");

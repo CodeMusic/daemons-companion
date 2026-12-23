@@ -208,7 +208,7 @@ describe("the true voice, and the voices' generation (C-303)", () => {
     expect(asked[0].input).toContain("Four is a longer sentence");
   });
 
-  it("hands a voice stream that will not start back to the phone at once (C-830)", async () => {
+  it("hands a voice stream that will not start back to the phone at once (C-831)", async () => {
     await post("/api/talk/settings", { tiiny: { url: tiinyBase, tts: "tiiny-voice", model: "tiiny-9b", stream: "http://127.0.0.1:9/v1" } });
     asked.length = 0;
     const t0 = Date.now(), r = await post("/api/ai/speak", { text: "A line the gate cannot start.", daemon: true, stream: true });

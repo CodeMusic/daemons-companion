@@ -217,6 +217,12 @@ against a person's average direction) took the look-alike for the same person**;
 Each asker was shown only what they may read; a name was its namer's alone; a portrait was made to speak with its
 mouth where its face's is, where a deliberately low guess had put it on the chin.
 
+At home since 2026-12-22 (C-829, the user's word): roverbyteseer's node of THE MESH has a reader -- `MESH_FACES_PY` in
+its `mesh.env` names a python already on that machine -- and the hub says `able: true`. Seen on the real hub with a
+made-up portrait (a phone's HEIC): made to speak before, its mouth was the seeing model's guess, a little left of the
+lips; made to speak after, the node read its face in two seconds and the mouth sat on the lips. The household's own
+pictures are read when someone asks for it, or one at a time as a picture is made to speak; nothing reads them unasked.
+
 **Formats.** A picture is squared by ffmpeg before anything looks at it, and THE MESH tries a squaring on each of its
 machines in turn, so a phone's HEIC is read wherever one machine's ffmpeg opens it. ffmpeg 7 and newer does; the hub's
 own (Debian 12's 5.1) does not -- seen 2026-12-22 with a made-up HEIC: refused on the hub, opened on roverbyteseer. A
@@ -295,7 +301,7 @@ DOWNLOAD, at `/api/aether-friend/...`. A revoked friendship ends their passkey a
 - **Other paths** for a transfer -- Bluetooth, radio, LoRa (C-574's remainder).
 - **Cloud providers** as another kind of offer (C-612): later.
 - **THE PEOPLE has no page yet**: the hub groups faces and answers for them (section 7), and no app or site page
-  shows them. No node of the household has a face reader switched on, so until one is, a speaking picture's mouth is
-  still the seeing model's guess. A HEIC picture is read only while a machine whose ffmpeg opens it is on.
+  shows them or starts a reading (C-827); nothing yet says by hand that two are one or one is two (C-828). A HEIC
+  picture is read only while a machine whose ffmpeg opens it is on.
 - **A file larger than any one node** is refused: files are not split across nodes.
 - **Linux and Windows nodes**: the Ethernet/Wi-Fi and on-power readings are written and untried there.

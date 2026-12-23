@@ -16,6 +16,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { Hoard, HoardError, KEEP_GONE_MS } from "./hoard.js";
 import type { Job, Makings } from "./makings.js";
+import type { People } from "./people.js";
 import { serveFile, ticketOk, type Beat } from "./node.js";
 import { looksOf, sealed, sizeSaid, type Who } from "./rules.js";
 import type { SignIn } from "./signin.js";
@@ -140,7 +141,7 @@ const linked = <T extends { link?: string }>(req: IncomingMessage, r: T): T & { 
   (r.link && req.headers.host ? { ...r, linkAt: `http://${req.headers.host}${r.link}` } : r);
 
 /** the household's requests, and a node's. true: answered */
-export async function hoardApi(H: Hoard, req: IncomingMessage, res: ServerResponse, c: Ctx, M: Makings | null = null): Promise<boolean> {
+export async function hoardApi(H: Hoard, req: IncomingMessage, res: ServerResponse, c: Ctx, M: Makings | null = null, P: People | null = null): Promise<boolean> {
   if (!isHoardApi(c.path)) return false;
   const { method, path, send } = c;
   try {
@@ -190,6 +191,14 @@ export async function hoardApi(H: Hoard, req: IncomingMessage, res: ServerRespon
     const jobShown = (j: Job) => M!.shown(j, who);
     if (M && method === "POST" && path === "/api/hoard/make") { const b = await c.body(req); send(res, 200, { job: jobShown(M.ask(b.kind, b, who, c.device ?? "")) }); return true; }
     if (M && method === "GET" && path === "/api/hoard/jobs") { send(res, 200, M.list(who)); return true; }
+    // ---- C-577: THE PEOPLE in the pictures the caller may read; READ THE FACES; a name for a person, the namer's own ----
+    if (P && method === "GET" && path === "/api/hoard/people") { send(res, 200, P.people(who)); return true; }
+    if (P && method === "POST" && path === "/api/hoard/people/read") {
+      if (!P.people(who).able) throw new HoardError(503, "no face reader is here now: a computer of the household with one must be on");   // DRAFT
+      void P.readAll(who).catch(() => {});                    // it goes on after this answer: GET /api/hoard/people says how far it is
+      send(res, 200, { ok: true, ...P.people(who) }); return true;
+    }
+    if (P && method === "POST" && path === "/api/hoard/people/name") { const b = await c.body(req); P.name(who, String(b.id ?? ""), String(b.label ?? "")); send(res, 200, { ok: true }); return true; }
     const job = /^\/api\/hoard\/jobs\/([0-9a-f]{16})\/(stop|again)$/.exec(path);
     if (M && job && method === "POST") { send(res, 200, job[2] === "stop" ? { ok: M.stop(job[1], who) } : { job: jobShown(M.again(job[1], who)) }); return true; }
     // ---- C-678: a phone backing itself up ----

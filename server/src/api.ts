@@ -120,7 +120,8 @@ import { noteFile, notesOf, setHoardFile } from "./lifemanagement/notes.js";   /
 import { hoardApi, hoardDoor, hoardEngine, isHoardApi, isHoardDoor, isHoardEngine } from "./hoard/http.js";
 import { SignIn, siteOf } from "./hoard/signin.js";
 import { hoardSignIn, isHoardSignIn, isHoardSitePath, serveHoardSite } from "./hoard/site.js";   // C-648: THE HOARD's own site
-import { Makings, type Makers } from "./hoard/makings.js";   // C-605: THE HOARD's makings, one at a time
+import { Makings, type Makers } from "./hoard/makings.js";
+import { People } from "./hoard/people.js";                 // C-577: the faces in THE HOARD's pictures   // C-605: THE HOARD's makings, one at a time
 import { Friends } from "./aether/friends.js";                // C-644: THE AETHER's FRIENDS, by invite code
 import { aetherApi, isAetherApi } from "./aether/http.js";     // C-673: THE AETHER's requests
 import { FRIEND_HEADER, FriendSignIn, friendSiteApi, isAetherFriend } from "./aether/friendsite.js";   // C-613: a friend from outside, on THE AETHER's site
@@ -1259,7 +1260,13 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   if (!process.env.VITEST) { setTimeout(sweepGone, 30_000).unref(); setInterval(sweepGone, 3600_000).unref(); }
   // C-605: its MAKINGS -- queued and built one at a time; the machine's doors are handed in here, each asked for when a
   // making reaches it (so a door set up later is found), and each write a task in THE MIND AT WORK
+  // C-577: THE PEOPLE in its pictures -- read by a node of THE MESH that has a face reader, while one is here
+  const PEOPLE = new People(HOARD, store, join(hoardDir, "people"), {
+    ffmpeg: (args, ins, outs, o) => MESH.ffmpeg(args, ins, outs, o),
+    get faces() { return MESH.able("faces") ? (pictures: Record<string, string>, output: string, o: { title: string }) => MESH.faces(pictures, output, o) : null; },
+  });
   const hoardMakers: Makers = {
+    mouth: (sha, square) => PEOPLE.mouthFor(sha, square),   // C-577: a speaking picture's mouth is its face's, where a reader knows it
     get see() {
       const at = tiinyIn((k) => store.getSetting(k)), model = at ? pickSeer(TALK_HEALTH.tiiny?.models ?? [], store.getSetting("tiiny.see")) : null;
       return at && model ? (jpeg: Uint8Array, prompt: string, signal: AbortSignal) => seeImage(at, model, jpeg, prompt, { schema: SEE_SCHEMA, signal }) : null;
@@ -2789,7 +2796,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         return;
       }
       if (isHoardEngine(path)) { await hoardEngine(HOARD, req, res, hoardCtx(), SIGNIN); return; }   // C-600: THE ENGINE ROOM's HOARD
-      if (isHoardApi(path)) { await hoardApi(HOARD, req, res, hoardCtx(), MAKINGS); return; }   // C-598: the household's files; C-605: its makings
+      if (isHoardApi(path)) { await hoardApi(HOARD, req, res, hoardCtx(), MAKINGS, PEOPLE); return; }   // C-598: the household's files; C-605: its makings
       if (isAetherApi(path)) {                                          // C-673: THE AETHER -- C-644 its FRIENDS
         await aetherApi({ friends: FRIENDS, store, keeper: (w) => HOARD.keeper(w) !== null, find: () => {   // C-642: FIND MY DAEMON's inputs
           const away = awayNow(ecfg), { byDevice } = carryView(store, away);

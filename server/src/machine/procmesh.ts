@@ -40,7 +40,7 @@ export type MeshNode = NetNode & { cores: number; speed: number; load: number;
                                    far?: boolean;      // C-795: last heard from out of the house (the relay, the public door)
                                    reads?: number };   // C-543: how long a writing its model can be given, in characters, where it says
 export type ProcJob = {
-  id: string; kind: "ffmpeg" | "build"; title: string; args: string[];      // a build's args: [recipe, commit, board]
+  id: string; kind: "ffmpeg" | "build" | "faces"; title: string; args: string[];      // a build's args: [recipe, commit, board]; a faces job has none
   inputs: Record<string, string>; outputs: Record<string, string>;     // name -> the hub's own path
   expectMs: number;                                                   // how long it should take on a node of power 1
   asked: number; given: { node: string; at: number; taken?: number; ended?: boolean }[]; state: "waiting" | "running" | "done" | "failed";
@@ -53,6 +53,17 @@ export type Ledger = { open(title: string, mind: string): string; hop(task: stri
 export const TAKE_MS = 8_000;
 export const BUILD_MOST_MS = 45 * 60_000, BUILD_TRIES = 3;
 export const RECIPES = ["pizero"];                                     // the recipes a build may name (C-541)
+// C-577: FACES -- a picture's faces read by a face model. Like a build it is work the hub cannot do: it waits for a node
+// whose caps say "faces" (it found a reader: mesh_worker_main.ts, MESH_FACES_PY), is taken by the first able one that
+// asks, and a node that fails it hands it to another. The hub names nothing to run: a node runs its own reader
+// (server/tools/faces_read.py) on the job's pictures and sends back one file, what it read (hoard/faces.ts reads it).
+export const FACES_PICTURES_MOST = 16, FACES_MOST_MS = 10 * 60_000;
+/** what a node of THE MESH (mesh_worker_main.ts) runs: only what its caps say -- an ffmpeg job that names only the job's
+ *  own files, or a faces job, which names nothing at all. A build is the standalone server's */
+export const nodeRuns = (j: Pick<ProcJob, "kind" | "args">, caps: string[]) =>
+  j.kind === "ffmpeg" ? caps.includes("ffmpeg") && safeArgs(j.args) : j.kind === "faces" ? caps.includes("faces") && j.args.length === 0 : false;
+/** the cap a node must have to take a job the hub cannot run itself; null for work the router gives out (ffmpeg) */
+const capOf = (j: Pick<ProcJob, "kind" | "args">) => (j.kind === "build" ? `build:${j.args[0]}` : j.kind === "faces" ? "faces" : null);
 const SAFE_ARG = (a: string) => !/^[/~]/.test(a) && !a.includes("../") && !a.includes("://") && !/^file:/i.test(a);
 export const safeArgs = (args: string[]) => args.every((a) => /^@(in|out):[a-z0-9._-]{1,40}$/i.test(a) || SAFE_ARG(a));
 
@@ -225,10 +236,29 @@ export class ProcMesh {
       this.waiters.set(job.id, { done, fail, task });
     }).then(() => job.winner ?? "");
   }
+  // C-577: the faces in some pictures, asked of whichever node with a face reader comes first; resolves with that node.
+  // `pictures` are named plainly (a name the worker makes a file of) and are the hub's own paths; `output` is where what
+  // the reader said is written
+  faces(pictures: Record<string, string>, output: string, o: { title: string; expectMs?: number }): Promise<string> {
+    const names = Object.keys(pictures);
+    if (!names.length || names.length > FACES_PICTURES_MOST || names.some((n) => !/^[a-z0-9]{1,40}$/.test(n)))
+      return Promise.reject(new Error(`a faces job takes 1 to ${FACES_PICTURES_MOST} pictures, plainly named`));
+    const job: ProcJob = { id: randomBytes(12).toString("hex"), kind: "faces", title: o.title, args: [], inputs: pictures, outputs: { faces: output },
+                           expectMs: o.expectMs ?? 30_000 + names.length * 10_000, asked: this.now(), given: [], state: "waiting" };
+    this.jobs.set(job.id, job);
+    return new Promise<void>((done, fail) => {
+      const task = this.ledger?.open(o.title, "");
+      this.waiters.set(job.id, { done, fail, task });
+    }).then(() => job.winner ?? "");
+  }
+  /** is a node that can do this here now (not the hub itself) */
+  able(cap: string): boolean {
+    return [...this.nodes.values()].some((n) => !n.here && this.nodes.fresh(n) && n.caps.includes(cap));
+  }
   // a build no node has taken by a deadline is given up (a running one is left to finish)
   drop(jobId: string, why: string): boolean {
     const j = this.jobs.get(jobId);
-    if (!j || j.kind !== "build" || j.state !== "waiting") return false;
+    if (!j || !capOf(j) || j.state !== "waiting") return false;
     j.state = "failed"; j.error = why;
     const w = this.waiters.get(j.id);
     if (w?.task) this.ledger?.end(w.task, false, why);
@@ -239,13 +269,13 @@ export class ProcMesh {
   }
   // the able nodes for a build that have not tried it yet
   private ableToBuild(j: ProcJob, not: string[]) {
-    return [...this.nodes.values()].filter((n) => !n.here && this.nodes.fresh(n) && n.caps.includes(`build:${j.args[0]}`) && !not.includes(n.id) &&
+    return [...this.nodes.values()].filter((n) => !n.here && this.nodes.fresh(n) && n.caps.includes(capOf(j) ?? "") && !not.includes(n.id) &&
                                                    !(j.not ?? []).includes(n.id));
   }
   private takeBuild(nodeId: string): ProcJob | null {
     const n = this.nodes.get(nodeId);
     if (!n || n.here) return null;
-    const j = [...this.jobs.values()].filter((x) => x.kind === "build" && x.state === "waiting" && n.caps.includes(`build:${x.args[0]}`) &&
+    const j = [...this.jobs.values()].filter((x) => x.state === "waiting" && !!capOf(x) && n.caps.includes(capOf(x)!) &&
                                                    !x.given.some((g) => g.node === nodeId) &&
                                                    !(x.not ?? []).includes(nodeId)).sort((a, b) => a.asked - b.asked)[0];
     if (!j) return null;
@@ -255,7 +285,7 @@ export class ProcMesh {
     if (w?.task) this.ledger?.hop(w.task, n.name);
     setTimeout(() => { const g = j.given[j.given.length - 1];
                        if (j.state === "running" && g?.node === nodeId && g.at === at) { n.holds = Math.max(0, n.holds - 1); this.finish(j, nodeId, false, "it went quiet"); } },
-               BUILD_MOST_MS).unref?.();
+               j.kind === "faces" ? FACES_MOST_MS : BUILD_MOST_MS).unref?.();
     return j;
   }
 
@@ -284,9 +314,9 @@ export class ProcMesh {
   couldMove(jobId: string, nodeId: string): boolean {
     const j = this.jobs.get(jobId), n = this.nodes.get(nodeId), g = j?.given.find((x) => x.node === nodeId && x.taken && !x.ended);
     if (!j || !n || !g || j.state !== "running") return false;
-    if (this.now() - g.taken! > j.expectMs / (j.kind === "build" ? 1 : power(n)) / 2) return false;
+    if (this.now() - g.taken! > j.expectMs / (capOf(j) ? 1 : power(n)) / 2) return false;
     const tried = j.given.map((x) => x.node);
-    if (j.kind === "build") return tried.length < BUILD_TRIES && this.ableToBuild(j, tried).length > 0;
+    if (capOf(j)) return tried.length < BUILD_TRIES && this.ableToBuild(j, tried).length > 0;
     return !this.best("ffmpeg", tried).here;
   }
   // handedBack (C-627): the node's owner needed the machine back, so it gave the job up to run elsewhere -- not a
@@ -317,9 +347,9 @@ export class ProcMesh {
     }
     for (const p of Object.values(j.outputs)) rmSync(part(p), { force: true });
     // C-541: a build goes back to wait for another able node; with none, or after BUILD_TRIES, it fails
-    if (j.kind === "build") {
+    if (capOf(j)) {       // C-577: and so does a faces job, for another node with a reader
       if (j.given.length < BUILD_TRIES && this.ableToBuild(j, j.given.map((g) => g.node)).length) { j.state = "waiting"; return; }
-      j.state = "failed"; j.error = error ?? "it could not be built";
+      j.state = "failed"; j.error = error ?? (j.kind === "faces" ? "its faces could not be read" : "it could not be built");
       const w = this.waiters.get(j.id);
       if (w?.task) this.ledger?.end(w.task, false, j.error);
       w?.fail(new Error(j.error));

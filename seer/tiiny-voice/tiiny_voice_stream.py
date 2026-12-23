@@ -24,7 +24,7 @@ through. Allowed:
     GET  /tiiny/models                      the models on the device     (api/v1/models/)
     GET  /tiiny/store                       the Tiiny's model store      (api/v1/models/online_models)
     GET  /tiiny/npu                         the NPU's use                (api/v1/npu/status)
-    GET  /tiiny/health                      how its computer is (C-818)  (over SSH, tiiny_health.py; no change made)
+    GET  /tiiny/health                      how its computer is (C-818)  (tiiny_read.sh over SSH; tiiny_health.py)
     POST /tiiny/models/<model id>/start     load one                     (api/v1/models/<id>/start)
     POST /tiiny/models/<model id>/stop      unload one                   (api/v1/models/<id>/stop)
     GET  /v1/music/info?model=...           a music model's defaults
@@ -185,7 +185,7 @@ class Voice(BaseHTTPRequestHandler):
             if not self.keyed():
                 return
             got = tiiny_health.reading()
-            return self.answer(200, {**got, "loaded": loaded_now()}) if got else self.say(502, "no reading of the Tiiny over SSH")
+            return self.answer(200, {**got, "loaded": loaded_now()}) if got else self.say(502, "no fresh reading of the Tiiny")
         if path in ("/tiiny/models", "/tiiny/store", "/tiiny/npu", "/v1/music/info"):
             if not self.keyed():
                 return

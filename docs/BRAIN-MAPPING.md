@@ -266,6 +266,7 @@ reason technical, nothing personal (the companion is public).
 | `seer/stt/whisper_server.py` | `cortex.auditory (hear)` | |
 | `seer/tiiny-voice/tiiny_voice_stream.py` | `none` -- a keyed proxy | was motor |
 | `seer/tiiny-voice/tiiny_health.py` | `none` -- how the Tiiny's own computer is | |
+| `seer/tiiny-voice/tiiny_read.sh` | `none` -- reads it over SSH for `tiiny_health.py` | |
 | `seer/n8n/make_workflows.py` | `pathway` -- hear, think, say | no arcuate |
 | `seer/make.py` | `thalamus (relay)` -- writes LiteLLM's names and fallbacks | added |
 | `seer/sleep-sounds/sleep_sounds.py` | `none` -- a keyed door | added |

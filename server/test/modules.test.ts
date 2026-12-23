@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { fakeModule } from "./fake_module.js";
 import { checkModules, House, persona, setModules, type ModuleAt, type TalkAsk } from "../src/machine/house.js";
-import { LATE } from "../src/machine/module.js";
+import { chat, LATE } from "../src/machine/module.js";
 import { devicePcmOf } from "../src/machine/wav.js";
 
 let quick: Server, slow: Server, qUrl = "", sUrl = "";
@@ -67,6 +67,23 @@ describe("the house", () => {
     await new Promise((r) => setTimeout(r, 50));
     expect((await two.talk(ask)).provider).toBe("module:b");
     expect((await a).provider).toBe("module:a");
+  });
+  // C-319: STOP, while a write still waits for a busy board
+  it("a stopped write leaves the wait for a busy module at once, and never asks it", async () => {
+    const h = new House(() => [{ url: sUrl, name: "a" }]);
+    const talking = h.talk(ask, null);
+    await new Promise((r) => setTimeout(r, 50));
+    const ctl = new AbortController(), asked: string[] = [];
+    const t0 = performance.now(), waiting = h.write("s", "u", 50, { signal: ctl.signal, named: (m) => asked.push(m) });
+    setTimeout(() => ctl.abort(), 20);
+    expect(await waiting).toBeNull();
+    expect(performance.now() - t0).toBeLessThan(1000);
+    expect(asked).toEqual([]);
+    await talking;
+    expect((await h.talk(ask, null)).answer).toBe("Good morning!");   // the module is free again
+  });
+  it("a chat already stopped is never sent", async () => {
+    await expect(chat(qUrl, "any", [{ role: "user", content: "hi" }], { signal: AbortSignal.abort() })).rejects.toThrow("stopped");
   });
   it("C-197: a module that fails hands the talk to the other, what it heard not heard again", async () => {
     const asked: unknown[] = [];

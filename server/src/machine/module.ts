@@ -61,7 +61,7 @@ export async function chat(base: string, model: string, messages: { role: string
   const stop = new AbortController(), whole = setTimeout(() => stop.abort(), opts.timeoutMs ?? 120000);
   let late = false;
   const outer = () => stop.abort();                          // C-319 next: stopped from THE MIND AT WORK
-  opts.signal?.addEventListener("abort", outer, { once: true });
+  if (opts.signal?.aborted) stop.abort(); else opts.signal?.addEventListener("abort", outer, { once: true });
   const first = opts.firstWithinMs ? setTimeout(() => { late = true; stop.abort(); }, opts.firstWithinMs) : undefined;
   try {
   const r = await fetch(`${trim(base)}/v1/chat/completions`, {

@@ -1,17 +1,21 @@
-// BRAIN: none -- a MESH node that runs only ffmpeg
+// BRAIN: none -- a MESH node that runs only ffmpeg, and its own face reader where it has one
 // C-360: a node of THE MESH (procmesh.ts) -- run on roverbyteseer and THE HANDS' Mac by hub/mesh.sh as a LaunchAgent.
 // It dials out to the hub (nothing new listens here), says what it can do, how much (cores x its measured speed) and how
 // busy it is now, takes the jobs the hub gives it, runs them -- only ffmpeg, only with the job's own files, in a folder
 // of its own -- and sends the outputs back. Settings, from the environment:
 //   MESH_HUB   the hub, http://<hub>:4730       MESH_KEY   a paired key (hub/mesh.sh install pairs one)
 //   MESH_NAME  how THE MIND AT WORK names it    MESH_MOST  jobs at once (default: a quarter of its cores, at least 1)
+//   MESH_FACES_PY  (C-577) a python that can read faces -- insightface, and its model already on this machine. With it
+//                  the node also says "faces" and reads the faces in the household's pictures (facesrun.ts): its own
+//                  script, the job's own pictures, one file back. Unset, or not ready: it never takes such a job
 import { execFileSync } from "node:child_process";
 import { createReadStream, createWriteStream, mkdtempSync, rmSync, statSync } from "node:fs";
 import { cpus, hostname, loadavg, tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { argvFor, keepSpeed, measureSpeed, runFfmpeg, safeArgs, SPEED_EVERY_MS, type ProcJob } from "./procmesh.js";
+import { argvFor, keepSpeed, measureSpeed, nodeRuns, runFfmpeg, SPEED_EVERY_MS, type ProcJob } from "./procmesh.js";
+import { hasFaceReader, runFaces } from "./facesrun.js";
 import { FOUND_FFMPEG } from "./voice.js";
 
 const HUB = (process.env.MESH_HUB ?? "").replace(/\/+$/, ""), KEY = process.env.MESH_KEY ?? "";
@@ -21,7 +25,8 @@ const ID = NAME.toLowerCase().replace(/[^a-z0-9._-]/g, "-").slice(0, 40);
 const CORES = cpus().length, MOST = Math.max(1, Number(process.env.MESH_MOST) || Math.floor(CORES / 4));
 let { readings: SPEEDS, speed: SPEED } = keepSpeed([], measureSpeed());   // measured again while idle, the best kept
 let measured = Date.now();
-const CAPS = FOUND_FFMPEG ? ["ffmpeg"] : [];
+const FACES_PY = process.env.MESH_FACES_PY ?? "";
+const CAPS = [...(FOUND_FFMPEG ? ["ffmpeg"] : []), ...(hasFaceReader(FACES_PY) ? ["faces"] : [])];
 const say = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
 const auth = { authorization: `Bearer ${KEY}` };
 let holds = 0;
@@ -55,7 +60,7 @@ async function post(path: string, body: unknown): Promise<any> {
 async function work(job: ProcJob) {
   const t0 = Date.now(), dir = mkdtempSync(join(tmpdir(), "daemons-mesh-"));
   try {
-    if (job.kind !== "ffmpeg" || !safeArgs(job.args)) throw new Error("refused: not a job this node runs");
+    if (!nodeRuns(job, CAPS)) throw new Error("refused: not a job this node runs");
     const files: Record<string, string> = {};
     for (const name of Object.keys(job.inputs)) {
       const safe = name.replace(/[^A-Za-z0-9._-]/g, "_"), to = join(dir, `in-${safe}`);
@@ -65,7 +70,9 @@ async function work(job: ProcJob) {
       files[`in:${name}`] = to;
     }
     for (const name of Object.keys(job.outputs)) files[`out:${name}`] = join(dir, `out-${name.replace(/[^A-Za-z0-9._-]/g, "_")}`);
-    await runFfmpeg(argvFor(job.args, files));
+    if (job.kind === "faces")      // C-577: the job's pictures, by their plain names, read by this node's own reader
+      await runFaces(FACES_PY, Object.fromEntries(Object.keys(job.inputs).map((n) => [n, files[`in:${n}`]])), files["out:faces"], dir);
+    else await runFfmpeg(argvFor(job.args, files));
     for (const name of Object.keys(job.outputs)) {
       const f = files[`out:${name}`];
       const r = await fetch(`${HUB}/api/mesh/out/${job.id}/${encodeURIComponent(name)}?node=${ID}`, {

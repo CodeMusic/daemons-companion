@@ -112,6 +112,7 @@ import { SungVerses, singDoor, sungParts, type Sung } from "./machine/sungverses
 import { chooseDrift, chosenDrift, driftFile, driftList, keepMadeDrift, madeDriftsIn } from "./machine/drifts.js";   // C-506; C-554 made ones
 import { folderBytes, Renders, RENDER_LIMIT } from "./machine/reverierenders.js";   // C-508: REVERIE's renders
 import { LONG_FALL } from "./psyche/drift.js";
+import { START, TWILIGHT } from "./psyche/twilight.js";   // C-562
 import { carrierOf, exportImedx, exportMp3, exportsMade, makeExports, stagesOf, useMesh, type ExportName } from "./machine/sleepexport.js";   // C-358
 import { NIGHT_MOST_MS, ProcMesh } from "./machine/procmesh.js";   // C-360: THE MESH for processing
 import { Hoard, HoardError } from "./hoard/hoard.js";            // C-596: THE HOARD, the household's own storage
@@ -120,7 +121,8 @@ import { noteFile, notesOf, setHoardFile } from "./lifemanagement/notes.js";   /
 import { hoardApi, hoardDoor, hoardEngine, isHoardApi, isHoardDoor, isHoardEngine } from "./hoard/http.js";
 import { SignIn, siteOf } from "./hoard/signin.js";
 import { hoardSignIn, isHoardSignIn, isHoardSitePath, serveHoardSite } from "./hoard/site.js";   // C-648: THE HOARD's own site
-import { Makings, type Makers } from "./hoard/makings.js";   // C-605: THE HOARD's makings, one at a time
+import { Makings, type Makers } from "./hoard/makings.js";
+import { People } from "./hoard/people.js";                 // C-577: the faces in THE HOARD's pictures   // C-605: THE HOARD's makings, one at a time
 import { Friends } from "./aether/friends.js";                // C-644: THE AETHER's FRIENDS, by invite code
 import { aetherApi, isAetherApi } from "./aether/http.js";     // C-673: THE AETHER's requests
 import { FRIEND_HEADER, FriendSignIn, friendSiteApi, isAetherFriend } from "./aether/friendsite.js";   // C-613: a friend from outside, on THE AETHER's site
@@ -476,6 +478,7 @@ const NO_MEMORY: Remembered = { yesterday: null, month: null, kept: [], day: nul
 const spiritTotalsNow = (store: Store, now = new Date()) => spiritTotals(store.interactionsSince(new Date(now.getTime() - (SPIRIT_DAYS + 1) * 86400000)), now);
 const TEXT_TOKENS = 160;  // TEXTING: a text or two
 const TALK_TOKENS = 90;   // C-249: a talk's answer through the Tiiny -- two or three sentences
+const STREAM_FIRST_MS = 10_000;   // C-831: the Tiiny's voice starts in about a second; past this the phone speaks instead
 const selfText = (ecfg: Config, store: Store, deviceId: string, length: SelfLength) =>
   selfOf(selfFacts(ecfg, store, deviceId), length, store.getSetting("self.instructions") || SELF_INSTRUCTIONS);
 // C-572: the words the daemon a body carries has learned (damagotchi/words.ts), kept by its personality under one setting
@@ -1259,7 +1262,13 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   if (!process.env.VITEST) { setTimeout(sweepGone, 30_000).unref(); setInterval(sweepGone, 3600_000).unref(); }
   // C-605: its MAKINGS -- queued and built one at a time; the machine's doors are handed in here, each asked for when a
   // making reaches it (so a door set up later is found), and each write a task in THE MIND AT WORK
+  // C-577: THE PEOPLE in its pictures -- read by a node of THE MESH that has a face reader, while one is here
+  const PEOPLE = new People(HOARD, store, join(hoardDir, "people"), {
+    ffmpeg: (args, ins, outs, o) => MESH.ffmpeg(args, ins, outs, o),
+    get faces() { return MESH.able("faces") ? (pictures: Record<string, string>, output: string, o: { title: string }) => MESH.faces(pictures, output, o) : null; },
+  });
   const hoardMakers: Makers = {
+    mouth: (sha, square) => PEOPLE.mouthFor(sha, square),   // C-577: a speaking picture's mouth is its face's, where a reader knows it
     get see() {
       const at = tiinyIn((k) => store.getSetting(k)), model = at ? pickSeer(TALK_HEALTH.tiiny?.models ?? [], store.getSetting("tiiny.see")) : null;
       return at && model ? (jpeg: Uint8Array, prompt: string, signal: AbortSignal) => seeImage(at, model, jpeg, prompt, { schema: SEE_SCHEMA, signal }) : null;
@@ -2789,7 +2798,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         return;
       }
       if (isHoardEngine(path)) { await hoardEngine(HOARD, req, res, hoardCtx(), SIGNIN); return; }   // C-600: THE ENGINE ROOM's HOARD
-      if (isHoardApi(path)) { await hoardApi(HOARD, req, res, hoardCtx(), MAKINGS); return; }   // C-598: the household's files; C-605: its makings
+      if (isHoardApi(path)) { await hoardApi(HOARD, req, res, hoardCtx(), MAKINGS, PEOPLE); return; }   // C-598: the household's files; C-605: its makings
       if (isAetherApi(path)) {                                          // C-673: THE AETHER -- C-644 its FRIENDS
         await aetherApi({ friends: FRIENDS, store, keeper: (w) => HOARD.keeper(w) !== null, find: () => {   // C-642: FIND MY DAEMON's inputs
           const away = awayNow(ecfg), { byDevice } = carryView(store, away);
@@ -3589,7 +3598,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // music is made from the style over that daemon's sleep recipe, on the music maker, and painted a cover when ready
       // (as sleep sounds are). The drift becomes the one chosen. DRAFT.
       if (req.method === "POST" && path === "/api/reverie/make") {
-        const b = await body(req).catch(() => ({})) as { side?: string; kind?: string; slot?: number; sound?: string; style?: string };
+        const b = await body(req).catch(() => ({})) as { side?: string; kind?: string; slot?: number; sound?: string; style?: string; twilight?: number };
+        // C-562: a TWILIGHT drift asked for -- the beat it begins at, where the listener's mind is
+        const twilight = typeof b.twilight === "number" && Number.isFinite(b.twilight) ? Math.min(START.quick, Math.max(START.slow, b.twilight)) : null;
         const kind = (["sleep", "meditation", "nature", "tinctures"].includes(String(b.kind)) ? b.kind : "sleep") as ReverieKind;
         const side: ReverieSide = b.side === "daemon" ? "daemon" : "you";
         const carried = sleepContextFor(ecfg, store, deviceId);
@@ -3604,13 +3615,13 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           } catch { /* the carried one makes it */ }
         }
         const sound = typeof b.sound === "string" ? b.sound.slice(0, 300) : null, style = typeof b.style === "string" ? b.style.slice(0, 120) : null;
-        const said = await mindSays(REVERIE_SYSTEM, reverieAsk({ kind, side, sound, nickname: c.nickname, entry: c.entry }), 900, 45_000);
+        const said = await mindSays(REVERIE_SYSTEM, reverieAsk({ kind, side, sound, nickname: c.nickname, entry: c.entry, twilight }), 900, 45_000);
         const made = driftFromMind(said, { kind, side, id: `made-${Date.now().toString(36)}`, by: c.nickname, sound, style });
         const keptId = made ? keepMadeDrift(made) : null;
         // why the kind's own drift was chosen instead, when it was (DRAFT)
         const why = keptId ? null : said ? "the mind's answer was not a drift" : "no mind answered in time";
         const all = driftList();
-        const chosen = keptId ?? all.find((d) => d.kind === kind && (d.side ?? "you") === side && !d.made)?.id
+        const chosen = keptId ?? (twilight ? TWILIGHT : null) ?? all.find((d) => d.kind === kind && (d.side ?? "you") === side && !d.made)?.id
                               ?? all.find((d) => d.kind === kind && !d.made)?.id ?? LONG_FALL;
         chooseDrift(store, chosen);
         const r = reverieRecipe(c, { kind, side, style });
@@ -5130,8 +5141,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const whole = b.text.slice(0, 600), at = t?.at;
           if (at?.tts && at.stream && near(at.stream)) {
             const id = streams.open(), enc = mp3Into(streams, id);          // the encoder starting while the Tiiny begins
-            const st = await tiinySpeakStream({ ...at, url: at.stream }, whole, recipe, fetch, 20_000);
-            if (!st) enc.kill();
+            const st = await tiinySpeakStream({ ...at, url: at.stream }, whole, recipe, fetch, STREAM_FIRST_MS);
+            // C-831: a stream that will not start hands back at once -- the phone speaks it in its own voice -- never a whole
+            // file made after it (2026-12-22: 119 s of silence)
+            if (!st) { enc.kill(); return send(res, 200, { error: "The Tiiny's voice did not start.", provider: null, final: false }); }   // DRAFT
             else {
               streamParts(streams, id, enc, st, [], async () => null).catch(() => streams.end(id, true));
               return send(res, 200, { stream: `/api/ai/voice/${id}`, provider: `tiiny:${at.tts}`, final: true,

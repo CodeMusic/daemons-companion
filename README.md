@@ -241,6 +241,7 @@ When something does not answer: **[Troubleshooting](https://github.com/CodeMusic
 - [**docs/CHAT.md**](docs/CHAT.md) -- CHAT, writing to the daemons brought out of the game: where it is kept, which mind answers.
 - [**docs/HOARD.md**](docs/HOARD.md) -- THE HOARD, the household's own storage: its machines, who may read a file, where one comes from.
 - [**docs/TRADING.md**](docs/TRADING.md) -- trading between players: the exchange, loans, and what keeps it fair.
+- [**docs/LINKS.md**](docs/LINKS.md) -- making friends and trading by a touch (NFC) and by LoRa: a design, not built.
 - [**docs/DEVICES.md**](docs/DEVICES.md), [**docs/HARDWARE.md**](docs/HARDWARE.md), [**docs/REMOTE.md**](docs/REMOTE.md),
   [**docs/LORA.md**](docs/LORA.md), [**docs/BROADCAST.md**](docs/BROADCAST.md), [**docs/TAB5.md**](docs/TAB5.md),
   [**firmware/box3/README.md**](firmware/box3/README.md), [**docs/LLM630.md**](docs/LLM630.md) -- the hosts, their parts,

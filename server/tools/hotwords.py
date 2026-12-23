@@ -25,9 +25,10 @@ def main():
         return all(w.isdigit() or w in words for w in re.findall(r"[a-z0-9]+", term.lower()))
     keep = sorted({t for t in names | places if not ordinary(t) and len(re.sub(r"[^a-z]", "", t.lower())) >= 4})
     out = {"_about": "C-369: the names the ear must hear (server/tools/hotwords.py; never edit by hand). 'said' maps what an "
-                     "ear writes for DAEMON to the word itself -- the frightening word is never shown.",
+                     "ear writes for DAEMON to the word itself -- the frightening word is never shown -- and 'teeny' to the Tiiny.",
            "said": {"damon": "daemon", "damons": "daemons", "daymon": "daemon", "daymons": "daemons", "day mon": "daemon",
-                    "day mons": "daemons", "demon": "daemon", "demons": "daemons", "diamond": None},
+                    "day mons": "daemons", "demon": "daemon", "demons": "daemons", "diamond": None,
+                    "teeny": "Tiiny"},   # the Tiiny's own ear, 2026-12-22
            "words": keep}
     out["said"] = {k: v for k, v in out["said"].items() if v}
     text = json.dumps(out, indent=1, ensure_ascii=False) + "\n"

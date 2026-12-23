@@ -9,6 +9,11 @@ describe("C-369: the ear hears the lexicon", () => {
     expect(hearAs('Crystal Clear said, "Roverbyte is waiting at Kettle Spring with the Damons."'))
       .toBe('Crystal Clear said, "Roverbyte is waiting at Kettle Spring with the daemons."');
   });
+  it("hears the Tiiny by its name, as it heard itself on 2026-12-22", () => {
+    expect(hearAs("Hello. I am a daemon speaking from the teeny by way of the hub."))
+      .toBe("Hello. I am a daemon speaking from the Tiiny by way of the hub.");
+    expect(hearAs("Teeny, are you awake?")).toBe("Tiiny, are you awake?");
+  });
   it("never leaves the frightening word", () => {
     expect(hearAs("Demons in the grass")).toBe("Daemons in the grass");
     expect(hearAs("a demon")).toBe("a daemon");

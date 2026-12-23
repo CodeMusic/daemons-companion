@@ -40,6 +40,9 @@ export type Makers = {
   ffmpeg: (args: string[], inputs: Record<string, string>, outputs: Record<string, string>, o: { title: string; expectMs?: number }) => Promise<void>;
   /** music from the music door, written to `to`: a song that carries `lyrics`, or music without words. null: no door */
   music: ((o: { song: boolean; caption: string; lyrics?: string; seconds: number; to: string }, signal: AbortSignal) => Promise<void>) | null;
+  /** C-577: where a picture's mouth is, by a face reader that knows the picture (people.ts): its largest face's. `square`
+   *  is the picture as the reader would be shown it. null: it has no face; absent: no reader -- the seeing model's guess stands */
+  mouth?: (sha: string, square: string) => Promise<Mouth | null>;
   /** a daemon's voice and who it is: "daemon" is the one on the device that asked, "daemon:<species>" one that was picked */
   daemon: (name: string, device: string) => { recipe: string; persona: string; name: string } | null;
 };
@@ -343,8 +346,11 @@ class Making {
     }
     const wav = await this.voice(phrase, persona, from + span * 0.45, from + span * 0.75, `${label}finding its voice`);
     this.step(`${label}moving its mouth`, from + span * 0.8);
-    const video = await this.speaking(square, seen.mouth, wav, this.j.title);
-    return { f, seen, persona, phrase, by, video, seconds: wavPcm(wav)?.seconds ?? 0 };
+    // C-577: its face's mouth, where a face reader knows the picture; else where the seeing model guessed. A reader that
+    // fails stops nothing: the guess stands
+    const mouth = (await this.K.mouth?.(f.sha, square).catch(() => null)) ?? seen.mouth;
+    const video = await this.speaking(square, mouth, wav, this.j.title);
+    return { f, seen: { ...seen, mouth }, persona, phrase, by, video, seconds: wavPcm(wav)?.seconds ?? 0 };
   }
   async magic(): Promise<string> {
     const a = this.j.args;

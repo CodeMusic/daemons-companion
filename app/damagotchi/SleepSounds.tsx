@@ -19,6 +19,8 @@ import { carrierOf, driftOf, LONG_FALL, LONG_FALL_INFO, stageAt, stagesOfFile, t
 import { phoneDriftFile, phoneDriftList } from "../sound/phoneDrifts";   // C-551: the phone's own three of each kind
 import { kindName, ReverieDoor, type Kind, type Side } from "./ReverieDoor";   // C-550: REVERIE's door
 import { ReverieMake, type Made } from "./ReverieMake";   // C-554: REVERIE's MAKE
+import { mindNow, TwilightCheck, type MindNow, type Singer } from "./Twilight";   // C-562: where your mind is, before TWILIGHT
+import { TWILIGHT, TWILIGHT_INFO, twilightFile } from "../../server/src/psyche/twilight";
 import { onSleep, playSleep, SESSION_S, setDrift, sleepState, stopSleep, FADE_S } from "../sound/sleepSession";
 import { DriftOutputsCard, OutputChips } from "./Devices";   // C-591
 import { Action, Card, CareKey, Eyebrow, Small } from "../shared/ui/ui";
@@ -82,21 +84,23 @@ export function ReveriePage({ ink, onBack, back = "‹ THE STUDIO" }: { ink?: st
   const [now, setNow] = useState(sleepState());
   const [drift, setDriftOn] = useState(sleepState().drift);
   const [, tickle] = useState(0);
-  const [view, setView] = useState<"page" | "choose" | "gallery">("page");
+  const [view, setView] = useState<"page" | "choose" | "gallery" | "twilight">("page");
   // C-506: REVERIE's drifts -- the library (the hub's), the one chosen
-  const [drifts, setDrifts] = useState<DriftInfo[]>([LONG_FALL_INFO, ...phoneDriftList()]);
+  const [drifts, setDrifts] = useState<DriftInfo[]>([LONG_FALL_INFO, TWILIGHT_INFO, ...phoneDriftList()]);
   const [chosen, setChosen] = useState<string>(LONG_FALL);
   const [chosenFile, setChosenFile] = useState<DriftFile | null>(null);
   // C-550: the door -- you or a daemon, then a kind; the drifts listed are that kind's
   const [side, setSide] = useState<Side | null>(null), [kind, setKind] = useState<Kind | null>(null);
   const [choice, setChoice] = useState<"REASON" | "INSTINCT">("REASON");
-  const [party, setParty] = useState<{ slot: number; nickname?: string }[]>([]);
+  const [party, setParty] = useState<Singer[]>([]);
+  const [mind, setMind] = useState<MindNow | null>(mindNow());   // C-562: where it was found to be, for an hour
+  const [waiting, setWaiting] = useState<Track | null>(null);    // the piece PLAY was pressed on, while TWILIGHT asks
   const [madeId, setMadeId] = useState<string | null>(null);   // C-554: the reverie made here, its music on the way
   const [madeNote, setMadeNote] = useState("");
   const [tonight, setTonight] = useState<Creation | null>(null);                 // C-358: tonight's piece as a creation (its cover)
   useEffect(() => {
     api<{ choice?: "REASON" | "INSTINCT" }>("/api/profile").then((p) => { if (p.choice) setChoice(p.choice); }).catch(() => {});
-    api<{ party: { slot: number; nickname?: string }[] }>("/api/party").then((r) => setParty(r.party ?? [])).catch(() => {});
+    api<{ party: Singer[] }>("/api/party").then((r) => setParty(r.party ?? [])).catch(() => {});
   }, []);
   const load = () => api<Sleep>("/api/sleep").then(setSleep).catch((e) => setError(e.message));
   useEffect(() => { load(); return onSleep(setNow); }, []);
@@ -104,8 +108,9 @@ export function ReveriePage({ ink, onBack, back = "‹ THE STUDIO" }: { ink?: st
     api<{ drifts: DriftInfo[]; chosen: string }>("/api/drifts").then((r) => { if (r.drifts?.length) setDrifts(r.drifts); setChosen(r.chosen ?? LONG_FALL); }).catch(() => {});
   }, []);
   const fileOf = (id: string): Promise<DriftFile | null> => id === LONG_FALL ? Promise.resolve(null)
+    : id === TWILIGHT ? Promise.resolve(twilightFile(mindNow()?.start))   // C-562: made here, from where your mind is
     : api<DriftFile>(`/api/drifts/${encodeURIComponent(id)}`).catch(() => phoneDriftFile(id));   // C-551: the phone's own, away
-  useEffect(() => { let gone = false; fileOf(chosen).then((f) => { if (!gone) setChosenFile(f); }).catch(() => {}); return () => { gone = true; }; }, [chosen]);
+  useEffect(() => { let gone = false; fileOf(chosen).then((f) => { if (!gone) setChosenFile(f); }).catch(() => {}); return () => { gone = true; }; }, [chosen, mind]);
   useEffect(() => {   // C-358: tonight's cover, once painted
     const id = sleep?.current?.id;
     if (!id) { setTonight(null); return; }
@@ -120,12 +125,12 @@ export function ReveriePage({ ink, onBack, back = "‹ THE STUDIO" }: { ink?: st
   const stages = useMemo(() => chosenFile ? stagesOfFile(chosenFile, carrierOf(sleep?.tonight?.keyscale)) : driftOf(new Date()), [chosenFile, sleep?.tonight?.keyscale]);
 
   const choose = async (id: string) => {
-    setChosen(id); setView("page");
+    setChosen(id); setMadeNote(""); setWaiting(null); setView(id === TWILIGHT ? "twilight" : "page");
     try { await api("/api/drifts/choose", { id }); } catch { /* kept on this phone for now */ }
   };
   const made = (m: Made) => {   // C-554: the drift it wrote is chosen; the list and the pieces are read again
     setMadeId(m.track?.id ?? null); setChosen(m.chosen);
-    setMadeNote(`${m.wrote ? `Its drift, ${m.name ?? "a new one"}, is written and chosen.` : "No mind answered, so the kind's own drift is chosen."}` +
+    setMadeNote(`${m.wrote ? `Its drift, ${m.name ?? "a new one"}, is written and chosen.` : m.chosen === TWILIGHT ? "No mind answered, so TWILIGHT itself is chosen, from where you are." : "No mind answered, so the kind's own drift is chosen."}` +
                 (m.music ? ` No music: ${m.music}` : ""));   // DRAFT
     api<{ drifts: DriftInfo[]; chosen: string }>("/api/drifts").then((r) => { if (r.drifts?.length) setDrifts(r.drifts); }).catch(() => {});
     load();
@@ -136,6 +141,7 @@ export function ReveriePage({ ink, onBack, back = "‹ THE STUDIO" }: { ink?: st
   };
   const play = async (t: Track) => {
     if (!t.files) return;
+    if (chosen === TWILIGHT && drift && !mindNow()) { setWaiting(t); setView("twilight"); return; }   // C-562: it asks before it starts
     setError(""); setBusy("Fetching it to the phone, once…");
     try {
       // C-358: kept in MINE first (fetched once), then played from the phone
@@ -155,7 +161,16 @@ export function ReveriePage({ ink, onBack, back = "‹ THE STUDIO" }: { ink?: st
   );
 
   if (view === "gallery") return <CreationsScreen ink={ink ?? "#fbfaf6"} start="sleep" onClose={() => setView("page")} />;
-  const d = drifts.find((x) => x.id === chosen) ?? LONG_FALL_INFO;
+  const d = drifts.find((x) => x.id === chosen) ?? LONG_FALL_INFO, here = mindNow();
+
+  if (view === "twilight") return (   // C-562
+    <YStack gap={12}>
+      {backLink("‹ REVERIE", () => { setWaiting(null); setView("page"); })}
+      <TwilightCheck party={party} ink={ink} chart={(x) => <BeatChart stages={x} />}
+                     onDone={(m) => { setMind(m); setView("page"); if (waiting) { setWaiting(null); void play(waiting); } }}
+                     onMade={(m) => { made(m); setMind(mindNow()); setWaiting(null); setView("page"); }} />
+    </YStack>
+  );
 
   if (view === "choose") {
     // C-553: a kind's drifts for the side chosen -- a daemon's own where it has them (its machine voice), else yours
@@ -219,10 +234,15 @@ export function ReveriePage({ ink, onBack, back = "‹ THE STUDIO" }: { ink?: st
         </XStack>
         <Text fontFamily="$mono" fontSize={15} fontWeight="700" letterSpacing={1} color="$color12">{d.name}</Text>
         <Small>{d.id === LONG_FALL ? `Alpha as you settle, theta, then delta as you sleep: ${driftOf().map((x) => `${x.beat} Hz`).join(", ")} tonight, each placed by the day.` : d.description}</Small>
+        {d.id === TWILIGHT ? <Small color="$color12">{here ? `${here.said} It begins at ${here.start} Hz.` : "It asks where your mind is before it starts."}</Small> : null}{/* C-562 */}
         <BeatChart stages={stages} progress={now.playing ? s / SESSION_S : 0} />
         {now.playing && now.drift ? <Small color="$color12">{`Now ${st.word}, ${st.exact ?? st.beat} Hz.${now.driftHeld ? ` ${now.driftHeld}` : ""}`}</Small> : null}
         {!drift ? <Small color="$color10">{"Off: the music plays alone."}</Small> : null}
-        <Action label="CHOOSE ANOTHER DRIFT" ink={ink} onPress={() => setView("choose")} />
+        {madeNote ? <Small color="$color10">{madeNote}</Small> : null}{/* C-562: a drift asked for from TWILIGHT comes back here */}
+        <XStack gap={8} flexWrap="wrap">
+          {d.id === TWILIGHT ? <Action label={here ? "TAP AGAIN" : "WHERE IS YOUR MIND?"} ink={ink} onPress={() => setView("twilight")} /> : null}
+          <Action label="CHOOSE ANOTHER DRIFT" ink={ink} onPress={() => setView("choose")} />
+        </XStack>
         {now.playing ? <Small color="$color10">{"A drift chosen now plays from the next PLAY."}</Small> : null}
       </Card>
 

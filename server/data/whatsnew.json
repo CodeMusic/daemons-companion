@@ -1,9 +1,104 @@
 {
- "latest": 1015,
+ "latest": 1017,
  "builds": [
   {
+   "build": 1017,
+   "commit": "4504f217",
+   "date": "2026-12-22",
+   "sections": [
+    {
+     "ticket": "C-197",
+     "title": "The Ultra's voice: phone, then hub, and two AX630s",
+     "lines": [
+      "A watch's talk answered by the hub, or by the phone alone, and two AX630s behind the hub",
+      "With no relay the phone answers a watch in seconds, not minutes, and one board is set up, not two"
+     ]
+    },
+    {
+     "ticket": "C-826",
+     "title": "THE ENGINE ROOM's list of THE HOARD carried what a making learned of each file",
+     "lines": [
+      "A keeper of THE HOARD is shown that a file is there, not what it holds — THE ENGINE ROOM's list (and the answer to PROTECT) handed a keeper every file whole: what a making had learned of it (a picture described, a recording heard, how a text opens, a question and its answer) and its hash, for files the keeper may not read. Now those are left out unless the keeper may read the file; its owner is shown all of it as before. The page never drew them; until keepers are named any paired key is a keeper, so this was open to the household. A bug of C-600's since 27 November"
+     ]
+    },
+    {
+     "ticket": "C-577",
+     "title": "THE MIND: a reusable photo-to-voice synesthesia layer -- from a photo a tag, a voice persona and a phrase, spoken (lip-synced where there is a face); faces grouped across a set; a sequenced film as a queued job. Local models only",
+     "lines": [
+      "THE PEOPLE in THE HOARD's pictures, and a speaking picture's mouth from its face — a FACES job on THE MESH (procmesh.ts: like a build, work the hub cannot do; it waits for a node whose caps say faces, the hub names nothing to run), read by a node's own script where its keeper gave it a python with a face model already on the machine (MESH_FACES_PY, machine/facesrun.ts, tools/faces_read.py: nothing is fetched; each face's box, mouth and direction, as fractions of the picture). On the hub: which faces are one person is arithmetic (hoard/faces.ts: cosine of their directions, the same people whatever order they were read in, a person known by their first face, a name given to a face and following it); what is kept and who may ask (hoard/people.ts: by the picture's hash, read once; a person is shown only from pictures the asker may read; a name is the namer's own; a face's direction never leaves the hub and is forgotten with its picture). GET /api/hoard/people, POST /api/hoard/people/read and /name. A making asks the reader for the mouth and keeps the seeing model's guess where there is no face, no reader, or the reader fails. 44 tests, each watched failing first; one goes the whole way round THE MESH's own requests with real ffmpeg. Not yet run with the real model. Every word DRAFT",
+      "A picture that cannot be opened no longer stops the reading — it is set aside (a phone's HEIC where no machine's ffmpeg opens it, a broken file), the rest are read, the answer counts it as unopened, and it is tried again whenever a reading is asked for. Found writing the doc: one such picture had stopped every picture after it, for good. Two tests, watched failing first. docs/HOARD.md: THE PEOPLE and the surer mouth (who reads a face, what is kept, who may ask, formats), its requests; facesrun.ts's header line within the grammar",
+      "Which faces are one person, as the real model taught it — the line at 0.5, and likeness measured as the average over a person's faces. Run on made-up pictures with the real face model (roverbyteseer, a scratch hub), the first rule (0.42 against a person's average direction) took a look-alike for the same person: a likeness to an average direction grows with the number of pictures. Measured: one made-up person in genuinely different pictures 0.52 to 0.55, a look-alike 0.43 to 0.45, real strangers 0.21 at most. Two tests from those numbers, watched failing first; docs/HOARD.md says what was seen"
+     ]
+    },
+    {
+     "ticket": "C-830",
+     "title": "The hub hears 'teeny' as the Tiiny",
+     "lines": [
+      "The hub hears 'teeny' as the Tiiny — the Tiiny's own ear wrote its name so on 2026-12-22. hotwords.json rewritten from its tool, which also brought in three names the game gained since (LANGMUSAI, SCORN SOLUTIONS, SONGMUSAI)"
+     ]
+    },
+    {
+     "ticket": "C-831",
+     "title": "A voice that will not start: the gate says why, and the hub hands it back to the phone at once",
+     "lines": [
+      "A voice that will not start — the gate logs why a call to the Tiiny failed (what, after how long, before or while streaming), and the hub hands a stream that does not start in 10 s back to the phone's own voice at once, never a whole file made after it (119 s of silence on 2026-12-22)",
+      "Its comments name its own ticket"
+     ]
+    },
+    {
+     "ticket": "C-222",
+     "title": "A lobby beyond the tailnet, and proximity links",
+     "lines": [
+      "Asking to be friends by a touch, the air or a card — touch.ts (piece 1 of docs/LINKS.md)"
+     ]
+    },
+    {
+     "ticket": "C-562",
+     "title": "TWILIGHT: a drift from where your mind is",
+     "lines": [
+      "REVERIE, SLEEP: before TWILIGHT plays, tap from memory the beat of a song a daemon of yours sings",
+      "Tapped faster than the song goes, it begins higher; slower, it begins lower. Your latest heart rate will do instead, or SKIP",
+      "Then down two and up one, to the edge of sleep and under it, and home again"
+     ],
+     "setup": {
+      "title": "TWILIGHT",
+      "where": "DAEMON › Routines › THE STUDIO › REVERIE",
+      "needs": [
+       "the hub, up to date",
+       "headphones, for DRIFT DOWN",
+       "for your heart rate: an iPhone, and a watch or band that writes it to Health"
+      ],
+      "steps": [
+       "Open REVERIE and choose TWILIGHT under SLEEP, with DRIFT DOWN on, then PLAY.",
+       "Tap the beat of the song it names, from memory. It says where your mind is and where the drift will begin.",
+       "Or tap USE MY HEART RATE. The first time, iOS asks to read your heart rate: allow it. It uses only a reading from the last half hour, and the reading stays on this phone.",
+       "Or tap SKIP: it begins as THE TWILIGHT GATE does."
+      ],
+      "wiki": "Nights-and-dreams",
+      "book": "companion",
+      "draft": true
+     }
+    },
+    {
+     "ticket": "C-277",
+     "title": "LISTEN inside every book that has a recording, and SHARE",
+     "lines": [
+      "LISTEN held to what DAEMONS publishes — the table of recordings where a test can reach it (state/recordings.ts), and a guard: every recording named, each with a page that plays it, its chapters in order to its end, each sealed one opened with its own book's key. All 26 published ones pass"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "ALSO",
+     "lines": [
+      "THE HUB says whether the Tiiny is well: heat, memory, disks and what is loaded, read over SSH by seer's gate (C-818)",
+      "T-831: one set of personality words for every platform, and THE MASK reads it"
+     ]
+    }
+   ]
+  },
+  {
    "build": 1015,
-   "commit": "af7eed60",
+   "commit": "0d5fbf09",
    "date": "2026-12-20",
    "sections": [
     {

@@ -208,6 +208,18 @@ describe("the true voice, and the voices' generation (C-303)", () => {
     expect(asked[0].input).toContain("Four is a longer sentence");
   });
 
+  it("hands a voice stream that will not start back to the phone at once (C-831)", async () => {
+    await post("/api/talk/settings", { tiiny: { url: tiinyBase, tts: "tiiny-voice", model: "tiiny-9b", stream: "http://127.0.0.1:9/v1" } });
+    asked.length = 0;
+    const t0 = Date.now(), r = await post("/api/ai/speak", { text: "A line the gate cannot start.", daemon: true, stream: true });
+    expect(r.error).toBeTruthy();
+    expect(r.stream).toBeUndefined();
+    expect(r.audioBase64).toBeUndefined();
+    expect(asked).toHaveLength(0);                          // nothing asked of LiteLLM's whole voice after it
+    expect(Date.now() - t0).toBeLessThan(5_000);
+    await post("/api/talk/settings", { tiiny: { stream: "" } });
+  });
+
   it("says a lane's post in its daemon's voice, composed on the clock (HEAR IT)", async () => {
     await post("/api/talk/settings", { tiiny: { url: tiinyBase, tts: "tiiny-voice", model: "tiiny-9b" } });
     const { MASK_VOICE } = await import("../src/psyche/mask.js");

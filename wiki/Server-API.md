@@ -364,6 +364,7 @@ or change each file. [THE HOARD](The-HOARD) says what each does for a person.
 | `POST /api/hoard/files/:id/ask` | ASK A FILE: a question typed, or a recording as the body |
 | `POST /api/hoard/make` | a making asked for: SPOKEN, MAGIC, VIDEO or ANSWER |
 | `GET /api/hoard/jobs`, `POST /api/hoard/jobs/:id/stop`, `/again` | JOBS: what is being made and waits, stopped or asked again |
+| `GET /api/hoard/people`, `POST /api/hoard/people/read`, `/name` | THE PEOPLE in the pictures this person may read: who was found, whether a face reader is here (`able`) and how far a reading is; read the faces (503 when no reader is on); and a name for one person, `id` and `label`, the namer's own |
 | `POST /api/hoard/beat`, `GET`/`POST /api/hoard/blob/:sha` | a machine's beat (what it offers and holds, answered with what to fetch, drop or hand back), and a file fetched from or handed back to the hub |
 | `/hoard/ping`, `/hoard/d/...`, `/hoard/s/...` | THE DOOR: a file for a signed ticket, a ping, a friend's link -- no paired key; never through the relay |
 | `/api/engine/hoard` and `/offer`, `/policy`, `/protect`, `/delete`, `/cleanup`, `/node`, `/person`, `/keepers` | THE ENGINE ROOM's: the hub's own offer, WHEN IT IS FULL, PROTECT and delete, the machines, whose devices are one person's, and the keepers |

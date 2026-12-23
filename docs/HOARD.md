@@ -171,6 +171,64 @@ Seen on the hub with the household's own models, 2026-11-27: a drawn test fox wa
 a line and a "bright and youthful" voice, and rendered as a nine-second video with its mouth on the right spot; asked
 what it liked best about being a fox, it answered aloud in that voice.
 
+### THE PEOPLE in its pictures, and a surer mouth (C-577)
+
+A household's pictures are full of the same few people. THE HOARD can know that -- which faces are one person, across
+every picture an asker may read -- and a speaking picture's mouth is then placed by its face's own shape rather than
+by the seeing model's guess. **Every word here is DRAFT.**
+
+**Who reads a face.** Not the hub: a face model is too much for it. A node of THE MESH does, where its keeper has
+given it one -- a python with insightface and the model **already on the machine**, named to the node as
+`MESH_FACES_PY` (`machine/mesh_worker_main.ts`). Such a node says `faces` in its caps, and THE MESH has a job kind for
+it (`machine/procmesh.ts`: like a build, work the hub cannot do itself; it waits for a node that can, and the hub names
+nothing to run). The node runs its own copy of `server/tools/faces_read.py` on the job's own pictures and sends one
+file back; the script fetches nothing and keeps nothing. With no such node on, nothing is read and the requests say so.
+(The model, insightface's buffalo_l, is published for non-commercial use only; this repository ships none.)
+
+**What it is shown, and what comes back.** Each picture as the same 720 square the makings use (so a place read from
+it is a place the renderer can use), eight at a time. For each face: its box, how sure the model is, where its mouth
+is (the lips' landmarks; the chin from the box), and its **direction** -- the 512 numbers two faces of one person
+share. Places are fractions of the square.
+
+**Which faces are one person** is arithmetic on the hub (`hoard/faces.ts`): a face joins the person whose faces it
+is, **on average**, most alike to, when that is at least `SAME` (0.5); people who have grown alike are merged until none
+are; the answer is the same whatever order the pictures were read in. A person is known by their first face, so a name
+given to them stays with them as pictures are added. The line is drawn on the careful side -- a household's pictures
+are full of relatives: one person shown twice can be seen and put right, two people shown as one cannot be told apart
+again. (There is no way yet to say by hand "these are one" or "these are two": it comes with the page.)
+
+**What is kept, and who may ask** (`hoard/people.ts`). A reading is kept by the picture's hash, once, however many
+files hold that picture. A person is put together **for each asker, from the pictures that asker may read** -- so a
+picture that is yours alone adds nobody to anyone else's people, and the same person can be in three pictures for you
+and two for the household. A **name** is the namer's own: nobody else is shown it. A face's direction never leaves the
+hub -- no request returns it -- and it is forgotten with its picture.
+
+**The mouth.** A making asks the reader first (`Makers.mouth`): the picture's largest face's mouth, read now if the
+picture was not read before and a reader is on. No face, no reader, or a reader that fails: the seeing model's guess
+stands, as before. The mouth used is recorded on the creation.
+
+Seen with the real model, 2026-12-22, on roverbyteseer in a scratch hub of its own with made-up pictures (the
+household's image model painted the portraits; nobody's photographs): nine pictures' faces read in under ten seconds,
+through THE MESH's own requests, by a node started with `MESH_FACES_PY`. One made-up person across pictures made from
+one another (mirrored, dimmed, beside someone else, as a HEIC) is 0.95 or more alike; the same person painted again in
+a genuinely different picture 0.52 to 0.55; a different made-up person by the same painter -- a look-alike -- 0.43 to
+0.45; the strangers in the face library's own sample picture 0.21 at most. **The first rule here (0.42, measured
+against a person's average direction) took the look-alike for the same person**; the rule above is what that taught.
+Each asker was shown only what they may read; a name was its namer's alone; a portrait was made to speak with its
+mouth where its face's is, where a deliberately low guess had put it on the chin.
+
+At home since 2026-12-22 (C-829, the user's word): roverbyteseer's node of THE MESH has a reader -- `MESH_FACES_PY` in
+its `mesh.env` names a python already on that machine -- and the hub says `able: true`. Seen on the real hub with a
+made-up portrait (a phone's HEIC): made to speak before, its mouth was the seeing model's guess, a little left of the
+lips; made to speak after, the node read its face in two seconds and the mouth sat on the lips. The household's own
+pictures are read when someone asks for it, or one at a time as a picture is made to speak; nothing reads them unasked.
+
+**Formats.** A picture is squared by ffmpeg before anything looks at it, and THE MESH tries a squaring on each of its
+machines in turn, so a phone's HEIC is read wherever one machine's ffmpeg opens it. ffmpeg 7 and newer does; the hub's
+own (Debian 12's 5.1) does not -- seen 2026-12-22 with a made-up HEIC: refused on the hub, opened on roverbyteseer. A
+picture no machine here opens (or a broken file) is **set aside**: the rest are read, the answer counts it as
+`unopened`, and it is tried again whenever a reading is asked for.
+
 ## 8. The requests
 
 | | |
@@ -187,6 +245,7 @@ what it liked best about being a fox, it answered aloud in that voice.
 | `GET /api/hoard/files/<id>/text` | a text file's words |
 | `POST /api/hoard/make`, `GET /api/hoard/jobs`, `POST /api/hoard/jobs/<id>/stop\|again` | makings |
 | `POST /api/hoard/files/<id>/ask` (`{text}`, or `?spoken=1` with a recording) | ASK A FILE |
+| `GET /api/hoard/people`, `POST /api/hoard/people/read`, `POST /api/hoard/people/name` (`{id, label}`) | C-577: THE PEOPLE in the pictures the caller may read; READ THE FACES (503 with no reader on); a name, the namer's own |
 | `POST /api/hoard/beat`, `GET\|POST /api/hoard/blob/<sha>` | a node's own |
 | `GET /hoard/d/<sha>?e=&t=`, `/hoard/ping`, `/hoard/s/<token>` | the door: a blob for a ticket; a friend's link |
 | `GET /api/engine/hoard`, `POST .../offer\|policy\|protect\|delete\|cleanup\|node\|person\|keepers` | THE ENGINE ROOM's |
@@ -241,7 +300,8 @@ DOWNLOAD, at `/api/aether-friend/...`. A revoked friendship ends their passkey a
   (C-613's first piece); gamified sharing (C-502).
 - **Other paths** for a transfer -- Bluetooth, radio, LoRa (C-574's remainder).
 - **Cloud providers** as another kind of offer (C-612): later.
-- **A real photograph's mouth**: tried on a drawing. A face read by a face model would place a mouth more surely than
-  the seeing model does; pictures in formats the hub's ffmpeg cannot read (HEIC) are not yet converted.
+- **THE PEOPLE has no page yet**: the hub groups faces and answers for them (section 7), and no app or site page
+  shows them or starts a reading (C-827); nothing yet says by hand that two are one or one is two (C-828). A HEIC
+  picture is read only while a machine whose ffmpeg opens it is on.
 - **A file larger than any one node** is refused: files are not split across nodes.
 - **Linux and Windows nodes**: the Ethernet/Wi-Fi and on-power readings are written and untried there.

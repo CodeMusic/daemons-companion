@@ -5,7 +5,7 @@ under it that is no longer one fixed ramp. Every word a player sees here is DRAF
 
 Tickets: **C-505** REVERIE in the app, **C-506** drifts as files and the starter library, **C-507** the site,
 **C-508** the hub's bytes; then **C-550** the door, **C-551** the library renamed, **C-552** new drifts, **C-553** a
-daemon's sound, **C-554** making one (with its AI), **C-555** the spiralling eyes.
+daemon's sound, **C-554** making one (with its AI), **C-555** the spiralling eyes, **C-562** TWILIGHT.
 
 ## The user's choices (2026-11-24, by multiple choice)
 
@@ -76,6 +76,18 @@ one for the style. Its AI (the user: "u can choose as many or few options"; chos
 from the sound prompt (a `.imed` v2 file, checked before it is kept); the music from the style prompt and the daemon's
 context, on ACE-Step; its name and hover line in the chosen daemon's voice; its cover by THE EASEL. Each falls back
 when no mind answers.
+
+**TWILIGHT** (C-562; every number and word DRAFT) is THE TWILIGHT GATE begun from where your mind is. Before it plays it
+asks: you tap, from memory, the beat of a song one of your daemons sings. In step with the song, it begins at 12 Hz, where
+alpha meets beta; quicker, higher, to 18 Hz for a quarter faster or more; slower, lower, to 9 Hz for a quarter slower.
+Every other beat, or two a beat, counts as in step. Or your latest heart rate, on an iPhone whose Health has one from the
+last half hour (50 a minute or fewer is 9 Hz, 100 or more is 18 Hz; read when you press for it, never sent to the hub or
+kept). Or skip, and it is the gate itself, from 10 Hz. Then the gate's ratchet: down two, up one, to 7 Hz; slowly to 4;
+back to 7 a while; home to 10. From high up its steps are shorter, so it always ends in the thirty minutes. The song's own
+tempo is told, and can be heard, only after the tapping. What was found lasts an hour, on that phone. From the same page a
+mind can write one that begins there; where none answers, TWILIGHT itself is chosen. The NOVA's light stays under its own
+ceiling whatever the drift begins at. It chooses a beginning; it measures nothing about anyone's health. The arithmetic is
+`server/src/psyche/twilight.ts`, the page `app/damagotchi/Twilight.tsx`.
 
 **While it plays** (C-555): the daemon chosen for it is on screen, a spiral turning in each eye, outlined in black and
 filled in its kind's colour -- counterclockwise while the beat falls (winding down), clockwise while it rises, as fast

@@ -9,7 +9,8 @@ embedding the hub groups people by, server/src/hoard/faces.ts) -- written as one
 picture, so they hold whatever size it is shown at.
 
 The model is insightface's buffalo_l, on the CPU, and it must ALREADY be on this machine (~/.insightface/models/buffalo_l):
-this script fetches nothing. It reads only the pictures it is named, writes only --out, and keeps nothing: a face's
+this script fetches nothing and this repository ships no model. insightface publishes that model for non-commercial
+use only: a household reading its own pictures is that; anything sold is not. It reads only the pictures it is named, writes only --out, and keeps nothing: a face's
 embedding goes back to the hub and nowhere else.
 Setup, once, by whoever keeps the machine: python3 -m venv <venv> && <venv>/bin/pip install insightface onnxruntime
 opencv-python-headless numpy, then let insightface fetch buffalo_l once; name <venv>/bin/python to the node as MESH_FACES_PY.

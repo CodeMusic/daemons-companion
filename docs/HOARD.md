@@ -183,6 +183,7 @@ given it one -- a python with insightface and the model **already on the machine
 it (`machine/procmesh.ts`: like a build, work the hub cannot do itself; it waits for a node that can, and the hub names
 nothing to run). The node runs its own copy of `server/tools/faces_read.py` on the job's own pictures and sends one
 file back; the script fetches nothing and keeps nothing. With no such node on, nothing is read and the requests say so.
+(The model, insightface's buffalo_l, is published for non-commercial use only; this repository ships none.)
 
 **What it is shown, and what comes back.** Each picture as the same 720 square the makings use (so a place read from
 it is a place the renderer can use), eight at a time. For each face: its box, how sure the model is, where its mouth

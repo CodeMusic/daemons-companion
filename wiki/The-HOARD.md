@@ -120,6 +120,10 @@ Decided, not yet built:
 - **Every device** -- THE HOARD on the site and on each device, as its hardware allows.
 - **Friends by invite code** -- entered once, a lasting friend you can share with, until you take it back.
 - **A site of your own** -- a household's things, or a chosen few, made into a site with its own way in.
+- **THE PEOPLE in your pictures** -- where a computer of the household has a face reader, the hub can tell which
+  faces are one person across the pictures you may read, and a speaking picture's mouth is placed by its face. The hub's
+  half is built; its page, and a reader switched on, are to come. A face is only ever read on the household's own
+  machines.
 - **A cloud provider**, later, as one more kind of offer: paid, never automatic, only for what its owner sends there.
 
 THE HOARD is the one name for all of it.

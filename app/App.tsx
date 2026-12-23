@@ -239,6 +239,13 @@ function Shell() {
   return theme ? <Theme name={theme as any}>{inked}</Theme> : inked;
 }
 
+// C-696: pairing, before there is a shell: the buttons work here too
+function Pairing({ onPaired }: { onPaired: () => void }) {
+  const { width, height } = useWindowDimensions();
+  useButtons({ width, height, colour: "#d9a441" });
+  return <PairScreen onPaired={onPaired} />;
+}
+
 export default function App() {
   // C-53: on the phone, pair first; on the site, the server is this machine
   const [paired, setPaired] = useState<boolean | null>(KEYED ? null : true);   // C-170: a site away from home pairs too
@@ -264,7 +271,7 @@ export default function App() {
   return (
     <TamaguiProvider config={config} defaultTheme={scheme}>
       <Theme name={scheme}>
-        {paired === null ? null : paired ? <Shell /> : <PairScreen onPaired={() => setPaired(true)} />}
+        {paired === null ? null : paired ? <Shell /> : <Pairing onPaired={() => setPaired(true)} />}
         {paired === false ? (   // C-264: the books over the pairing, below the status bar as the header is
           <YStack position="absolute" top={ON_PHONE ? 60 : 0} left={0} right={0} bottom={0} pointerEvents="box-none">
             <HowToOverlay playing={false} />

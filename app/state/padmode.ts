@@ -22,7 +22,7 @@ const hear = (f: () => void) => { heard.add(f); return () => { heard.delete(f); 
 
 let pressed = false;                                          // a controller that is not built in, once it is used
 if (Platform.OS === "android" && !BUILT_IN) {
-  const now = (on: boolean) => { if (on !== pressed) { pressed = on; heard.forEach((f) => f()); } };
+  const now = (on: boolean) => { if (on !== pressed) { console.info(`pad: buttons ${on ? "in use" : "gone"}`); pressed = on; heard.forEach((f) => f()); } };
   try {
     PAD?.addListener("onNav", () => now(true));
     PAD?.addListener("onPad", (e) => { if (!e.held.length) now(false); });

@@ -3,7 +3,7 @@
 // press joins it by itself. A sheet, a dialog or an overlay is a scope of its own, and the newest one has the buttons.
 import { backRank, first, nearest, type Box, type Dir, type Spot } from "./focus";
 
-export type Key = Dir | "a" | "b" | "x" | "y" | "l" | "r" | "l2" | "r2" | "start" | "select";
+export type Key = Dir | "a" | "b" | "x" | "y" | "l" | "r" | "l2" | "r2" | "start" | "select" | "wake";   // wake: Android kept the press for itself, so only the ring is due
 export type Node = { getBoundingClientRect?: () => { x: number; y: number; width: number; height: number }; contains?: (n: any) => boolean; focus?: () => void; blur?: () => void } | null;
 export type Acts = { press?: () => void; long?: () => void; longMs?: number; down?: () => void; up?: () => void;
                      adjust?: (by: 1 | -1) => void;        // left and right change it (a slider)
@@ -182,6 +182,7 @@ class Layer {
     if (k === "r2") { this.app.swap?.(); return; }
     if (k === "l2") { this.app.menu?.(); return; }
     if (this.gaming()) return;                               // the game hears it instead (Game.tsx)
+    if (k === "wake") { if (!this.moving) { this.moving = true; const c = this.top().cur; if (c && this.entries.has(c)) c.ring(true); else this.start(this.top()); } return; }
     const s = this.top(), cur = s.cur && this.entries.has(s.cur) ? s.cur : null;
     if (this.moving && cur?.acts().keys?.(k, true)) { this.own.set(k, cur); return; }
     if (k === "up" || k === "down" || k === "left" || k === "right") {

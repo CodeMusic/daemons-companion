@@ -37,6 +37,8 @@ export function useButtons({ width, height, colour, ready = true }: { width: num
     PAD?.fullScreen?.(true);
     return () => { a?.remove(); b?.remove(); PAD?.fullScreen?.(false); };
   }, [on, ready]);
+  // the first screen is up, so there is a window to hear: the module may have started before there was one
+  useEffect(() => { if (Platform.OS === "android") PAD?.listenToWindows?.(); }, []);
   // Android's own BACK, a swipe or a key: what B does, and in the game the menu; at a tab's top it leaves the app, as ever
   useEffect(() => {
     if (Platform.OS !== "android") return;

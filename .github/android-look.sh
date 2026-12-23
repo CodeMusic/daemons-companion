@@ -9,12 +9,12 @@ mkdir -p "$OUT"
 (cd server && npx tsx test/scratch_companion.ts "$OUT/../scratch-companion")
 (cd server && COMPANION_CONFIG="$OUT/../scratch-companion/config.json" exec npx tsx src/main.ts) > "$OUT/companion.log" 2>&1 &
 companion=$!
-trap 'kill $companion 2>/dev/null || true; adb logcat -d -s ReactNativeJS:V ReactNative:W AndroidRuntime:E DEBUG:E chromium:W > "$OUT/logcat.txt" 2>/dev/null || true' EXIT
+trap 'kill $companion 2>/dev/null || true; adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true' EXIT
 for _ in $(seq 60); do curl -fsS -o /dev/null http://127.0.0.1:4730/api/today && break; sleep 1; done
 
 adb shell wm size 1920x1080; adb shell wm density 420
 adb reverse tcp:4730 tcp:4730
-adb logcat -c || true
+adb logcat -G 8M || true; adb logcat -c || true
 adb install -r daemons.apk
 code="$(curl -fsS -X POST http://127.0.0.1:4730/api/pair/code | python3 -c 'import json,sys; print(json.load(sys.stdin)["code"])')"
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "look: $1"; }
@@ -31,7 +31,8 @@ cmp -s "$OUT/01-today.png" "$OUT/02-ring.png" && { echo "look: the buttons did n
 n=3
 for t in daemon journey library you places aether; do press BUTTON_R1; sleep 3; press DPAD_DOWN; alive "$t"; shot "$(printf %02d $n)-$t"; n=$((n + 1)); done
 press BUTTON_START; sleep 1; shot 09-menu
-words | grep -q "HOW TO PLAY" || { echo "look: START opened no menu" >&2; exit 1; }
+adb shell dumpsys input > "$OUT/input.txt" || true
+words > "$OUT/words.xml"; grep -q "HOW TO PLAY" "$OUT/words.xml" || { echo "look: START opened no menu" >&2; exit 1; }
 press DPAD_DOWN BUTTON_A; sleep 3; shot 10-menu-second
 press BUTTON_B; sleep 1; shot 11-settings
 press DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; sleep 1; shot 12-settings-down

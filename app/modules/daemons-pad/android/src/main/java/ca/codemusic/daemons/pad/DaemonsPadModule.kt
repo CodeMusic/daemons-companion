@@ -9,6 +9,7 @@ import android.hardware.input.InputManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
@@ -25,6 +26,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import kotlin.math.abs
 
+private const val TAG = "DaemonsPad"
 private const val PUSHED = 0.5f      // how far a stick or a trigger goes before it counts as pressed
 private const val STILL = 0.18f      // a stick at rest is never quite at nothing
 
@@ -35,6 +37,7 @@ class DaemonsPadModule : Module() {
   private var stickY = 0f
   private var sticking = false
   private var full = false
+  private var heard = false
 
   private val inputs get() = appContext.reactContext?.getSystemService(Context.INPUT_SERVICE) as? InputManager
   private val comings = object : InputManager.InputDeviceListener {
@@ -78,9 +81,21 @@ class DaemonsPadModule : Module() {
     look(activity.window.decorView)
     return found
   }
-  private fun listen() = windows().forEach { w ->
-    val now = w.callback
-    if (now != null && now !is Ears) w.callback = Ears(now, w)
+  private fun listen() {
+    val all = windows()
+    if (all.isEmpty()) Log.i(TAG, "no window to listen to yet")
+    all.forEach { w ->
+      val now = w.callback
+      if (now == null || now is Ears) return@forEach
+      w.callback = Ears(now, w)
+      Log.i(TAG, "listening to ${w.attributes.title}")
+      // A finger, and then the d-pad: Android spends that first press on leaving touch mode, before any window hears it, and
+      // lights a view of its own choosing. So the app is told the buttons are in use, and Android's light is put out.
+      w.decorView.viewTreeObserver.addOnTouchModeChangeListener { touch -> if (!touch) sendEvent("onNav", mapOf("k" to "wake", "v" to 1)) }
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        w.decorView.viewTreeObserver.addOnGlobalFocusChangeListener { _, v -> v?.defaultFocusHighlightEnabled = false }
+      }
+    }
   }
   private fun bars() = windows().forEach { w ->
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -126,6 +141,7 @@ class DaemonsPadModule : Module() {
   }
   private fun say(k: String, on: Boolean) {
     val v = if (on) 1 else 0
+    if (!heard) { heard = true; Log.i(TAG, "the first button: $k") }
     sendEvent("onNav", mapOf("k" to k, "v" to v))
     game[k]?.let { sendEvent("onButton", mapOf("b" to it, "v" to v)) }
   }

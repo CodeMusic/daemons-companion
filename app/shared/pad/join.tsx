@@ -115,9 +115,9 @@ export function scrollable<C>(Raw: C): C {
       <ScrollContext.Provider value={s}>
         {/* every step, whatever the page asked: Android drops what comes sooner, the last one too, and `at` would stay short */}
         <R {...p} scrollEventThrottle={16} ref={(n: any) => { node.current = n; give(ref, n); }}
-           onLayout={(e: any) => { s.seen = e.nativeEvent.layout[size]; p.onLayout?.(e); }}
-           onContentSizeChange={(w: number, h: number) => { s.whole = across ? w : h; p.onContentSizeChange?.(w, h); }}
-           onScroll={(e: any) => { const n = e.nativeEvent; s.at = n.contentOffset[across ? "x" : "y"]; if (n.contentSize) s.whole = n.contentSize[size]; if (n.layoutMeasurement) s.seen = n.layoutMeasurement[size]; p.onScroll?.(e); }} />
+           onLayout={(e: any) => { console.info(`PADLOG layout ${across} ${e.nativeEvent.layout[size]}`); s.seen = e.nativeEvent.layout[size]; p.onLayout?.(e); }}
+           onContentSizeChange={(w: number, h: number) => { console.info(`PADLOG size ${across} ${w}x${h}`); s.whole = across ? w : h; p.onContentSizeChange?.(w, h); }}
+           onScroll={(e: any) => { const n = e.nativeEvent; console.info(`PADLOG heard ${across} ${JSON.stringify(n.contentOffset)} ${JSON.stringify(n.contentSize)}`); s.at = n.contentOffset[across ? "x" : "y"]; if (n.contentSize) s.whole = n.contentSize[size]; if (n.layoutMeasurement) s.seen = n.layoutMeasurement[size]; p.onScroll?.(e); }} />
       </ScrollContext.Provider>
     );
   });

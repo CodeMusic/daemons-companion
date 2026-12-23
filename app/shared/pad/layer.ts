@@ -82,6 +82,7 @@ class Layer {
     if (!e) return;
     s.last = this.seat(e.node(), e.scroller); s.words = e.words();
     e.ring(this.moving);
+    console.info(`PADLOG put ${JSON.stringify(e.words().slice(0, 30))} typed=${e.typed} raw=${JSON.stringify(this.box(e.node()))} view=${JSON.stringify(e.scroller && this.box(e.scroller.node()))}`);
     this.reveal(e, smooth);
   }
   private reveal(e: Entry, smooth: boolean) {
@@ -97,6 +98,7 @@ class Layer {
   private scroll(s: Scroller, by: number, smooth: boolean) {
     const most = s.whole > 0 ? Math.max(0, s.whole - s.seen) : Infinity;
     const was = s.at + toGo(s), at = Math.max(0, Math.min(most, was + by));
+    console.info(`PADLOG scroll by=${by} at=${s.at} toGo=${toGo(s)} whole=${s.whole} seen=${s.seen} -> ${at} smooth=${smooth}`);
     if (Math.abs(at - was) < 1) return false;
     s.goal = { at, until: Date.now() + GLIDE }; s.to(at, smooth); return true;
   }

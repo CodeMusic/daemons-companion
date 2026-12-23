@@ -559,7 +559,14 @@ export class Hoard {
     const inScope = (f: Row) => scope === "all" || (scope === "household" ? f.place === "household"
       : f.place !== "household" && (scope === "mine") === (f.owner === who.key));            // C-639: your own, the household's, shared with you
     return this.rows().filter((f) => (who.keeper ? canSee(f, who, now) : canKnow(f, who, now))).filter(inScope)   // C-677: a shut capsule is listed, shut
-      .map((f) => (who.keeper ? this.shown(f, who) : this.shownTo(f, who)));
+      .map((f) => (who.keeper ? this.managed(f, who) : this.shownTo(f, who)));
+  }
+  /** C-600: what a keeper is shown of a file -- enough to manage it (its name, owner, size, share, PROTECTED). What the
+   *  file holds is not theirs unless they may read it: what a making learned of it (a picture described, a recording
+   *  heard, how a text opens, a question and its answer) and its hash are left out. Seeing is not reading */
+  managed(f: Row, who: Who) {
+    const shown = this.shown(f, who);
+    return canRead(f, who, this.now()) ? shown : { ...shown, meta: {} as Record<string, unknown>, sha: "" };
   }
   /** C-639: a file COPIED or MOVED between a member's own hoard and the household's. A copy is a new row over the same
    *  bytes (a blob is kept once); a move is the one row changing hoards. From the household's it becomes the taker's own,
@@ -777,7 +784,7 @@ export class Hoard {
         if (token) link = `/hoard/s/${token}`;
       }
     }
-    return { file: this.shown(this.row(id)!, who), ...(link ? { link } : {}) };
+    return { file: this.managed(this.row(id)!, who), ...(link ? { link } : {}) };   // C-600: a keeper who PROTECTED another's file is not handed what it holds
   }
   /** a download by someone other than its owner finished whole: a once-only share ends here */
   delivered(id: string, who: Who): boolean {

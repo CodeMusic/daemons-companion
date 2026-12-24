@@ -2,7 +2,7 @@
 // row here and a page that plays it (<Listen>); server/test/recordings.test.ts holds both to what DAEMONS publishes. Plain
 // data, no React Native, so a test can read it; platform/bookFile.ts fetches, opens and keeps them.
 export type Recorded = "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | "textbook"
-  | "quick" | "manual" | "companion" | "social" | "tiiny" | "word" | "origin" | "watch" | "glass" | "cardputer" | "kodedot" | "site"
+  | "quick" | "manual" | "companion" | "social" | "tiiny" | "word" | "origin" | "watch" | "glass" | "cardputer" | "kodedot" | "retroid" | "site"
   | "embodied" | "lore" | "daemicom" | "familiars" | "talismans" | "shadow" | "streambook" | "sung";
 export const AUDIO = "https://raw.githubusercontent.com/CodeMusic/DAEMONS/main/docs/books/audio/";
 export const BOOKS: Record<Recorded, { file: string; title: string; reads: string; sealed?: boolean }> = {
@@ -27,6 +27,8 @@ export const BOOKS: Record<Recorded, { file: string; title: string; reads: strin
   cardputer: { file: "the-cardputers", title: "The Cardputers", reads: "Read aloud bright and quick, like someone showing you a gadget they love." },   // DRAFT
   // C-442: picked by the user from three samples, 2026-11-21 ("A: lodestone")
   kodedot:   { file: "the-kode-dot", title: "The Kode Dot", reads: "Read aloud low and steady, with a pull to it, like a lodestone." },   // DRAFT
+  // C-834: picked by the user from three samples, 2026-12-24 ("Sleigh Santa")
+  retroid:   { file: "the-retroid", title: "DAEMONS for Retroid Pocket 5+", reads: "Read aloud by Father Christmas, deep and warm, with the sleigh waiting." },   // DRAFT
   site:      { file: "the-site", title: "The Site", reads: "Read aloud bright and brisk, like a clerk who knows where every ticket is." },   // DRAFT
   // DAEMONS T-634: the DESIGNS shelf's book, picked by the user from three samples, 2026-11-24 ("A: workshop")
   embodied:  { file: "embodied", title: "Embodied", reads: "Read aloud plain and warm, like someone at a bench building the thing they describe." },   // DRAFT

@@ -18,7 +18,7 @@ import { BOOK } from "../../shared/ui/bookPdf";   // C-752: each book's words, w
 
 // the recording each book is heard in (DAEMONS docs/books/audio); the TEXTBOOK's is CALLOW SCHOOL's own (Library.tsx)
 const HEARD: Partial<Record<Which, Recorded>> = { player: "manual", quick: "quick", companion: "companion", social: "social",
-  tiiny: "tiiny", word: "word", watch: "watch", glass: "glass", cardputer: "cardputer", kodedot: "kodedot",
+  tiiny: "tiiny", word: "word", watch: "watch", glass: "glass", cardputer: "cardputer", kodedot: "kodedot", retroid: "retroid",
   site: "site", embodied: "embodied", streambook: "streambook", sung: "sung" };
 // what the shelf says of it: the release it was made for, once one is kept
 export const manualAbout = (w: Which = "player") => {

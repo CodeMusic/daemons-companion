@@ -413,6 +413,25 @@
    "wiki": "Nights-and-dreams",
    "book": "companion",
    "draft": true
+  },
+  "C-696": {
+   "title": "DAEMONS on an Android handheld",
+   "needs": [
+    "an Android device with buttons, made for the Retroid Pocket 5",
+    "a computer and a USB cable",
+    "your own FireRed or LeafGreen"
+   ],
+   "where": "The handheld itself: SETTINGS, AT LAUNCH and HANDHELD MODE",
+   "steps": [
+    "On the handheld: Settings, About, tap Build number seven times. Then in Developer options turn on USB debugging.",
+    "Plug it into the computer and allow it. In the companion's folder run: ./bindCompanion.sh retroid",
+    "Open DAEMONS on the handheld and pair it with {hub}, or host it on the device alone.",
+    "GAME, then Choose your game: your own FireRed or LeafGreen .gba file.",
+    "R2 swaps the game and the companion. L2 opens the menu anywhere."
+   ],
+   "wiki": "Your-game-on-the-companion",
+   "book": "retroid",
+   "draft": true
   }
  }
 }

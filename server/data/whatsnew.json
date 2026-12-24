@@ -1,9 +1,69 @@
 {
- "latest": 1017,
+ "latest": 1018,
  "builds": [
   {
+   "build": 1018,
+   "commit": "f8c3f359",
+   "date": "2026-12-24",
+   "sections": [
+    {
+     "ticket": "C-319",
+     "title": "THE MIND AT WORK: every task in the mind mesh, seen and managed",
+     "lines": [
+      "STOP ends a write still waiting for a busy board, and a chat already stopped is never sent"
+     ]
+    },
+    {
+     "ticket": "C-696",
+     "title": "The Retroid Pocket 5: the companion app built for Android with a handheld mode -- buttons through every screen, landscape, the pad into the game, a setting for what opens at launch",
+     "lines": [
+      "The companion on the Retroid Pocket 5, and any Android device with a controller: the same app, built for Android, with every screen worked by the buttons",
+      "The buttons are listened for once the app is on screen; the press Android spends on leaving touch mode lights the ring, and Android's own highlight is put out; pairing hears the buttons; the emulator's check keeps the whole log",
+      "A controller is gone only once it was there — the list said as listening starts turned the buttons off after every press where the pad is not a listed device (the emulator's)",
+      "A page never opens with the ring on the header, and one still loading waits; every step of a scroll is heard on Android, which drops the last one, so what is chosen is brought wholly into view; the emulator's pictures named for the tab they show",
+      "TEMPORARY, to come out again: the scrolling's numbers in Android's log, to find why a page stops short",
+      "Where a page stands is read from the page itself — Tamagui drops onScroll outside a browser, so on Android every page was taken to be at its top and the next scroll fell short; the numbers in the log are out again"
+     ],
+     "setup": {
+      "title": "DAEMONS on an Android handheld",
+      "needs": [
+       "an Android device with buttons, made for the Retroid Pocket 5",
+       "a computer and a USB cable",
+       "your own FireRed or LeafGreen"
+      ],
+      "where": "The handheld itself: SETTINGS, AT LAUNCH and HANDHELD MODE",
+      "steps": [
+       "On the handheld: Settings, About, tap Build number seven times. Then in Developer options turn on USB debugging.",
+       "Plug it into the computer and allow it. In the companion's folder run: ./bindCompanion.sh retroid",
+       "Open DAEMONS on the handheld and pair it with {hub}, or host it on the device alone.",
+       "GAME, then Choose your game: your own FireRed or LeafGreen .gba file.",
+       "R2 swaps the game and the companion. L2 opens the menu anywhere."
+      ],
+      "wiki": "Your-game-on-the-companion",
+      "book": "retroid",
+      "draft": true
+     }
+    },
+    {
+     "ticket": "C-834",
+     "title": "DAEMONS FOR RETROID POCKET 5+: a Christmas manual for the Android handheld -- the game and the companion in one book -- and its recording, in a voice a bit like Santa's",
+     "lines": [
+      "DAEMONS FOR RETROID POCKET 5+ on the MANUALS shelf, a Christmas manual",
+      "LISTEN to DAEMONS FOR RETROID POCKET 5+, read aloud by Father Christmas; the Retroid's SET UP"
+     ]
+    },
+    {
+     "ticket": null,
+     "title": "ALSO",
+     "lines": [
+      "T-831: one set of mood words, and one way of judging strength, for every platform"
+     ]
+    }
+   ]
+  },
+  {
    "build": 1017,
-   "commit": "4504f217",
+   "commit": "51c5c9d",
    "date": "2026-12-22",
    "sections": [
     {

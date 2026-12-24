@@ -7,9 +7,9 @@
 // Every word DRAFT.
 import eventsJson from "../../data/events.json" with { type: "json" };
 import { DREAM_TITLES, DREAM_VARS, toneOfBits, type Quality, type Tone } from "./dreams.js";
-import { AXES, type Axis as MoodAxis, type State } from "../psyche/mind/index.js";
+import { AT_EASE, AXES, degreeOf, MOOD_WORDS, moodsApart, moodSeen, RESTLESS_WORDS, type Axis as MoodAxis, type State } from "../psyche/mind/index.js";
 import { blocks, LAYOUT, type Layout } from "../game/save/reader.js";
-import { feelingWord, MOOD_WORDS, onHundred, seenOf } from "./self.js";
+import { inCapitals, onHundred } from "./self.js";
 
 // each feeling as the room shows it: its colour, and the weather it makes in the den when it is the strongest
 // (CALM's far side is AFRAID, as self.ts says it)
@@ -47,21 +47,23 @@ export type Felt = { name: FeltName; value: number; said: string; colour: string
 export type MindNow = { felt: Felt[]; weather: string; colour: string | null;
                         cause: { said: string; at: string; name: FeltName } | null };
 
-// NOW (T-831: from ONE MIND's State): every mood, strongest first, each with its colour and the words a model is given
-// for it ("very GLAD", "a little LONELY"), on 0..100 as a face reads it; a low end keeps its mood's name, at its low
-// value, except afraid's, which is CALM. RESTLESS once it is felt (1 of 10). The room's weather from the strongest,
-// once it is felt at all (10 of 100, self.ts's "a little").
+// NOW (T-831: from ONE MIND's State): every mood, strongest first, each with its colour and the words every platform says
+// it in ("very GLAD", "a little LONELY"), on 0..100 as a face reads it; a low end keeps its mood's name, at its low
+// value, except afraid's, which is CALM. A mood too slight to be said is "not MAD", or at ease. RESTLESS once it is said.
+// The room's weather from the strongest, once that one is said at all.
 const nameOf = (a: MoodAxis, x: number): FeltName => (a === "afraid" && x < 0 ? "CALM" : (a.toUpperCase() as FeltName));
 export function mindNow(s: State): MindNow {
+  const apart = moodsApart(s);
+  const slight = (a: MoodAxis) => (a === "mad" || a === "sad" || a === "afraid" ? `not ${MOOD_WORDS[a].high.word.toUpperCase()}` : AT_EASE);
   const felt: Felt[] = AXES.map((a) => {
-    const x = seenOf(s, a), value = onHundred(x), name = nameOf(a, x), [up, down] = MOOD_WORDS[a];
-    const said = name === "CALM" ? `${feelingWord(value)} CALM` : x < 0 && value > 0 ? (down ? `${feelingWord(value)} ${down}` : `not ${up}`) : `${feelingWord(value)} ${up}`;
-    return { name, value, said, colour: FELT[name].colour };
+    const x = moodSeen(s, a), name = nameOf(a, x), found = apart.find((m) => m.name === a);
+    return { name, value: onHundred(x), said: found ? inCapitals(found) : slight(a), colour: FELT[name].colour };
   });
-  if (s.restless >= 1) { const value = onHundred(s.restless); felt.push({ name: "RESTLESS", value, said: `${feelingWord(value)} RESTLESS`, colour: FELT.RESTLESS.colour }); }
-  const low = new Set(AXES.filter((a) => a !== "afraid" && seenOf(s, a) < 0).map((a) => a.toUpperCase()));
+  const restless = degreeOf(s.restless);
+  if (restless !== null) felt.push({ name: "RESTLESS", value: onHundred(s.restless), said: `${restless} ${RESTLESS_WORDS.word.toUpperCase()}`.trim(), colour: FELT.RESTLESS.colour });
+  const low = new Set(AXES.filter((a) => a !== "afraid" && moodSeen(s, a) < 0).map((a) => a.toUpperCase()));
   felt.sort((a, b) => b.value - a.value);
-  const top = felt[0], strong = top && top.value >= 10, topLow = strong && low.has(top.name);
+  const top = felt[0], strong = apart.length > 0 || restless !== null, topLow = strong && low.has(top.name);
   const weather = !strong ? ORDINARY : topLow ? LOW_WEATHER[top.name.toLowerCase() as MoodAxis] ?? ORDINARY : FELT[top.name].weather;
   const c = s.strongest;
   return { felt, weather, colour: !strong ? null : topLow ? LOW_COLOUR : top.colour,

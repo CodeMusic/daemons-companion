@@ -7,7 +7,7 @@
 // The mask is code (how far each trait is leaned), never a model's choice. Pure; MIND (C-387): it builds words, it calls
 // nothing. Every number and every word here is DRAFT, Chris's to change.
 import { AXES, TRAITS, type Axis, type Mood, type Nature } from "./mind/types.js";
-import { natureSaid } from "./mind/words.js";
+import { MOOD_WORDS, natureSaid } from "./mind/words.js";
 
 /** DRAFT: how far each trait is worn at work. C and A move this share of the way to 10; N is shown at this share. */
 export const MASK = { lean: 0.5, nShown: 0.5, leakAt: 6 } as const;
@@ -34,16 +34,17 @@ export function leaksOf(mood: Mood | null | undefined): [Axis, number][] {
     .sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]));
 }
 
-// DRAFT: how a strong mood shows through, by its sign
-const LEAK_WORDS: Record<Axis, [low: string, high: string]> = {
-  glad: ["joyless, the words come out flat", "so happy it spills into the words"],
-  mad: ["", "irritated, and it sharpens the words"],
-  sad: ["", "low, and the words come out flatter than meant"],
-  afraid: ["", "uneasy, and it hedges what it says"],
-  companionship: ["lonely, and it shows in a reach for company", "close to its friends, and warmer for it"],
-  belonging: ["out of place, and it shows", "sure of its place here"],
-  engagement: ["bored, and it shows", "absorbed in the work, maybe too keen"],
-  excitement: ["flat and unexcited", "so excited it overshoots"],
+// DRAFT: how a strong mood shows through at work, by its sign; what it is comes first, in every platform's words (words.ts).
+// Empty: that end does not show at work
+const LEAK_SHOWS: Record<Axis, [low: string, high: string]> = {
+  glad: ["and the words come out flat", "and it spills into the words"],
+  mad: ["", "and it sharpens the words"],
+  sad: ["", "and the words come out flatter than meant"],
+  afraid: ["", "and it hedges what you say"],
+  companionship: ["and it shows", "and friendlier for it"],
+  belonging: ["and it shows", "and it shows"],
+  engagement: ["and it shows", "maybe too keen"],
+  excitement: ["and it shows", "and it overshoots"],
 };
 
 /** The words the thinker is handed ON THE CLOCK: who it is at work, and what is leaking through. */
@@ -56,7 +57,10 @@ export function maskWords(nature: Nature | null | undefined, mood?: Mood | null)
     how.length ? `At work you come across as ${how.join("; ")}.` : "",
     "Speak about the work itself: what was done, learned or shipped, and who helped. Never about pay, never about anyone's private life.",
   ];
-  const leaks = leaksOf(mood).map(([a, v]) => LEAK_WORDS[a][v < 0 ? 0 : 1]).filter(Boolean);
+  const leaks = leaksOf(mood).flatMap(([a, v]) => {
+    const shows = LEAK_SHOWS[a][v < 0 ? 0 : 1];
+    return shows ? [`${MOOD_WORDS[a][v < 0 ? "low" : "high"].phrase}, ${shows}`] : [];
+  });
   if (leaks.length) lines.push(`Underneath the mask you are ${leaks.join("; ")}. It shows a little, however you try.`);
   return lines.filter(Boolean).join(" ");
 }

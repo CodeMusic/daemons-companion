@@ -18,37 +18,39 @@ const f = (o: Partial<Mood> & { restless?: number; strongest?: Cause | null }): 
 
 describe("C-254: NOW", () => {
   it("lists the moods strongest first, each in the words a model is given and its colour", () => {
-    const n = mindNow(f({ glad: 6.2, sad: 1.2, afraid: -3 }));
+    const n = mindNow(f({ glad: 6.2, sad: 2.2, afraid: -3 }));
     expect(n.felt.map((x) => x.name).slice(0, 3)).toEqual(["GLAD", "CALM", "SAD"]);
-    expect(n.felt[0]).toEqual({ name: "GLAD", value: 62, said: "very GLAD", colour: FELT.GLAD.colour });
+    expect(n.felt[0]).toEqual({ name: "GLAD", value: 62, said: "GLAD", colour: FELT.GLAD.colour });
     expect(n.felt[2].said).toBe("a little SAD");
     expect(n.felt).toHaveLength(8);
     expect(n.weather).toBe(FELT.GLAD.weather);
     expect(n.colour).toBe(FELT.GLAD.colour);
   });
   it("names afraid's far side CALM, and adds RESTLESS only once it is felt", () => {
-    const n = mindNow(f({ afraid: 4, restless: 0.5 }));
+    const n = mindNow(f({ afraid: 4, restless: 1.9 }));
     expect(n.felt[0].name).toBe("AFRAID");
     expect(n.felt.map((x) => x.name)).not.toContain("RESTLESS");
     expect(n.weather).toBe(FELT.AFRAID.weather);
-    expect(mindNow(f({ restless: 4.8 })).felt[0]).toMatchObject({ name: "RESTLESS", said: "somewhat RESTLESS" });
+    expect(mindNow(f({ restless: 4.8 })).felt[0]).toMatchObject({ name: "RESTLESS", said: "a little RESTLESS" });
   });
   it("lists a lonely daemon's COMPANIONSHIP first, at its low value, with its colour and its low word", () => {
     const n = mindNow(f({ companionship: -6 }));
-    expect(n.felt[0]).toEqual({ name: "COMPANIONSHIP", value: 60, said: "very LONELY", colour: FELT.COMPANIONSHIP.colour });
+    expect(n.felt[0]).toEqual({ name: "COMPANIONSHIP", value: 60, said: "LONELY", colour: FELT.COMPANIONSHIP.colour });
     expect(FELT.COMPANIONSHIP.colour).toBe("#d98bb0");
     expect(FELT.EXCITEMENT.weather).toBe("bright gusts");
   });
   it("gives a low end its own weather and a muted room, never its high end's (review)", () => {
     const n = mindNow(f({ glad: -4 }));
-    expect(n.felt[0]).toMatchObject({ name: "GLAD", said: "somewhat JOYLESS" });
+    expect(n.felt[0]).toMatchObject({ name: "GLAD", said: "a little JOYLESS" });
     expect(n.weather).toBe(LOW_WEATHER.glad);
     expect(n.weather).not.toBe(FELT.GLAD.weather);
     expect(n.colour).toBe(LOW_COLOUR);
     expect(mindNow(f({ companionship: -5 })).weather).toBe(LOW_WEATHER.companionship);
   });
   it("keeps an ordinary sky when nothing is felt", () => {
-    const n = mindNow(f({ glad: 0.6 }));
+    const n = mindNow(f({ glad: 1.96, sad: 0.6 }));
+    expect(n.felt[0]).toMatchObject({ name: "GLAD", said: "at ease" });       // too slight to be said, however it rounds
+    expect(n.felt.find((x) => x.name === "SAD")!.said).toBe("not SAD");
     expect(n.weather).toBe(ORDINARY);
     expect(n.colour).toBeNull();
     expect(n.cause).toBeNull();

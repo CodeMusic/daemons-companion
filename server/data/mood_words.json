@@ -1,0 +1,19 @@
+{
+  "about": "How a daemon feels in words, for every platform (T-831; DAEMONS docs/superpowers/specs/2026-12-24-shared-mood-words-design.md). word: what a person reads. phrase: what a model is handed. utmost: the far end of a slider, only there. A mood is read half as it is and half as its distance from the daemon's rest, and is said from `from` either way: 'a little' until `plain`, then as it is, and 'very' from `very`. An end with neverLittle is said as it is from `from`. All DRAFT. Written by hand, here and nowhere else.",
+  "from": 2,
+  "plain": 5,
+  "very": 8,
+  "atEase": "at ease",
+  "moods": {
+    "glad": { "high": { "word": "glad", "phrase": "glad, ready to laugh", "utmost": "delighted" }, "low": { "word": "joyless", "phrase": "joyless, finding little to like" } },
+    "mad": { "high": { "word": "mad", "phrase": "angry, short of patience", "utmost": "furious" }, "low": { "word": "at peace", "phrase": "at peace, nothing held against anyone", "neverLittle": true } },
+    "sad": { "high": { "word": "sad", "phrase": "sad and low", "utmost": "heartbroken" }, "low": { "word": "light-hearted", "phrase": "light-hearted" } },
+    "afraid": { "high": { "word": "afraid", "phrase": "afraid, on the lookout", "utmost": "terrified" }, "low": { "word": "calm", "phrase": "calm and unhurried" } },
+    "companionship": { "high": { "word": "close", "phrase": "close to others, in good company", "neverLittle": true }, "low": { "word": "lonely", "phrase": "lonely, wanting company" } },
+    "belonging": { "high": { "word": "cared for", "phrase": "cared for, sure of a place here", "neverLittle": true }, "low": { "word": "uncared for", "phrase": "uncared for, unsure of a place here" } },
+    "engagement": { "high": { "word": "absorbed", "phrase": "absorbed, wanting more" }, "low": { "word": "bored", "phrase": "bored, half elsewhere" } },
+    "excitement": { "high": { "word": "excited", "phrase": "excited, full of energy", "utmost": "thrilled" }, "low": { "word": "flat", "phrase": "flat, short of energy" } }
+  },
+  "restless": { "word": "restless", "phrase": "restless, too long with nothing to do" },
+  "blends": { "hurt": ["mad", "sad"], "homesick": ["sad", "companionship"], "in awe": ["afraid", "engagement"] }
+}

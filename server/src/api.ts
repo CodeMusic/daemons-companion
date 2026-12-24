@@ -1065,6 +1065,8 @@ function schoolTask(kind: string, b: any): SchoolTask | null {
 // C-766: all that a key which only thinks and speaks may ask -- words in a daemon's persona, and their voice
 const THINKER_DOOR = [
   (m: string, p: string) => m === "POST" && (p === "/api/ai/say" || p === "/api/ai/speak"),
+  // E-83: a recording made on the site, given back as words by whichever of the house's modules can hear; nothing of it is kept
+  (m: string, p: string) => m === "POST" && p === "/api/ai/hear",
   (m: string, p: string) => m === "GET" && p.startsWith("/api/ai/voice/"),
   // CALLOW SCHOOL stage 4: a teacher's words in the house style, for the site to keep
   (m: string, p: string) => m === "POST" && p === "/api/ai/school",

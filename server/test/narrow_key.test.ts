@@ -1,5 +1,5 @@
 // C-766: a key that can only think and speak -- for a program (FIELDS) that asks the hub's mind for words and has no
-// business with the rest of it. It opens /api/ai/say, /api/ai/speak and the voice they make, at home, and nothing else.
+// business with the rest of it. It opens /api/ai/say, /api/ai/speak and the voice they make, and /api/ai/hear (E-83), at home, and nothing else.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AddressInfo } from "node:net";
 import { networkInterfaces } from "node:os";
@@ -52,6 +52,13 @@ describe.skipIf(!lan)("a narrow key on the network (C-766)", () => {
     expect((await at("/api/ai/say", { method: "POST", headers: key, body: say })).status).toBe(200);
     expect((await at("/api/ai/speak", { method: "POST", headers: key, body: JSON.stringify({ text: "hi" }) })).status).not.toBe(403);
     expect((await at("/api/ai/voice/none", { headers: key })).status).toBe(404);
+  });
+  it("hears a recording (E-83), and only by asking it to", async () => {
+    const key = await keyed({ name: "h", only: "think" }), hear = JSON.stringify({ audioBase64: "" });
+    expect((await at("/api/ai/hear", { method: "POST", headers: json, body: hear })).status).toBe(403);    // no key: no
+    expect((await at("/api/ai/hear", { method: "POST", headers: key, body: hear })).status).toBe(400);     // let in, with nothing to hear
+    expect((await at("/api/ai/hear", { headers: key })).status).toBe(403);
+    expect((await at("/api/ai/hear/kept", { method: "POST", headers: key, body: hear })).status).toBe(403);
   });
   it("opens nothing else, not even what needs no key", async () => {
     const key = await keyed({ name: "b", only: "think" }), full = await keyed({ name: "c" });

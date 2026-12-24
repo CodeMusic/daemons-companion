@@ -31,6 +31,8 @@ export const BOOK: Record<Which, { title: string; about: string; says: string }>
                says: "The DAEMONS companion and game on M5Stack's Cardputers, and their caps" },                         // DRAFT (C-393)
   kodedot: { title: "THE KODE DOT", about: "Every routine in your pocket: the Kode Dot.",                                    // DRAFT (C-442)
              says: "The DAEMONS companion on Kode's Kode Dot: the den, its care, and every routine" },                     // DRAFT (C-442)
+  retroid: { title: "RETROID POCKET 5+", about: "The game and the companion in your two hands, on an Android handheld: a Christmas manual.",   // DRAFT (C-834)
+             says: "DAEMONS on the Retroid Pocket 5 and other Android handhelds: the game and the companion in one app" },   // DRAFT (C-834)
   // C-549 (DAEMONS T-617): the first DESIGN on the shelf -- a daemon in a robot body, for the user's review; nothing in it is built
   embodied: { title: "EMBODIED", about: "A daemon in a robot body: the design, for review. Nothing in it is built yet.",   // DRAFT (C-549)
               says: "DAEMONS EMBODIED, the design: a daemon carried into a robot body" },                                 // DRAFT (C-549)

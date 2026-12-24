@@ -32,7 +32,7 @@ import { StreamBook } from "./Stream";
 import { SharesBook } from "./Shares";
 
 export function LibraryScreen() {
-  type Opened = "manual" | "quick" | "companion" | "watch" | "glass" | "cardputer" | "kodedot" | "embodied" | "site" | "social" | "tiiny" | "word" | "streambook" | "sung" | "school" | "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | "origin" | "shadow" | "quotations" | DaemicomId | "notebook" | "songbook" | "stream" | "shares" | "storybook" | "mentions" | "daemondreams" | `dreams-${string}`;   // C-456: a DREAM-BOOK
+  type Opened = "manual" | "quick" | "companion" | "watch" | "glass" | "cardputer" | "kodedot" | "retroid" | "embodied" | "site" | "social" | "tiiny" | "word" | "streambook" | "sung" | "school" | "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | "origin" | "shadow" | "quotations" | DaemicomId | "notebook" | "songbook" | "stream" | "shares" | "storybook" | "mentions" | "daemondreams" | `dreams-${string}`;   // C-456: a DREAM-BOOK
   const [book, setBook] = usePlace<Opened | null>("library.book", null);   // C-309: kept through a refresh, and the app opened again
   const [sub] = useApi<SubtleT>(`/api/subtle${previewQuery() ? "?preview=1" : ""}`);   // T-423: THE SUBTLE LAYER, once the save holds it
   const [dreamVols] = useApi<{ authors?: DreamAuthor[] }>("/api/dreambooks");   // C-456: the DREAM-BOOKS; C-483: a book a daemon
@@ -84,6 +84,7 @@ export function LibraryScreen() {
   if (book === "glass") return open(<ManualBook which="glass" />);           // C-262
   if (book === "cardputer") return open(<ManualBook which="cardputer" />);   // C-393
   if (book === "kodedot") return open(<ManualBook which="kodedot" />);       // C-442
+  if (book === "retroid") return open(<ManualBook which="retroid" />);       // C-834
   if (book === "embodied") return open(<ManualBook which="embodied" />);     // C-549
   if (book === "site") return open(<ManualBook which="site" />);             // DAEMONS: THE SITE
   if (book === "social") return open(<ManualBook which="social" />);
@@ -142,6 +143,7 @@ export function LibraryScreen() {
       { id: "glass", title: "THE GLASSES", about: manualAbout("glass"), cloth: "#4a3f6b", onPress: () => setBook("glass") },   // C-262
       { id: "cardputer", title: "THE CARDPUTERS", about: manualAbout("cardputer"), cloth: "#9a5a2e", onPress: () => setBook("cardputer") },   // C-393
       { id: "kodedot", title: "THE KODE DOT", about: manualAbout("kodedot"), cloth: "#5b6470", onPress: () => setBook("kodedot") },   // C-442
+      { id: "retroid", title: "RETROID POCKET 5+", about: manualAbout("retroid"), cloth: "#8f1d26", onPress: () => setBook("retroid") },   // C-834
       { id: "social", title: "PLAYING TOGETHER", about: manualAbout("social"), cloth: "#5a7fa6", onPress: () => setBook("social") },
       { id: "tiiny", title: "A BIGGER MIND", about: manualAbout("tiiny"), cloth: "#4f8a6e", onPress: () => setBook("tiiny") },
       // DAEMONS: EUDAIMONIA, the web site's manual, on MANUALS and never FOUND IN THE GAME, in the site's own gold --

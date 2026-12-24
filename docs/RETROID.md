@@ -1,5 +1,8 @@
 # THE RETROID: the companion on an Android handheld (C-696)
 
+*The player's book is **DAEMONS FOR RETROID POCKET 5+** (DAEMONS `docs/manual-retroid/`, printed as
+`docs/DAEMONS-retroid-manual.pdf`, C-834): bring it with any change a player meets here.*
+
 *Design, 2026-11-30. Written for whoever builds it. Every new word a player reads is DRAFT.*
 
 ## Why

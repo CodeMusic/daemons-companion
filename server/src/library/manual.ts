@@ -17,7 +17,7 @@ const OTHERS = {
   quick: ["manual-quick", "QUICK START"], micro: ["manual-micro", "MICRO-START"], social: ["manual-social", "PLAYING TOGETHER"],
   tiiny: ["manual-tiiny", "A BIGGER MIND"], word: ["manual-etymology", "THE OLD WORD"], companion: ["manual-companion", "THE COMPANION"],
   watch: ["manual-watch", "THE WATCH"], glass: ["manual-glass", "THE GLASSES"], cardputer: ["manual-cardputer", "THE CARDPUTERS"],
-  kodedot: ["manual-kodedot", "THE KODE DOT"], embodied: ["manual-embodied", "EMBODIED"], site: ["manual-eudaimonia", "THE SITE"],
+  kodedot: ["manual-kodedot", "THE KODE DOT"], retroid: ["manual-retroid", "RETROID POCKET 5+"], embodied: ["manual-embodied", "EMBODIED"], site: ["manual-eudaimonia", "THE SITE"],
 } as const;
 export type ManualBook = "player" | "textbook" | keyof typeof OTHERS;
 const BOOKS: Record<ManualBook, { url: string; title: string; kept: string }> = {

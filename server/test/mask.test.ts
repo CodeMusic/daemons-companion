@@ -39,7 +39,7 @@ describe("the mask", () => {
     expect(calm).toMatch(/very careful/);
     expect(calm).not.toMatch(/Underneath/);
     const sad = maskWords(N({}), mood({ sad: 7 }));
-    expect(sad).toMatch(/Underneath the mask you are low/);
+    expect(sad).toMatch(/Underneath the mask you are sad and low, and the words come out flatter/);
     expect(maskWords(N({}), mood({ excitement: 8 }))).toMatch(/overshoots/);
   });
 

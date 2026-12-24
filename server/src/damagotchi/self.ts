@@ -3,12 +3,12 @@
 // in plain sentences, from the numbers the companion already keeps. One builder, three lengths, for every talker that
 // can hold them (docs/MIND.md 1): SHORT for the Module LLM's small window, DAY for a 9B, FULL for the Tiiny's 35B.
 //
-// Numbers become words by fixed bands, the same on every device, so a daemon at 62 GLAD reads the same everywhere.
+// Numbers become words by fixed steps, the same on every device, so a daemon at 62 GLAD reads the same everywhere.
 // The feelings are named TO the model, never by it: the instructions say to let them show (feelings.ts, NEVER NAMED).
 // The trainer's name and the box come from this machine's settings, never from code -- this repository is public.
 // Every word here is the companion's own to the model, never shown in the game: DRAFT.
 import type { Feelings } from "../psyche/feelings.js";
-import { AXES, type Axis as MoodAxis, type State } from "../psyche/mind/index.js";
+import { AT_EASE, MOOD_WORDS, moodSaid, type MoodSaid, type State } from "../psyche/mind/index.js";
 import { pronounLine, type Gender } from "../psyche/gender.js";   // C-359
 
 export type SelfLength = "short" | "day" | "full";
@@ -37,34 +37,22 @@ export type SelfFacts = {
 };
 export type BondTrend = "STRONGER" | "the SAME" | "WEAKER";
 
-const FEELING = ["not", "a little", "somewhat", "very", "completely"];
 const NEED = ["not at all", "poorly", "somewhat", "well", "very well"];
 // 0-9, 10-29, 30-54, 55-79, 80-100
 export const bandOf = (v: number) => { const x = Math.max(0, Math.min(100, Math.round(v)));
   return x < 10 ? 0 : x < 30 ? 1 : x < 55 ? 2 : x < 80 ? 3 : 4; };
-export const feelingWord = (v: number) => FEELING[bandOf(v)];
 export const needWord = (v: number) => NEED[bandOf(v)];
 
-// T-831: the words for ONE MIND's moods, DRAFT -- each end its own word where it has one; mad, sad and afraid have no
-// far side but "not" -- afraid's is CALM, as it always was. A mood is read as a face reads it: half raw, half its distance from the daemon's base (x10, 0..100).
-export const MOOD_WORDS: Record<MoodAxis, [string, string | null]> = {
-  glad: ["GLAD", "JOYLESS"], mad: ["MAD", null], sad: ["SAD", null], afraid: ["AFRAID", null],
-  companionship: ["CLOSE", "LONELY"], belonging: ["AT HOME", "UNCARED FOR"], engagement: ["ENGAGED", "BORED"],
-  excitement: ["EXCITED", "FLAT"],
-};
-export const seenOf = (s: State, a: MoodAxis) => s.mood[a] - s.base[a] / 2;
 export const onHundred = (x: number) => Math.max(0, Math.min(100, Math.round(Math.abs(x) * 10)));
 
-// The moods strongest first ("very GLAD, a little LONELY, ... and not EXCITED"), RESTLESS among them once it is felt;
-// a "not" says nothing is felt, so it comes after everything that is, in the moods' own order
+// T-831: how it feels, in the words every platform uses (psyche/mind/words.ts), in capitals as the user's template has them:
+// strongest first ("very GLAD, a little LONELY"), RESTLESS among them, then what it is not. Only MAD, SAD and AFRAID are
+// said as "not": "not CARED FOR" would read as the other end of it.
+const NOT_SAID = ["mad", "sad", "afraid"] as const;
+export const inCapitals = (x: MoodSaid) => `${x.degree} ${x.word.toUpperCase()}`.trim();
 export function feelingsSaid(s: State): string {
-  const parts: [string, number][] = AXES.map((a) => {
-    const x = seenOf(s, a), v = onHundred(x), [up, down] = MOOD_WORDS[a];
-    if (a === "afraid" && x < 0 && v > 0) return [`${feelingWord(v)} CALM`, v];   // afraid's far side, as the portal says it
-    return x < 0 && v > 0 ? (down ? [`${feelingWord(v)} ${down}`, v] : [`not ${up}`, 0]) : [`${feelingWord(v)} ${up}`, v];
-  });
-  if (s.restless >= 1) parts.push([`${feelingWord(s.restless * 10)} RESTLESS`, onHundred(s.restless)]);
-  const said = [...parts].sort((a, b) => (b[0].startsWith("not ") ? 0 : b[1]) - (a[0].startsWith("not ") ? 0 : a[1])).map(([w]) => w);
+  const felt = moodSaid(s), spoken = new Set(felt.flatMap((x) => x.axes));
+  const said = [...(felt.length ? felt.map(inCapitals) : [AT_EASE]), ...NOT_SAID.filter((a) => !spoken.has(a)).map((a) => `not ${MOOD_WORDS[a].high.word.toUpperCase()}`)];
   return said.length > 1 ? `${said.slice(0, -1).join(", ")}, and ${said[said.length - 1]}` : said[0];
 }
 

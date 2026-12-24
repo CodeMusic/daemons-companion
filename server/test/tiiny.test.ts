@@ -147,16 +147,15 @@ describe("the self", () => {
   const feel = { glad: 62, mad: 0, sad: 3, calm: -12, restless: 15, strongest: null };
   // T-831: the words are said from ONE MIND's State: eight moods and RESTLESS
   const T = Date.parse("2026-10-31T12:00:00Z"), rest = mindRead(mindNew({ O: 0, C: 0, E: 0, A: 0, N: 0 }, T), T, DEFAULT_CONFIG);
-  const state = { ...rest, mood: { ...rest.mood, glad: 6.2, afraid: 1.2, companionship: -1.5 }, restless: 1.5 };
+  const state = { ...rest, mood: { ...rest.mood, glad: 8.2, afraid: 1.2, companionship: -2.5 }, restless: 2.2 };
   it("bands numbers into words", () => {
     expect([0, 9, 10, 29, 30, 54, 55, 79, 80, 100].map(bandOf)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
   });
-  it("says the moods, strongest first, each low end in its own word or as 'not'", () => {
-    expect(feelingsSaid(state)).toBe("very GLAD, a little LONELY, a little RESTLESS, a little AFRAID, not MAD, not SAD, not AT HOME, not ENGAGED, and not EXCITED");
-    expect(feelingsSaid(rest).startsWith("not GLAD, not MAD")).toBe(true);
-    expect(feelingsSaid(rest).split(", ")).toHaveLength(8);
-    expect(feelingsSaid({ ...rest, restless: 2 }).split(", ")).toHaveLength(9);
-    expect(feelingsSaid({ ...rest, mood: { ...rest.mood, mad: -4, excitement: -3 } })).toMatch(/^somewhat FLAT, not GLAD, not MAD/);
+  it("says the moods, strongest first, in every platform's words, then which of mad, sad and afraid it is not", () => {
+    expect(feelingsSaid(state)).toBe("very GLAD, a little LONELY, a little RESTLESS, not MAD, not SAD, and not AFRAID");
+    expect(feelingsSaid(rest)).toBe("at ease, not MAD, not SAD, and not AFRAID");
+    expect(feelingsSaid({ ...rest, mood: { ...rest.mood, mad: -4, excitement: -3 } })).toBe("AT PEACE, a little FLAT, not SAD, and not AFRAID");
+    expect(feelingsSaid({ ...rest, mood: { ...rest.mood, sad: 6, companionship: -5 }, blend: "homesick" })).toBe("HOMESICK, not MAD, and not AFRAID");
     expect(feelingsSaid({ ...rest, mood: { ...rest.mood, afraid: -2 } })).toMatch(/^a little CALM, /);   // as the portal says it (review)
   });
   it("reads the bond's week", () => {

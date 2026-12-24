@@ -28,16 +28,23 @@ The user's template, as the builder fills it:
 
 Then the user's general instructions, which are theirs to write.
 
-**Numbers become words by fixed bands**, the same everywhere, so a daemon at 62 GLAD reads the same on the watch and
-on the site:
+**Numbers become words by fixed steps**, the same everywhere, so a daemon at 62 GLAD reads the same on the watch and
+on the site.
+
+A need (fed, watered, trained, rested):
 
 | value | 0-9 | 10-29 | 30-54 | 55-79 | 80-100 |
 |---|---|---|---|---|---|
-| a feeling | not | a little | somewhat | very | completely |
-| a need (fed, watered, trained, rested) | not at all | poorly | somewhat | well | very well |
+| a need | not at all | poorly | somewhat | well | very well |
 
-AFRAID is CALM's far side (`feelings.ts`: CALM runs -100..100), so CALM below 0 reads as AFRAID by the same bands and
-CALM above 0 as CALM. The bond's trend is today's friendship against a nightly snapshot a week old: STRONGER, the
+A feeling, since 2026-12-24 (T-831; DAEMONS `docs/superpowers/specs/2026-12-24-shared-mood-words-design.md`), in the words
+of `server/data/mood_words.json`, which every platform reads through `psyche/mind/words.ts`:
+
+| reading, on 0-10 | under 2 | 2 to under 5 | 5 to under 8 | 8 and up |
+|---|---|---|---|---|
+| a feeling | not said | a little SAD | SAD | very SAD |
+
+Only MAD, SAD and AFRAID are said as "not". The bond's trend is today's friendship against a nightly snapshot a week old: STRONGER, the
 SAME, WEAKER. The trainer's name, the device and the box come from the companion's settings, never from code: this
 repository is public.
 

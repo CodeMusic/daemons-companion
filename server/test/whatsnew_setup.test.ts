@@ -5,7 +5,7 @@ import { NOTES, stepText, wikiUrl, type Setup } from "../src/site/whatsnew.js";
 
 const here = new URL(".", import.meta.url);
 const SETUP = JSON.parse(readFileSync(new URL("../data/whatsnew_setup.json", here), "utf8")).setup as Record<string, Setup>;
-const BOOKS = ["micro", "quick", "player", "social", "tiiny", "companion", "watch"];   // HOW TO PLAY's books (state/manual.ts)
+const BOOKS = ["micro", "quick", "player", "social", "retroid", "tiiny", "companion", "watch"];   // HOW TO PLAY's books (state/manual.ts)
 
 describe("whatsnew setup", () => {
   it("gives every entry a title and steps, and only known books and wiki pages", () => {

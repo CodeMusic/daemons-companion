@@ -4,7 +4,7 @@
 // one player; take another's offer with one of yours; call a loan home. Nothing moves in the game until each side's
 // next SYNC writes it. Every word is DRAFT.
 import { useEffect, useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { api, ON_PHONE } from "../../platform/net";
 import { Action, Art, Card, Choice, Entry, Eyebrow, Pending, Small, useInk } from "../../shared/ui/ui";
 import { useApi } from "../../platform/useApi";

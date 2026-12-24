@@ -1,7 +1,7 @@
 // The beside split's pieces (C-288: out of App.tsx): the knobs, the dividers and the edges.
 import { useRef } from "react";
 import { PanResponder } from "react-native";
-import { Text, YStack } from "tamagui";
+import { Text, YStack } from "../shared/pad/controls";
 
 // C-260: beside, the game and the companion share the window -- a divider to drag between them, and each side can be
 // put away (the other takes the whole window); putting one away while the other is away brings that one back

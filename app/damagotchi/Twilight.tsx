@@ -4,8 +4,8 @@
 // told only after, and only then may it be heard, or it would not be from memory. The numbers are psyche/twilight.ts's.
 // What was found lasts an hour, on this phone only. Every word DRAFT.
 import { useMemo, useRef, useState } from "react";
-import { Pressable } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../shared/pad/controls";
+import { Pressable } from "../shared/pad/native";
 import { api } from "../platform/net";
 import { canReadHeart, latestHeart } from "../platform/heart";
 import { songOf } from "../../server/src/damagotchi/ownsong";

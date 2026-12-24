@@ -1,7 +1,7 @@
 // THE VAULT's backup (C-477). (C-753: out of Settings.tsx.)
 import { useState } from "react";
 import { Platform } from "react-native";
-import { Input, Text } from "tamagui";
+import { Input, Text } from "../../shared/pad/controls";
 import { api } from "../../platform/net";
 import { Action, Card, Eyebrow, Small } from "../../shared/ui/ui";
 import { useApi } from "../../platform/useApi";

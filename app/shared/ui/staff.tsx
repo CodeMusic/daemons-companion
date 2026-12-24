@@ -7,7 +7,7 @@
 import { createAudioPlayer, setAudioModeAsync, useAudioPlayer, type AudioPlayer } from "expo-audio";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Text as RNText, View } from "react-native";
-import { Text, YStack } from "tamagui";
+import { Text, YStack } from "../pad/controls";
 import { BOTTOM, CHORUS, heardAt, noteColours, spell, staffOf, withChorus, type Heard, type SongPart } from "../../../server/src/damagotchi/ownsong";
 import { ALONE, api, authHeader, homeBase, isAway, ON_PHONE } from "../../platform/net";
 import { songTimes, songUri } from "../../sound/ownSong";

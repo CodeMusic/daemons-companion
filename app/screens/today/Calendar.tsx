@@ -4,7 +4,8 @@
 // a singing bowl in the month's colours, ringing the month's chord. The week starts on Sunday, as the week of virtues
 // does, and each day wears its own colour. Every word DRAFT.
 import { useCallback, useEffect, useState } from "react";
-import { Input, Text, Theme, XStack, YStack } from "tamagui";
+import { Theme } from "tamagui";
+import { Input, Text, XStack, YStack } from "../../shared/pad/controls";
 import { Today } from "../../state/types";
 import { Action, Card, Choice, Eyebrow, Segments, Small, useDay } from "../../shared/ui/ui";
 import { ForkKey, SingingBowl, type BowlOf } from "../../shared/ui/bowl";

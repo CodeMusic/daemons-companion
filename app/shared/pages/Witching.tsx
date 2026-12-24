@@ -7,8 +7,9 @@
 // left and the date beside it; and a touch on the den in the hour opens AS ABOVE SO BELOW in place of the care keys.
 import { useAudioPlayer } from "expo-audio";
 import { useEffect, useRef, useState } from "react";
-import { AppState, Pressable, View } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { AppState, View } from "react-native";
+import { Pressable } from "../pad/native";
+import { Text, XStack, YStack } from "../pad/controls";
 import { AS_ABOVE, creatorLevelNow, creatorNow, creatorToneNow, EMERALD, goldBreathOf, hourDate, hourGone, minutesLeft, pulseNow, WITCHING_TUNE, witchingLevel,
          witchingLine, witchingNow, witchingRoutine } from "../../../server/src/psyche/witching";
 import { api, ON_PHONE } from "../../platform/net";

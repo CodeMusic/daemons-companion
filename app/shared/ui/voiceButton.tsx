@@ -4,7 +4,7 @@
 // here. Only where a voice can be played (ON_PHONE). Every word DRAFT.
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
 import { useEffect, useRef, useState } from "react";
-import { XStack } from "tamagui";
+import { XStack } from "../pad/controls";
 import { ON_PHONE } from "../../platform/net";
 import { makeVoice, useVoiceState, wholeVoice, type VoiceState } from "../../platform/rendering";
 import { followVoice, setSpeaking } from "../../sound/speaking";

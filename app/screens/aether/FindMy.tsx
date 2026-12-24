@@ -11,7 +11,7 @@
 // Asked live every time (platform/aether.ts says why). Every word DRAFT.
 import { useCallback, useEffect, useState } from "react";
 import { Linking } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { claimDaemon, findNow, letGoDaemon, markLost, playSound, setHomePlace, showToHousehold, type Carrier, type FindNow, type Found } from "../../platform/aether";
 import { notYet } from "../../platform/hoard";
 import { Action, Art, Card, Choice, Entry, Eyebrow, Small, whenSaid } from "../../shared/ui/ui";

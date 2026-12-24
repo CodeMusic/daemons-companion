@@ -9,8 +9,9 @@
 // daemon, each painting in a gilt frame; tapped, it is shown large; held, its prompt. Leaving does not stop a painting:
 // the gallery shows it painting, and it is there when it is done. Every word DRAFT.
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Modal, Platform, Pressable, useWindowDimensions } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Animated, Easing, Platform, useWindowDimensions } from "react-native";
+import { Modal, Pressable } from "../shared/pad/native";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { api } from "../platform/net";
 import { Action, Art, Card, Entry, Eyebrow, Small } from "../shared/ui/ui";
 

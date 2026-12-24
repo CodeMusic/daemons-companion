@@ -5,7 +5,7 @@
 // (SETTINGS, THE HOARD) holds back waits in a short queue here, each with SEND IT NOW. Every word DRAFT.
 import { blobOf, pickFiles } from "../../platform/files";
 import { useEffect, useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { mimeOf, sizeSaid, type Place } from "../../../server/src/hoard/rules";
 import { forgetWaiting, onWaiting, putIn, sendWaiting, waiting, type Moved, type Put, type Putting, type Waiting } from "../../platform/hoard";
 import { ON_PHONE } from "../../platform/net";

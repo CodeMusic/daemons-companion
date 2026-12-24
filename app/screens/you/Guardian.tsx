@@ -7,8 +7,8 @@
 // companion's player on the exchange claimed into the profile. Every word is DRAFT; it all lives on THE COMMONS, reached
 // through the hub (platform/accounts.ts).
 import { useCallback, useEffect, useState } from "react";
-import { Pressable } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Pressable } from "../../shared/pad/native";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { accounts, appleHere, appleToken, grownUpHere, keepToken, readToken, saveExport } from "../../platform/accounts";
 import { api } from "../../platform/net";
 import { Action, Card, Entry, Eyebrow, Pending, Segments, Small, useInk } from "../../shared/ui/ui";

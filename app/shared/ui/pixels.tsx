@@ -2,7 +2,7 @@
 // in the game's own way, a palette and a grid. Each row is laid as runs (one view per run of one colour), so a bowl of
 // a thousand cells is a couple of hundred views. Every sprite here DRAFT.
 import { memo } from "react";
-import { XStack, YStack } from "tamagui";
+import { XStack, YStack } from "../pad/controls";
 
 type RGB = [number, number, number];
 const hex = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB;

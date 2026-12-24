@@ -1,7 +1,7 @@
 // PAIR A PHONE, and the relay from away (C-53, C-56). (C-753: out of Settings.tsx.)
 import { useCallback, useEffect, useState } from "react";
 import { Platform } from "react-native";
-import { Input, Text, XStack, YStack } from "tamagui";
+import { Input, Text, XStack, YStack } from "../../shared/pad/controls";
 import { api } from "../../platform/net";
 import { Action, Card, Eyebrow, Pending, Small } from "../../shared/ui/ui";
 

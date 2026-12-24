@@ -11,7 +11,7 @@
 // A file opens on its own page (HoardFile.tsx). Nothing here is shown from what the phone kept: THE HOARD is asked
 // each time (platform/hoard.ts says why). A phone hosting on its own has no hub, and so no HOARD. Every word DRAFT.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { looksOf, sizeSaid, type Looks } from "../../../server/src/hoard/rules";
 import { filesOf, hoardNow, live, notYet, type Held, type HoardNow, type Machine } from "../../platform/hoard";
 import { ALONE } from "../../platform/net";

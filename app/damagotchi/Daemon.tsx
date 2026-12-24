@@ -1,7 +1,7 @@
 // DAEMON -- Yours (its life, care, TALK, SYNC, NEARBY, meetings), CHAT (C-795), Party; the INDEX and the Routines are their own files. (C-157: out of App.tsx.)
 import { readingVoice } from "../platform/voiceFile";
 import { useCallback, useEffect, useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { useVoice } from "../shared/ui/useVoice";   // C-752: TALK's voice, which the LIBRARY and THE MIND play too
 import { ALONE, api, LOCAL, ON_PHONE, redrawWidgetNow, WIDGET } from "../platform/net";
 import { Carried, Daemon, DeviceRow, IndexEntry, Settings } from "../state/types";

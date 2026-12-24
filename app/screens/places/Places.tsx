@@ -1,6 +1,6 @@
 // PLACES -- the devices under their makers, each one's settings, routines and remotes; the handheld's link. (C-157: out of App.tsx.)
 import { InPlayCard } from "../game/InPlay";   // C-493
-import { YStack } from "tamagui";
+import { YStack } from "../../shared/pad/controls";
 import { GlassCard } from "./Glass";   // C-262
 import { HomeScreen } from "./Home";
 import { TvCard } from "./Tv";

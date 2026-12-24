@@ -1,7 +1,7 @@
 // The app's building blocks -- cards, words, keys, pictures, the lesson's parts (C-157: out of App.tsx).
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { Image, Platform, useWindowDimensions } from "react-native";
-import { Button, Input, Text, XStack, YStack } from "tamagui";
+import { Button, Input, Text, XStack, YStack } from "../pad/controls";
 import { ALONE, ART, artByJson, FRESH_ART, isAway, KEYED, ON_PHONE, pairAgain, homeBase, SERVER } from "../../platform/net";
 import { Link } from "../../state/types";
  // C-114: each care's phrase, made on the phone (careSound.ts) -- only on the phone, which has a file system to play from

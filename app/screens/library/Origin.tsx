@@ -9,7 +9,7 @@
 // cover, as in the other books: the whole book read aloud, sealed in DAEMONS and opened here with the last word of the
 // book's own last page -- which the device holds only then (bookkeys.ts keyOfOrigin). Every word DRAFT.
 import { useState } from "react";
-import { Text, YStack } from "tamagui";
+import { Text, YStack } from "../../shared/pad/controls";
 import { Art } from "../../shared/ui/ui";
 import { TurningPicture } from "../../shared/ui/bookPicture";
 import { Listen } from "../../shared/ui/bookAudio";   // T-533: its recording, sealed, keyed by its last page

@@ -7,7 +7,7 @@
 // devices. A phone on its own has no hub to ask, and shows nothing. Every word DRAFT.
 import { useEffect, useRef, useState } from "react";
 import { Image, Platform } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { ALONE, api, authHeader, homeBase } from "../../platform/net";
 import { useApiPoll } from "../../platform/useApi";   // C-752
 import { Action, Art, Card, Eyebrow, Small, whenSaid } from "../../shared/ui/ui";

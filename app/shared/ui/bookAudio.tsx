@@ -18,7 +18,7 @@
 import { createAudioPlayer, setAudioModeAsync, useAudioPlayerStatus, type AudioPlayer } from "expo-audio";
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../pad/controls";
 import { AUDIO, BOOKS, fetched, heard, kept, leave, leftAt, published, type Heard, type Marks, type Recorded } from "../../platform/bookFile";
 import { shareMp3 } from "../../platform/files";
 import { ON_PHONE } from "../../platform/net";

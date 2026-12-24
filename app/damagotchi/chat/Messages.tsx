@@ -1,7 +1,8 @@
 // C-795: a conversation's messages, the end of them kept in view while the reader is there. Every word DRAFT.
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
-import { Keyboard, ScrollView, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
-import { Text, YStack } from "tamagui";
+import { Keyboard, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { ScrollView } from "../../shared/pad/native";
+import { Text, YStack } from "../../shared/pad/controls";
 import type { Room } from "../../state/chatRoom";
 import { dayHeads, heardAs } from "../../state/chatWords";
 import { Said } from "./Bubble";

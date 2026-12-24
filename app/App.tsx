@@ -8,7 +8,8 @@
 import { StatusBar } from "expo-status-bar";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Platform, useColorScheme, useWindowDimensions } from "react-native";
-import { ScrollView, TamaguiProvider, Text, Theme, XStack, YStack } from "tamagui";
+import { TamaguiProvider, Theme } from "tamagui";
+import { ScrollView, Text, XStack, YStack } from "./shared/pad/controls";
 import { SCREEN } from "./state/data";
 import { forgetPlaces, forgetScroll, keepScroll } from "./state/place";   // C-309
 import { loadLook, LOOK, lookHeard, PALETTE } from "./state/look";
@@ -44,6 +45,9 @@ import { BattleOverlay } from "./shared/ui/battle";   // C-328
 import { HowToOverlay, openHowTo, showHowToWith, type HowTo } from "./shared/ui/howto";          // C-264; C-339
 import MENU from "./modules/daemons-menu";                    // C-264: the menu bar's Help
 import { TabStrip } from "./shell/TabStrip";
+import { fingers, PadMenu, useButtons, useShellButtons } from "./shell/PadMenu";   // C-696
+import { PadBar, PadHidden } from "./shared/pad/join";
+import { atLaunch, useHandheld } from "./state/padmode";
 import { Divider, Edge, LogsDivider, LogsEdge } from "./shell/panes";
 import { isBeside, useLogsPane, useSplitPane } from "./shell/split";
 import { useBackgroundSync, useDeepLinks, useSiteHeard } from "./shell/sync";
@@ -53,6 +57,8 @@ import { startLending } from "./platform/lend";   // C-360
 let menuHowTo: (() => void) | null = null;                    // C-264: Shell's HOW TO PLAY, which brings the game panel into view
 
 type Tab = (typeof TABS)[number];
+// C-696: a handheld's screen is short and has no status bar over it
+const HEADER_TOP = (inHand: boolean) => (inHand ? 10 : Platform.OS === "android" ? 40 : ON_PHONE ? 60 : 24);
 
 // C-287: every tab but GAME, by name -- one page each (GAME is mounted once, outside the page's scroll: C-187). A view
 // returns null while it cannot be shown: TODAY until its data has come, </> outside DEVELOPER MODE.
@@ -87,7 +93,7 @@ function Shell() {
     else if (gameAway) putAway("none");
     openHowTo(h);
   };
-  const [tab, setTab] = useState<Tab>("today");
+  const [tab, setTab] = useState<Tab>(() => (atLaunch() === "game" ? "game" : "today"));   // C-696: AT LAUNCH
   useEffect(() => { menuHowTo = howToPlay; showHowToWith(howToPlay); return () => { menuHowTo = null; showHowToWith(null); }; });   // C-264: the menu bar's Help, here; C-339: WHAT'S NEW's manuals
   useDeepLinks(setTab);                                       // C-176
   useEffect(() => { if (beside && tab === "game") setTab("today"); }, [beside, tab]);
@@ -140,20 +146,28 @@ function Shell() {
   // C-187, C-189: the game is mounted once, in one place, whatever the shape (never inside the page's scroll, and never
   // remounted by turning the iPad, which would lose what was played since the last save): on its side the game is on the
   // left and the companion -- its header, tabs and page -- on the right; upright, the header sits above the game on GAME
+  // C-696: on a handheld the buttons turn the tabs and swap the game and the companion, and the game played fills the screen
+  const inHand = useHandheld();
+  const tabs = [...(beside ? SHOWN_TABS.filter((t) => t !== "game") : SHOWN_TABS), ...(dev.on ? ["dev" as const] : [])];
+  const pad = useShellButtons({ tab, tabs, pickTab });
+  useButtons({ width, height, colour: worn ? worn.colours.main : dayColour });
+  const alone = inHand && pad.playing;
   const page = (
-    <YStack flex={1} backgroundColor="$color2" flexDirection={beside ? "row" : "column-reverse"}>
+    <YStack {...fingers} flex={1} backgroundColor="$color2" flexDirection={beside ? "row" : "column-reverse"}>
       {/* put away, the game keeps a sliver on screen: a web view out of sight stops drawing, and the game with it */}
       {ON_PHONE ? <YStack flex={gameAway ? undefined : 1} width={gameAway ? 2 : undefined} overflow="hidden"
                               display={beside || tab === "game" ? "flex" : "none"}
                               paddingTop={beside ? 24 : 0} backgroundColor="#0f1115">
+        <PadHidden hidden={!beside && tab !== "game"}>
         <GameView active={beside || tab === "game"} ink={ink} onSaved={() => setSaved((n) => n + 1)}
-                  muted={gameAway && muteAway()} /></YStack> : null}
+                  muted={gameAway && muteAway()} held={pad.menu} /></PadHidden></YStack> : null}
       {beside && away === "none" ? <Divider drag={drag} putAway={putAway} /> : null}
       {gameAway ? <Edge side="left" putAway={putAway} /> : null}
       {companionAway ? <Edge side="right" putAway={putAway} /> : null}
       <YStack flex={(!beside && tab !== "game") || gameAway ? 1 : undefined} width={beside && !gameAway ? besideWidth : undefined}
-              display={companionAway ? "none" : "flex"}>
-        <YStack paddingTop={ON_PHONE ? 60 : 24} paddingHorizontal={20} borderBottomWidth={3} borderBottomColor={dayColour} backgroundColor="$color1">
+              display={companionAway || alone ? "none" : "flex"}>
+        <PadBar>
+        <YStack paddingTop={HEADER_TOP(inHand)} paddingHorizontal={20} borderBottomWidth={3} borderBottomColor={dayColour} backgroundColor="$color1">
           <XStack alignItems="center">
             <Text fontFamily="$mono" fontSize={13} letterSpacing={2} fontWeight="600" color="$color10">DAEMONS · companion</Text>
             <YStack flex={1} />
@@ -178,8 +192,9 @@ function Shell() {
               <Text fontSize={20} lineHeight={22} color={tab === "settings" ? "$color12" : "$color10"}>⚙</Text>
             </YStack>
           </XStack>
-          <TabStrip tab={tab} setTab={pickTab} tabs={[...(beside ? SHOWN_TABS.filter((t) => t !== "game") : SHOWN_TABS), ...(dev.on ? ["dev" as const] : [])]} />
+          <TabStrip tab={tab} setTab={pickTab} tabs={tabs} />
         </YStack>
+        </PadBar>
         {worn ? <AccentBand colours={worn.colours} /> : null}{/* C-349: the place's four colours, under the day's rule */}
         {beside ? <FoundBeside {...found} /> : null}
         {/* C-344: a sync no longer re-makes the page (it stays where it was); only the tab tapped again does */}
@@ -205,14 +220,16 @@ function Shell() {
       {logs.showLogs ? <LogsDivider drag={logs.dragLogs} putAway={() => logs.logsPutAway(true)} /> : null}
       {logs.showLogs ? <YStack width={logs.logsWidth} backgroundColor="$color1" paddingTop={24}><Logs /></YStack> : null}
       {beside && dev.on && logs.logsAway ? <LogsEdge bringBack={() => logs.logsPutAway(false)} /> : null}
-      <StatusBar style="auto" />{/* C-144: as the look is -- wearLook() tells the phone */}
+      {pad.menu ? <PadMenu playing={pad.playing} hasGame={tabs.includes("game")} colour={worn ? worn.colours.main : dayColour} close={pad.close} swap={pad.swap}
+                           settings={() => setTab("settings")} howTo={() => howToPlay()} /> : null}{/* C-696 */}
+      <StatusBar style="auto" hidden={inHand} />{/* C-144: as the look is -- wearLook() tells the phone */}
       <Received />{/* C-261: over everything, the game too */}
       <BattleOverlay />{/* C-328: a battle request to this device, and the battle, over every screen */}
       <SitePane setTab={setTab} />{/* C-739: a site opened from the widget, over everything */}
       <TalkWave setTab={setTab} />{/* C-739: TALK, from the lock screen */}
       {/* C-318: over the whole app, below the status bar -- inside the companion's column it was squeezed into the header
           while GAME was open */}
-      <YStack position="absolute" top={ON_PHONE ? 50 : 0} left={0} right={0} bottom={0} pointerEvents="box-none" zIndex={950}>
+      <YStack position="absolute" top={ON_PHONE && !inHand ? 50 : 0} left={0} right={0} bottom={0} pointerEvents="box-none" zIndex={950}>
         <WhatsNewOverlay />
       </YStack>
       {!ON_PHONE ? <HowToOverlay playing={false} /> : null}{/* C-264: the site has no game panel: over the page */}
@@ -222,6 +239,13 @@ function Shell() {
     <InkContext.Provider value={ink}>{page}</InkContext.Provider></DayContext.Provider>;   // the day's ink for every key and banner
   const theme = worn ? worn.theme : dayTheme;                                 // C-349: the accent, or the day
   return theme ? <Theme name={theme as any}>{inked}</Theme> : inked;
+}
+
+// C-696: pairing, before there is a shell: the buttons work here too
+function Pairing({ onPaired }: { onPaired: () => void }) {
+  const { width, height } = useWindowDimensions();
+  useButtons({ width, height, colour: "#d9a441" });
+  return <PairScreen onPaired={onPaired} />;
 }
 
 export default function App() {
@@ -249,7 +273,7 @@ export default function App() {
   return (
     <TamaguiProvider config={config} defaultTheme={scheme}>
       <Theme name={scheme}>
-        {paired === null ? null : paired ? <Shell /> : <PairScreen onPaired={() => setPaired(true)} />}
+        {paired === null ? null : paired ? <Shell /> : <Pairing onPaired={() => setPaired(true)} />}
         {paired === false ? (   // C-264: the books over the pairing, below the status bar as the header is
           <YStack position="absolute" top={ON_PHONE ? 60 : 0} left={0} right={0} bottom={0} pointerEvents="box-none">
             <HowToOverlay playing={false} />

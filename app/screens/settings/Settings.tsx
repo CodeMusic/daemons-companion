@@ -3,13 +3,14 @@
 // away), THEME (light or dark, the palette, the accents from the game, the hemisphere), VOICES (who answers, THE MIND)
 // and SYSTEM (this app, hosting, pairing, away from home, developer mode).
 import { useState } from "react";
-import { Text, YStack } from "tamagui";
+import { Text, YStack } from "../../shared/pad/controls";
 import { BUILD } from "../../state/data";
 import { ALONE, api, ON_PHONE, redrawWidgetNow, SITE_HOME } from "../../platform/net";
 import { useWidgetConfig } from "../../state/widgetConfig";   // C-739
 import { Card, Choice, Eyebrow, Segments, Small, useHeld } from "../../shared/ui/ui";
 import { useApi } from "../../platform/useApi";
 import { muteAway, setMuteAway } from "../../state/away";
+import { atLaunch, PAD_READY, setAtLaunch, setPadMode, usePadMode, type Launch, type PadMode } from "../../state/padmode";   // C-696
 import { DevModeCard } from "../../shared/ui/devpanel";
 import { MindCard } from "./Mind";   // C-307 (was C-280's PhoneMind)
 import { MindAtWork } from "./MindMap";   // C-319
@@ -39,6 +40,7 @@ export function SettingsScreen({ ink }: { ink: string }) {
           {ALONE ? <AloneSettings ink={ink} /> : <SavePathSettings ink={ink} />}
           <WeatherCard ink={ink} />
           {ALONE ? null : <CaresCard ink={ink} />}{/* C-415 */}
+          {PAD_READY && ON_PHONE ? <HandheldCard ink={ink} /> : null}{/* C-696 */}
           {ON_PHONE ? <GameAwayCard ink={ink} /> : null}
         </YStack>
       ) : tab === "theme" ? <ThemeSettings ink={ink} />
@@ -110,6 +112,23 @@ function GameAwayCard({ ink }: { ink: string }) {
       <Eyebrow>MUTE THE GAME WHILE IT IS PUT AWAY</Eyebrow>
       <Small>With the game beside the companion, the ‹ on the divider puts the game away and it keeps playing. DRAFT</Small>
       <Choice value={mute} options={[[true, "Yes"], [false, "No"]]} onPick={(v) => { setMute(v); setMuteAway(v); }} ink={ink} />
+    </Card>
+  );
+}
+
+// C-696 (the user, 2026-11-30): what the app opens on, and the companion used with buttons -- on Android. DRAFT
+function HandheldCard({ ink }: { ink: string }) {
+  const [launch, setLaunch] = useState<Launch>(atLaunch());
+  const mode = usePadMode();
+  return (
+    <Card>
+      <Eyebrow>AT LAUNCH</Eyebrow>
+      <Small>What DAEMONS opens on. GAME goes straight on from your save. DRAFT</Small>
+      <Choice<Launch> value={launch} options={[["companion", "Companion"], ["game", "Game"]]} onPick={(l) => { setLaunch(l); setAtLaunch(l); }} ink={ink} />
+      <YStack height={8} /><Eyebrow>HANDHELD MODE</Eyebrow>
+      <Small>The buttons move through the companion, and the game fills the screen. Auto is on where a controller is built in. DRAFT</Small>
+      <Choice<PadMode> value={mode} options={[["auto", "Auto"], ["on", "On"], ["off", "Off"]]} onPick={setPadMode} ink={ink} />
+      <Small color="$color10">A presses, B goes back, L and R turn the tabs, START opens the menu, R2 swaps the game and the companion. In the game, L2 opens the menu. DRAFT</Small>
     </Card>
   );
 }

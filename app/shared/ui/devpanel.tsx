@@ -1,8 +1,12 @@
 // C-268: DEVELOPER MODE's LOGS -- the game's pace, the app's memory, and every warning the game's web view and the app
 // gave, newest first. A panel beside the game and the companion; a card in SETTINGS where there is no room beside.
-import { ScrollView, Share, useWindowDimensions } from "react-native";
+import { Share, useWindowDimensions } from "react-native";
+import { ScrollView } from "../pad/native";
 import { useState } from "react";
-import { Slider, Text, XStack, YStack } from "tamagui";
+import { Slider } from "tamagui";
+import { Adjust } from "../pad/Adjust";   // C-696
+import { PAD_READY } from "../../state/padmode";
+import { Text, XStack, YStack } from "../pad/controls";
 import { clearLog, devLog, devMode, heap, pretending, setDevMode, setPretend, useDev, type Pretend } from "../../state/dev";
 import { ALONE, api, ON_PHONE, SERVER } from "../../platform/net";
 import { Card, Choice, Eyebrow, Small } from "./ui";
@@ -98,11 +102,13 @@ export function PretendPanel({ truth, onClose }: { truth: Truth; onClose?: () =>
         return (
           <XStack key={`${k}.${round}`} alignItems="center" gap={10}>
             <Text fontFamily="$mono" fontSize={10} width={62} color="$color11">{label}</Text>
-            <Slider flex={1} size="$2" min={min} max={max} step={1} defaultValue={[t]}
+            <Adjust label={label} by={(d) => setPretend({ ...(pretending() ?? {}), [k]: Math.max(min, Math.min(max, v + d)) })}>
+            <Slider flex={1} size="$2" min={min} max={max} step={1} defaultValue={[t]} {...(PAD_READY ? { value: [v] } : {})}
                     onValueChange={([n]) => setPretend({ ...(pretending() ?? {}), [k]: n })}>
               <Slider.Track><Slider.TrackActive /></Slider.Track>
               <Slider.Thumb index={0} circular size="$1" />
             </Slider>
+            </Adjust>
             <Text fontFamily="$mono" fontSize={10} width={86} color={p[k] === undefined ? "$color10" : "$color12"}>
               {p[k] === undefined ? `${t}` : `${v} (true ${t})`}
             </Text>

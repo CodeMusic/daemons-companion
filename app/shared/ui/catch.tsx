@@ -3,7 +3,7 @@
 // wrong and a way back to TODAY; the header, the tabs and the game go on. The error goes to DEVELOPER MODE's LOGS.
 // Only drawing is caught here: an error thrown in an unmount cleanup is not (app/AGENTS.md, C-440), so guard those.
 import { Component, type ReactNode } from "react";
-import { YStack } from "tamagui";
+import { YStack } from "../pad/controls";
 import { devLog } from "../../state/dev";
 import { Action, Small } from "./ui";
 

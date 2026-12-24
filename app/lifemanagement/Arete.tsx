@@ -3,7 +3,7 @@
 // takes it at once and the daemon is glad with you; a spend can be taken back on its own day (server/src/lifemanagement/rewards.ts).
 // Every word DRAFT.
 import { useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { api } from "../platform/net";
 import { useApi } from "../platform/useApi";
 import { Action, Art, Card, Choice, Entry, Eyebrow, Pending, Small } from "../shared/ui/ui";

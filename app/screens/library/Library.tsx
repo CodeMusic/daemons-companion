@@ -1,6 +1,6 @@
 // the LIBRARY -- THE PLAYER'S MANUAL, CALLOW SCHOOL, THE GUIDE, NOTEBOOK, SONGBOOK, STREAM (C-145, C-156, C-233). (C-157: out of App.tsx.)
 import { type ReactElement } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { BOOK } from "../../state/data";
 import { useDark } from "../../state/look";   // C-203; T-533: useDark
 import { GuideBookT, Progress } from "../../state/types";

@@ -3,8 +3,9 @@
 import { createElement, useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { WebView } from "react-native-webview";
-import { YStack } from "tamagui";
+import { YStack } from "../pad/controls";
 import { freshManual, keptManual, manualDir, type Manual, type Which } from "../../state/manual";
+import { PdfPages } from "./pdfPages";   // C-696
 import { Small } from "./ui";
 
 // Each book's words
@@ -57,6 +58,7 @@ export function BookPdf({ which }: { which: Which }) {
     <Small color={error ? "#f2a2a2" : "#c9ccd3"}>{error || "Fetching it from DAEMONS…"}</Small></YStack>;   // DRAFT
   return Platform.OS === "web"
     ? createElement("iframe", { src: m.uri, title: BOOK[which].title, style: { flex: 1, width: "100%", height: "100%", border: 0, background: "#525659" } })
+    : Platform.OS === "android" ? <PdfPages key={m.etag ?? m.at} uri={m.uri} />   // C-696
     : <WebView key={m.etag ?? m.at} source={{ uri: m.uri }} originWhitelist={["*"]} allowingReadAccessToURL={manualDir().uri}
                allowFileAccess style={{ flex: 1, backgroundColor: "#525659" }} />;
 }

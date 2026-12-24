@@ -3,7 +3,7 @@
 // (DAEMONS T-546, Pulse_Phase), its green thread steady.
 import { useEffect, useRef } from "react";
 import { Animated, Easing } from "react-native";
-import { XStack, YStack } from "tamagui";
+import { XStack, YStack } from "../pad/controls";
 import type { AccentColours } from "../../tamagui.config";
 
 export function AccentBand({ colours, height = 5 }: { colours: AccentColours; height?: number }) {

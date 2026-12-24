@@ -11,7 +11,7 @@
 // back to the page once one is chosen. DREAMS keeps a small card that opens this page.
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { api } from "../platform/net";
 import { keep, mine, type Creation } from "../platform/creations";   // C-358: what is played is kept in MINE
 import { CreationsScreen, RecordCover } from "./Creations";   // C-358

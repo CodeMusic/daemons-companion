@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const kept = new Map<string, string>();
+vi.mock("../../app/node_modules/react-native", () => ({ Platform: { OS: "ios" }, PermissionsAndroid: {} }));   // C-696: Android is asked for Bluetooth
 vi.mock("../../app/node_modules/expo-secure-store", () => ({
   AFTER_FIRST_UNLOCK: 0,
   getItemAsync: async (k: string) => kept.get(k) ?? null,

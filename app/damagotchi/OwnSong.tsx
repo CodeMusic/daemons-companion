@@ -1,13 +1,14 @@
 // C-418 (DAEMONS T-594): TRAIN SINGS -- the notes rising from its mouth are shared/ui/singNotes.tsx (C-752), drawn in the
 // den. Here: the line under its den, ITS SONG on its own page (C-419), and a note it has not learned, opened (C-587).
 import { useEffect, useMemo, useState } from "react";
-import { Modal, Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Modal, Pressable } from "../shared/pad/native";
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
 import { api, ON_PHONE } from "../platform/net";
 import { useApi } from "../platform/useApi";
 import { noteUri } from "../sound/ownSong";
 import { heardAt, noteColours, songOf, type SongPart, type Tries } from "../../server/src/damagotchi/ownsong";
-import { Text as Words, XStack, YStack } from "tamagui";
+import { Text as Words, XStack, YStack } from "../shared/pad/controls";
 import { SongStaff, SongStaves, useSinging } from "../shared/ui/staff";
 import { Action, Card, Eyebrow, Small } from "../shared/ui/ui";
 import { ListenControl } from "../shared/ui/listenControl";

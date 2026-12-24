@@ -5,7 +5,7 @@
 // sings it on the music maker (about two or three minutes), painting its cover meanwhile; the song is a creation, kept
 // on this phone once it is ready and played here. Every word DRAFT.
 import { useEffect, useState } from "react";
-import { Text, TextArea, XStack, YStack } from "tamagui";
+import { Text, TextArea, XStack, YStack } from "../shared/pad/controls";
 import { api } from "../platform/net";
 import { keep, mine, type Creation } from "../platform/creations";
 import { Action, Card, CareKey, Entry, Eyebrow, Small } from "../shared/ui/ui";

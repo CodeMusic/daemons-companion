@@ -2,9 +2,11 @@
 // messages, in colours from its own sprite, and the box held above the keyboard. Drawn by Shell over the companion's column
 // (state/chatOpen.ts): the page under it scrolls as one, and the game beside it is never covered. Every word DRAFT.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { AccessibilityInfo, ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, View } from "react-native";
+import { PadScope } from "../../shared/pad/join";   // C-696
+import { Pressable, ScrollView } from "../../shared/pad/native";
 import { initialWindowMetrics } from "react-native-safe-area-context";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { chatSound, sing, talkRing } from "../../platform/chatVoice";
 import { ON_PHONE } from "../../platform/net";
 import { ownVerse } from "../../platform/ownVerse";
@@ -55,7 +57,7 @@ function Conversation({ who: asked, begun }: { who: Who; begun: boolean }) {
   const canDelete = seen.turns.length > 0;
 
   return (
-    <ChatColours.Provider value={c}>
+    <ChatColours.Provider value={c}><PadScope>
       <View ref={all} collapsable={false} accessibilityViewIsModal onAccessibilityEscape={menu ? () => setMenu(false) : close}
             style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 500, backgroundColor: c.page, overflow: "hidden" }}>
         {shrink.going /* under what is said, so that none of it is hidden */}
@@ -103,7 +105,7 @@ function Conversation({ who: asked, begun }: { who: Who; begun: boolean }) {
         </KeyboardAvoidingView>
         {menu ? <ChatMenu name={who.nickname} canDelete={canDelete} busy={seen.thinking !== null} bottom={BOTTOM} onDelete={remove} onClose={() => setMenu(false)} /> : null}
       </View>
-    </ChatColours.Provider>
+    </PadScope></ChatColours.Provider>
   );
 }
 

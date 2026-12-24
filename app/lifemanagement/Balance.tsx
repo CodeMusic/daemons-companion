@@ -4,7 +4,7 @@
 // is said OVER its shadow, never as its cure), the days ahead faint. A tap opens the week: what lived each day. The day's
 // first finish earns its virtue 2 ARETE more (server/src/lifemanagement/balance.ts, practice.ts). Every word DRAFT.
 import { useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { useApi } from "../platform/useApi";
 import { Card, Eyebrow, Pending, Small } from "../shared/ui/ui";
 

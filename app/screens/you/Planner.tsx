@@ -2,7 +2,7 @@
 // (server/src/game/planner.ts): the next step and where it is, the fights and trainers still ahead, the levels so far, the
 // places open now, and a place's wild daemons when it is tapped. Nothing past the next step is ever shown. Words DRAFT.
 import { useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { api } from "../../platform/net";
 import { Card, Eyebrow, Fact, Pending, Small } from "../../shared/ui/ui";
 import { useApi } from "../../platform/useApi";

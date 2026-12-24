@@ -6,10 +6,10 @@
 // (meshTalk), which keeps the thread, and its answer is spoken. Then it listens again. Two turns with nothing said, or ✕,
 // end it. Opened from the lock screen's TALK, a lock-screen key set to TALK, or the widget. Every word DRAFT.
 import { useEffect, useRef, useState } from "react";
-import { Modal, Pressable } from "react-native";
+import { Modal, Pressable } from "../pad/native";
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioRecorder, useAudioRecorderState } from "expo-audio";
 import { fileBase64 } from "../../platform/files";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../pad/controls";
 import { command } from "../../../server/src/shared/voicecommands";
 import { SPOKEN_PLACES } from "../../state/places";
 import { closeTalk, takeSeed, useTalkOpen } from "../../state/talkOpen";

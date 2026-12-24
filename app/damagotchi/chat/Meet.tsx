@@ -1,7 +1,8 @@
 // C-795: a daemon not yet written to: it, as big as there is room for, until something is said. Every word DRAFT.
 import { useState, type RefObject } from "react";
-import { ScrollView, useWindowDimensions, View } from "react-native";
-import { Text, YStack } from "tamagui";
+import { useWindowDimensions, View } from "react-native";
+import { ScrollView } from "../../shared/pad/native";
+import { Text, YStack } from "../../shared/pad/controls";
 import speciesJson from "../../../server/data/species.json";
 import { GROWS_TO } from "../../shared/ui/chatSize";
 import type { Who } from "../../state/chatRoom";

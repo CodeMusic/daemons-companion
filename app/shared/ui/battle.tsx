@@ -7,7 +7,7 @@
 // left to choose. The end says who outscored whom and the experience each gained (written at the next SYNC). The battle
 // lines are the game's own words (data/battle.json); every other word here is DRAFT.
 import { useEffect, useRef, useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../pad/controls";
 import { Art } from "./ui";
 import { useSinging } from "./staff";
 import { learnedOf, songOf } from "../../../server/src/damagotchi/ownsong";

@@ -6,7 +6,7 @@
 // Every word DRAFT.
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from "expo-audio";
 import { useEffect, useState } from "react";
-import { Button, Text, XStack, YStack } from "tamagui";
+import { Button, Text, XStack, YStack } from "../../shared/pad/controls";
 import { againJob, askAloud, askFile, fileOf, live, notYet, type Held } from "../../platform/hoard";
 import { ON_PHONE } from "../../platform/net";
 import { Action, Card, Entry, Eyebrow, Small, whenSaid } from "../../shared/ui/ui";

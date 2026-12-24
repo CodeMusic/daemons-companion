@@ -2,8 +2,9 @@
 // palette, a note on each colour" -- that opens a window listing each category (TYPE, DAY, MONTH), its key or note and its
 // colours, with the wheels' own words (server/src/psyche/palette.ts, from SYNESTHESIA's three notes, T-612). A note
 // outside its key is marked as its accidental. Every word DRAFT.
-import { Modal, View } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { View } from "react-native";
+import { Modal } from "../pad/native";
+import { Text, XStack, YStack } from "../pad/controls";
 import { daemonPalette, type PaletteRow } from "../../../server/src/psyche/palette";
 import { PALETTE } from "../../state/look";
 import { Action, Eyebrow, onColour } from "../ui/ui";

@@ -110,7 +110,8 @@ screen, and what A does. On `onNav`:
 | B | goes back (closes a sheet, a page, a picker); at a tab's top level it does nothing |
 | L / R | the tab before / after |
 | START | the app's menu (what the long-press menu or header menu gives on the phone) |
-| SELECT | swaps the game and the companion (side by side, game alone, companion alone) |
+| R2 | swaps the game and the companion, in the game too (as built: SELECT and START are the game's own while it plays) |
+| L2 | the app's menu, in the game too |
 | right stick | scrolls what has focus |
 
 What has focus shows a clear ring drawn in the theme's accent, and it is scrolled into view. A screen that opens
@@ -138,16 +139,15 @@ On Android the app is allowed landscape. On a handheld it opens landscape, at th
 
 - **The companion fills the screen, with GAME as one of its tabs, as on a phone.** In the game, the game fills the
   screen, centred at its largest whole size, with the buttons its own.
-- **Side by side is an option, not the start.** It is offered on the handheld only when both halves fit their
-  minimum widths. If they do not, it is not offered.
+- **Side by side is not offered on the Retroid**: both halves do not fit their minimum widths. R2 swaps them.
 - Every screen is laid out for a short, wide screen. One that does not fit is fixed in the shared screen, never with
   a handheld copy.
 
 ### 6. AT LAUNCH
 
-A setting in the companion's settings, **AT LAUNCH: COMPANION / GAME** (DRAFT; shown on every platform where the
-game can be played). It is kept on the device. GAME opens straight into the game alone, from the save, past the
-title choice when there is a save to continue. SELECT brings the companion back.
+A setting in the companion's settings, **AT LAUNCH: COMPANION / GAME** (DRAFT; as built, shown on Android
+only, so the iPhone is unchanged). It is kept on the device. GAME opens straight into the game alone, from the save, past the
+title choice when there is a save to continue. R2 brings the companion back.
 
 ### 7. Room for what comes next
 
@@ -164,3 +164,21 @@ more is built ahead of the features.
   joins the private files' backup).
 - The order of the work, provided the first thing tried on the Retroid is the app opening and the game playing on
   its buttons, before the focus layer is finished.
+
+## As built (2026-12-22)
+
+- **The focus layer** is `app/shared/pad/`: `focus.ts` (which control is next; plain, tested in `server/test/app-pad.test.ts`),
+  `layer.ts` (what each button does), and `controls.tsx` / `native.tsx`, the shared controls every screen imports instead of
+  Tamagui's and React Native's own. A control with something to press joins by itself; a test fails on a screen that imports
+  the plain ones. On the iPhone, the iPad and the site those files hand back the plain controls untouched.
+- **A sheet or a menu keeps the buttons inside it** (`role="dialog"`, a `Modal`, or `PadScope`). B presses its own way back.
+- **An instrument** (the harp, the flute) takes left, right and A while it has the focus; a slider moves with left and right.
+- **The ring** is an outline on the control itself, in the day's colour. A finger on the screen puts it away.
+- **AUTO** is also on from the first press of a controller joined to any other Android device, until it goes.
+- **Books**: Android's web view draws no PDF, so PDF.js does (`shared/ui/pdfPages.tsx`), fetched the first time.
+- **Trying it without one**: the site with `?handheld=1`: the arrows, Enter (A), Escape (B), `[` `]` (L R), `\` (START), `=` (R2).
+- **The build** is GitHub's (`.github/workflows/android.yml`), so no computer here needs Android's tools. The run also starts
+  the app in an emulator at the Retroid's shape and keeps pictures of it. `./bindCompanion.sh retroid [branch]` installs it.
+- **Signing**: with the public debug key of Expo's template, as any sideloaded test build. The project's own key is not made
+  yet. Changing to it later means removing the app from the device once and pairing it again.
+- **Not there on Android**: the widget and its settings, meeting friends over Bluetooth (`daemons-beacon`), Apple Health.

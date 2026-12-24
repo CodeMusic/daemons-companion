@@ -17,7 +17,7 @@
 // that spectrum, and a failure is marked ✕, never red. The hub, a mind or a device opens what it is working on; a picked
 // task shows its pipeline, each step of it opening in turn.
 import { useEffect, useMemo, useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { TASK_KINDS, kindSaid, type Task } from "../../../server/src/machine/tasks";   // C-400: the kinds' one table
 import { api } from "../../platform/net";
 import { oneAtATime } from "../../platform/useApi";   // C-802

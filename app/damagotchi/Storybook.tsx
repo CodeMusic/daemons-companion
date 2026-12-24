@@ -6,7 +6,7 @@
 // Every word DRAFT.
 import { useEffect, useState } from "react";
 import { useWindowDimensions } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { api } from "../platform/net";
 import { Action, Art, Card, Entry, Eyebrow, Small } from "../shared/ui/ui";
 

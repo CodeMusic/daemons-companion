@@ -2,8 +2,9 @@
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
 import { creatorNow } from "../../server/src/psyche/witching";   // C-314: only the real hour keeps a dawn
 import { useEffect, useRef, useState } from "react";
-import { Pressable } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Platform } from "react-native";
+import { Pressable } from "../shared/pad/native";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { playerId } from "../state/data";
 import { DenStage, type Spiral } from "../shared/ui/denStage";
 import { KIND_COLOUR } from "./ReverieDoor";   // C-550: one colour a kind, the door's and the spirals'
@@ -184,8 +185,8 @@ export function LifeCard({ ink, name, daemon, talk }: { ink: string; name: strin
           <Text role="button" aria-label="open social" fontSize={12} fontWeight="700" letterSpacing={1} color="$color10"
                 paddingHorizontal={8} onPress={() => openSite("social")}>SOCIAL</Text>
           {/* C-739: the gear above the daemon -- WIDGET SETTINGS */}
-          <Text role="button" aria-label="widget settings" fontSize={20} lineHeight={22} color="$color10" paddingLeft={12}
-                onPress={() => { jingle("gear"); setGear(true); }}>⚙︎</Text>
+          {Platform.OS === "android" ? null : <Text role="button" aria-label="widget settings" fontSize={20} lineHeight={22} color="$color10" paddingLeft={12}
+                onPress={() => { jingle("gear"); setGear(true); }}>⚙︎</Text>}
         </XStack>
       </XStack>
       {gear ? <WidgetSettings onClose={() => setGear(false)} /> : null}

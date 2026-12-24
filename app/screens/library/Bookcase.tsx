@@ -7,7 +7,7 @@
 // only a word on a coloured box. Every word DRAFT.
 import { useState, type ReactNode } from "react";
 import { Platform } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { Art } from "../../shared/ui/ui";
 
 export type CaseBook = {

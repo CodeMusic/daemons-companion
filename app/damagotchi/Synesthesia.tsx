@@ -8,7 +8,7 @@
 // light is the NOVA's alone, under the player's ceiling. Every word DRAFT.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Platform, View } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import speciesJson from "../../server/data/species.json";
 import songsJson from "../../server/data/songs.json";

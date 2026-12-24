@@ -3,8 +3,9 @@
 // Tapped, the bowl rings in the day's note; a tap outside it, or the small x at its top right, puts it away.
 // C-354: THE CALENDAR's fork brings the same bowl in the month's colours, ringing the month's chord. Every word DRAFT.
 import { useEffect, useMemo, useRef } from "react";
-import { Animated, Easing, Modal, Platform, Pressable, View } from "react-native";
-import { Text, YStack } from "tamagui";
+import { Animated, Easing, Platform, View } from "react-native";
+import { Modal, Pressable } from "../pad/native";
+import { Text, YStack } from "../pad/controls";
 import { useAudioPlayer, setAudioModeAsync } from "expo-audio";
 import { bowlTone } from "../../sound/bowl";
 import { bowlPalettes, bowlRows, PixelSprite, TuningFork } from "./pixels";

@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated } from "react-native";
 import { createAudioPlayer, setAudioModeAsync, useAudioPlayer, type AudioPlayer } from "expo-audio";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { CHORUS, noteColours, songOf, withChorus, wordsOf, wordsSung, type SongPart, type SungWord } from "../../../server/src/damagotchi/ownsong";
 import { SongStaves, useSinging } from "../../shared/ui/staff";
 import { VoiceButton } from "../../shared/ui/voiceButton";

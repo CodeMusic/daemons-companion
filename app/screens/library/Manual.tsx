@@ -8,11 +8,12 @@ import { sharePdf } from "../../platform/files";
 import { createElement, useEffect, useState } from "react";
 import { Platform, useWindowDimensions } from "react-native";
 import { WebView } from "react-native-webview";
-import { XStack, YStack } from "tamagui";
+import { XStack, YStack } from "../../shared/pad/controls";
 import { freshManual, keptManual, manualDir, type Manual, type Which } from "../../state/manual";
 import { ON_PHONE } from "../../platform/net";
 import { Action, Card, Eyebrow, Small } from "../../shared/ui/ui";
 import { Listen, type Recorded } from "../../shared/ui/bookAudio";
+import { PdfPages } from "../../shared/ui/pdfPages";
 import { BOOK } from "../../shared/ui/bookPdf";   // C-752: each book's words, with the PDF HOW TO PLAY reads
 
 // the recording each book is heard in (DAEMONS docs/books/audio); the TEXTBOOK's is CALLOW SCHOOL's own (Library.tsx)
@@ -38,7 +39,6 @@ export function ManualBook({ which = "player" }: { which?: Which }) {
   }, [which]);
   const share = () => sharePdf(m!.uri, B.title);
   const tab = () => { window.open(m!.uri, "_blank"); };
-  const viewer = Platform.OS === "ios" || Platform.OS === "web";   // Android's WebView draws no PDF: SHARE opens it there
   return (
     <YStack gap={14}>
       <Card>
@@ -54,11 +54,12 @@ export function ManualBook({ which = "player" }: { which?: Which }) {
         ) : null}
       </Card>
       {HEARD[which] ? <Listen which={HEARD[which]!} /> : null}
-      {m && viewer ? (
+      {m ? (
         <YStack height={Math.max(440, height - 210)} borderWidth={1} borderColor="$color6" borderRadius={4} overflow="hidden"
                 backgroundColor="#525659">
           {Platform.OS === "web"
             ? createElement("iframe", { src: m.uri, title: B.title, style: { width: "100%", height: "100%", border: 0 } })
+            : Platform.OS === "android" ? <PdfPages key={m.etag ?? m.at} uri={m.uri} />   // C-696: its web view draws no PDF
             : <WebView key={m.etag ?? m.at} source={{ uri: m.uri }} originWhitelist={["*"]} allowingReadAccessToURL={manualDir().uri}
                        allowFileAccess style={{ flex: 1, backgroundColor: "#525659" }} />}
         </YStack>

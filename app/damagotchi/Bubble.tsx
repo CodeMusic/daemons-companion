@@ -3,7 +3,8 @@
 // in the daemon's own voice (made on the hub and kept on this phone before it shimmers): a tap says them. A speech key
 // bobs beside it when it has something to say. ✕ closes it. Every word here is DRAFT.
 import { useEffect, useState } from "react";
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Platform, StyleSheet, Text, View } from "react-native";
+import { Pressable } from "../shared/pad/native";
 import type { AudioPlayer } from "expo-audio";
 import { bubbleVoice, closeBubble, playedBubble, type Shown } from "../platform/bubbles";
 import { bubbleSoundUri, EMOJI_MS } from "../sound/bubbleSound";

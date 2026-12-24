@@ -13,6 +13,9 @@
 #   ./bindCompanion.sh never          stop doing that
 #   ./bindCompanion.sh phone          build the app for your iPhone (plugged in or on the same Wi-Fi) and install it
 #                                     (needs Xcode and about 5 GB free; it installs once the phone is unlocked)
+#   ./bindCompanion.sh retroid [branch]
+#                                     put the newest Android build GitHub made (of main, or of a branch) on the Retroid
+#                                     Pocket 5, or any Android device, plugged in with USB debugging on (C-696)
 #   ./bindCompanion.sh --help
 #
 # ONE TERMINAL. The server runs in the background and writes to .logs/server.log; the app runs in the foreground,
@@ -46,11 +49,29 @@ case "${1:-web}" in
   app)             mode=app target="${2:-web}" ;;
   test)            mode=test ;;
   phone)           mode=phone ;;
+  retroid)         mode=retroid ;;
   always|never)    mode="$1" ;;
   -h|--help|help)  usage; exit 0 ;;
   *) echo "bindCompanion: unknown '$1' (try --help)" >&2; exit 64 ;;
 esac
 case "$target" in web|ios|android) ;; *) echo "bindCompanion: the app runs as web, ios or android, not '$target'" >&2; exit 64 ;; esac
+
+# -- retroid: the Android app GitHub built, installed over USB (C-696) ---------------------------------------------------
+if [[ $mode == retroid ]]; then
+  for tool in gh adb; do command -v "$tool" >/dev/null || { echo "bindCompanion: needs $tool (brew install ${tool/adb/android-platform-tools})" >&2; exit 1; }; done
+  branch="${2:-main}"
+  device="$(adb devices | awk 'NR > 1 && $2 == "device" && !d { d = $1 } END { print d }')"
+  [[ -n "$device" ]] || { echo "bindCompanion: no Android device found. On it: Settings, About, tap Build number seven times; then Developer options, USB debugging; plug it in and allow this computer." >&2; exit 1; }
+  repo="$(git -C "$HERE" remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')"
+  run="$(gh run list -R "$repo" --workflow android.yml --branch "$branch" --limit 20 --json databaseId,conclusion,headSha -q '[.[] | select(.conclusion == "success")][0] | "\(.databaseId) \(.headSha[0:7])"')"
+  [[ "$run" == [0-9]* ]] || { echo "bindCompanion: GitHub has no finished Android build of $branch" >&2; exit 1; }
+  at="$(mktemp -d)"; trap 'rm -rf "$at"' EXIT
+  echo "bindCompanion: fetching the Android build of $branch, ${run#* }"
+  gh run download "${run%% *}" -R "$repo" -n daemons-android -D "$at"
+  adb -s "$device" install -r "$at/daemons.apk"
+  echo "bindCompanion: installed. Open DAEMONS on it and pair it (the site: SETTINGS, PAIR A PHONE)."
+  exit 0
+fi
 
 # -- Node 24 (Linux: 22.13 or later) ---------------------------------------------------------------------------------
 LINUX=""; [[ $(uname -s) == Linux ]] && LINUX=1

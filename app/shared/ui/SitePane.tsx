@@ -5,9 +5,11 @@
 // hub's sites (THE ENGINE ROOM, THE HOARD) are reached as engineRoom.tsx reaches them: home first, else the tailnet, and
 // this phone's key handed to the page before it loads. Every word DRAFT.
 import { useEffect, useState } from "react";
-import { Image, Modal, Platform, Pressable } from "react-native";
+import { Image, Platform, View } from "react-native";
+import { Modal, Pressable } from "../pad/native";
 import { WebView } from "react-native-webview";
-import { Text, XStack, YStack } from "tamagui";
+import { useWebPad } from "../pad/web";
+import { Text, XStack, YStack } from "../pad/controls";
 import type { SiteId } from "../../../server/src/shared/places";
 import { SITES, tabOf } from "../../state/places";
 import { closeSite, onSite, siteAsked } from "../../state/siteOpen";   // C-752
@@ -40,6 +42,7 @@ export function SitePane({ setTab }: { setTab: (t: (typeof TABS)[number]) => voi
     whereIs(site).then((w) => { if (on) setWhere(w); });
     return () => { on = false; };
   }, [site]);
+  const pad = useWebPad();                         // C-696
   if (!site || !ON_PHONE) return null;
   const s = SITES[site];
   const home = () => { jingle("home"); const t = tabOf(widgetConfig().home); if (t) setTab(t); closeSite(); };
@@ -64,8 +67,8 @@ export function SitePane({ setTab }: { setTab: (t: (typeof TABS)[number]) => voi
           </Pressable>
         </XStack>
         {where && "uri" in where ? (
-          <WebView key={where.uri} source={{ uri: where.uri }} injectedJavaScriptBeforeContentLoaded={where.inject}
-                   originWhitelist={["*"]} allowsBackForwardNavigationGestures style={{ flex: 1, backgroundColor: "#0f1115" }} />
+          <View {...pad.frame} style={{ flex: 1 }}><WebView key={where.uri} {...pad.web} source={{ uri: where.uri }} injectedJavaScriptBeforeContentLoaded={where.inject}
+                   originWhitelist={["*"]} allowsBackForwardNavigationGestures style={{ flex: 1, backgroundColor: "#0f1115" }} /></View>
         ) : (
           <YStack flex={1} alignItems="center" justifyContent="center" padding={24}>
             <Text fontFamily="$mono" fontSize={12} letterSpacing={1} color="#8b90a0" textAlign="center">

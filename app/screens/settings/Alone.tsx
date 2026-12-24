@@ -1,6 +1,6 @@
 // This phone hosting alone, and moving to or leaving a companion on a computer (C-111). (C-753: out of Settings.tsx.)
 import { useState } from "react";
-import { XStack, YStack } from "tamagui";
+import { XStack, YStack } from "../../shared/pad/controls";
 import { unsentNow } from "../../platform/chat";
 import { ALONE, LOCAL, ON_PHONE, pairAgain, redrawWidgetNow, SERVER } from "../../platform/net";
 import { Action, Card, Eyebrow, Small } from "../../shared/ui/ui";

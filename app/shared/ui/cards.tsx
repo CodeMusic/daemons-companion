@@ -12,7 +12,7 @@
 // PRESENT stay where they fell -- touched, they say so (DECOHERENCE) -- and only the FUTURE may be drawn again (WHICH PATH).
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../pad/controls";
 import { thinNow } from "../../../server/src/psyche/witching";
 import { api } from "../../platform/net";
 import { useApi } from "../../platform/useApi";   // C-752

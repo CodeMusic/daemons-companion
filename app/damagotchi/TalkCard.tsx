@@ -1,5 +1,5 @@
 // TALK: hold to speak to it, and it answers in its voice. (C-753: out of Daemon.tsx; C-684: the talk itself is useTalk.tsx.)
-import { Button, Text } from "tamagui";
+import { Button, Text } from "../shared/pad/controls";
 import { Action, Card, Eyebrow, Small } from "../shared/ui/ui";
 import type { Talk } from "./useTalk";
 

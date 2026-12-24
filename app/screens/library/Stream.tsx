@@ -1,5 +1,5 @@
 // The STREAM. (C-753: out of Library.tsx.)
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { lessonParas, MARKS } from "../../state/data";
 import { Profile } from "../../state/types";
 import { Card, Eyebrow, Para, Points, Small } from "../../shared/ui/ui";

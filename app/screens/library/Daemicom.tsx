@@ -4,7 +4,7 @@
 // a little darker here, to read at a word's size). The covers and pictures are the game's own, the cover's title set here in
 // our type where the game letters it (the game's font is FireRed's). Every word DRAFT.
 import { useState } from "react";
-import { Text, YStack } from "tamagui";
+import { Text, YStack } from "../../shared/pad/controls";
 import { Art } from "../../shared/ui/ui";
 import { Listen } from "../../shared/ui/bookAudio";   // its recording, in its own voice
 import { TurningPicture } from "../../shared/ui/bookPicture";

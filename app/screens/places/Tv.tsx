@@ -3,7 +3,7 @@
 // Home Assistant's TVs), a name, ADD; then TEST, rename and remove. The pressing is tv.ts's, on the companion; this card
 // only asks it. A Roku is reached directly, the rest through Home Assistant. Every word DRAFT.
 import { useCallback, useEffect, useState } from "react";
-import { Input, Text, XStack, YStack } from "tamagui";
+import { Input, Text, XStack, YStack } from "../../shared/pad/controls";
 import { apiLive, SITE_HOME } from "../../platform/net";
 import { Action, Card, Choice, Eyebrow, Small } from "../../shared/ui/ui";
 

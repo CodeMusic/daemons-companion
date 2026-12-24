@@ -2,14 +2,14 @@
 // phone alone: the save it mirrors (C-188), its AI (the modules, C-180) and its LoRa (the boards that carry one, and
 // when one was last heard). A phone alone says so plainly: everything works here but the AI. Every word is DRAFT.
 import { useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { api, apiLater, ON_PHONE } from "../../platform/net";
 import { sendSaveNow } from "../../game/save";   // C-190: SEND THE SAVE NOW
 import { KIND_NAMES } from "../../state/data";
 import { lookFor } from "../../art/deviceSprites";
 const kindName = (k: string) => lookFor(k)?.name ?? KIND_NAMES[k] ?? k;   // as YOUR DEVICES names it
 import { Action, Card, Choice, Eyebrow, Pending, Small } from "../../shared/ui/ui";
-import { Pressable } from "react-native";
+import { Pressable } from "../../shared/pad/native";
 import { useApi } from "../../platform/useApi";
 import { wellSaid, type TiinyWell } from "../../../server/src/machine/tiinyhealth";   // C-818
 

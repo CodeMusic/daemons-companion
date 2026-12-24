@@ -2,7 +2,7 @@
 // selector"): YOUR SAVES -- every save the companion knows, who each is, and which one it reads now; tap another to read
 // that one instead. Choosing only points the companion at a save; nothing is written. Every word is DRAFT.
 import { useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { api } from "../../platform/net";
 import { Card, Eyebrow, Small } from "../../shared/ui/ui";
 import { useApi } from "../../platform/useApi";

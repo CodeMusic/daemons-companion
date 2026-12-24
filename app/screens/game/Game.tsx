@@ -13,7 +13,10 @@ import { LinkView } from "./Link";                                          // C
 import { useEffect, useRef, useState } from "react";
 import { WebView } from "react-native-webview";
 import { useLowPowerMode } from "../../platform/power";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
+import { sayGame } from "../../shared/pad/game";   // C-696
+import { LAYER } from "../../shared/pad/layer";
+import { atLaunch, PAD_READY, useHandheld } from "../../state/padmode";
 import { freshPatches, heldGame, makeGame, makeTestingBuild, testingBuilds, updateFor, updateGame, type Game, type Step } from "../../game/rom";
 import { GATE } from "../../game/gate";
 import { PAGE } from "../../game/page";
@@ -34,7 +37,8 @@ const STEPS: Record<Step, string> = { reading: "Reading your game...", checking:
 
 // The game, kept mounted while the app runs (hidden, and paused, on the other tabs)
 // `muted`: put away beside the companion with MUTE THE GAME WHILE IT IS PUT AWAY on (C-260)
-export function GameView({ active, ink, onSaved, muted = false }: { active: boolean; ink: string; onSaved?: () => void; muted?: boolean }) {
+// `held`: a handheld's menu is open over it (C-696), so it waits as it does under a book
+export function GameView({ active, ink, onSaved, muted = false, held: waiting = false }: { active: boolean; ink: string; onSaved?: () => void; muted?: boolean; held?: boolean }) {
   const [game, setGame] = useState<Game | null>(() => heldGame());
   const [step, setStep] = useState<Step | null>(null);
   const [error, setError] = useState("");
@@ -57,7 +61,7 @@ export function GameView({ active, ink, onSaved, muted = false }: { active: bool
   const [pace, setPace] = useState<{ drawn: number; ran: number | null; sound: string } | null>(null);   // the speed readout
   // the title (GameTitle.tsx): GAME opens on it, and PLAY starts the emulator -- once a session; leaving the tab and
   // coming back finds the game where it was
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(() => atLaunch() === "game" && !!heldGame() && saveFile().exists);   // C-696: AT LAUNCH: GAME, past the title when there is a save
   const [linking, setLinking] = useState(false);          // C-221: THE LINK CABLE, the hub running both games
   const lowPower = useLowPowerMode();                     // C-258
   // C-263: a controller held -- the app hears it come and go (and its buttons), and the game takes the controller's
@@ -68,12 +72,12 @@ export function GameView({ active, ink, onSaved, muted = false }: { active: bool
   useEffect(() => {
     if (!PAD) return;
     const a = PAD.addListener("onPad", (e) => { setHeld(e.held); setTaco(e.held.length > 0); });
-    const b = PAD.addListener("onButton", (e) => { if (started.current) web.current?.injectJavaScript(`window.padInput(${e.b},${e.v}); true;`); });
+    const b = PAD.addListener("onButton", (e) => { if (started.current && (!e.v || !PAD_READY || LAYER.gaming())) web.current?.injectJavaScript(`window.padInput(${e.b},${e.v}); true;`); });   // C-696: on a handheld, only while the game has the buttons
     return () => { a.remove(); b.remove(); };
   }, []);
   useEffect(() => { tacoNow.current = taco; if (started.current) web.current?.injectJavaScript(`window.setTaco(${taco}); true;`); }, [taco]);
   // C-264: HOW TO PLAY over the game panel -- the game held still while a book is open over it, and going on after
-  const how = useHowTo(), reading = how !== "closed";
+  const how = useHowTo(), reading = how !== "closed" || waiting;
   const wasReading = useRef(false);
   const dev = useDev();                                  // C-268: the workings shown only in DEVELOPER MODE
   const [startWhy, setStartWhy] = useState("");          // C-257: what EmulatorJS warned of while starting
@@ -88,6 +92,12 @@ export function GameView({ active, ink, onSaved, muted = false }: { active: bool
     started.current = false; setPace(null); setStartWhy(""); setPlaying(false);
     setRunning(false); inPlay.current?.r?.stop(true); inPlay.current = null;   // C-493: goodbye to the hub's IN PLAY
   };
+
+  // C-696: on a handheld the game fills the screen and has the buttons while it is played; the menu has the way to its title
+  const inHand = useHandheld();
+  useEffect(() => { if (PAD_READY && !linking) sayGame(playing && !!game, toTitle); });
+  useEffect(() => () => sayGame(false, null), []);
+  useEffect(() => { if (started.current && PAD_READY) web.current?.injectJavaScript(`window.setOwnPad(${inHand}); true;`); }, [inHand]);
 
   useEffect(() => {                                       // a newer release, as published now
     if (game) freshPatches().then(() => setUpdate(updateFor(game)));
@@ -225,7 +235,7 @@ export function GameView({ active, ink, onSaved, muted = false }: { active: bool
         }
         if (!active) web.current?.injectJavaScript("window.pauseGame(); true;");
         if (muted) web.current?.injectJavaScript("window.muteGame(true); true;");
-        if (PAD) web.current?.injectJavaScript(`window.useNativePad(); window.setTaco(${tacoNow.current}); true;`);   // C-263
+        if (PAD) web.current?.injectJavaScript(`window.useNativePad(); ${PAD_READY ? `window.setOwnPad(${inHand}); ` : ""}window.setTaco(${tacoNow.current}); true;`);   // C-263
         if (__DEV__ && process.env.EXPO_PUBLIC_DAEMONS_TRY_PAD === "1") PAD?.tryVirtual?.(true);   // the Simulator has no controller
       })();
     } else if (m.kind === "save" && m.b64) {
@@ -318,8 +328,8 @@ export function GameView({ active, ink, onSaved, muted = false }: { active: bool
       ) : keptSaid ? (
         <XStack padding={8} backgroundColor="$color3" onPress={() => setKeptSaid("")}><Small>{`${keptSaid}  DRAFT`}</Small></XStack>
       ) : null}
-      {/* C-259, C-258 (DRAFT) */}
-      <XStack paddingHorizontal={8} paddingVertical={4} gap={10} alignItems="center">
+      {/* C-259, C-258 (DRAFT); C-696: a handheld has them in its menu, and the game its whole screen */}
+      {inHand ? null : <XStack paddingHorizontal={8} paddingVertical={4} gap={10} alignItems="center">
         <YStack role="button" cursor="pointer" paddingHorizontal={10} paddingVertical={4} borderRadius={3} borderWidth={1} borderColor="#3a3f4a"
                 onPress={toTitle} aria-label="back to the title">
           <Text fontFamily="$mono" fontSize={11} letterSpacing={1} color="#c9ccd3">‹ TITLE</Text>
@@ -332,12 +342,12 @@ export function GameView({ active, ink, onSaved, muted = false }: { active: bool
           </Text>
         </YStack>
         {lowPower ? <Text flex={1} fontSize={12} color="#f2c14e">Low Power Mode is on: the game may run slower. DRAFT</Text> : null}
-      </XStack>
+      </XStack>}
       <WebView key={game.sha1} ref={web} source={{ uri: page }} originWhitelist={["*"]} style={{ flex: 1, backgroundColor: "#0f1115" }}
                allowingReadAccessToURL={gameDir().uri} allowFileAccess allowFileAccessFromFileURLs
                allowUniversalAccessFromFileURLs allowsInlineMediaPlayback mediaPlaybackRequiresUserAction={false}
                scrollEnabled={false} bounces={false} onMessage={(e) => heard(e.nativeEvent.data)}
-               applicationNameForUserAgent="Version/18.0 Mobile/15E148 Safari/604.1" />
+               applicationNameForUserAgent={Platform.OS === "ios" ? "Version/18.0 Mobile/15E148 Safari/604.1" : undefined} />
       {pace && active && dev.on ? (
         <Small color={pace.ran !== null && pace.ran < 55 ? "$color9" : "$color8"}>
           {`${pace.ran ?? "?"} game frames a second · ${pace.drawn} drawn · sound ${pace.sound || "none"}`

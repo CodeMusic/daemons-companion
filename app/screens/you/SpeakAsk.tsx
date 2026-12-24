@@ -5,10 +5,11 @@
 // HOLD TO ASK records a question on the phone (typed on the site, which may not record), and on letting go the dialog
 // asks the hub (POST /api/ai/ask-about, the MARK or root as context), then the INDEX voice says the answer. Every word DRAFT.
 import { useEffect, useRef, useState } from "react";
-import { Animated, Modal, Pressable, View } from "react-native";
+import { Animated, View } from "react-native";
+import { Modal, Pressable } from "../../shared/pad/native";
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioRecorder } from "expo-audio";
 import { fileBase64 } from "../../platform/files";
-import { Input, Text, XStack, YStack } from "tamagui";
+import { Input, Text, XStack, YStack } from "../../shared/pad/controls";
 import { apiLater, ON_PHONE } from "../../platform/net";
 import { readingVoice } from "../../platform/voiceFile";
 import type { Spoken } from "../../state/types";

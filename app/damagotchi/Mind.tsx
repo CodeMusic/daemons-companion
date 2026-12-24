@@ -6,8 +6,8 @@
 // the night's memory (C-253). C-469: NOW also lists what it has IN MIND, its WORKING MEMORY (server/src/damagotchi/workingmemory.ts),
 // let go each night once the memory is made. GET /api/mind/portal (server/src/damagotchi/mind.ts). Every word DRAFT.
 import { useState } from "react";
-import { Pressable } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Pressable } from "../shared/pad/native";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { api, apiLater } from "../platform/net";
 import type { Spoken } from "../state/types";
 import { Action, Art, Card, Eyebrow, Segments, Small, whenSaid } from "../shared/ui/ui";

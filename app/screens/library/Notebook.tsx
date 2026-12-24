@@ -1,6 +1,6 @@
 // The NOTEBOOK: its pages, and the songs written on them. (C-753: out of Library.tsx.)
 import { Linking } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { pitch } from "../../state/data";
 import { useSubtleInk } from "../../state/look";   // C-203; T-533: useDark
 import { Notebook } from "../../state/types";

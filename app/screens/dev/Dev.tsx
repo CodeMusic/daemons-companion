@@ -4,7 +4,7 @@
 // never sent to the companion, never in the save or the game; RESTORE THE GAME SESSION, DEVELOPER MODE off or the app shut
 // puts the save's own answers back. Every word DRAFT.
 import { useEffect, useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { apiTruth } from "../../platform/net";
 import { restoreSession, sessionNow, sessionTouched, setSession, useDev, type Book } from "../../state/dev";
 import { mendAgain } from "../../state/mended";   // C-299

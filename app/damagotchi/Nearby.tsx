@@ -1,6 +1,6 @@
 // The daemons met nearby, and the MEETINGS kept (C-15). (C-753: out of Daemon.tsx.)
 import { useCallback, useEffect, useState } from "react";
-import { Input, Text, XStack, YStack } from "tamagui";
+import { Input, Text, XStack, YStack } from "../shared/pad/controls";
 import { ACTS, castLine } from "../state/data";
 import { api, MEETING } from "../platform/net";
 import { Cast, Listen, Meeting, Message } from "../state/types";

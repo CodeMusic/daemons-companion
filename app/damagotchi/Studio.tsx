@@ -11,7 +11,7 @@
 // card (OwnSong.tsx, C-419), opened in the studio's place. Not IT SINGS, whose songs are made new (C-362).
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import speciesJson from "../../server/data/species.json";
 import songsJson from "../../server/data/songs.json";
 import { Synesthesia, type TypeKey } from "../../server/src/psyche/synesthesia";

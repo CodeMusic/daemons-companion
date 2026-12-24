@@ -15,7 +15,7 @@
 // Every word DRAFT.
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../pad/controls";
 import { EMERALD } from "../../../server/src/psyche/witching";
 import { Listen } from "../ui/bookAudio";
 import { usePlace } from "../../state/place";   // C-309

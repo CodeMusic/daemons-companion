@@ -7,7 +7,7 @@
 // here in our type where the game letters it (the game's font is FireRed's). LISTEN, under the contents, is its recording
 // in the Sorcerer's voice (DAEMONS docs/books/audio/the-spell-left-running.mp3). Every word DRAFT.
 import { useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { Action, Art, Card, Eyebrow, Small } from "../../shared/ui/ui";
 import { useApi } from "../../platform/useApi";
 import { previewQuery } from "../../state/preview";

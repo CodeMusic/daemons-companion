@@ -1,7 +1,8 @@
 // TODAY -- the home page: the day, the one thing, a glance at each place (C-156). (C-157: out of App.tsx.)
 import { useCallback, useEffect, useState } from "react";
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
-import { Text, Theme, XStack, YStack } from "tamagui";
+import { Theme } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { castLine, playerId } from "../../state/data";
 import { api, ON_PHONE, SITE_HOME } from "../../platform/net";
 import { hearSettings, soundLevel } from "../../sound/tuneSound";

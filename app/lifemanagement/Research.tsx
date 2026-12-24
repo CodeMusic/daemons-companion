@@ -4,8 +4,8 @@
 // expert's proposed to KEEP or DECLINE. A finding kept is 2 ARETE. What the expert may draw in is ticked per study, all off
 // until you turn it on, and each answer says what it read (server/src/lifemanagement/research.ts). Every word DRAFT.
 import { useCallback, useEffect, useState } from "react";
-import { TextInput } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { TextInput } from "../shared/pad/native";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { base64Of, pickFiles } from "../platform/files";
 import { api, ALONE } from "../platform/net";
 import { useApi } from "../platform/useApi";

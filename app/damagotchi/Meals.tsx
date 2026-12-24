@@ -3,8 +3,8 @@
 // daytime or evening drinks -- the same three on every device (the hub's GET /api/meals). Each shows what it gives and
 // what it costs up front (the user's pick): HEALTH, ENERGY and MANA, a price with when it comes due. A tap stays the plain
 // care; this is the second way in, never a step in the way. Every word and number DRAFT.
-import { Modal, Pressable } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Modal, Pressable } from "../shared/pad/native";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { useApi } from "../platform/useApi";
 import { Card, Eyebrow, Small } from "../shared/ui/ui";
 

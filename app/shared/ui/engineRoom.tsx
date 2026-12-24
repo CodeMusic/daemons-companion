@@ -5,9 +5,10 @@
 // /api/hub's `tailnet`, kept for when the hub is out of reach); the page is handed this phone's own paired key before
 // it loads, so it never asks to be paired at the hub's button. Never through the relay: the hub refuses it there.
 import { useState } from "react";
-import { Linking, Modal, Platform } from "react-native";
+import { Linking, Platform } from "react-native";
+import { Modal } from "../pad/native";
 import { WebView } from "react-native-webview";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../pad/controls";
 import { ALONE, KEPT, SERVER, TOKEN, api, isAway } from "../../platform/net";
 import { Action, Small } from "./ui";
 

@@ -7,7 +7,7 @@
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from "expo-audio";
 import { fileBase64 } from "../../platform/files";
 import { useState } from "react";
-import { Button, Text, XStack, YStack } from "tamagui";
+import { Button, Text, XStack, YStack } from "../../shared/pad/controls";
 import { api, apiLater, ON_PHONE } from "../../platform/net";
 import { Entry, Small } from "../../shared/ui/ui";
 import { useVoice } from "../../shared/ui/useVoice";

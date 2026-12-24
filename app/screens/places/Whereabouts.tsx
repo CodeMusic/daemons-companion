@@ -1,7 +1,7 @@
 // Where a device that knows its place has been today (C-174). (C-753: out of Places.tsx.)
 import { useEffect, useState } from "react";
 import { Linking } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { api } from "../../platform/net";
 import { Action, Small } from "../../shared/ui/ui";
 

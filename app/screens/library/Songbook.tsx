@@ -1,7 +1,7 @@
 // The SONGBOOK. (C-753: out of Library.tsx.)
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
 import { useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { songSound } from "../../sound/songSound";
 import { Notebook } from "../../state/types";
 import { Action, Card, Eyebrow, Small } from "../../shared/ui/ui";

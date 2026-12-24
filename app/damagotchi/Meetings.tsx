@@ -3,7 +3,7 @@
 // daemon's day-dream of it (both readable aloud, C-208), and its whole transcript folded away until it is wanted. A
 // meeting still being heard or written says so; one that failed can be tried again. Every word DRAFT.
 import { useEffect, useRef, useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from "expo-audio";
 import { pickFiles } from "../platform/files";
 import { api, ALONE, ON_PHONE } from "../platform/net";

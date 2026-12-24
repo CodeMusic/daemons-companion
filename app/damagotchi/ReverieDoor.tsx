@@ -6,8 +6,9 @@
 // your daemons; then the four kinds of that side, each with its phrase on a hover (a long press on the phone). A
 // daemon's four play its own drifts (a machine's voice, C-553), or yours of the same kind where it has none. Every word DRAFT.
 import { useMemo, useState } from "react";
-import { Image, Pressable, View } from "react-native";
-import { Text, XStack, YStack } from "tamagui";
+import { Image, View } from "react-native";
+import { Pressable } from "../shared/pad/native";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { PLAYER_ART } from "../state/data";
 import { Art, Small } from "../shared/ui/ui";
 

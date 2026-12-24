@@ -5,7 +5,7 @@
 // few turning, a frame every 0.7 s); the cover carries no lettering (the game's font is Nintendo's), so its title is set
 // here in our own type. Every word DRAFT.
 import { useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { SCREEN } from "../../state/data";
 import { Art } from "../../shared/ui/ui";
 import { TurningPicture } from "../../shared/ui/bookPicture";   // C-299: shared with the third book

@@ -5,7 +5,7 @@
 // C-476 (the user, 2026-11-22, after testing: "States of your own"): a kind may name its own states, each counting as to do,
 // doing, done or set aside; an item shows its state and moves through them. A kind naming none keeps its checkbox.
 import { useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../shared/pad/controls";
 import { api } from "../platform/net";
 import { useApi } from "../platform/useApi";
 import { Action, Card, Choice, Entry, Eyebrow, Pending, Small } from "../shared/ui/ui";

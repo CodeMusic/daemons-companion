@@ -6,8 +6,9 @@
 // page), with the way back. Opened from GAME's title (the header's button is WHAT'S NEW since C-318); the menu bar's Help
 // is still to come. The books are DAEMONS' own PDFs as the LIBRARY fetches and keeps them (manual.ts). Every word DRAFT.
 import { useEffect, useState } from "react";
-import { Text, XStack, YStack } from "tamagui";
+import { Text, XStack, YStack } from "../pad/controls";
 import type { Which } from "../../state/manual";
+import { PadScope } from "../pad/join";   // C-696
 import { BookPdf } from "./bookPdf";
 
 export type HowTo = "closed" | "choose" | Which;
@@ -74,6 +75,7 @@ export function HowToOverlay({ playing, toTitle }: { playing: boolean; toTitle?:
   );
   const mainMenu = async () => { await toTitle?.(); closeHowTo(); };   // the save taken out first, as ‹ TITLE does
   return (
+    <PadScope>
     <YStack position="absolute" top={0} left={0} right={0} bottom={0} zIndex={900} backgroundColor="#0f1115">
       <XStack paddingHorizontal={8} paddingVertical={6} gap={8} alignItems="center" backgroundColor={DEEP}
               borderBottomWidth={2} borderBottomColor={INNER} flexWrap="wrap">
@@ -84,5 +86,6 @@ export function HowToOverlay({ playing, toTitle }: { playing: boolean; toTitle?:
       </XStack>
       <YStack flex={1}><BookPdf which={h} /></YStack>
     </YStack>
+    </PadScope>
   );
 }

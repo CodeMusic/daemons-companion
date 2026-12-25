@@ -214,6 +214,21 @@ describe("a device and the companion, one save behind the other (C-838)", () => 
     expect(await s.mirrorOut(s.b64Of(at(8, 40, "OTHER")))).toBe(true);
     expect(await own2("content")).toBe(sha(at(6, 20))); expect(await own2("context")).toBe(sha(at(8, 40, "OTHER")));
   });
+  it("one trainer's release here and testing save there: asked, unless they are the same save", async () => {
+    await send(at(6, 20)); await fetch(`${NET.base}/api/save/games/place`, { method: "POST", body: JSON.stringify({ game: "content-testing", follow: "content" }) });
+    hold("content"); put(at(30, 900));
+    let s = await load(); expect(await s.moving()).toMatchObject({ state: "ask", of: "device" });
+    await s.place("content", "device"); expect(own("content")).toBe(sha(at(30, 900))); expect(own("content-testing")).toBeNull();
+    DISK.clear(); hold("content"); put(at(6, 20)); s = await load();
+    expect((await s.moving()).state).toBe("ready"); expect(own("content-testing")).toBe(sha(at(6, 20)));
+  });
+  it("a copy is begun only when the companion says it has no save there", async () => {
+    const { s } = await placedIn("content", at(6, 20)), base = NET.base;
+    await s.noneThere("content-testing"); expect(own("content-testing")).toBeNull();
+    NET.base = "http://127.0.0.1:1"; await expect(s.noneThere("content-testing")).rejects.toThrow(/away/); NET.base = base;
+    await give("content-testing", at(9, 90)); await s.noneThere("content-testing");
+    expect(own("content-testing")).toBe(sha(at(9, 90)));      // its own, taken in: there is nothing to copy
+  });
   it("neither placed yet: the companion's is asked about first, then this device's", async () => {
     await send(at(6, 20)); hold("context"); put(at(8, 40, "OTHER"));
     const s = await load();

@@ -38,4 +38,29 @@ press DPAD_DOWN; sleep 1; shot 12-settings-first
 press DPAD_DOWN DPAD_DOWN DPAD_DOWN; sleep 1; shot 13-settings-down
 press BUTTON_R2; sleep 5; alive "the game"; shot 14-game-title
 press BUTTON_R2; sleep 2; alive "back from the game"; shot 15-swapped-back
+
+# C-837: stand-ins for games held (never a real ROM), so GAME has something to list: first it asks which game the one save
+# is from, then GAMES lists them, each with its own
+adb shell am force-stop $APP
+adb root >/dev/null; sleep 3; adb wait-for-device; adb reverse tcp:4730 tcp:4730
+held=/data/data/$APP/files/game
+adb shell "mkdir -p $held"
+for g in content content-testing context; do
+  e=CONTENT; [[ $g == context* ]] && e=CONTEXT
+  t=false; [[ $g == *-testing ]] && t=true
+  adb shell "echo stand-in > $held/$g.gba; echo '{\"edition\":\"$e\",\"release\":\"0.0.0\",\"sha1\":\"$g\",\"from\":\"stand-in\",\"at\":\"\",\"testing\":$t}' > $held/$g.json"
+done
+adb shell "chown -R \$(stat -c %u:%g /data/data/$APP/files) $held; restorecon -R $held"
+adb shell am start -W -n $APP/.MainActivity
+sleep 14; alive "started with games"
+# a controller joined to the device, as this one is, turns handheld mode on with its first press and does nothing else
+# (the Retroid's is built in, so there the first press counts)
+press DPAD_DOWN; sleep 2; press BUTTON_R2; sleep 5; alive "the question"; shot 16-which-game
+press DPAD_DOWN; sleep 1; shot 17-which-game-first
+# CONTENT, the first: the made-up save has a daemon out, and a testing game is refused until everyone is home
+press BUTTON_A; sleep 5; alive "the answer"; shot 18-title-with-games
+curl -fsS http://127.0.0.1:4730/api/save/games | tee "$OUT/games.json"; echo
+python3 -c 'import json,sys; g=json.load(open(sys.argv[1])); sys.exit(0 if g["placed"] and g["games"] else "look: the answer never reached the companion")' "$OUT/games.json"
+for i in 1 2 3 4; do press DPAD_DOWN; shot "19-title-row-$i"; done
+press BUTTON_A; sleep 4; alive "GAMES"; shot 20-after-a
 echo "look: done"

@@ -6,10 +6,9 @@
 // made from it with one key. Nothing of Nintendo's is in this program.
 // C-395 (the user, 2026-11-17): both games are kept -- CONTENT from FireRed, CONTEXT from LeafGreen -- each as the
 // newest release, or as the TESTING build made with the DEBUG patch the paired hub holds (C-216, the app's way). One is
-// chosen; PLAY plays it. C-397 (the user, the same day: "a single unified save like others where it syncs to and from the
-// hub (like all devices)"): every game plays the ONE save, the device's, which the hub mirrors -- as the app's testing
-// build plays the companion's save.
-//   <data>/games/<key>.gba and .json   the games made        <data>/daemons.sav       the one save
+// chosen; PLAY plays it. C-837: each has a save of its own, kept in step with the hub (places.h); until the player has
+// said which game the one save there was is of, every game plays that one, as C-397 had it.
+//   <data>/games/<key>.gba and .json   the games made        <data>/slots/<key>.sav   each one's save
 //   <data>/originals/<sha1>.gba        the player's own       <data>/playing          the key PLAY plays
 #include <functional>
 #include <string>
@@ -24,7 +23,8 @@ struct Game {
 struct Original { std::string path, sha1, edition, name; };
 
 std::string romPath();                   // the game chosen
-std::string savePath();                  // the one save every game plays (C-397)
+std::string playingKey();                // its key, or ""
+std::string savePath();                  // its save (C-837: the one save, until that has its place)
 bool heldGame(Game &g);                  // the game chosen, if there is one
 std::vector<Game> heldGames();           // every game kept here, CONTENT first, each release before its testing build
 bool chooseGame(const std::string &key); // PLAY plays it now; keep the running game's save and unload it first

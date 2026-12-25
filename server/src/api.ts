@@ -456,6 +456,38 @@ export async function runSync(cfg: Config, store: Store, ask: { deviceId: string
   }
   return r;
 }
+// C-837: the companion follows another of the four games -- a release that has a save. One last SYNC settles the game it
+// followed (what its daemons gained, the CASINO's coins, who was met), and only with every daemon home does it change.
+// What is counted is counted once, for whichever game was followed when it happened, so neither is given the other's.
+async function followGame(cfg: Config, store: Store, game: unknown): Promise<{ status: number; body: object }> {
+  const no = (status: number, error: string, code: string, more: object = {}) => ({ status, body: { error, code, ...more } });
+  if (!isGame(game) || isTesting(game)) return no(400, "the companion follows a release: content or context", "release");
+  const now = followedOf(store);
+  if (!now) return no(409, "say first which game the save here is", "unplaced");   // DRAFT
+  if (now === game) return { status: 200, body: gamesView(cfg, store) };
+  const next = getMirror(cfg, store, game);
+  if (!next) return no(409, "that game has no save yet: play it and save once first", "empty");   // DRAFT
+  // a save chosen in YOUR SAVES is read instead of the game's own: who is out of that one could not be told
+  if (store.getSetting("save.mirror") !== "on") return no(409, "your companion is reading a save chosen in YOUR SAVES: choose the game's own there first", "kept");   // DRAFT
+  const old = getMirror(cfg, store), wed = store.married();
+  if (old && (!wed || gameOf(old.bytes) === `${wed.name}/${wed.trainerId}/${wed.secretId}`)) {   // never SYNCed yet: this is its first
+    const r = await runSync(ecfgOf(cfg, store), store, { deviceId: "", query: {}, body: {} });
+    if (r.status !== 200) return no(409, "the game it follows now could not be SYNCed first, so nothing changed", "sync");   // DRAFT
+    const out = awayNow(ecfgOf(cfg, store)).map((d) => d.nickname);
+    if (out.length) return no(409, `${out.join(", ")} must come home first`, "out", { out });   // DRAFT
+  }
+  store.setSetting("save.follow", game);
+  store.setSetting("save.mirror", "on");
+  const p = readProfile(next.bytes);
+  store.marry({ name: p.name, trainerId: p.trainerId, secretId: p.secretId });
+  return { status: 200, body: gamesView(cfg, store) };
+}
+// The game followed has no save at all, and was never SYNCed: the first release saved is the one played, so it is followed
+function followFirst(cfg: Config, store: Store, saved: GameId | undefined) {
+  const now = followedOf(store);
+  if (!now || !saved || saved === now || isTesting(saved) || store.married() || existsSync(mirrorPath(cfg, store, now))) return;
+  store.setSetting("save.follow", saved);
+}
 // C-261 (the user, 2026-10-31: "if u save it should detect the timestamp change with a watcher and update"): the save
 // this companion reads, watched by its modification time. Once it has changed and held still, a save that asks -- a
 // daemon SENT, or asked home -- is SYNCed, but only while no program holds the file open: an emulator playing the game
@@ -5507,6 +5539,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // C-837: the four games' saves, and which of them the one save there was is
       if (path.startsWith("/api/save/games") && (phone || isLoopback(req.socket.remoteAddress)) && !board) {
         if (req.method === "GET" && path === "/api/save/games") return send(res, 200, gamesView(cfg, store));
+        if (req.method === "POST" && path === "/api/save/games/follow") {
+          const r = await followGame(cfg, store, (await body(req)).game);
+          return send(res, r.status, r.body);
+        }
         if (req.method === "POST" && path === "/api/save/games/place") {
           const b = await body(req);
           if (!isGame(b.game)) return send(res, 400, { error: `a game is one of ${GAMES.join(", ")}` });
@@ -5531,10 +5567,11 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           if (!bytes || bytes.length < 0x10000) return send(res, 400, { error: "a mirror is {b64}, a whole save" });
           const from = phone?.name ?? "this machine", base = typeof b.base === "string" ? b.base : undefined;
           if (b.startOver === true && slot && slot === followedOf(store))
-            return send(res, 409, { error: "the companion follows this game: follow another first", code: "followed" });   // DRAFT
+            return send(res, 409, { error: "Your companion follows the other adventure in this game, so its save stays. This device's stays on this device.", code: "followed" });   // DRAFT
           try {
             const id = slot && slot !== followedOf(store) ? putGame(cfg, store, slot, bytes, base, b.chosen === true, b.startOver === true)
               : putMirror(cfg, store, bytes, base, b.chosen === true);
+            followFirst(cfg, store, slot);
             if (b.chosen === true) recordSave(cfg, bytes, "back", from, "the player chose this device's save", slot);   // C-838: the trail goes on from here
             else recordSave(cfg, bytes, "game", from, "", slot);                   // C-364
             return send(res, 200, { sha1: id });

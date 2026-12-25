@@ -6,7 +6,7 @@
 // emulator, so it feels like the game simply starting. The title's art is the game's own (art/title/). Every word DRAFT.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Image, View, useWindowDimensions } from "react-native";
-import { Pressable } from "../../shared/pad/native";
+import { Pressable, ScrollView } from "../../shared/pad/native";
 import { Text, YStack } from "../../shared/pad/controls";
 import title from "../../../server/data/art/title/title.json";
 
@@ -60,8 +60,11 @@ function Note({ x, height, pc, seed }: { x: number; height: number; pc: number; 
   );
 }
 
-export function GameTitle({ edition, choices, said }: { edition: string; choices: TitleChoice[]; said?: string }) {
-  const { width, height } = useWindowDimensions();
+// `ask`: a question the list answers, said above it where it is read first. `said`: what is happening, under it
+export function GameTitle({ edition, choices, said, ask }: { edition: string; choices: TitleChoice[]; said?: string; ask?: string }) {
+  const win = useWindowDimensions();
+  const [box, setBox] = useState({ width: win.width, height: win.height });   // the tab's own room: a handheld's is far shorter than its screen
+  const { width, height } = box, wide = width >= 600 && height < 520;         // low and wide (the Retroid): the art beside the list, not over it
   const [at, setAt] = useState(0);
   const blink = useRef(new Animated.Value(1)).current;
   useEffect(() => {
@@ -74,36 +77,54 @@ export function GameTitle({ edition, choices, said }: { edition: string; choices
   const columns = Math.max(6, Math.floor(width / 26));
   const notes = 7;
   const art = TITLE[edition === "CONTEXT" ? "CONTEXT" : "CONTENT"];
-  const logoW = Math.min(width - 40, 406), face = Math.min(112, (width - 80) / 3);
+  const room = wide ? width * 0.44 : width;
+  const logoW = Math.min(room - 40, 406, wide ? height * 0.95 : 406), face = Math.min(112, (room - 80) / 3, wide ? height * 0.3 : 112);
+  const mark = <Text allowFontScaling={false} fontFamily="$mono" fontSize={12} letterSpacing={2} color="#9aa3ad">{MARK}</Text>;
+  const picture = (
+    <YStack alignItems="center" justifyContent="center" gap={wide ? 10 : 14} width={wide ? room : undefined}>
+      <Image source={art.logo} style={[{ width: logoW, height: logoW * 124 / 406 }, PIXELATED as any]} accessibilityLabel="DAEMONS" />
+      <Image source={art.word} style={[{ width: logoW * 0.53, height: logoW * 0.53 * 28 / 108 }, PIXELATED as any]} accessibilityLabel={edition} />
+      <View style={{ flexDirection: "row", justifyContent: "space-between", width: Math.min(room - 40, 360) }}>
+        <Image source={art.left} style={[{ width: face, height: face }, PIXELATED as any]} />
+        <Image source={art.right} style={[{ width: face, height: face }, PIXELATED as any]} />
+      </View>
+      {wide ? mark : null}
+    </YStack>
+  );
+  const list = (
+    <>
+      {ask ? <Text fontFamily="$mono" fontSize={13} lineHeight={18} color="#f4f1e8" textAlign={wide ? "left" : "center"} maxWidth={420}>{ask}</Text> : null}
+      <YStack alignItems="flex-start">
+      {choices.map((c, i) => (
+        <Pressable key={c.key} onPress={() => { setAt(i); c.onPick(); }} onHoverIn={() => setAt(i)} style={{ paddingVertical: wide ? 5 : 8, minWidth: 220 }}>
+          <Animated.View style={{ flexDirection: "row", alignItems: "center", opacity: i === at ? blink : 0.85 }}>
+            <Text fontFamily="$mono" fontSize={18} width={22} color={GREEN}>{i === at ? "▶" : " "}</Text>
+            <YStack flexShrink={1}>
+              <Text fontFamily="$mono" fontSize={wide ? 17 : 20} letterSpacing={3} color="#f4f1e8">{c.label}</Text>
+              {c.note ? <Text fontFamily="$mono" fontSize={11} color="#9aa3ad">{c.note}</Text> : null}
+            </YStack>
+          </Animated.View>
+        </Pressable>
+      ))}
+      </YStack>
+      {said ? <Text fontFamily="$mono" fontSize={12} color="#9aa3ad" textAlign={wide ? "left" : "center"} maxWidth={420}>{said}</Text> : null}
+    </>
+  );
   return (
-    <View style={{ flex: 1, backgroundColor: "#05070a", overflow: "hidden" }}>
+    <View style={{ flex: 1, backgroundColor: "#05070a", overflow: "hidden" }}
+          onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; if (w && h && (w !== width || h !== height)) setBox({ width: w, height: h }); }}>
       {Array.from({ length: columns }, (_, i) => <Rain key={`r${i}`} x={i * (width / columns) + 4} height={height} seed={i * 31 + 7} />)}
       {Array.from({ length: notes }, (_, i) => (
         <Note key={`n${i}`} x={((i * 0.137 + 0.06) % 1) * (width - 30)} height={height} pc={(i * 5) % 12} seed={i * 17 + 3} />
       ))}
-      <YStack flex={1} alignItems="center" justifyContent="center" gap={14} paddingHorizontal={20}>
-        <Image source={art.logo} style={[{ width: logoW, height: logoW * 124 / 406 }, PIXELATED as any]} accessibilityLabel="DAEMONS" />
-        <Image source={art.word} style={[{ width: logoW * 0.53, height: logoW * 0.53 * 28 / 108 }, PIXELATED as any]} accessibilityLabel={edition} />
-        <View style={{ flexDirection: "row", justifyContent: "space-between", width: Math.min(width - 40, 360) }}>
-          <Image source={art.left} style={[{ width: face, height: face }, PIXELATED as any]} />
-          <Image source={art.right} style={[{ width: face, height: face }, PIXELATED as any]} />
-        </View>
-        <YStack alignItems="flex-start">
-        {choices.map((c, i) => (
-          <Pressable key={c.key} onPress={() => { setAt(i); c.onPick(); }} onHoverIn={() => setAt(i)} style={{ paddingVertical: 8, minWidth: 220 }}>
-            <Animated.View style={{ flexDirection: "row", alignItems: "center", opacity: i === at ? blink : 0.85 }}>
-              <Text fontFamily="$mono" fontSize={18} width={22} color={GREEN}>{i === at ? "▶" : " "}</Text>
-              <YStack>
-                <Text fontFamily="$mono" fontSize={20} letterSpacing={3} color="#f4f1e8">{c.label}</Text>
-                {c.note ? <Text fontFamily="$mono" fontSize={11} color="#9aa3ad">{c.note}</Text> : null}
-              </YStack>
-            </Animated.View>
-          </Pressable>
-        ))}
-        </YStack>
-        {said ? <Text fontFamily="$mono" fontSize={12} color="#9aa3ad" textAlign="center" maxWidth={420}>{said}</Text> : null}
-      </YStack>
-      <Text allowFontScaling={false} position="absolute" bottom={18} alignSelf="center" fontFamily="$mono" fontSize={12} letterSpacing={2} color="#9aa3ad">{MARK}</Text>
+      <View style={{ flex: 1, flexDirection: wide ? "row" : "column" }}>
+        {wide ? picture : null}
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: "center", alignItems: wide ? "flex-start" : "center", gap: wide ? 8 : 14, paddingHorizontal: wide ? 12 : 20, paddingVertical: 14 }}>
+          {wide ? null : picture}
+          {list}
+          {wide ? null : mark}
+        </ScrollView>
+      </View>
     </View>
   );
 }

@@ -53,9 +53,12 @@ done
 adb shell "chown -R \$(stat -c %u:%g /data/data/$APP/files) $held; restorecon -R $held"
 adb shell am start -W -n $APP/.MainActivity
 sleep 14; alive "started with games"
-press BUTTON_R2; sleep 5; alive "the question"; shot 16-which-game
+# a controller joined to the device, as this one is, turns handheld mode on with its first press and does nothing else
+# (the Retroid's is built in, so there the first press counts)
+press DPAD_DOWN; sleep 2; press BUTTON_R2; sleep 5; alive "the question"; shot 16-which-game
 press DPAD_DOWN; sleep 1; shot 17-which-game-second
-press BUTTON_A; sleep 5; alive "the answer"; shot 18-title-with-games
+# CONTENT, the first: the made-up save has a daemon out, and a testing game is refused until everyone is home
+press DPAD_UP BUTTON_A; sleep 5; alive "the answer"; shot 18-title-with-games
 curl -fsS http://127.0.0.1:4730/api/save/games | tee "$OUT/games.json"; echo
 python3 -c 'import json,sys; g=json.load(open(sys.argv[1])); sys.exit(0 if g["placed"] and g["games"] else "look: the answer never reached the companion")' "$OUT/games.json"
 for i in 1 2 3 4; do press DPAD_DOWN; shot "19-title-row-$i"; done

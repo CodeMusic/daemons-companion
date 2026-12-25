@@ -467,6 +467,8 @@ async function followGame(cfg: Config, store: Store, game: unknown): Promise<{ s
   if (now === game) return { status: 200, body: gamesView(cfg, store) };
   const next = getMirror(cfg, store, game);
   if (!next) return no(409, "that game has no save yet: play it and save once first", "empty");   // DRAFT
+  // a save chosen in YOUR SAVES is read instead of the game's own: who is out of that one could not be told
+  if (store.getSetting("save.mirror") !== "on") return no(409, "your companion is reading a save chosen in YOUR SAVES: choose the game's own there first", "kept");   // DRAFT
   const old = getMirror(cfg, store), wed = store.married();
   if (old && (!wed || gameOf(old.bytes) === `${wed.name}/${wed.trainerId}/${wed.secretId}`)) {   // never SYNCed yet: this is its first
     const r = await runSync(ecfgOf(cfg, store), store, { deviceId: "", query: {}, body: {} });

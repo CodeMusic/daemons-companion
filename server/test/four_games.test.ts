@@ -147,6 +147,12 @@ describe("a save per game (C-837)", () => {
     expect((await follow("context")).code).toBe("empty");
     expect((await follow("content")).status).toBe(200);
   });
+  it("does not change while a kept save is read, which would hide who is out", async () => {
+    await send(at(6, 20, "ROVER", true)); await post("/api/sync", {}); await place("content"); await send(at(2, 3, "OTHER"), { game: "context" });
+    const { id } = await post("/api/saves/keep", { b64: Buffer.from(at(9, 90, "KEPT")).toString("base64"), label: "kept" });
+    await post("/api/saves/choose", { id });
+    expect(await follow("context")).toMatchObject({ status: 409, code: "kept" }); expect(await games()).toMatchObject({ followed: "content" });
+  });
   it("does not change while a daemon is out, and names it", async () => {
     await send(at(6, 20, "ROVER", true)); await post("/api/sync", {}); await place("content");
     await send(at(2, 3, "OTHER"), { game: "context" });

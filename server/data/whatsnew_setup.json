@@ -432,6 +432,21 @@
    "wiki": "Your-game-on-the-companion",
    "book": "retroid",
    "draft": true
+  },
+  "C-837": {
+   "title": "A SAVE FOR EACH GAME",
+   "steps": [
+    "Update your hub first, then the app on each of your devices.",
+    "Open GAME. The first time, it asks which game your save is from: choose the one you have been playing. The others start new.",
+    "To add another game, open GAMES, then ADD A ROM, and choose your own FireRed (it becomes CONTENT) or LeafGreen (it becomes CONTEXT).",
+    "Your companion follows one game at a time. To change which, open SETTINGS, YOUR GAMES, once every daemon is home."
+   ],
+   "needs": [
+    "your own FireRed or LeafGreen, for each game you add"
+   ],
+   "where": "GAME › GAMES",
+   "wiki": "The-one-app",
+   "draft": true
   }
  }
 }

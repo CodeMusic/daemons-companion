@@ -1,9 +1,64 @@
 {
- "latest": 1018,
+ "latest": 1019,
  "builds": [
   {
+   "build": 1019,
+   "commit": "7160d0e1",
+   "date": "2026-12-25",
+   "sections": [
+    {
+     "ticket": "C-835",
+     "title": "Let the site's key use the hub's hearing, for the microphone in UNIFIED & ALIGNED WILL",
+     "lines": [
+      "A key that thinks and speaks may ask the hub to hear a recording (E-83)"
+     ]
+    },
+    {
+     "ticket": "C-836",
+     "title": "THE FEELING of UNIFIED & ALIGNED WILL: two kinds the hub's lane minds feel, a hand heard and a will planted",
+     "lines": [
+      "The one mind feels UNIFIED & ALIGNED WILL: a hand heard, and a will planted",
+      "The company's meeting is never named in a why, even remembered as a bad turn"
+     ]
+    },
+    {
+     "ticket": "C-838",
+     "title": "An older save never replaces a newer one unasked",
+     "lines": [
+      "Your companion gives each device the save that is furthest on, and asks before going back"
+     ]
+    },
+    {
+     "ticket": "C-837",
+     "title": "A SAVE FOR EACH GAME",
+     "lines": [
+      "Keep CONTENT and CONTEXT on one device, and their testing builds, each with its own save: GAME, GAMES",
+      "Each save follows you to your other devices through your companion",
+      "Your companion follows one of the two: change which in SETTINGS, YOUR GAMES, once every daemon is home",
+      "Where two devices hold different saves, GAME asks which to go on from, and the other is kept",
+      "The game's title fits a handheld's low, wide screen"
+     ],
+     "setup": {
+      "title": "A SAVE FOR EACH GAME",
+      "steps": [
+       "Update your hub first, then the app on each of your devices.",
+       "Open GAME. The first time, it asks which game your save is from: choose the one you have been playing. The others start new.",
+       "To add another game, open GAMES, then ADD A ROM, and choose your own FireRed (it becomes CONTENT) or LeafGreen (it becomes CONTEXT).",
+       "Your companion follows one game at a time. To change which, open SETTINGS, YOUR GAMES, once every daemon is home."
+      ],
+      "needs": [
+       "your own FireRed or LeafGreen, for each game you add"
+      ],
+      "where": "GAME › GAMES",
+      "wiki": "The-one-app",
+      "draft": true
+     }
+    }
+   ]
+  },
+  {
    "build": 1018,
-   "commit": "f8c3f359",
+   "commit": "229f000",
    "date": "2026-12-24",
    "sections": [
     {

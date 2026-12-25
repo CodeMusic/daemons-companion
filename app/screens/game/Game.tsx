@@ -331,15 +331,15 @@ export function GameView({ active, ink, onSaved, muted = false, held: waiting = 
     </YStack>
   );
   // C-837: every word DRAFT
-  const apart = !!placed(), titled = (choices: TitleChoice[], said: string, edition = game.edition) => (
+  const apart = !!placed(), titled = (choices: TitleChoice[], said: string, ask?: string) => (
     <YStack flex={active ? 1 : undefined} display={active ? "flex" : "none"}>
-      <GameTitle key={choices[0]?.key} edition={edition} choices={choices} said={said} />
+      <GameTitle key={choices[0]?.key} edition={game.edition} choices={choices} said={said} ask={ask} />
       <HowToOverlay playing={false} />
     </YStack>
   );
   if (!playing && asking) return titled([
     ...GAMES.map((g) => ({ key: `ask-${g}`, label: titleOf(g), note: isTesting(g) ? "the DEBUG build" : g === "content" ? "made from FireRed" : "made from LeafGreen", onPick: () => { void answer(g); } })),
-  ], placeSaid || asking.said);
+  ], placeSaid, asking.said);
   if (!playing && picking) {
     const held = heldGames().map(keyOf), follow = placed()?.follow;
     const rows = GAMES.filter((g) => held.includes(g) || (isTesting(g) && testing && hasOriginal(editionOf(g)))).flatMap((g): TitleChoice[] => {

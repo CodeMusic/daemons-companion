@@ -480,6 +480,12 @@ async function followGame(cfg: Config, store: Store, game: unknown): Promise<{ s
   store.marry({ name: p.name, trainerId: p.trainerId, secretId: p.secretId });
   return { status: 200, body: gamesView(cfg, store) };
 }
+// The game followed has no save at all, and was never SYNCed: the first release saved is the one played, so it is followed
+function followFirst(cfg: Config, store: Store, saved: GameId | undefined) {
+  const now = followedOf(store);
+  if (!now || !saved || saved === now || isTesting(saved) || store.married() || existsSync(mirrorPath(cfg, store, now))) return;
+  store.setSetting("save.follow", saved);
+}
 // C-261 (the user, 2026-10-31: "if u save it should detect the timestamp change with a watcher and update"): the save
 // this companion reads, watched by its modification time. Once it has changed and held still, a save that asks -- a
 // daemon SENT, or asked home -- is SYNCed, but only while no program holds the file open: an emulator playing the game
@@ -5563,6 +5569,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           try {
             const id = slot && slot !== followedOf(store) ? putGame(cfg, store, slot, bytes, base, b.chosen === true, b.startOver === true)
               : putMirror(cfg, store, bytes, base, b.chosen === true);
+            followFirst(cfg, store, slot);
             if (b.chosen === true) recordSave(cfg, bytes, "back", from, "the player chose this device's save", slot);   // C-838: the trail goes on from here
             else recordSave(cfg, bytes, "game", from, "", slot);                   // C-364
             return send(res, 200, { sha1: id });

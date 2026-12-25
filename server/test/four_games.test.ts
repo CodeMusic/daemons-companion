@@ -102,10 +102,11 @@ describe("a save per game (C-837)", () => {
     const { id } = await post("/api/saves/keep", { b64: Buffer.from(at(9, 90, "KEPT")).toString("base64"), label: "kept" });
     const e = trail(cfg).find((x) => x.sha1 === sha(at(9, 90, "KEPT")))!;
     expect(await post("/api/saves/history/back", { id: e.id })).toMatchObject({ status: 409, code: "other" });
-    await post("/api/save/games/follow", { game: "context" });     // refused or not, neither place may change
+    expect((await post("/api/save/games/follow", { game: "context" })).status).toBe(200);
+    const content = await get("content");                      // as its last SYNC left it
     expect((await post("/api/saves/history/back", { id: e.id })).status).toBe(409);
     expect((await post("/api/saves/choose", { id })).status).toBe(200);
-    expect(await get("content")).toBe(sha(at(6, 20))); expect(await get("context")).toBe(sha(at(2, 3, "SECOND")));
+    expect(await get("content")).toBe(content); expect(await get("context")).toBe(sha(at(2, 3, "SECOND")));
   });
   it("a copy in a testing game is behind only its own game's saves", async () => {
     await send(at(30, 300)); await place("content");
@@ -175,6 +176,12 @@ describe("a save per game (C-837)", () => {
     expect((await follow("context")).status).toBe(200);
     const other = await money(); await post("/api/sync", {}); expect(await money()).toBe(other);
     await follow("content"); expect(await money()).toBe(was + 100);
+  });
+  it("with no save in the game it follows, the first release saved is followed; a testing game never is", async () => {
+    await place("content-testing", { follow: "content" });
+    await send(at(2, 3), { game: "context-testing" }); expect(await games()).toMatchObject({ followed: "content" });
+    await send(at(6, 20), { game: "context" }); expect(await games()).toMatchObject({ followed: "context" });
+    await send(at(1, 1, "SECOND"), { game: "content" }); expect(await games()).toMatchObject({ followed: "context" });
   });
   it("a testing copy of the followed game is never SYNCed", async () => {
     await send(at(6, 20)); await post("/api/sync", {}); await place("content");

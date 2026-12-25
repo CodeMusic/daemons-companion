@@ -60,7 +60,7 @@ struct Synced {
 Synced syncNow(const Bytes &mine);
 
 // C-838: this device's save and the hub's have both moved, and one is further on: HOME asks which to go on from
-struct Two { std::string game; SavePoint mine, theirs; };
+struct Two { std::string game; SavePoint mine, theirs; bool apart = false; };   // apart (C-837): two adventures, not one behind the other
 bool twoSaves(Two &two);                // of the game playing, not yet answered
 void clearTwo();
 Out sendMine(const Bytes &mine);        // this device's: the hub takes it, its own stays in its trail
@@ -70,9 +70,13 @@ In takeTheirs(const Bytes &mine);       // the hub's: this device's own goes int
 struct Standing {
   enum What { Nothing, Settle, Ask } what = Nothing;   // Settle: settlePlace(placed, follow) now; Ask: the player says which
   std::string placed, follow, why;
+  // whose save the player is asked about: the one save both hold, or, where the two are different adventures, the hub's or
+  // this device's by itself (app/game/save.ts, worded alike). `again`: answered for the hub's; look once more for this one's
+  enum Of { Both, Hub, Device } of = Both;
+  bool again = false;
 };
 Standing standing(const std::string &playing, const Bytes &mine);
-Standing place(const std::string &game);               // the player's answer, given to the hub; another device's stands if first
+Standing place(const std::string &game, Standing::Of of = Standing::Both);               // the player's answer, given to the hub; another device's stands if first
 
 // push on a thread of its own: each game's newest save waiting is sent, one at a time; `lastOut` says how the last one went
 void pushLater(const Bytes &save);

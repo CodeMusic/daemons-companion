@@ -367,6 +367,10 @@ int main() {
       }
       return savePoint(b);
     };
+    auto named = [&](uint8_t letter, uint8_t id) { Bytes b(0x20000, 0); for (int slot = 0; slot < 2; slot++) { uint8_t *p = b.data() + slot * 0xE000;
+      p[0] = letter; p[1] = 0xFF; p[2] = uint8_t(slot + letter); p[0x0A] = id; p[0xFF8] = 0x25; p[0xFF9] = 0x20; p[0xFFA] = 0x01; p[0xFFB] = 0x08; p[0xFFC] = uint8_t(slot + 1); } return b; };
+    CHECK("whose: one adventure is its trainer's name and ID", alike(named(0xBB, 7), named(0xBB, 7)) && !alike(named(0xBB, 7), named(0xBC, 7)) && !alike(named(0xBB, 7), named(0xBB, 8)));
+    CHECK("whose: nothing is like nothing", !alike({}, {}) && whose({}).empty());
     CHECK("save point: the newer slot's count and play time", at(25, 66).ok && at(25, 66).count == 25 && at(25, 66).seconds == 66 * 60);
     CHECK("save point: behind by count, or by play at the same count", behind(at(23, 48), at(25, 66)) && behind(at(25, 64), at(25, 66)));
     CHECK("save point: a save gone on is not behind, nor is nothing", !behind(at(26, 70), at(25, 66)) && !behind(savePoint({}), at(25, 66)));

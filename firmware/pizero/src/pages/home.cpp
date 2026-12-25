@@ -40,6 +40,7 @@ struct Home : Page {
   std::future<mirror::In> choosing;
   bool looked = false, which = false, whichOff = false, twoOff = false;
   mirror::Two two;
+  mirror::Standing::Of of = mirror::Standing::Both;   // whose save the question is about
   bool pair = false;
   int row = 0;
   static constexpr const char *GAMES4[4] = { "content", "content-testing", "context", "context-testing" };
@@ -111,7 +112,8 @@ struct Home : Page {
         told = "...";
         if (which) {
           const std::string game = GAMES4[row];
-          standing = std::async(std::launch::async, [game] { return mirror::place(game); });
+          const auto whoseSave = of;
+          standing = std::async(std::launch::async, [game, whoseSave] { return mirror::place(game, whoseSave); });
         } else {
           keepSave();
           Bytes mine;
@@ -171,9 +173,11 @@ struct Home : Page {
         build();
       } else if (s.what == mirror::Standing::Ask && !whichOff) {
         which = true;
+        of = s.of;
         row = 0;
         for (int i = 0; i < 4; i++) if (playingKey() == GAMES4[i]) row = i;
       }
+      if (s.again) { which = false; looked = false; }   // the hub's has its place: this device's is looked at next
       if (which || !s.why.empty() || told == "...") told = s.why;
       lastSeen.clear();
     }
@@ -351,7 +355,10 @@ struct Home : Page {
       canvas.fillRoundRect(10, oy + 18, hal::W - 20, 132, 4, rgb(0x10, 0x12, 0x18));
       canvas.drawRoundRect(10, oy + 18, hal::W - 20, 132, 4, day);
       canvas.setTextColor(TFT_WHITE);
-      wrap(which ? "Each game keeps its own save now. Which game is your save from? The others start new."
+      wrap(which && of == mirror::Standing::Hub ? "The hub's save is another adventure than this device's. Which game is the HUB'S save from?"
+           : which && of == mirror::Standing::Device ? "This device's save is another adventure than the hub's. Which game is THIS DEVICE'S save from?"
+           : which ? "Each game keeps its own save now. Which game is your save from? The others start new."
+           : two.apart ? "This device and the hub each have a different adventure in this game. Which should it hold? The other is kept."
                  : "This device and the hub have different saves of this game. Which do you go on from? The other is kept.",
            18, oy + 25, (hal::W - 36) / 6, which ? 3 : 4, 11);
       auto played = [](const SavePoint &p) {

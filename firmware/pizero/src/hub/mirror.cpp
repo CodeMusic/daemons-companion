@@ -38,16 +38,16 @@ static std::string agreedOf(const std::string &game) {
 }
 std::string agreed() { return agreedOf(gameNow()); }
 static void agree(const std::string &game, const std::string &sha1) { writeTextAtomic(agreedPathOf(game), "{\"sha1\":\"" + sha1 + "\"}\n"); }
-static std::string mirrorAt(const std::string &game) { return "/api/save/mirror" + (game.empty() ? "" : "?game=" + game); }
+static std::string mirrorAt(const std::string &game) { return game.empty() ? "/api/save/mirror" : "/api/save/games/" + game; }   // a game's own address: an older hub has none, so it never takes one game's save for another's
 static std::string named(const std::string &game) { return game.empty() ? "" : ",\"game\":\"" + game + "\""; }
 
 // C-838: the two saves to choose between, until answered
 static std::mutex twoLock;
 static Two two;
 static bool haveTwo;
-static void askTwo(const std::string &game, const SavePoint &mine, const SavePoint &theirs) {
+static void askTwo(const std::string &game, const SavePoint &mine, const SavePoint &theirs, bool apart = false) {
   std::lock_guard<std::mutex> g(twoLock);
-  two = { game, mine, theirs };
+  two = { game, mine, theirs, apart };
   haveTwo = true;
 }
 bool twoSaves(Two &t) { const std::string game = gameNow(); std::lock_guard<std::mutex> g(twoLock); t = two; return haveTwo && two.game == game; }
@@ -96,6 +96,12 @@ In pull(const Bytes &mine) {
     in.why = theirId == last ? "this device's save is newer: it goes to the hub" : "this device's save is the truth: it goes to the hub";   // DRAFT
     return in;
   }
+  if (in.choice == "replace" && !whose(mine).empty() && !alike(mine, theirs)) {   // C-837: another adventure's: never unasked
+    in.choice = "keep";
+    in.why = "the hub's save here is another adventure, so this device's stays: HOME asks which to go on from";   // DRAFT
+    if (current == Mode::Send) askTwo(game, savePoint(mine), savePoint(theirs), true);
+    return in;
+  }
   if (in.choice == "replace" && behind(savePoint(theirs), savePoint(mine))) {   // C-838: the hub's would take play away
     in.choice = "keep";
     in.why = "this device's save is further on than the hub's, so it stays: HOME asks which to go on from";   // DRAFT
@@ -120,7 +126,7 @@ In pull(const Bytes &mine) {
   return in;
 }
 
-static Out pushAs(const Bytes &save, const std::string &game, bool chosen = false) {
+static Out pushAs(const Bytes &save, const std::string &game, bool chosen = false, bool over = false) {
   Out out;
   if (current != Mode::Send) { out.why = current == Mode::Read ? "read only here: kept on this device" : "the mirror is off here"; return out; }   // DRAFT
   if (!hub::paired()) { out.why = "not paired: kept on this device"; return out; }   // DRAFT
@@ -128,8 +134,8 @@ static Out pushAs(const Bytes &save, const std::string &game, bool chosen = fals
   if (id == last && !chosen) { out.sent = true; out.why = "the hub already holds it"; return out; }   // DRAFT
   std::string body = "{\"b64\":\"" + base64(save) + "\"";
   if (!last.empty()) body += ",\"base\":\"" + last + "\"";
-  body += named(game) + (chosen ? ",\"chosen\":true}" : "}");
-  Reply r = hub::call("POST", "/api/save/mirror", &body, 15000);
+  body += std::string(chosen ? ",\"chosen\":true" : "") + (over ? ",\"startOver\":true}" : "}");
+  Reply r = hub::call("POST", mirrorAt(game), &body, 15000);
   if (r.ok()) {
     JsonDocument d;
     std::string s = !deserializeJson(d, (const char *)r.body.data(), r.body.size()) ? std::string(d["sha1"] | "") : "";
@@ -161,7 +167,9 @@ static Out pushAs(const Bytes &save, const std::string &game, bool chosen = fals
 }
 Out push(const Bytes &save) { return pushAs(save, gameNow()); }
 Out sendMine(const Bytes &mine) {
-  Out o = pushAs(mine, gameNow(), true);
+  Two t;
+  const bool apart = twoSaves(t) && t.apart;
+  Out o = pushAs(mine, gameNow(), true, apart);
   if (o.sent) { clearTwo(); o.why = "This device's save goes on. The hub's is kept."; }   // DRAFT
   return o;
 }
@@ -196,37 +204,71 @@ static bool settleFrom(const Reply &r, Standing &s) {
   s.what = Standing::Settle;
   return true;
 }
+// A save the hub holds: 200 and whole, 404 when it has none, anything else when that cannot be told
+static long holds(const std::string &game, Bytes &save) {
+  Reply r = hub::get(mirrorAt(game), 8000);
+  if (!r.ok()) return r.status;
+  JsonDocument d;
+  return !deserializeJson(d, (const char *)r.body.data(), r.body.size()) && d["b64"].is<const char *>() &&
+         unbase64(d["b64"].as<const char *>(), save) && sha1Hex(save) == std::string(d["sha1"] | "") ? 200 : 0;
+}
 Standing standing(const std::string &playing, const Bytes &mine) {
   Standing s;
   if (current == Mode::Off || !hub::paired() || !gameKey(playing)) return s;
   Reply r = hub::get("/api/save/games", 8000);
   if (!r.ok()) return s;                                  // away, or older than this: as it is
+  JsonDocument d;
+  if (deserializeJson(d, (const char *)r.body.data(), r.body.size()) || !d["games"].is<JsonArray>()) return s;
+  const Placed here = placed();
+  Bytes its;
   if (settleFrom(r, s)) {
-    const Placed here = placed();
-    if (here.placed == s.placed && here.follow == s.follow) s.what = Standing::Nothing;
+    if (here.ok()) {                                      // each its own place already: only the game followed can change
+      if (here.follow == s.follow) s.what = Standing::Nothing;
+      s.placed = here.placed;
+      return s;
+    }
+    if (mine.empty()) return s;
+    bool has = false;
+    for (JsonObject g : d["games"].as<JsonArray>()) if (s.placed == (g["game"] | "")) has = true;
+    if (has && holds(s.placed, its) != 200) return Standing{};
+    if (has && alike(mine, its)) return s;
+    s = Standing{};                                       // another adventure than the hub's: its place is asked by itself
+    if (current == Mode::Send) { s.what = Standing::Ask; s.of = Standing::Device; }
     return s;
   }
-  JsonDocument d;
-  if (current != Mode::Send || deserializeJson(d, (const char *)r.body.data(), r.body.size()) || !d["games"].is<JsonArray>()) return s;
-  if (placed().ok()) return place(placed().placed);       // answered here with another hub, or this one begun afresh
-  if (mine.empty()) {
-    const long has = hub::get("/api/save/mirror", 8000).status;
-    if (has == 404) return place(playing);                // no save anywhere: nothing to ask
-    if (has != 200) return s;
-  }
+  if (current != Mode::Send) return s;
+  const long has = holds("", its);
+  if (has != 200 && has != 404) return s;
+  Bytes ours = mine;
+  if (here.ok()) { ours.clear(); readFile(savePathOf(here.placed), ours); }
+  if (has == 200 && (here.ok() || !ours.empty()) && !alike(ours, its)) { s.what = Standing::Ask; s.of = Standing::Hub; return s; }
+  if (here.ok()) return place(here.placed);               // answered here with another hub, or this one begun afresh
+  if (has == 404 && mine.empty()) return place(playing);  // no save anywhere: nothing to ask
   s.what = Standing::Ask;
   return s;
 }
-Standing place(const std::string &game) {
+Standing place(const std::string &game, Standing::Of of) {
   Standing s;
+  const Placed here = placed();
+  if (of == Standing::Device) {                           // the hub's has its place: this device's gets its own
+    Reply r = hub::get("/api/save/games", 8000);
+    if (settleFrom(r, s)) s.placed = game; else s.why = r.ok() ? "the hub did not answer: try again" : errorOf(r);   // DRAFT
+    return s;
+  }
   const std::string body = "{\"game\":\"" + game + "\",\"follow\":\"" + releaseOf(game) + "\"}";
   Reply r = hub::call("POST", "/api/save/games/place", &body, 15000);
-  if (settleFrom(r, s)) return s;
+  if (settleFrom(r, s)) {
+    if (here.ok()) s.placed = here.placed;
+    else if (of == Standing::Hub) { s.what = Standing::Nothing; s.again = true; }   // this device's is asked about next
+    return s;
+  }
   s.why = errorOf(r);
   JsonDocument d;
   if (r.status == 409 && !deserializeJson(d, (const char *)r.body.data(), r.body.size()) && std::string(d["code"] | "") == "placed" &&
-      settleFrom(hub::get("/api/save/games", 8000), s))
+      settleFrom(hub::get("/api/save/games", 8000), s)) {
     s.why = "Another device already said: that save is " + titleOf(s.placed) + ".";   // DRAFT
+    s.what = Standing::Nothing; s.again = true;           // looked at afresh: settled where it is the same adventure's
+  }
   return s;
 }
 

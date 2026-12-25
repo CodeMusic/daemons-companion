@@ -20,7 +20,7 @@ import { atLaunch, PAD_READY, useHandheld } from "../../state/padmode";
 import { freshPatches, hasOriginal, heldGame, heldGames, keyOf, makeGame, makeTestingBuild, testingBuilds, updateFor, updateGame, type Game, type Step } from "../../game/rom";
 import { GATE } from "../../game/gate";
 import { PAGE } from "../../game/page";
-import { agreed, b64Of, bytesOf, followed, gameDir, keepHere, keepThere, mirrorIn, mirrorOut, moving, type Of, onTwoSaves, paired, place, titleOf, saveFile, twoSaves, sendMine, takeTheirs, writePage } from "../../game/save";
+import { agreed, b64Of, bytesOf, followed, gameDir, keepHere, keepThere, mirrorIn, mirrorOut, moving, noneThere, type Of, onTwoSaves, paired, place, titleOf, saveFile, twoSaves, sendMine, takeTheirs, writePage } from "../../game/save";
 import { ALONE, api, LOCAL } from "../../platform/net";
 import { reportInPlay, type Reporting } from "../../game/inplay";   // C-493
 import { Platform } from "react-native";
@@ -135,8 +135,8 @@ export function GameView({ active, ink, onSaved, muted = false, held: waiting = 
     if (playingNow.current) return;
     const at = m.state === "ask" && m.save ? `${m.save.playTime} played${m.save.place ? `, ${m.save.place}` : ""}` : "";
     setAsking(m.state !== "ask" ? null : { of: m.of, said:   // DRAFT
-      m.of === "companion" ? `Your companion's save is another adventure than this device's${at ? `: ${at}` : ""}. Which game is your companion's from?`
-      : m.of === "device" ? `This device's save is another adventure than your companion's${at ? `: ${at}` : ""}. Which game is this device's from?`
+      m.of === "companion" ? `Your companion's save is not the same as this device's${at ? `: ${at}` : ""}. Which game is your companion's from?`
+      : m.of === "device" ? `This device's save is not the same as your companion's${at ? `: ${at}` : ""}. Which game is this device's from?`
       : `Each game keeps its own save now. Which game is your save from? The others start new. ${at ? `Your save: ${at}.` : ""}` });
   };
   useEffect(() => { if (game && active && !playing) void look(); }, [game?.sha1, active, playing]);
@@ -152,7 +152,7 @@ export function GameView({ active, ink, onSaved, muted = false, held: waiting = 
     busyWith.current = true;
     setError("");
     try {
-      if (copy) { await mirrorIn(g); copyToTesting(g); }
+      if (copy) { await noneThere(g); copyToTesting(g); }
       const here = heldGame(g);
       if (isTesting(g) && testing && here?.release !== testing) showing(await makeTestingBuild(editionOf(g), setStep));
       else if (here) { choosePlaying(g); showing(here); }
@@ -200,6 +200,8 @@ export function GameView({ active, ink, onSaved, muted = false, held: waiting = 
     } catch { /* C-265: whatever failed on the way back, the game still goes on -- it was left paused */ }
     finally { web.current?.injectJavaScript("window.playGame(); true;"); }
   };
+  // C-837: what is let go on later (a SYNC's gate) goes on as the game on the page then, never as the one it was set up with
+  const goOn = useRef(resume); goOn.current = resume;
   useEffect(() => {
     if (!started.current || reading === wasReading.current) return;
     wasReading.current = reading;
@@ -245,7 +247,7 @@ export function GameView({ active, ink, onSaved, muted = false, held: waiting = 
       handed.current = () => { clearTimeout(t); handed.current = null; done(); };
       web.current?.injectJavaScript("window.pauseGame(); true;");
     });
-    GATE.release = () => { if (started.current) resume(); };
+    GATE.release = () => { if (started.current) void goOn.current(); };
     return () => { GATE.hold = async () => {}; GATE.release = () => {}; };
   }, [active]);
 

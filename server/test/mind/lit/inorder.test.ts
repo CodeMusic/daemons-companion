@@ -21,6 +21,14 @@ describe("IN ORDER (T-831)", () => {
     expect(r.why).toBe("after missed-meal x3");
   });
 
+  it("never names the company's meeting, even remembered as a bad turn (C-836)", () => {
+    for (const kind of ["will-heard", "will-planted"]) for (const [n, why] of [[1, "after a bad turn"], [3, "after 3 bad turns"]] as const) {
+      let m = memoryNew();
+      for (let i = 0; i < n; i++) m = remember(m, { kind, at: T0 + i * HOUR }, PUSHES["missed-meal"].shifts, T0 + i * HOUR);   // as bad memories can colour it
+      expect(inOrder(m, { kind: "feed", at: T0 + 4 * HOUR }, row("feed"), T0 + 4 * HOUR).why).toBe(why);
+    }
+  });
+
   it("lets a bad streak wear, held to 1.5", () => {
     let m = memoryNew();
     for (let i = 0; i < 9; i++) m = feel(m, "missed-meal", T0 + i * HOUR);

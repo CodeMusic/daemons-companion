@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { deflateSync, inflateSync } from "node:zlib";
 import { DEFAULTS, type Config } from "../shared/config.js";
 import { readProfile } from "./save/profile.js";
+import type { GameId } from "./games.js";
 import { behind, savePoint, type SavePoint } from "./mirror.js";
 
 // game: a device's game saved (the phone's, or the computer's save file changing); sync: a SYNC wrote it; link: the link
@@ -17,9 +18,10 @@ import { behind, savePoint, type SavePoint } from "./mirror.js";
 // (C-365) or refused because the companion's had moved on; back: the companion went back to an earlier save
 export type SaveKind = "game" | "sync" | "link" | "kept" | "set-aside" | "back";
 export type SaveEvent = { id: number; at: string; kind: SaveKind; from: string; sha1: string; game: string;
-                          name: string; playTime: string; note: string };
+                          name: string; playTime: string; note: string;
+                          slot?: GameId };   // C-837: which of the four games; none before the one save was placed
 
-export const KEEP = 400;                                   // ~128 KiB a save, compressed to a fraction: a few MB in all
+export const KEEP = 400;                                   // of each game (C-837). ~128 KiB a save, compressed to a fraction: a few MB
 const sha1 = (b: Uint8Array) => createHash("sha1").update(b).digest("hex");
 
 type Trail = { events: SaveEvent[]; blobs: Map<string, Uint8Array> | null; dir: string | null };
@@ -53,12 +55,12 @@ function who(bytes: Uint8Array): { game: string; name: string; playTime: string 
 
 // Keep a save in the trail. A save already there and unchanged since (the same SHA-1 as the newest of its game) is not
 // kept twice -- the companion reading back what it just wrote is not an event -- except going back, which always is.
-export function recordSave(cfg: Config, bytes: Uint8Array, kind: SaveKind, from: string, note = ""): SaveEvent | null {
+export function recordSave(cfg: Config, bytes: Uint8Array, kind: SaveKind, from: string, note = "", slot?: GameId): SaveEvent | null {
   if (bytes.length < 0x10000) return null;
   const t = trailOf(cfg), id = sha1(bytes), w = who(bytes);
-  const newest = [...t.events].reverse().find((e) => e.game === w.game);
+  const newest = [...t.events].reverse().find((e) => e.game === w.game && e.slot === slot);
   if (kind !== "back" && kind !== "set-aside" && newest?.sha1 === id) return null;
-  const e: SaveEvent = { id: (t.events.at(-1)?.id ?? 0) + 1, at: new Date().toISOString(), kind, from: from.slice(0, 60), sha1: id, ...w, note: note.slice(0, 160) };
+  const e: SaveEvent = { id: (t.events.at(-1)?.id ?? 0) + 1, at: new Date().toISOString(), kind, from: from.slice(0, 60), sha1: id, ...w, note: note.slice(0, 160), ...(slot ? { slot } : {}) };
   try {
     if (t.blobs) t.blobs.set(id, bytes);
     else {
@@ -69,13 +71,15 @@ export function recordSave(cfg: Config, bytes: Uint8Array, kind: SaveKind, from:
     }
   } catch { return null; }                                 // the trail is a record, never a reason a save fails
   t.events.push(e);
-  if (t.events.length > KEEP) prune(t);
+  if (t.events.filter((x) => x.slot === slot).length > KEEP) prune(t);
   return e;
 }
 
-// the oldest dropped past KEEP, and every save no event still names
+// the oldest of each game dropped past KEEP (so a long testing session never pushes out a real adventure's, C-837), and
+// every save no event still names
 function prune(t: Trail) {
-  t.events = t.events.slice(-KEEP);
+  const count = new Map<GameId | undefined, number>();
+  t.events = t.events.reverse().filter((e) => { const n = (count.get(e.slot) ?? 0) + 1; count.set(e.slot, n); return n <= KEEP; }).reverse();
   const named = new Set(t.events.map((e) => e.sha1));
   if (t.blobs) { for (const k of [...t.blobs.keys()]) if (!named.has(k)) t.blobs.delete(k); return; }
   try {
@@ -98,8 +102,10 @@ export function savedBytes(cfg: Config, id: number): Uint8Array | null {
 // C-838: the furthest save of a game the trail holds, since the companion last went back to an earlier one on purpose --
 // what a device's save is held against, and what a device with none is given. A copy kept or set aside is not one of them.
 const POINTS = new Map<string, SavePoint | null>();         // by SHA-1: a save's own never changes
-export function furthest(cfg: Config, game: string): { event: SaveEvent; point: SavePoint; bytes: Uint8Array } | null {
-  const ours = trailOf(cfg).events.filter((e) => e.game === game && e.kind !== "kept" && e.kind !== "set-aside");
+// C-837: of one of the four games, `slot`; what was kept before the one save was placed is of the game it was `placed` in
+export function furthest(cfg: Config, game: string, slot?: GameId, placed?: GameId): { event: SaveEvent; point: SavePoint; bytes: Uint8Array } | null {
+  const ours = trailOf(cfg).events.filter((e) => e.game === game && e.kind !== "kept" && e.kind !== "set-aside"
+    && (e.slot ?? placed) === slot);
   const from = ours.map((e) => e.kind).lastIndexOf("back");
   let best: { event: SaveEvent; point: SavePoint } | null = null;
   for (const event of ours.slice(Math.max(from, 0))) {

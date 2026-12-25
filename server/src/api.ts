@@ -5478,8 +5478,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const b = await body(req), bytes = typeof b.id === "number" ? savedBytes(cfg, b.id) : null;
           if (!bytes) return send(res, 404, { error: "no such save in the trail" });
           const was = trail(cfg).find((x) => x.id === b.id), slot = was?.slot ?? placedOf(store);
-          // C-837: one kept by name, or from before the places, is of no place for certain: never over another trainer's
-          if (slot && !was?.slot && otherIn(mirrorPath(cfg, store, slot), bytes)) return send(res, 409, { error: "that save is another game's than the one in its place", code: "other" });   // DRAFT
+          // C-837: one kept by name, refused, or from before the places never held that place: never over another trainer's
+          if (slot && (!was?.slot || was.kind === "set-aside") && otherIn(mirrorPath(cfg, store, slot), bytes)) return send(res, 409, { error: "that save is another game's than the one in its place", code: "other" });   // DRAFT
           const e = recordSave(cfg, bytes, "back", phone?.name ?? "this machine", `went back to #${b.id}`, slot);
           if (slot && slot !== followedOf(store)) { writeAt(mirrorPath(cfg, store, slot), bytes); return send(res, 200, { wrote: "mirror", game: slot, event: e }); }   // C-837
           const wrote = await writeCurrent(cfg, store, bytes);

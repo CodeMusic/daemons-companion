@@ -96,7 +96,7 @@ In pull(const Bytes &mine) {
     in.why = theirId == last ? "this device's save is newer: it goes to the hub" : "this device's save is the truth: it goes to the hub";   // DRAFT
     return in;
   }
-  if (in.choice == "replace" && !whose(mine).empty() && !alike(mine, theirs)) {   // C-837: another adventure's: never unasked
+  if ((in.choice == "replace" || (in.choice == "take" && !game.empty())) && !whose(mine).empty() && !alike(mine, theirs)) {   // C-837: another adventure's: never unasked
     in.choice = "keep";
     in.why = "the hub's save here is another adventure, so this device's stays: HOME asks which to go on from";   // DRAFT
     if (current == Mode::Send) askTwo(game, savePoint(mine), savePoint(theirs), true);
@@ -243,7 +243,10 @@ Standing standing(const std::string &playing, const Bytes &mine) {
   if (has != 200 && has != 404) return s;
   Bytes ours = mine;
   if (here.ok()) { ours.clear(); readFile(savePathOf(here.placed), ours); }
-  if (has == 200 && (here.ok() || !ours.empty()) && !alike(ours, its)) { s.what = Standing::Ask; s.of = Standing::Hub; return s; }
+  // answered here already: the hub's is filed as this one's only when it is the very save, or the last both held
+  const std::string theirs = sha1Hex(its);
+  const bool one = alike(ours, its) && (!here.ok() || sha1Hex(ours) == theirs || agreedOf(here.placed) == theirs);
+  if (has == 200 && (here.ok() || !ours.empty()) && !one) { s.what = Standing::Ask; s.of = Standing::Hub; return s; }
   if (here.ok()) return place(here.placed);               // answered here with another hub, or this one begun afresh
   if (has == 404 && mine.empty()) return place(playing);  // no save anywhere: nothing to ask
   s.what = Standing::Ask;

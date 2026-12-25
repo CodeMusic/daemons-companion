@@ -1,6 +1,7 @@
 // C-379: patches.json -- the list as published now (fetched from the companion's repository on GitHub, kept for when
 // it is offline), never one older than the copy this program carries -- then the patch, the checks and the game.
-// C-395: both editions, each a release or a TESTING build; C-397: all of them on one save. rom.h says where each lives.
+// C-395: both editions, each a release or a TESTING build; C-837: each on its own save (places.h). rom.h says where each lives.
+#include "game/places.h"
 #include "game/rom.h"
 
 #include <ArduinoJson.h>
@@ -181,7 +182,7 @@ static void moveOnce() {
   });
 }
 
-static std::string playingKey() {
+std::string playingKey() {
   moveOnce();
   std::string k;
   readText(playingPath(), k);
@@ -190,7 +191,7 @@ static std::string playingKey() {
 }
 
 std::string romPath() { return gamePath(playingKey()); }
-std::string savePath() { moveOnce(); return inData("daemons.sav"); }
+std::string savePath() { return savePathOf(playingKey()); }   // C-837
 
 bool heldGame(Game &g) {
   const std::string k = playingKey();

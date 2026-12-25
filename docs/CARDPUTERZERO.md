@@ -51,8 +51,12 @@ five minutes). All four games were made on it over SSH at 11.385.1, each checked
 a release or a TESTING build (`firmware/pizero/README.md`). The testing builds come from the hub's DEBUG patches, which
 a release does not send there: `./syncCompanion.sh debug` after each release (the hub held 11.315.4 until it was run).
 
-**One save, and RECEIVED (C-397)**: every game plays the one save the hub mirrors (C-395's save per game was reversed
-the same day). Back on HOME after the game saved, the Zero SYNCs as the app does after each save (C-261), shows RECEIVED
+**A save for each game (C-837, 2026-12-25)**: C-397's one save for every game is reversed. HOME asks once which game the
+one save is of; it is copied to that place and `daemons.sav` is left as it was. Each game then has `slots/<key>.sav`,
+sent to the hub under its own name, and only the game the companion follows is SYNCed. C-395's own `saves/` are never
+touched. Not paired, there is one save as before. Seen as two windows against a scratch companion; not yet on the device.
+
+**RECEIVED (C-397)**: back on HOME after the game saved, the Zero SYNCs as the app does after each save (C-261), shows RECEIVED
 for each arrival, and puts a daemon SENT from the party in the Zero when it carries none. Seen against a scratch companion
 on the Mac; not yet on the device, which was off. **Later**: the SYNC's save written into the running game, as the app's
 live write does (`server/src/game/live.ts`), so play goes on from the same frame instead of CONTINUE.
@@ -241,16 +245,17 @@ Over the 30 fps the SPI screen may hold (see the risks below), only the strips' 
 
 Kept in `~/.config/daemons/keys.conf`, so the user can change them on the device. On the Mac the arrow keys work as well.
 
-## One save (C-380)
+## A save with the hub (C-380)
 
-The device's save is the real one, as on the phone (docs/ONEAPP.md): `~/.local/share/daemons/daemons.sav`.
+The device's save is the real one, as on the phone (docs/ONEAPP.md): `~/.local/share/daemons/slots/<key>.sav`, or
+`daemons.sav` until it has its place (C-837).
 
 - **Paired as a phone.** The hub shows its code, and the code is typed on the device's keys (`POST /api/pair`). The
   token gives the whole API, the mirror included. The board's own door (`/api/device/*`, an `x-device` id) answers on
   the home network without it.
 - **The mirror**, by C-188 and C-365's rule. The device takes the mirror at open, while its own save has not moved
   since they agreed, or when the companion is the truth. C-838: a save here that is further on than the
-  hub's stays, and is chosen between in GAME on a phone. It sends its save after every save the game writes. mGBA settles
+  hub's stays, and HOME asks which to go on from. It sends its save after every save the game writes. mGBA settles
   its save memory about a second after the game writes it, and the program watches for that.
 - **Paused around SYNC.** ESC pauses the game. A SYNC, SEND or RETURN asked on the device waits for the save to cross first.
 - **Away from home**, through the relay (C-56), as a paired phone goes. **Offline it plays**, and the mirror catches up later.

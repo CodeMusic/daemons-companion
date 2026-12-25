@@ -1,5 +1,5 @@
 // C-379, C-395: GAMES -- both editions, each as the newest release or as the TESTING build, made here from the
-// player's own ROM; one chosen, and PLAY plays it on the one save (C-397). What is kept, the originals, the newest
+// player's own ROM; one chosen, and PLAY plays it on its own save (C-837). What is kept, the originals, the newest
 // release (GitHub's list, read now, as the app reads it) and what the hub holds for testing are looked up on a thread of
 // their own, and so is each making (the fetch takes a while), each step said as it happens.
 // Up and down choose; ENTER plays the one chosen, or makes it first (or anew, when a newer one is out); TAB looks again
@@ -13,6 +13,7 @@
 #include "app.h"
 #include "apps.h"
 #include "canvas.h"
+#include "game/places.h"
 #include "game/rom.h"
 #include "hal/hal.h"
 #include "hub/hub.h"
@@ -178,7 +179,7 @@ struct Games : Page {
       canvas.print(hint("ENTER PLAYS IT   ESC: THE LIST"));   // DRAFT
       if (made.testing) {
         canvas.setTextColor(dim);
-        wrap("It plays your one save, as every game here does, kept in step with the hub.", 6, 80, lay::cols(), 3, 10);   // DRAFT (C-397)
+        wrap(::placed().ok() ? "It has a save of its own, kept in step with the hub." : "It plays your one save, as every game here does, kept in step with the hub.", 6, 80, lay::cols(), 3, 10);   // DRAFT (C-837)
       }
       return;
     }

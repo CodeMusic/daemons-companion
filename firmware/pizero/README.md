@@ -58,8 +58,8 @@ Needs CMake, a C++17 compiler, SDL2 and libcurl (macOS: `brew install sdl2`; cur
   `./syncCompanion.sh debug` sends the newest). ENTER plays the game chosen, or makes it first, or remakes it when a newer one is
   out. From the command line: `--make content|context`, `--make-testing content|context`, `--game content-testing`
   (choose), `--games` (list).
-- **One save (C-397)**: every game plays the ONE save (`~/.local/share/daemons/daemons.sav`), which the hub mirrors, as the
-  app's testing build plays the companion's save.
+- **A save for each game (C-837)**: HOME asks once which game your save is from. After that each game has its own
+  (`~/.local/share/daemons/slots/<key>.sav`), kept in step with the hub, and `daemons.sav` stays as it was.
 - **A daemon sent from the game (C-397)**: SEND it in the game's party menu and save. Back on HOME, the Zero SYNCs, as
   the app does after each save (C-261), and shows **RECEIVED** for each arrival: who, the daemon, where it is now, and
   from whom (ENTER puts each away). A daemon sent goes into the Zero when it carries none. If the hub refuses (one daemon

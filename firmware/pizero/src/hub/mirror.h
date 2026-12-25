@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 #include "game/hash.h"
+#include "game/savepoint.h"
 
 namespace mirror {
 enum class Mode { Off, Read, Send };
@@ -21,7 +22,7 @@ void setMode(Mode m);
 const char *modeName(Mode m);
 Mode modeByName(const std::string &name, Mode otherwise);
 
-std::string agreed();
+std::string agreed();            // of the game playing (C-837: each has its own)
 
 
 struct In {
@@ -58,7 +59,22 @@ struct Synced {
 };
 Synced syncNow(const Bytes &mine);
 
-// push on a thread of its own: the newest save waiting is sent, one at a time; `lastOut` says how the last one went
+// C-838: this device's save and the hub's have both moved, and one is further on: HOME asks which to go on from
+struct Two { std::string game; SavePoint mine, theirs; };
+bool twoSaves(Two &two);                // of the game playing, not yet answered
+void clearTwo();
+Out sendMine(const Bytes &mine);        // this device's: the hub takes it, its own stays in its trail
+In takeTheirs(const Bytes &mine);       // the hub's: this device's own goes into the trail first
+
+// C-837: where this device stands with the hub's four saves. Asks the hub; changes nothing on this device.
+struct Standing {
+  enum What { Nothing, Settle, Ask } what = Nothing;   // Settle: settlePlace(placed, follow) now; Ask: the player says which
+  std::string placed, follow, why;
+};
+Standing standing(const std::string &playing, const Bytes &mine);
+Standing place(const std::string &game);               // the player's answer, given to the hub; another device's stands if first
+
+// push on a thread of its own: each game's newest save waiting is sent, one at a time; `lastOut` says how the last one went
 void pushLater(const Bytes &save);
 bool pushing();
 Out lastOut(uint64_t &serial);   // serial goes up with each outcome

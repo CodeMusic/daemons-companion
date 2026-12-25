@@ -8,7 +8,13 @@
 #include <string>
 #include <vector>
 
+#include <cstdlib>
+#include <unistd.h>
+#include <filesystem>
+
 #include "../src/game/savepoint.h"
+#include "game/places.h"
+#include "paths.h"
 #include "game/bps.h"
 #include "game/hash.h"
 #include "kit/policy.h"
@@ -364,6 +370,29 @@ int main() {
     CHECK("save point: the newer slot's count and play time", at(25, 66).ok && at(25, 66).count == 25 && at(25, 66).seconds == 66 * 60);
     CHECK("save point: behind by count, or by play at the same count", behind(at(23, 48), at(25, 66)) && behind(at(25, 64), at(25, 66)));
     CHECK("save point: a save gone on is not behind, nor is nothing", !behind(at(26, 70), at(25, 66)) && !behind(savePoint({}), at(25, 66)));
+  }
+
+  {   // C-837: a save for each game, once the one save has its place
+    const auto home = std::filesystem::temp_directory_path() / ("zero-places-" + std::to_string(getpid()));
+    setenv("DAEMONS_HOME", home.c_str(), 1);
+    const Bytes one = { 1, 2, 3 }, old = { 9 }, more = { 4, 5 };
+    writeFileAtomic(inData("daemons.sav"), one);
+    writeTextAtomic(inData("mirror.json"), "{\"sha1\":\"x\"}\n");
+    writeFileAtomic(dataSub("saves") + "/context.sav", old);        // C-395's own, from its morning
+    CHECK("places: one save for every game until it is said", savePathOf("context") == inData("daemons.sav") && savePathOf("content") == inData("daemons.sav"));
+    writeFileAtomic(dataSub("slots") + "/content.sav", old);        // a try stopped before its answer was written
+    CHECK("places: a testing game is never followed", !settlePlace("context", "context-testing") && !placed().ok());
+    CHECK("places: placed", settlePlace("context", "context") && placed().placed == "context" && placed().follow == "context");
+    Bytes b;
+    CHECK("places: copied to its own, whole", readFile(savePathOf("context"), b) && b == one && savePathOf("context") != inData("daemons.sav"));
+    CHECK("places: a stopped try leaves nothing in another's place", !exists(savePathOf("content")));
+    CHECK("places: the one save and C-395's are left as they were", readFile(inData("daemons.sav"), b) && b == one && readFile(dataSub("saves") + "/context.sav", b) && b == old);
+    std::string t;
+    CHECK("places: what it agreed goes with it", readText(agreedPathOf("context"), t) && t.find("x") != std::string::npos && !exists(agreedPathOf("content")));
+    writeFileAtomic(savePathOf("context"), more);
+    CHECK("places: following another game changes no save", settlePlace("context", "content") && placed().follow == "content" && readFile(savePathOf("context"), b) && b == more);
+    CHECK("places: four paths", savePathOf("content") != savePathOf("content-testing") && savePathOf("context") != savePathOf("context-testing"));
+    std::filesystem::remove_all(home);
   }
 
   printf(failed ? "%d FAILED\n" : "all passed\n", failed);

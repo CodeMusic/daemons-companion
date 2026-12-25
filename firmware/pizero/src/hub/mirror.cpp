@@ -1,6 +1,6 @@
 // C-380: the mirror, as app/screens/game/Game.tsx keeps it (mirrorIn, mirrorOut), with the hub's own rule for which
 // copy wins (server/src/game/mirror.ts). Nothing here writes the hub while the mode is Read or Off.
-#include "../game/savepoint.h"   // C-838
+#include "game/places.h"   // C-837
 #include "hub/mirror.h"
 
 #include <ArduinoJson.h>
@@ -9,6 +9,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdlib>
+#include <map>
 #include <mutex>
 #include <thread>
 
@@ -26,14 +27,31 @@ Mode modeByName(const std::string &n, Mode otherwise) {
   return n == "send" ? Mode::Send : n == "read" ? Mode::Read : n == "off" ? Mode::Off : otherwise;
 }
 
-static std::string agreedPath() { return inData("mirror.json"); }
-std::string agreed() {
+// C-837: the game a request is about, named once the one save has its place; before that none is, and the hub's one save
+// is meant. Taken once at the start of each, so a game changed meanwhile never gets another's save
+static std::string gameNow() { return placed().ok() ? playingKey() : ""; }
+static std::string agreedOf(const std::string &game) {
   std::string t;
-  if (!readText(agreedPath(), t)) return "";
+  if (!readText(agreedPathOf(game), t)) return "";
   JsonDocument d;
   return deserializeJson(d, t) ? "" : std::string(d["sha1"] | "");
 }
-static void agree(const std::string &sha1) { writeTextAtomic(agreedPath(), "{\"sha1\":\"" + sha1 + "\"}\n"); }
+std::string agreed() { return agreedOf(gameNow()); }
+static void agree(const std::string &game, const std::string &sha1) { writeTextAtomic(agreedPathOf(game), "{\"sha1\":\"" + sha1 + "\"}\n"); }
+static std::string mirrorAt(const std::string &game) { return "/api/save/mirror" + (game.empty() ? "" : "?game=" + game); }
+static std::string named(const std::string &game) { return game.empty() ? "" : ",\"game\":\"" + game + "\""; }
+
+// C-838: the two saves to choose between, until answered
+static std::mutex twoLock;
+static Two two;
+static bool haveTwo;
+static void askTwo(const std::string &game, const SavePoint &mine, const SavePoint &theirs) {
+  std::lock_guard<std::mutex> g(twoLock);
+  two = { game, mine, theirs };
+  haveTwo = true;
+}
+bool twoSaves(Two &t) { const std::string game = gameNow(); std::lock_guard<std::mutex> g(twoLock); t = two; return haveTwo && two.game == game; }
+void clearTwo() { std::lock_guard<std::mutex> g(twoLock); haveTwo = false; }
 
 // mirrorChoice (server/src/game/mirror.ts), worded alike: the same copy; the hub's taken while this device's has not
 // moved since they agreed; C-384: ONLY this device moved (a game saved while the hub was away, the hub's copy still the
@@ -57,7 +75,8 @@ In pull(const Bytes &mine) {
   In in;
   if (current == Mode::Off) { in.why = "the mirror is off here"; return in; }   // DRAFT
   if (!hub::paired()) { in.why = "not paired with a hub"; return in; }   // DRAFT
-  Reply r = hub::get("/api/save/mirror", 8000);
+  const std::string game = gameNow();
+  Reply r = hub::get(mirrorAt(game), 8000);
   if (r.status == 404) { in.why = "the hub keeps no mirror yet"; return in; }   // DRAFT
   if (!r.ok()) { in.why = "the hub is away: " + errorOf(r); return in; }   // DRAFT
   JsonDocument d;
@@ -70,23 +89,24 @@ In pull(const Bytes &mine) {
     in.why = "the hub's copy came down damaged";   // DRAFT
     return in;
   }
-  const std::string theirId = sha1Hex(theirs), mineId = mine.empty() ? "" : sha1Hex(mine), last = agreed();
+  const std::string theirId = sha1Hex(theirs), mineId = mine.empty() ? "" : sha1Hex(mine), last = agreedOf(game);
   in.choice = choose(theirId, mineId, last, d["truth"] | "device");   // an older hub sends no truth: the device's, as it was
-  if (in.choice == "same") { agree(theirId); in.why = "in step with the hub"; return in; }   // DRAFT
+  if (in.choice == "same") { agree(game, theirId); in.why = "in step with the hub"; return in; }   // DRAFT
   if (in.choice == "keep") {
     in.why = theirId == last ? "this device's save is newer: it goes to the hub" : "this device's save is the truth: it goes to the hub";   // DRAFT
     return in;
   }
   if (in.choice == "replace" && behind(savePoint(theirs), savePoint(mine))) {   // C-838: the hub's would take play away
     in.choice = "keep";
-    in.why = "this device's save is further on than the hub's, so it stays: choose between them in GAME on a phone";   // DRAFT
+    in.why = "this device's save is further on than the hub's, so it stays: HOME asks which to go on from";   // DRAFT
+    if (current == Mode::Send) askTwo(game, savePoint(mine), savePoint(theirs));
     return in;
   }
   if (in.choice == "replace") {
     // C-365: both moved and the hub's is the truth -- this device's own goes into the hub's trail first (C-364), and only
     // once it is safely there is it replaced. Read only, nothing is written there: the copy here is a preview's
     if (current == Mode::Send) {
-      const std::string aside = "{\"b64\":\"" + base64(mine) + "\",\"note\":\"this device's own, replaced by the companion's\"}";
+      const std::string aside = "{\"b64\":\"" + base64(mine) + "\",\"note\":\"this device's own, replaced by the companion's\"" + named(game) + "}";
       Reply h = hub::call("POST", "/api/saves/history", &aside, 15000);
       if (!h.ok()) { in.choice = ""; in.why = "this device's save could not be set aside first, so it stays: " + errorOf(h); return in; }   // DRAFT
     }
@@ -96,29 +116,38 @@ In pull(const Bytes &mine) {
   }
   in.took = true;
   in.save = std::move(theirs);
-  agree(theirId);
+  agree(game, theirId);
   return in;
 }
 
-Out push(const Bytes &save) {
+static Out pushAs(const Bytes &save, const std::string &game, bool chosen = false) {
   Out out;
   if (current != Mode::Send) { out.why = current == Mode::Read ? "read only here: kept on this device" : "the mirror is off here"; return out; }   // DRAFT
   if (!hub::paired()) { out.why = "not paired: kept on this device"; return out; }   // DRAFT
-  const std::string id = sha1Hex(save), last = agreed();
-  if (id == last) { out.sent = true; out.why = "the hub already holds it"; return out; }   // DRAFT
+  const std::string id = sha1Hex(save), last = agreedOf(game);
+  if (id == last && !chosen) { out.sent = true; out.why = "the hub already holds it"; return out; }   // DRAFT
   std::string body = "{\"b64\":\"" + base64(save) + "\"";
   if (!last.empty()) body += ",\"base\":\"" + last + "\"";
-  body += "}";
+  body += named(game) + (chosen ? ",\"chosen\":true}" : "}");
   Reply r = hub::call("POST", "/api/save/mirror", &body, 15000);
   if (r.ok()) {
     JsonDocument d;
     std::string s = !deserializeJson(d, (const char *)r.body.data(), r.body.size()) ? std::string(d["sha1"] | "") : "";
-    agree(s.empty() ? id : s);
+    agree(game, s.empty() ? id : s);
     out.sent = true;
     out.why = "the hub holds it";   // DRAFT
     return out;
   }
   out.why = errorOf(r);
+  if (r.status == 409) {   // C-838: the hub has one further on
+    JsonDocument d;
+    if (!deserializeJson(d, (const char *)r.body.data(), r.body.size()) && std::string(d["code"] | "") == "older") {
+      SavePoint theirs;
+      theirs.count = d["newest"]["count"] | 0u; theirs.seconds = d["newest"]["seconds"] | 0u; theirs.ok = true;
+      askTwo(game, savePoint(save), theirs);
+      return out;
+    }
+  }
   // "another game": a new game begun here never takes the hub's place (C-215); "moved on": a SYNC wrote the hub's copy
   // while this one was on its way -- the next pull settles it
   out.otherGame = r.status == 409 && out.why.find("another game") != std::string::npos;
@@ -129,6 +158,76 @@ Out push(const Bytes &save) {
   }
   if (out.otherGame && !keeping()) writeTextAtomic(inData("offer.json"), "{\"offer\":true}\n");   // asked at HOME, even after a restart
   return out;
+}
+Out push(const Bytes &save) { return pushAs(save, gameNow()); }
+Out sendMine(const Bytes &mine) {
+  Out o = pushAs(mine, gameNow(), true);
+  if (o.sent) { clearTwo(); o.why = "This device's save goes on. The hub's is kept."; }   // DRAFT
+  return o;
+}
+In takeTheirs(const Bytes &mine) {
+  In in;
+  const std::string game = gameNow();
+  if (current != Mode::Send || !hub::paired()) { in.why = "not in step with a hub"; return in; }   // DRAFT
+  Reply r = hub::get(mirrorAt(game), 8000);
+  JsonDocument d;
+  Bytes theirs;
+  if (!r.ok() || deserializeJson(d, (const char *)r.body.data(), r.body.size()) || !d["b64"].is<const char *>() ||
+      !unbase64(d["b64"].as<const char *>(), theirs) || sha1Hex(theirs) != std::string(d["sha1"] | "")) {
+    in.why = "the hub's save did not come, so nothing changed";   // DRAFT
+    return in;
+  }
+  const std::string aside = "{\"b64\":\"" + base64(mine) + "\",\"note\":\"this device's own: the player chose the companion's\"" + named(game) + "}";
+  Reply h = hub::call("POST", "/api/saves/history", &aside, 15000);
+  if (!h.ok()) { in.why = "this device's save could not be set aside first, so it stays: " + errorOf(h); return in; }   // DRAFT
+  agree(game, sha1Hex(theirs));
+  in.choice = "take"; in.took = true; in.save = std::move(theirs);
+  in.why = "The hub's save goes on. This device's is kept.";   // DRAFT
+  clearTwo();
+  return in;
+}
+
+// ---- C-837: the one save's place among the four ------------------------------------------------------------------------
+static bool settleFrom(const Reply &r, Standing &s) {
+  JsonDocument d;
+  if (!r.ok() || deserializeJson(d, (const char *)r.body.data(), r.body.size())) return false;
+  s.placed = d["placed"] | ""; s.follow = d["followed"] | "";
+  if (!gameKey(s.placed) || !gameKey(s.follow)) return false;
+  s.what = Standing::Settle;
+  return true;
+}
+Standing standing(const std::string &playing, const Bytes &mine) {
+  Standing s;
+  if (current == Mode::Off || !hub::paired() || !gameKey(playing)) return s;
+  Reply r = hub::get("/api/save/games", 8000);
+  if (!r.ok()) return s;                                  // away, or older than this: as it is
+  if (settleFrom(r, s)) {
+    const Placed here = placed();
+    if (here.placed == s.placed && here.follow == s.follow) s.what = Standing::Nothing;
+    return s;
+  }
+  JsonDocument d;
+  if (current != Mode::Send || deserializeJson(d, (const char *)r.body.data(), r.body.size()) || !d["games"].is<JsonArray>()) return s;
+  if (placed().ok()) return place(placed().placed);       // answered here with another hub, or this one begun afresh
+  if (mine.empty()) {
+    const long has = hub::get("/api/save/mirror", 8000).status;
+    if (has == 404) return place(playing);                // no save anywhere: nothing to ask
+    if (has != 200) return s;
+  }
+  s.what = Standing::Ask;
+  return s;
+}
+Standing place(const std::string &game) {
+  Standing s;
+  const std::string body = "{\"game\":\"" + game + "\",\"follow\":\"" + releaseOf(game) + "\"}";
+  Reply r = hub::call("POST", "/api/save/games/place", &body, 15000);
+  if (settleFrom(r, s)) return s;
+  s.why = errorOf(r);
+  JsonDocument d;
+  if (r.status == 409 && !deserializeJson(d, (const char *)r.body.data(), r.body.size()) && std::string(d["code"] | "") == "placed" &&
+      settleFrom(hub::get("/api/save/games", 8000), s))
+    s.why = "Another device already said: that save is " + titleOf(s.placed) + ".";   // DRAFT
+  return s;
 }
 
 // ---- C-215: another game's save, kept on the hub as a save of its own -------------------------------------------------
@@ -162,6 +261,7 @@ Synced syncNow(const Bytes &mine) {
   Synced s;
   if (current != Mode::Send) { s.why = current == Mode::Read ? "read only here: a SYNC writes the hub's save" : "the mirror is off here"; return s; }   // DRAFT
   if (!hub::paired()) { s.why = "not paired with a hub"; return s; }   // DRAFT
+  if (const Placed p = placed(); p.ok() && p.follow != playingKey()) { s.why = "the hub follows " + titleOf(p.follow); return s; }   // C-837   // DRAFT
   // the save the game has made goes first, so the SYNC is written over it and nothing of it is lost
   for (int i = 0; i < 50 && pushing(); i++) std::this_thread::sleep_for(std::chrono::milliseconds(100));
   if (!mine.empty() && sha1Hex(mine) != agreed()) {
@@ -228,8 +328,8 @@ Synced syncNow(const Bytes &mine) {
 // ---- the save on its way, on a thread of its own ----------------------------------------------------------------------
 static std::mutex qlock;
 static std::condition_variable qwake;
-static Bytes waiting;
-static bool haveWaiting, busy, quitting;
+static std::map<std::string, Bytes> waiting;   // C-837: each game's newest, so a change of game drops neither
+static bool busy, quitting;
 static Out lastResult;
 static uint64_t lastSerial;
 static std::thread sender;
@@ -237,13 +337,14 @@ static std::thread sender;
 static void sendLoop() {
   std::unique_lock<std::mutex> g(qlock);
   for (;;) {
-    qwake.wait(g, [] { return haveWaiting || quitting; });
-    if (!haveWaiting) return;
-    Bytes s = std::move(waiting);
-    haveWaiting = false;
+    qwake.wait(g, [] { return !waiting.empty() || quitting; });
+    if (waiting.empty()) return;
+    const std::string game = waiting.begin()->first;
+    Bytes s = std::move(waiting.begin()->second);
+    waiting.erase(waiting.begin());
     busy = true;
     g.unlock();
-    Out o = push(s);
+    Out o = pushAs(s, game);
     g.lock();
     busy = false;
     lastResult = o;
@@ -253,22 +354,22 @@ static void sendLoop() {
 }
 
 void pushLater(const Bytes &save) {
+  const std::string game = gameNow();
   std::lock_guard<std::mutex> g(qlock);
-  waiting = save;
-  haveWaiting = true;
+  waiting[game] = save;
   if (!sender.joinable()) sender = std::thread(sendLoop);
   qwake.notify_all();
 }
-bool pushing() { std::lock_guard<std::mutex> g(qlock); return busy || haveWaiting; }
+bool pushing() { std::lock_guard<std::mutex> g(qlock); return busy || !waiting.empty(); }
 Out lastOut(uint64_t &serial) { std::lock_guard<std::mutex> g(qlock); serial = lastSerial; return lastResult; }
 
 void finish(int waitMs) {
   bool done;
   {
     std::unique_lock<std::mutex> g(qlock);
-    done = qwake.wait_for(g, std::chrono::milliseconds(waitMs), [] { return !busy && !haveWaiting; });
+    done = qwake.wait_for(g, std::chrono::milliseconds(waitMs), [] { return !busy && waiting.empty(); });
     quitting = true;
-    haveWaiting = false;   // what has not gone by now stays on the device: the next start's pull sees it is newer and sends it
+    waiting.clear();   // what has not gone by now stays on the device: the next start's pull sees it is newer and sends it
   }
   qwake.notify_all();
   if (sender.joinable()) { if (done) sender.join(); else sender.detach(); }   // a send past the wait dies with the program

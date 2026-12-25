@@ -81,7 +81,7 @@ game is chosen in YOUR SAVES, and it is always a release.
 **On the hub** (`server/src/api.ts`, `server/src/game/saves.ts`, `savehistory.ts`)
 
 - One mirror per key, in a folder beside the database. `savePathOf` gives the followed game's.
-- `/api/save/mirror` takes `game=<key>`, for reading and for writing. Without it: the followed game, exactly as today.
+- `/api/save/games/<key>` reads and writes one game's save, as `/api/save/mirror` does the one save. An address of its own, so a companion older than this answers "not found" and can never file one game's save as another's. `/api/save/mirror` stays for an app older than this: once the one save has its place, it means the game it was placed in.
 - Each game remembers whose it is from its first save. A different trainer's save is refused with a 409, as now, and the
   player may KEEP IT or, asked plainly, start that game over.
 - The trail records the key and **prunes each game separately**. Today it keeps the newest 400 moves of everything, so a

@@ -318,6 +318,8 @@ export function putMirror(cfg: Config, store: Store, bytes: Uint8Array, base?: s
   // in the app never replaces it (the review); keep that one by name (C-215) and choose it, if it is wanted
   const wed = store.married();
   if (wed && gameOf(bytes) !== `${wed.name}/${wed.trainerId}/${wed.secretId}`) throw new OtherGame("the companion is another game's companion");
+  // C-837: nor another trainer's save, never SYNCed, already in the followed game's place
+  if (followedOf(store) && otherIn(mirrorPath(cfg, store), bytes)) throw new OtherGame("this place holds another game's save");
   if (!chosen) {
     const yours = savePoint(bytes), newest = newestOf(cfg, store, gameOf(bytes));
     if (yours && newest && behind(yours, newest.point)) throw new OlderSave(yours, { ...newest.point, at: newest.at });
@@ -340,6 +342,10 @@ export function putGame(cfg: Config, store: Store, game: GameId, bytes: Uint8Arr
     }
   }
   return writeAt(path, bytes);
+}
+// Whether the file there is a save of another game than `bytes` is
+function otherIn(path: string, bytes: Uint8Array): boolean {
+  try { return existsSync(path) && gameOf(new Uint8Array(readFileSync(path))) !== gameOf(bytes); } catch { return false; }
 }
 function writeAt(path: string, bytes: Uint8Array): string {
   const tmp = `${path}.companion-writing`;
@@ -411,6 +417,16 @@ export function getMirror(cfg: Config, store: Store, game?: GameId): { sha1: str
     return { sha1: sha1(bytes), bytes };
   }
   const path = store.getSetting("save.mirror") === "on" ? mirrorPath(cfg, store) : givenSave(cfg, store);
+  // C-837: asked for by name while the companion reads a save chosen in YOUR SAVES: that one is given only where it is the
+  // same adventure as the place's own, so choosing a kept save never puts another trainer's into the devices' games
+  if (game && store.getSetting("save.mirror") !== "on") {
+    const own = mirrorPath(cfg, store, game);
+    const its = existsSync(own) ? new Uint8Array(readFileSync(own)) : null, wed = store.married();
+    const whose = its ? gameOf(its) : wed ? `${wed.name}/${wed.trainerId}/${wed.secretId}` : "";
+    let same = false;
+    try { same = !!path && existsSync(path) && gameOf(new Uint8Array(readFileSync(path))) === whose; } catch { /* unreadable: the place's own */ }
+    if (!same) return its && { sha1: sha1(its), bytes: its };
+  }
   if (!path || !existsSync(path)) return null;
   const bytes = new Uint8Array(readFileSync(path));
   try { readSave(bytes); } catch { return null; }
@@ -5455,13 +5471,15 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const b = await body(req);
           const bytes = typeof b.b64 === "string" ? new Uint8Array(Buffer.from(b.b64, "base64")) : null;
           if (!bytes || bytes.length < 0x10000) return send(res, 400, { error: "{b64, note?}, a whole save" });
-          const e = recordSave(cfg, bytes, "set-aside", phone?.name ?? "this machine", typeof b.note === "string" ? b.note : "", isGame(b.game) ? b.game : followedOf(store));
+          const e = recordSave(cfg, bytes, "set-aside", phone?.name ?? "this machine", typeof b.note === "string" ? b.note : "", isGame(b.game) ? b.game : placedOf(store));
           return send(res, 200, { kept: !!e });
         }
         if (req.method === "POST" && path === "/api/saves/history/back") {
           const b = await body(req), bytes = typeof b.id === "number" ? savedBytes(cfg, b.id) : null;
           if (!bytes) return send(res, 404, { error: "no such save in the trail" });
           const was = trail(cfg).find((x) => x.id === b.id), slot = was?.slot ?? placedOf(store);
+          // C-837: one kept by name, or from before the places, is of no place for certain: never over another trainer's
+          if (slot && !was?.slot && otherIn(mirrorPath(cfg, store, slot), bytes)) return send(res, 409, { error: "that save is another game's than the one in its place", code: "other" });   // DRAFT
           const e = recordSave(cfg, bytes, "back", phone?.name ?? "this machine", `went back to #${b.id}`, slot);
           if (slot && slot !== followedOf(store)) { writeAt(mirrorPath(cfg, store, slot), bytes); return send(res, 200, { wrote: "mirror", game: slot, event: e }); }   // C-837
           const wrote = await writeCurrent(cfg, store, bytes);
@@ -5496,27 +5514,23 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           return send(res, r.status, r.body);
         }
       }
-      if (path === "/api/save/mirror" && (phone || isLoopback(req.socket.remoteAddress)) && !board) {
-        const named = (g: unknown): GameId | undefined | null => {        // C-837: null when it was answered here
-          if (g === undefined || g === null) return undefined;
-          if (!isGame(g)) { send(res, 400, { error: `a game is one of ${GAMES.join(", ")}` }); return null; }
-          if (!placedOf(store)) { send(res, 409, { error: "say first which game the save here is", code: "unplaced" }); return null; }   // DRAFT
-          return g;
-        };
+      // C-837: each of the four at an address of its own, /api/save/games/<game> -- which a companion older than this does
+      // not have, so it can never take one game's save for another's. /api/save/mirror is the one save there was, as an
+      // app older than this keeps it: once that has its place, the game it was placed in, whichever is followed
+      const its = path.startsWith("/api/save/games/") ? path.slice("/api/save/games/".length) : null;
+      if ((path === "/api/save/mirror" || isGame(its)) && (phone || isLoopback(req.socket.remoteAddress)) && !board) {
+        if (its && !placedOf(store)) return send(res, 409, { error: "say first which game the save here is", code: "unplaced" });   // DRAFT
+        const slot = isGame(its) ? its : placedOf(store);
         if (req.method === "GET") {
-          const game = named(url.searchParams.get("game"));
-          if (game === null) return;
-          const m = getMirror(cfg, store, game);
+          const m = getMirror(cfg, store, slot);
           return m ? send(res, 200, { sha1: m.sha1, b64: Buffer.from(m.bytes).toString("base64"), truth: truthOf(store) }) : send(res, 404, { error: "no mirror here" });
         }
         if (req.method === "POST") {
           const b = await body(req);
           const bytes = typeof b.b64 === "string" ? new Uint8Array(Buffer.from(b.b64, "base64")) : null;
           if (!bytes || bytes.length < 0x10000) return send(res, 400, { error: "a mirror is {b64}, a whole save" });
-          const game = named(b.game);
-          if (game === null) return;
-          const from = phone?.name ?? "this machine", slot = game ?? followedOf(store), base = typeof b.base === "string" ? b.base : undefined;
-          if (b.startOver === true && slot === followedOf(store))
+          const from = phone?.name ?? "this machine", base = typeof b.base === "string" ? b.base : undefined;
+          if (b.startOver === true && slot && slot === followedOf(store))
             return send(res, 409, { error: "the companion follows this game: follow another first", code: "followed" });   // DRAFT
           try {
             const id = slot && slot !== followedOf(store) ? putGame(cfg, store, slot, bytes, base, b.chosen === true, b.startOver === true)

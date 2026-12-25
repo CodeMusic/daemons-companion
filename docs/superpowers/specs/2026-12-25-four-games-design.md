@@ -1,6 +1,7 @@
 # Four games, four saves (C-837)
 
-*DRAFT, 2026-12-25, for the user's approval. Nothing here is built.*
+*Approved by the user, 2026-12-25, for every device. Its first step is C-838; the plan is
+`docs/superpowers/plans/2026-12-25-four-games.md`.*
 
 ## What it is for
 

@@ -120,11 +120,11 @@ describe("a device and the companion, one save behind the other (C-838)", () => 
     expect(await s.moving()).toEqual({ state: "ready" });
   });
   it("stopped after the copy and before the answer is written, it is asked again and nothing is lost", async () => {
-    hold("context"); put(at(6, 20)); DISK.set("doc/saves/context.sav", at(6, 20));
-    await send(at(6, 20));
+    hold("context"); DISK.set("doc/saves/content.sav", at(6, 20)); DISK.set("doc/saves/context.sav", at(6, 20));
+    put(at(7, 30)); await send(at(7, 30));                     // played on since the try that was stopped
     const s = await load();
     expect((await s.moving()).state).toBe("ask"); await s.place("context");
-    expect(own("context")).toBe(sha(at(6, 20)));
+    expect(own("context")).toBe(sha(at(7, 30))); expect(own("content")).toBeNull();
   });
   it("two devices, two games, played in turn and away: each save ends where it was last played", async () => {
     await send(at(6, 20));

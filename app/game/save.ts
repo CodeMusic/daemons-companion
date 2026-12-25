@@ -105,7 +105,8 @@ export async function noneThere(game: GameId) {
   if (!paired()) return;
   try { await api(urlOf(whereIs(game))); }
   catch (e) {
-    if ((e as { status?: number }).status === 404) return;
+    if (/no mirror here/.test((e as Error).message)) return;   // the companion's own word, never a relay's 404
+    if ((e as { code?: string }).code === "old hub") throw e;
     throw new Error("Your companion is away, so it can't say whether it has a save of this game. Try again when it answers.");   // DRAFT
   }
   await mirrorIn(game);
@@ -120,6 +121,11 @@ export async function mirrorIn(game = playingKey()) {
     const choice = mirrorChoice(m.sha1, mine, lastOf(w), m.truth ?? "device");   // an older companion: the device's, as it was
     if (choice === "same") return agree(w, m.sha1);
     if (choice === "keep") return;
+    // C-837: this device's has not moved, but the companion's is another adventure now, begun on another device: asked too
+    if (choice === "take" && own && w.game && whose(own) && whose(own) !== whose(theirs)) {
+      const a = savePoint(own), b = savePoint(theirs);
+      if (a && b) return ask(w, { mine: a, theirs: b, apart: true });
+    }
     if (choice === "replace" && own) {
       // C-838: both moved, and this device's is further on: the companion's would take play away, so the player is asked --
       // and C-837: so are they when the two are not one adventure at all
@@ -177,7 +183,9 @@ export async function moving(still: () => boolean = () => true): Promise<Moving>
     catch (e) { if (!/no mirror here/.test((e as Error).message)) throw e; }
     if (!still()) return { state: "one" };
     const ours = here ? bytesIn(saveFile(here.placed)) : mine;
-    if (its && (here || ours) && !(ours && alike(ours, its))) return { state: "ask", save: savePoint(its), game, of: "companion" };
+    // answered here already: the companion's is filed as this one's only when it is the very save, or the last both held
+    const one = !!its && !!ours && alike(ours, its) && (!here || [sha1(ours), agreed(here.placed)].includes(sha1(its)));
+    if (its && (here || ours) && !one) return { state: "ask", save: savePoint(its), game, of: "companion" };
     if (here) { await place(here.placed, "both", here.follow, still); return { state: "ready" }; }   // hosted alone before, and answered there
     const a = mine && savePoint(mine), b = its && savePoint(its);
     if (mine || its) return { state: "ask", save: a && b ? (behind(a, b) ? b : a) : a ?? b, game, of: "both" };

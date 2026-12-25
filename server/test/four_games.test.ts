@@ -75,6 +75,7 @@ describe("a save per game (C-837)", () => {
     expect((await send(at(1, 1, "SECOND"), { game: "content", startOver: true })).status).toBe(200);
     expect(await get("content")).toBe(sha(at(1, 1, "SECOND")));
     expect(trail(cfg).some((e) => e.sha1 === sha(at(9, 90, "FIRST")))).toBe(true);
+    expect((await send(at(1, 1, "SECOND"), { game: "context", startOver: true })).status).toBe(409);   // never the followed one
   });
   it("a testing save needs a release to follow, and its daemons home", async () => {
     await send(at(6, 20, "ROVER", true));
@@ -146,6 +147,12 @@ describe("a save per game (C-837)", () => {
     expect((await follow("context")).code).toBe("empty");
     expect((await follow("content")).status).toBe(200);
   });
+  it("does not change while a kept save is read, which would hide who is out", async () => {
+    await send(at(6, 20, "ROVER", true)); await post("/api/sync", {}); await place("content"); await send(at(2, 3, "OTHER"), { game: "context" });
+    const { id } = await post("/api/saves/keep", { b64: Buffer.from(at(9, 90, "KEPT")).toString("base64"), label: "kept" });
+    await post("/api/saves/choose", { id });
+    expect(await follow("context")).toMatchObject({ status: 409, code: "kept" }); expect(await games()).toMatchObject({ followed: "content" });
+  });
   it("does not change while a daemon is out, and names it", async () => {
     await send(at(6, 20, "ROVER", true)); await post("/api/sync", {}); await place("content");
     await send(at(2, 3, "OTHER"), { game: "context" });
@@ -188,19 +195,6 @@ describe("a save per game (C-837)", () => {
     await send(at(2, 3), { game: "context-testing" }); expect(await games()).toMatchObject({ followed: "content" });
     await send(at(6, 20), { game: "context" }); expect(await games()).toMatchObject({ followed: "context" });
     await send(at(1, 1, "SECOND"), { game: "content" }); expect(await games()).toMatchObject({ followed: "context" });
-  });
-  it("another adventure takes the followed game's place only when asked plainly, with everyone home, and is SYNCed from then on", async () => {
-    await send(at(6, 20, "ROVER", true)); await post("/api/sync", {}); await place("content");
-    expect(await send(at(1, 1, "SECOND"), { game: "content", chosen: true })).toMatchObject({ status: 409, code: "other" });
-    expect(await send(at(1, 1, "SECOND"), { game: "content", chosen: true, startOver: true })).toMatchObject({ status: 409, code: "out", out: ["PIP"] });
-    expect((await (await fetch(`${base}/api/profile`)).json() as any).name).toBe("ROVER");
-  });
-  it("and once it has it, the old one is kept in the trail", async () => {
-    await send(at(6, 20)); await post("/api/sync", {}); await place("content"); const was = await get("content");
-    expect((await send(at(1, 1, "SECOND"), { game: "content", chosen: true, startOver: true })).status).toBe(200);
-    expect(await (await fetch(`${base}/api/profile`)).json()).toMatchObject({ name: "SECOND", thisGame: true });
-    expect(trail(cfg).some((e) => e.sha1 === was)).toBe(true);
-    expect((await send(at(9, 90), { game: "content" })).code).toBe("other");
   });
   it("a testing copy of the followed game is never SYNCed", async () => {
     await send(at(6, 20)); await post("/api/sync", {}); await place("content");

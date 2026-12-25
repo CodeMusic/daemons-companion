@@ -459,6 +459,26 @@ export async function runSync(cfg: Config, store: Store, ask: { deviceId: string
 // C-837: the companion follows another of the four games -- a release that has a save. One last SYNC settles the game it
 // followed (what its daemons gained, the CASINO's coins, who was met), and only with every daemon home does it change.
 // What is counted is counted once, for whichever game was followed when it happened, so neither is given the other's.
+async function lastSync(cfg: Config, store: Store): Promise<{ status: number; body: object } | null> {
+  const old = getMirror(cfg, store), wed = store.married();
+  if (!old || (wed && gameOf(old.bytes) !== `${wed.name}/${wed.trainerId}/${wed.secretId}`)) return null;   // never SYNCed yet: this is its first
+  const r = await runSync(ecfgOf(cfg, store), store, { deviceId: "", query: {}, body: {} });
+  if (r.status !== 200) return { status: 409, body: { error: "the game it follows now could not be SYNCed first, so nothing changed", code: "sync" } };   // DRAFT
+  const out = awayNow(ecfgOf(cfg, store)).map((d) => d.nickname);
+  return out.length ? { status: 409, body: { error: `${out.join(", ")} must come home first`, code: "out", out } } : null;   // DRAFT
+}
+// Another adventure begun in the game the companion follows, the player asked plainly: settled as a change of game is, then
+// the companion is the new one's. The old one stays in the trail
+async function startOverFollowed(cfg: Config, store: Store, bytes: Uint8Array): Promise<{ status: number; body: object } | null> {
+  readSave(bytes);
+  const kept = await lastSync(cfg, store);
+  if (kept) return kept;
+  const was = mirrorPath(cfg, store), p = readProfile(bytes);
+  if (existsSync(was)) recordSave(cfg, new Uint8Array(readFileSync(was)), "set-aside", "the companion", "another adventure was begun in its place", followedOf(store));
+  writeMirror(cfg, store, bytes);
+  store.marry({ name: p.name, trainerId: p.trainerId, secretId: p.secretId });
+  return null;
+}
 async function followGame(cfg: Config, store: Store, game: unknown): Promise<{ status: number; body: object }> {
   const no = (status: number, error: string, code: string, more: object = {}) => ({ status, body: { error, code, ...more } });
   if (!isGame(game) || isTesting(game)) return no(400, "the companion follows a release: content or context", "release");
@@ -467,13 +487,8 @@ async function followGame(cfg: Config, store: Store, game: unknown): Promise<{ s
   if (now === game) return { status: 200, body: gamesView(cfg, store) };
   const next = getMirror(cfg, store, game);
   if (!next) return no(409, "that game has no save yet: play it and save once first", "empty");   // DRAFT
-  const old = getMirror(cfg, store), wed = store.married();
-  if (old && (!wed || gameOf(old.bytes) === `${wed.name}/${wed.trainerId}/${wed.secretId}`)) {   // never SYNCed yet: this is its first
-    const r = await runSync(ecfgOf(cfg, store), store, { deviceId: "", query: {}, body: {} });
-    if (r.status !== 200) return no(409, "the game it follows now could not be SYNCed first, so nothing changed", "sync");   // DRAFT
-    const out = awayNow(ecfgOf(cfg, store)).map((d) => d.nickname);
-    if (out.length) return no(409, `${out.join(", ")} must come home first`, "out", { out });   // DRAFT
-  }
+  const kept = await lastSync(cfg, store);
+  if (kept) return kept;
   store.setSetting("save.follow", game);
   store.setSetting("save.mirror", "on");
   const p = readProfile(next.bytes);
@@ -5564,9 +5579,11 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const bytes = typeof b.b64 === "string" ? new Uint8Array(Buffer.from(b.b64, "base64")) : null;
           if (!bytes || bytes.length < 0x10000) return send(res, 400, { error: "a mirror is {b64}, a whole save" });
           const from = phone?.name ?? "this machine", base = typeof b.base === "string" ? b.base : undefined;
-          if (b.startOver === true && slot && slot === followedOf(store))
-            return send(res, 409, { error: "the companion follows this game: follow another first", code: "followed" });   // DRAFT
           try {
+            if (b.startOver === true && slot && slot === followedOf(store) && otherIn(mirrorPath(cfg, store, slot), bytes)) {
+              const no = await startOverFollowed(cfg, store, bytes);
+              if (no) return send(res, no.status, no.body);
+            }
             const id = slot && slot !== followedOf(store) ? putGame(cfg, store, slot, bytes, base, b.chosen === true, b.startOver === true)
               : putMirror(cfg, store, bytes, base, b.chosen === true);
             followFirst(cfg, store, slot);

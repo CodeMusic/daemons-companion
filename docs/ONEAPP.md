@@ -34,6 +34,13 @@ C-838: a save never goes backwards unasked. The game counts its own saves and ke
 either than the furthest the companion knows is refused (409, `code: "older"`), and a device further on than the
 companion's copy keeps its own. GAME then shows both and asks, and the one not chosen stays in the trail. A device with no save is given the furthest one known, never an
 older one from SETTINGS. Going back in THE ENGINE ROOM still works, and the count starts again from there.
+
+**Four games, a save each (C-837).** A device holds CONTENT and CONTEXT, each as its release or its testing build
+(`app/game/slots.ts` says where each is kept), and GAMES on the title chooses. Each has one save, kept in step on the hub
+under its own name. The first time, the app asks which game the one save there was is from; it is copied to that place and
+its old file is left as it was. Until then, or with the companion away or older than this, there is one save as before.
+The companion follows one release, and only that game is SYNCed. Which one is chosen in
+SETTINGS, YOUR GAMES: the game followed until then is SYNCed one last time, and every daemon must be home first. This reverses C-397's one save for every game.
 Choosing a save path in SETTINGS ends the mirror.
 
 ## The steps, in order

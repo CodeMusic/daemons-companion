@@ -23,6 +23,10 @@ export function savePoint(bytes: Uint8Array): SavePoint | null {
              playTime: `${t.hours}:${String(t.minutes).padStart(2, "0")}`, place: p.savedIn?.place ?? null };
   } catch { return null; }
 }
+// C-837: which adventure a save is of -- a name and the two halves of its trainer's ID -- "" when it does not read
+export function whose(bytes: Uint8Array): string {
+  try { const p = readProfile(bytes); return `${p.name}/${p.trainerId}/${p.secretId}`; } catch { return ""; }
+}
 type Far = Pick<SavePoint, "count" | "seconds">;
 export const behind = (a: Far, b: Far) => a.count < b.count || a.seconds < b.seconds;
 

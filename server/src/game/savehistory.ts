@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { deflateSync, inflateSync } from "node:zlib";
 import { DEFAULTS, type Config } from "../shared/config.js";
 import { readProfile } from "./save/profile.js";
+import { behind, savePoint, type SavePoint } from "./mirror.js";
 
 // game: a device's game saved (the phone's, or the computer's save file changing); sync: a SYNC wrote it; link: the link
 // cable brought a seat home; kept: a copy kept by name; set-aside: a device's own save, replaced by the companion's
@@ -92,4 +93,20 @@ export function savedBytes(cfg: Config, id: number): Uint8Array | null {
   if (!e) return null;
   if (t.blobs) return t.blobs.get(e.sha1) ?? null;
   try { return new Uint8Array(inflateSync(readFileSync(join(t.dir!, `${e.sha1}.sav.z`)))); } catch { return null; }
+}
+
+// C-838: the furthest save of a game the trail holds, since the companion last went back to an earlier one on purpose --
+// what a device's save is held against, and what a device with none is given. A copy kept or set aside is not one of them.
+const POINTS = new Map<string, SavePoint | null>();         // by SHA-1: a save's own never changes
+export function furthest(cfg: Config, game: string): { event: SaveEvent; point: SavePoint; bytes: Uint8Array } | null {
+  const ours = trailOf(cfg).events.filter((e) => e.game === game && e.kind !== "kept" && e.kind !== "set-aside");
+  const from = ours.map((e) => e.kind).lastIndexOf("back");
+  let best: { event: SaveEvent; point: SavePoint } | null = null;
+  for (const event of ours.slice(Math.max(from, 0))) {
+    if (!POINTS.has(event.sha1)) { const b = savedBytes(cfg, event.id); POINTS.set(event.sha1, b && savePoint(b)); }
+    const point = POINTS.get(event.sha1);
+    if (point && (!best || !behind(point, best.point))) best = { event, point };
+  }
+  const bytes = best && savedBytes(cfg, best.event.id);
+  return best && bytes ? { ...best, bytes } : null;
 }

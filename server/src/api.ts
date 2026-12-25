@@ -80,7 +80,8 @@ import * as BOARDS from "./site/boards.js";   // C-475: a board flashed from a b
 import { deviceName } from "./devices/devicenames.js";                           // C-405: a device by its name           // C-342: the site, built on every push
 import { PRIORITY, TalkJobs } from "./machine/talkjobs.js";
 import { keepSave, listSaves } from "./game/saves.js";   // C-215
-import { recordSave, savedBytes, trail } from "./game/savehistory.js";   // C-364
+import { furthest, recordSave, savedBytes, trail } from "./game/savehistory.js";
+import { behind, savePoint, type SavePoint } from "./game/mirror.js";   // C-838   // C-364
 import { StackFlow } from "./machine/stackflow.js";
 import { keepLoaded, keepOf } from "./machine/tiinykeep.js";   // C-375
 import { readWell, type TiinyWell } from "./machine/tiinyhealth.js";   // C-818
@@ -266,11 +267,26 @@ const firmwareDirOf = (cfg: Config) => join(cfg.database === ":memory:" ? tmpdir
 const givenSave = (cfg: Config, store: Store) => store.getSetting("savePath") ?? cfg.savePath ?? null;
 const gameOf = (bytes: Uint8Array) => { const p = readProfile(bytes); return `${p.name}/${p.trainerId}/${p.secretId}`; };
 export class OtherGame extends Error {}
-export function putMirror(cfg: Config, store: Store, bytes: Uint8Array, base?: string): string {
+// C-838: this game's save, but behind the furthest one known: the device asks the player which to go on from
+export class OlderSave extends Error {
+  constructor(readonly yours: SavePoint, readonly newest: SavePoint & { at: string }) { super("the companion has a newer save of this game"); }   // DRAFT
+}
+// The furthest save known of the game `bytes` is of: the trail's, or the file the companion reads where that is further
+// (a computer's own emulator may have played on, and a companion set up afresh has no trail)
+function newestOf(cfg: Config, store: Store, game: string): { point: SavePoint; at: string; bytes: Uint8Array } | null {
+  const t = furthest(cfg, game), best = t && { point: t.point, at: t.event.at, bytes: t.bytes }, path = savePathOf(cfg, store);
+  if (path && existsSync(path)) try {
+    const bytes = new Uint8Array(readFileSync(path)), point = savePoint(bytes);
+    if (point && gameOf(bytes) === game && (!best || !behind(point, best.point))) return { point, at: statSync(path).mtime.toISOString(), bytes };
+  } catch { /* unreadable: the trail's */ }
+  return best;
+}
+// `chosen`: the player was shown both saves and chose this one, so neither being older nor the copy having moved on refuses it
+export function putMirror(cfg: Config, store: Store, bytes: Uint8Array, base?: string, chosen = false): string {
   readSave(bytes);                                         // a whole save, or it throws
   // base: the copy the device last agreed with. The companion's moved on since (a SYNC wrote it while the game's save
   // was still on its way) -- a late write would undo it; the device takes the companion's at its next look instead
-  if (base && store.getSetting("save.mirror") === "on" && existsSync(mirrorPath(cfg))) {
+  if (!chosen && base && store.getSetting("save.mirror") === "on" && existsSync(mirrorPath(cfg))) {
     const now = sha1(new Uint8Array(readFileSync(mirrorPath(cfg))));
     if (now !== base && now !== sha1(bytes)) throw new OtherGame("the companion's copy moved on since this device last had it");
   }
@@ -285,6 +301,10 @@ export function putMirror(cfg: Config, store: Store, bytes: Uint8Array, base?: s
   // in the app never replaces it (the review); keep that one by name (C-215) and choose it, if it is wanted
   const wed = store.married();
   if (wed && gameOf(bytes) !== `${wed.name}/${wed.trainerId}/${wed.secretId}`) throw new OtherGame("the companion is another game's companion");
+  if (!chosen) {
+    const yours = savePoint(bytes), newest = newestOf(cfg, store, gameOf(bytes));
+    if (yours && newest && behind(yours, newest.point)) throw new OlderSave(yours, { ...newest.point, at: newest.at });
+  }
   return writeMirror(cfg, store, bytes);
 }
 function writeMirror(cfg: Config, store: Store, bytes: Uint8Array): string {
@@ -310,13 +330,15 @@ async function writeCurrent(cfg: Config, store: Store, bytes: Uint8Array): Promi
 // C-365: which copy is the truth when the device's and the companion's both moved -- the companion's (the default), or
 // the device's (C-188 as it was)
 export const truthOf = (store: Store): "companion" | "device" => store.getSetting("save.truth") === "device" ? "device" : "companion";
-// The mirror -- or, before there is one, the save the companion was given, so a device's game starts from it
+// The mirror -- or, before there is one, the save the companion was given, so a device's game starts from it. C-838: the
+// mirror turned off (a save path set) leaves that one older than what the devices have played since: the furthest is given
 export function getMirror(cfg: Config, store: Store): { sha1: string; bytes: Uint8Array } | null {
   const path = store.getSetting("save.mirror") === "on" ? mirrorPath(cfg) : givenSave(cfg, store);
   if (!path || !existsSync(path)) return null;
   const bytes = new Uint8Array(readFileSync(path));
   try { readSave(bytes); } catch { return null; }
-  return { sha1: sha1(bytes), bytes };
+  const on = store.getSetting("save.mirror") === "on" ? null : newestOf(cfg, store, gameOf(bytes));
+  return on ? { sha1: sha1(on.bytes), bytes: on.bytes } : { sha1: sha1(bytes), bytes };
 }
 const hostOf = (cfg: Config): Host => ({ edition: cfg.edition, save: fileSave(cfg.savePath, cfg) });
 // C-261: what each SYNC brought, numbered -- so a page that did not ask for the SYNC (the site, while the watcher or the
@@ -5396,11 +5418,16 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           if (!bytes || bytes.length < 0x10000) return send(res, 400, { error: "a mirror is {b64}, a whole save" });
           const from = phone?.name ?? "this machine";
           try {
-            const id = putMirror(cfg, store, bytes, typeof b.base === "string" ? b.base : undefined);
-            recordSave(cfg, bytes, "game", from);                                  // C-364
+            const id = putMirror(cfg, store, bytes, typeof b.base === "string" ? b.base : undefined, b.chosen === true);
+            if (b.chosen === true) recordSave(cfg, bytes, "back", from, "the player chose this device's save");   // C-838: the trail goes on from here
+            else recordSave(cfg, bytes, "game", from);                             // C-364
             return send(res, 200, { sha1: id });
           } catch (e) {
             if (e instanceof OtherGame) { recordSave(cfg, bytes, "set-aside", from, e.message); return send(res, 409, { error: e.message }); }
+            if (e instanceof OlderSave) {
+              recordSave(cfg, bytes, "set-aside", from, e.message);
+              return send(res, 409, { error: e.message, code: "older", yours: e.yours, newest: e.newest });
+            }
             return send(res, 400, { error: `not a save: ${(e as Error).message}` });
           }
         }

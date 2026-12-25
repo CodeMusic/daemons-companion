@@ -231,7 +231,9 @@ Standing standing(const std::string &playing, const Bytes &mine) {
     bool has = false;
     for (JsonObject g : d["games"].as<JsonArray>()) if (s.placed == (g["game"] | "")) has = true;
     if (has && holds(s.placed, its) != 200) return Standing{};
-    if (has && alike(mine, its)) return s;
+    // one trainer's release and testing saves look alike: silently one only when they are the same save, or the same kind
+    const std::string theirs = sha1Hex(its);
+    if (has && alike(mine, its) && (testingKey(playing) == testingKey(s.placed) || sha1Hex(mine) == theirs || agreed() == theirs)) return s;
     s = Standing{};                                       // another adventure than the hub's: its place is asked by itself
     if (current == Mode::Send) { s.what = Standing::Ask; s.of = Standing::Device; }
     return s;

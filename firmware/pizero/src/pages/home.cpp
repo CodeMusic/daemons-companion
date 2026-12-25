@@ -355,8 +355,8 @@ struct Home : Page {
       canvas.fillRoundRect(10, oy + 18, hal::W - 20, 132, 4, rgb(0x10, 0x12, 0x18));
       canvas.drawRoundRect(10, oy + 18, hal::W - 20, 132, 4, day);
       canvas.setTextColor(TFT_WHITE);
-      wrap(which && of == mirror::Standing::Hub ? "The hub's save is another adventure than this device's. Which game is the HUB'S save from?"
-           : which && of == mirror::Standing::Device ? "This device's save is another adventure than the hub's. Which game is THIS DEVICE'S save from?"
+      wrap(which && of == mirror::Standing::Hub ? "The hub's save is not the same as this device's. Which game is the HUB'S save from?"
+           : which && of == mirror::Standing::Device ? "This device's save is not the same as the hub's. Which game is THIS DEVICE'S save from?"
            : which ? "Each game keeps its own save now. Which game is your save from? The others start new."
            : two.apart ? "This device and the hub each have a different adventure in this game. Which should it hold? The other is kept."
                  : "This device and the hub have different saves of this game. Which do you go on from? The other is kept.",

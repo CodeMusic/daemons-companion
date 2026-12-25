@@ -1,27 +1,33 @@
 // The game's save on this device, and the companion's mirror of it (C-753: out of screens/game/Game.tsx).
 import { Directory, File, Paths } from "expo-file-system";
+import { type GameId, isTesting } from "../../server/src/game/games";
 import { sha1 } from "../../server/src/game/hash";
+import { readSave } from "../../server/src/game/save/reader";
 import { behind, mirrorChoice, savePoint, type SavePoint } from "../../server/src/game/mirror";
 import { ALONE, api, TOKEN } from "../platform/net";
+import { agreedFile, inGame, placed, playingKey, put, putSave, saveFile, settlePlace } from "./slots";   // C-837
+export { gameDir, saveFile } from "./slots";
 
-// the folder the game's own page and its ROM are in, which the page may read
-export const gameDir = () => new Directory(Paths.document, "game");
-// the page the game plays in, written beside the ROM: its address
-export function writePage(html: string): string {
-  const f = new File(gameDir(), "play.html");
-  if (!f.exists) f.create();
-  f.write(html);
+// the page the game plays in, written beside the ROM: its address. Each game's page asks for its own ROM by its own name,
+// so nothing EmulatorJS keeps by itself is shared between two games (C-837)
+export function writePage(html: string, game: GameId): string {
+  const f = inGame("play.html");
+  put(f, html.replace('EJS_gameUrl = "daemons.gba"', `EJS_gameUrl = "${game}.gba"`).replace('EJS_gameName = "daemons"', `EJS_gameName = "daemons-${game}"`));
   return f.uri;
 }
 
-export const saveFile = () => new File(Paths.document, "daemons.sav");
 // C-188: paired with a companion (the Mac, the hub), the device's save is the real one and the companion keeps a mirror
 // of it. `agreed` is the save both last held, so a SYNC the companion wrote since is taken back only while the device's
 // save has not moved; when only the device's moved, it goes out (C-384); when both moved, the truth decides (C-365).
 export const paired = () => !ALONE && !!TOKEN;
-const agreedFile = () => new File(new Directory(Paths.document, "game"), "mirror.json");
+// C-837: every word to the companion names the game playing here, once the one save has its place; before that, none is
+// named and the companion's one save is meant, as an older app means it
+const named = () => { const game = placed() && playingKey(); return game ? { game } : {}; };
+const mirrorAt = () => { const { game } = named(); return `/api/save/mirror${game ? `?game=${game}` : ""}`; };
+// true when the game playing here is the one the companion follows: only its saves are SYNCed
+export const followed = () => { const p = placed(); return !p || p.follow === playingKey(); };
 export function agreed(): string { try { const f = agreedFile(); return f.exists ? String(JSON.parse(f.textSync()).sha1 ?? "") : ""; } catch { return ""; } }
-function agree(s: string) { try { const f = agreedFile(); if (!f.exists) f.create(); f.write(JSON.stringify({ sha1: s })); } catch { /* asked again next time */ } }
+function agree(s: string) { try { put(agreedFile(), JSON.stringify({ sha1: s })); } catch { /* asked again next time */ } }
 // C-215: the companion refuses to mirror another game (a new game begun here, a testing build's): the device can keep it
 // there as a save of its own instead, and once told to, keeps it each time it saves. `refused` hears the first refusal.
 const keptFile = () => new File(new Directory(Paths.document, "game"), "kept.json");
@@ -38,14 +44,13 @@ export const twoSaves = () => open;
 export function onTwoSaves(h: (t: TwoSaves | null) => void) { hearers.add(h); return () => { hearers.delete(h); }; }
 // The companion's, onto this device -- this device's own in the companion's trail first, or it is not replaced
 export async function takeTheirs() {
-  const m = await api<{ sha1: string; b64: string }>("/api/save/mirror"), f = saveFile();
-  if (f.exists) await api("/api/saves/history", { b64: b64Of(f.bytesSync()), note: "this device's own: the player chose the companion's" });
-  else f.create();
-  f.write(bytesOf(m.b64)); agree(m.sha1); ask(null);
+  const m = await api<{ sha1: string; b64: string }>(mirrorAt()), f = saveFile();
+  if (f.exists) await api("/api/saves/history", { b64: b64Of(f.bytesSync()), note: "this device's own: the player chose the companion's", ...named() });
+  putSave(bytesOf(m.b64)); agree(m.sha1); ask(null);
 }
 // This device's, to the companion, which keeps its own in the trail
 export async function sendMine() {
-  const got = (await api<{ sha1?: unknown }>("/api/save/mirror", { b64: b64Of(saveFile().bytesSync()), chosen: true }))?.sha1;
+  const got = (await api<{ sha1?: unknown }>("/api/save/mirror", { b64: b64Of(saveFile().bytesSync()), chosen: true, ...named() }))?.sha1;
   if (typeof got !== "string" || !/^[0-9a-f]{40}$/.test(got)) throw new Error("The companion did not answer. Try again.");   // DRAFT
   agree(got); ask(null);
 }
@@ -55,7 +60,7 @@ export async function mirrorOut(b64: string, refused?: (b64: string, why: string
   try {
     // C-364 (2026-11-30): only a companion naming the save it now holds took it -- an answer without one (a relay
     // answering for a companion it could not reach) said "Sent" while the hub never saw the save
-    const got = (await api<{ sha1?: unknown }>("/api/save/mirror", { b64, base: agreed() || undefined }))?.sha1;
+    const got = (await api<{ sha1?: unknown }>("/api/save/mirror", { b64, base: agreed() || undefined, ...named() }))?.sha1;
     if (typeof got !== "string" || !/^[0-9a-f]{40}$/.test(got)) return false;
     agree(got); return true;
   }
@@ -63,7 +68,7 @@ export async function mirrorOut(b64: string, refused?: (b64: string, why: string
     const why = (e as Error).message;
     if ((e as { code?: string }).code === "older") {     // C-838: behind the furthest the companion knows
       const mine = savePoint(bytesOf(b64));
-      try { const theirs = savePoint(bytesOf((await api<{ b64: string }>("/api/save/mirror")).b64)); if (mine && theirs) ask({ mine, theirs }); } catch { /* away again: asked at the next save */ }
+      try { const theirs = savePoint(bytesOf((await api<{ b64: string }>(mirrorAt())).b64)); if (mine && theirs) ask({ mine, theirs }); } catch { /* away again: asked at the next save */ }
       return false;
     }
     if (!/another game/.test(why)) return false;
@@ -92,7 +97,7 @@ export async function sendSaveNow(): Promise<string> {
 export async function mirrorIn() {
   if (!paired() || open) return;
   try {
-    const m = await api<{ sha1: string; b64: string; truth?: "companion" | "device" }>("/api/save/mirror");
+    const m = await api<{ sha1: string; b64: string; truth?: "companion" | "device" }>(mirrorAt());
     const f = saveFile(), mine = f.exists ? sha1(f.bytesSync()) : "", last = agreed();
     const choice = mirrorChoice(m.sha1, mine, last, m.truth ?? "device");   // an older companion: the device's, as it was
     if (choice === "same") agree(m.sha1);
@@ -101,10 +106,62 @@ export async function mirrorIn() {
     if (mineAt && theirsAt && behind(theirsAt, mineAt)) return ask({ mine: mineAt, theirs: theirsAt });
     // C-365: both moved and the companion's is the truth -- this device's own goes into the companion's trail first
     // (C-364, THE ENGINE ROOM's SAVES), and only once it is safely there is it replaced
-    if (choice === "replace") await api("/api/saves/history", { b64: b64Of(f.bytesSync()), note: "this device's own, replaced by the companion's" });
-    if (choice === "take" || choice === "replace") { if (!f.exists) f.create(); f.write(bytesOf(m.b64)); agree(m.sha1); }
+    if (choice === "replace") await api("/api/saves/history", { b64: b64Of(f.bytesSync()), note: "this device's own, replaced by the companion's", ...named() });
+    if (choice === "take" || choice === "replace") { putSave(bytesOf(m.b64)); agree(m.sha1); }
   } catch { /* no mirror yet, or the companion away: the device's save as it is */ }
 }
+
+// ---- C-837: the one save, given its place among the four ------------------------------------------------------------------
+type Games = { placed: GameId | null; followed: GameId | null; games: { game: GameId; name: string; playTime: string; marks: number }[] };
+export type Moving = { state: "ready" | "one" } | { state: "ask"; save: SavePoint | null; game: GameId };
+// Where this device is: "ready", each game has its own save; "ask", the player says which game the one save is of; "one",
+// one save as before (the companion away, or older than this). Never looked at while a game runs: only on the title.
+export async function moving(): Promise<Moving> {
+  const game = playingKey(), here = placed();
+  if (!game) return { state: "one" };
+  const mine = saveFile().exists ? savePoint(saveFile().bytesSync()) : null;
+  if (ALONE || !paired()) {
+    if (here) return { state: "ready" };
+    if (saveFile().exists) return { state: "ask", save: mine, game };
+    settlePlace({ placed: game, follow: release(game) });
+    return { state: "ready" };
+  }
+  try {
+    const g = await api<Games>("/api/save/games");
+    if (!g || !("placed" in g)) return { state: here ? "ready" : "one" };
+    if (g.placed && g.followed) { settlePlace({ placed: g.placed, follow: g.followed }); return { state: "ready" }; }
+    if (here) { await place(here.placed, here.follow); return { state: "ready" }; }      // hosted alone before, and answered there
+    let theirs: SavePoint | null = null;
+    try { theirs = savePoint(bytesOf((await api<{ b64: string }>("/api/save/mirror")).b64)); } catch { /* it has none */ }
+    if (mine || theirs) return { state: "ask", save: mine && theirs ? (behind(mine, theirs) ? theirs : mine) : mine ?? theirs, game };
+    await place(game);
+    return { state: "ready" };
+  } catch { return { state: here ? "ready" : "one" }; }
+}
+const release = (g: GameId): GameId => g.replace("-testing", "") as GameId;
+// The player's answer. Another device's may have come first: then that one stands, and this says so ("" when it is this one)
+export async function place(game: GameId, follow: GameId = release(game)): Promise<string> {
+  if (ALONE || !paired()) {
+    const f = saveFile(), out = isTesting(game) && f.exists ? readSave(f.bytesSync()).party.filter((d) => d.away).map((d) => d.nickname) : [];
+    if (out.length) throw new Error(`${out.join(", ")} must come home first.`);   // DRAFT
+    settlePlace({ placed: game, follow });
+    return "";
+  }
+  try {
+    const g = await api<Games>("/api/save/games/place", { game, follow });
+    if (!isGameAnswer(g)) throw new Error("The companion did not answer. Try again.");   // DRAFT
+    settlePlace({ placed: g.placed!, follow: g.followed! });
+    return "";
+  } catch (e) {
+    if ((e as { code?: string }).code !== "placed") throw e;
+    const g = await api<Games>("/api/save/games");
+    if (!isGameAnswer(g)) throw e;
+    settlePlace({ placed: g.placed!, follow: g.followed! });
+    return `Another device already said: that save is ${titleOf(g.placed!)}.`;   // DRAFT
+  }
+}
+const isGameAnswer = (g: Games | null) => !!g?.placed && !!g.followed;
+export const titleOf = (g: GameId) => `${g.startsWith("content") ? "CONTENT" : "CONTEXT"}${isTesting(g) ? " TESTING" : ""}`;
 
 export function bytesOf(b64: string) {
   const s = atob(b64), u = new Uint8Array(s.length);

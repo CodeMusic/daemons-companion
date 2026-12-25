@@ -1,4 +1,4 @@
-// C-838: the app's own code (app/game/save.ts) as a device, against a companion: what is taken, and what is asked.
+// C-838, C-837: the app's own code (app/game/save.ts) as a device, against a companion: what is taken, and what is asked.
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AddressInfo } from "node:net";
 import { mkdtempSync } from "node:fs";
@@ -15,12 +15,13 @@ const DISK = vi.hoisted(() => new Map<string, Uint8Array | string>());
 const NET = vi.hoisted(() => ({ base: "" }));
 vi.mock("../../app/node_modules/expo-file-system", () => {
   const path = (a: any[]) => a.map((x) => (typeof x === "string" ? x : x.uri)).join("/");
-  class Directory { uri: string; constructor(...a: any[]) { this.uri = path(a); } }
+  class Directory { uri: string; exists = true; constructor(...a: any[]) { this.uri = path(a); } create() {} }
   class File { uri: string; constructor(...a: any[]) { this.uri = path(a); }
     get exists() { return DISK.has(this.uri); } create() { DISK.set(this.uri, ""); } write(b: any) { DISK.set(this.uri, b); }
-    bytesSync() { return DISK.get(this.uri) as Uint8Array; } textSync() { return DISK.get(this.uri) as string; } }
+    bytesSync() { return DISK.get(this.uri) as Uint8Array; } textSync() { return DISK.get(this.uri) as string; } delete() { DISK.delete(this.uri); } }
   return { Directory, File, Paths: { document: "doc" } };
 });
+vi.mock("../../app/node_modules/expo-document-picker", () => ({}));
 vi.mock("../../app/platform/net", async () => {
   const { refusal } = await import(/* @vite-ignore */ new URL("../../app/platform/refused.ts", import.meta.url).pathname);
   return { ALONE: false, TOKEN: "t", api: async (p: string, b?: unknown) => {
@@ -97,5 +98,77 @@ describe("a device and the companion, one save behind the other (C-838)", () => 
     await send(at(23, 49), { chosen: true });
     await s.mirrorIn(); expect(mine()).toBe(sha(at(23, 49)));
     expect(savePoint(at(23, 49))?.count).toBe(23);
+  });
+
+  // ---- C-837: several games on one device --------------------------------------------------------------------------
+  const slots = () => import(/* @vite-ignore */ new URL("../../app/game/slots.ts", import.meta.url).pathname) as Promise<any>;
+  const hold = (...games: string[]) => { for (const g of games) { DISK.set(`doc/game/${g}.gba`, new Uint8Array(4)); DISK.set(`doc/game/${g}.json`, JSON.stringify({ edition: g.startsWith("content") ? "CONTENT" : "CONTEXT", testing: g.endsWith("testing") })); } };
+  const own = (g: string) => { const b = DISK.get(`doc/saves/${g}.sav`); return b ? sha(b as Uint8Array) : null; };
+  // the devices share the test's one mocked net; each has its own disk, swapped in for its turn
+  const disks: Record<string, Map<string, Uint8Array | string>> = {};
+  const as = async (name: string) => { for (const d of Object.values(disks)) if (d.size === 0) d.clear(); const cur = (as as any).now as string | undefined;
+    if (cur) disks[cur] = new Map(DISK); DISK.clear(); for (const [k, v] of disks[name] ?? []) DISK.set(k, v); (as as any).now = name; vi.resetModules(); return { s: await load(), k: await slots() }; };
+  beforeEach(() => { for (const k of Object.keys(disks)) delete disks[k]; (as as any).now = undefined; });
+
+  it("asks which game the one save is of, copies it there, and leaves the old file", async () => {
+    await send(at(6, 20)); hold("context"); put(at(6, 20));
+    const s = await load(), k = await slots();
+    expect(await s.moving()).toMatchObject({ state: "ask", save: { playTime: "0:20" } });
+    expect(k.saveFile("context").uri).toBe("doc/daemons.sav");       // until it is said, the one save
+    expect(await s.place("context")).toBe("");
+    expect(own("context")).toBe(sha(at(6, 20))); expect(mine()).toBe(sha(at(6, 20)));
+    expect(await s.moving()).toEqual({ state: "ready" });
+  });
+  it("stopped after the copy and before the answer is written, it is asked again and nothing is lost", async () => {
+    hold("context"); put(at(6, 20)); DISK.set("doc/saves/context.sav", at(6, 20));
+    await send(at(6, 20));
+    const s = await load();
+    expect((await s.moving()).state).toBe("ask"); await s.place("context");
+    expect(own("context")).toBe(sha(at(6, 20)));
+  });
+  it("two devices, two games, played in turn and away: each save ends where it was last played", async () => {
+    await send(at(6, 20));
+    let d = await as("one"); hold("content", "context"); put(at(6, 20)); await d.s.place("context");
+    d.k.choosePlaying("context"); d.k.putSave(at(7, 30)); expect(await d.s.mirrorOut(d.s.b64Of(at(7, 30)))).toBe(true);
+    d = await as("two"); hold("content", "context"); expect((await d.s.moving()).state).toBe("ready");
+    d.k.choosePlaying("content"); await d.s.mirrorIn(); expect(own("content")).toBeNull();
+    d.k.putSave(at(1, 2)); expect(await d.s.mirrorOut(d.s.b64Of(at(1, 2)))).toBe(true); expect(d.s.followed()).toBe(false);
+    d.k.choosePlaying("context"); await d.s.mirrorIn(); expect(own("context")).toBe(sha(at(7, 30)));
+    d.k.putSave(at(8, 45));                                    // away: saved, never sent
+    d = await as("one"); d.k.choosePlaying("content"); await d.s.mirrorIn();
+    expect(own("content")).toBe(sha(at(1, 2))); expect(own("context")).toBe(sha(at(7, 30)));
+    d = await as("two"); await d.s.mirrorIn(); expect(own("context")).toBe(sha(at(8, 45)));
+    expect(await d.s.mirrorOut(d.s.b64Of(at(8, 45)))).toBe(true);
+    d = await as("one"); d.k.choosePlaying("context"); await d.s.mirrorIn(); expect(own("context")).toBe(sha(at(8, 45)));
+  });
+  it("the second device to answer is told which answer stands", async () => {
+    await send(at(6, 20));
+    let d = await as("one"); hold("context"); await d.s.place("context");
+    d = await as("two"); hold("content"); put(at(6, 20));
+    expect(await d.s.place("content")).toMatch(/CONTEXT/); expect(own("context")).toBe(sha(at(6, 20))); expect(own("content")).toBeNull();
+  });
+  it("away from the companion, or with an older one, the one save goes on as before", async () => {
+    hold("context"); put(at(6, 20));
+    const s = await load(), base = NET.base; NET.base = "http://127.0.0.1:1";
+    expect((await s.moving()).state).toBe("one"); NET.base = base; expect(mine()).toBe(sha(at(6, 20)));
+  });
+  it("a testing game starts from a copy only where it has no save, and never the other way", async () => {
+    await send(at(6, 20)); hold("context", "context-testing"); put(at(6, 20));
+    const s = await load(), k = await slots(); await s.place("context");
+    expect(k.copyToTesting("context")).toBe(false);
+    expect(k.copyToTesting("context-testing")).toBe(true); expect(own("context-testing")).toBe(sha(at(6, 20)));
+    k.choosePlaying("context-testing"); k.putSave(at(9, 99));
+    expect(k.copyToTesting("context-testing")).toBe(false); expect(own("context")).toBe(sha(at(6, 20)));
+  });
+  it("an app from before keeps its game and its ROM: both moved to their own places, the save untouched", async () => {
+    const rom = new Uint8Array([1, 2, 3]); put(at(6, 20));
+    DISK.set("doc/game/daemons.gba", rom); DISK.set("doc/game/original.gba", new Uint8Array([9]));
+    DISK.set("doc/game/game.json", JSON.stringify({ edition: "CONTEXT", release: "1", sha1: "x", from: "LeafGreen.gba", at: "" }));
+    const r = await import(/* @vite-ignore */ new URL("../../app/game/rom.ts", import.meta.url).pathname) as any;
+    expect(r.heldGame()).toMatchObject({ edition: "CONTEXT", from: "LeafGreen.gba" });
+    expect(DISK.get("doc/game/context.gba")).toBe(rom); expect(DISK.has("doc/game/daemons.gba")).toBe(false);
+    expect(r.hasOriginal("CONTEXT")).toBe(true); expect(r.hasOriginal("CONTENT")).toBe(false);
+    hold("content"); expect(r.heldGames()).toHaveLength(2); expect(r.heldGame().edition).toBe("CONTEXT");
+    expect(mine()).toBe(sha(at(6, 20)));
   });
 });

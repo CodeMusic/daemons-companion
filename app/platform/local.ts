@@ -3,6 +3,8 @@
 // (server/src/core.ts and routes.ts -- the same code the server runs) over the phone's own SQLite, and a COPY of the
 // save Delta shared through Files, kept in the app's documents. SYNC writes that copy (the one before it kept beside
 // it), and the phone hands it back to Delta through the share sheet. Delta's own save is never touched.
+import { editionOf } from "../../server/src/game/games";   // C-837
+import { followedSave, placed, putSave } from "../game/slots";
 import { journalOf, writeChapter, writeSigns } from "../../server/src/lifemanagement/journal";   // C-298; C-356
 import { GATE } from "../game/gate";
 import * as SQLite from "expo-sqlite";
@@ -46,7 +48,8 @@ let STORE: Store | null = null;
 const store = () => (STORE ??= new Store(phoneDb()));
 
 // The save: a copy, in the app's documents. Writing keeps the one before it in save-backups/ first.
-const saveFile = () => new File(Paths.document, "daemons.sav");
+// C-837: the followed game's, once each game has its own
+const saveFile = () => followedSave();
 function put(f: File, bytes: Uint8Array) { if (!f.exists) f.create(); f.write(bytes); }
 const phoneSave: SaveFile = {
   read: () => { const f = saveFile(); return f.exists ? f.bytesSync() : null; },
@@ -59,7 +62,7 @@ const phoneSave: SaveFile = {
       backup = `daemons.sav.${now.toISOString().replace(/[:.]/g, "-")}`;
       put(new File(dir, backup), f.bytesSync());
     }
-    put(f, bytes);
+    putSave(bytes, placed()?.follow ?? null);
     return backup;
   },
 };
@@ -148,7 +151,7 @@ export function dropCopy() {
   try { SQLite.deleteDatabaseSync(COPY_DB); } catch { /* there was none */ }
   try { if (copyMark().exists) copyMark().delete(); } catch { /* there was none */ }
 }
-export function edition(): Edition { return store().getSetting("phone.edition") === "CONTEXT" ? "CONTEXT" : "CONTENT"; }
+export function edition(): Edition { const p = placed(); if (p) return editionOf(p.follow); return store().getSetting("phone.edition") === "CONTEXT" ? "CONTEXT" : "CONTENT"; }
 export function setEdition(e: Edition) { store().setSetting("phone.edition", e); }
 const host = (): Host => ({ edition: edition(), save: phoneSave });
 

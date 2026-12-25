@@ -17,14 +17,17 @@ import { Text, XStack, YStack } from "../../shared/pad/controls";
 import { sayGame } from "../../shared/pad/game";   // C-696
 import { LAYER } from "../../shared/pad/layer";
 import { atLaunch, PAD_READY, useHandheld } from "../../state/padmode";
-import { freshPatches, heldGame, makeGame, makeTestingBuild, testingBuilds, updateFor, updateGame, type Game, type Step } from "../../game/rom";
+import { freshPatches, hasOriginal, heldGame, heldGames, keyOf, makeGame, makeTestingBuild, testingBuilds, updateFor, updateGame, type Game, type Step } from "../../game/rom";
 import { GATE } from "../../game/gate";
 import { PAGE } from "../../game/page";
-import { agreed, b64Of, bytesOf, gameDir, keepHere, keepThere, mirrorIn, mirrorOut, onTwoSaves, paired, saveFile, twoSaves, sendMine, takeTheirs, writePage } from "../../game/save";
+import { agreed, b64Of, bytesOf, followed, gameDir, keepHere, keepThere, mirrorIn, mirrorOut, moving, onTwoSaves, paired, place, titleOf, saveFile, twoSaves, sendMine, takeTheirs, writePage } from "../../game/save";
 import { ALONE, api, LOCAL } from "../../platform/net";
 import { reportInPlay, type Reporting } from "../../game/inplay";   // C-493
 import { Platform } from "react-native";
+import { choosePlaying, copyToTesting, placed, putSave, saveFile as saveOf } from "../../game/slots";   // C-837
+import { type GameId, GAMES, editionOf, gameId4, isTesting } from "../../../server/src/game/games";
 import { sha1 } from "../../../server/src/game/hash";
+import { savePoint } from "../../../server/src/game/mirror";
 import { applyPlan, livePlan } from "../../../server/src/game/live";       // C-261
 import { heardSync } from "../../shared/ui/received";
 import PAD from "../../modules/daemons-pad";                              // C-263
@@ -69,6 +72,9 @@ export function GameView({ active, ink, onSaved, muted = false, held: waiting = 
   // the title (GameTitle.tsx): GAME opens on it, and PLAY starts the emulator -- once a session; leaving the tab and
   // coming back finds the game where it was
   const [playing, setPlaying] = useState(() => atLaunch() === "game" && !!heldGame() && saveFile().exists);   // C-696: AT LAUNCH: GAME, past the title when there is a save
+  const [picking, setPicking] = useState(false);          // C-837: GAMES, the list of what this device can play
+  const [asking, setAsking] = useState<{ said: string } | null>(null);   // C-837: which game is the one save of
+  const [placeSaid, setPlaceSaid] = useState("");
   const [linking, setLinking] = useState(false);          // C-221: THE LINK CABLE, the hub running both games
   const lowPower = useLowPowerMode();                     // C-258
   // C-263: a controller held -- the app hears it come and go (and its buttons), and the game takes the controller's
@@ -114,8 +120,30 @@ export function GameView({ active, ink, onSaved, muted = false, held: waiting = 
 
   useEffect(() => {                                       // the page beside the ROM
     if (!game) return;
-    setPage(writePage(PAGE));
+    setPage(writePage(PAGE, keyOf(game)));
   }, [game]);
+  // C-837: on the title, never while a game runs -- each game given its own save, once it is known which the one save is of
+  const look = async () => {
+    const m = await moving();
+    setAsking(m.state === "ask" ? { said: m.save ? `Your save: ${m.save.playTime} played${m.save.place ? `, ${m.save.place}` : ""}.` : "" } : null);
+  };
+  useEffect(() => { if (game && active && !playing) void look(); }, [game?.sha1, active, playing]);
+  const answer = async (g: GameId) => {
+    setPlaceSaid("One moment...");
+    try { setPlaceSaid(await place(g)); setAsking(null); } catch (e) { setPlaceSaid((e as Error).message); }
+  };
+  const showing = (g: Game) => { started.current = false; if (followed()) LOCAL?.setEdition(g.edition); setGame(g); };   // the page reloads, with that game's save
+  // One of the four chosen: played if it is here, a testing build made first when there is none yet or a newer one is out
+  const pick = async (g: GameId) => {
+    if (step) return;
+    setError("");
+    try {
+      const here = heldGame(g);
+      if (isTesting(g) && testing && here?.release !== testing) showing(await makeTestingBuild(editionOf(g), setStep));
+      else if (here) { choosePlaying(g); showing(here); }
+      setPicking(false);
+    } catch (e) { setError((e as Error).message); } finally { setStep(null); }
+  };
   const handed = useRef<(() => void) | null>(null);       // waiting on the save the game hands over on leaving
   // C-261: a word to the page and its answer, by id (a snapshot of the game, the game put back)
   const asks = useRef(new Map<string, (m: any) => void>());
@@ -166,11 +194,12 @@ export function GameView({ active, ink, onSaved, muted = false, held: waiting = 
   // first), and only a save the companion holds: the phone's own, or, paired, the mirror that just took it
   const syncing = useRef(false), again = useRef(false);
   const autoSync = async () => {
+    if (!followed()) return;                              // C-837: only the followed game is SYNCed
     if (syncing.current) { again.current = true; return; }
     syncing.current = true;
     try {
       const p = await api<{ thisGame: boolean | null }>("/api/profile");
-      if (p.thisGame === true) { const r = await api<any>("/api/sync", {}); heardSync(r); onSaved?.(); }
+      if (p.thisGame === true && followed()) { const r = await api<any>("/api/sync", {}); heardSync(r); onSaved?.(); }
     } catch { /* the companion away, or no save it follows: SYNC by hand says why */ }
     finally { syncing.current = false; if (again.current) { again.current = false; autoSync(); } }
   };
@@ -208,24 +237,15 @@ export function GameView({ active, ink, onSaved, muted = false, held: waiting = 
     setError("");
     try {
       const g = await makeGame(setStep);
-      if (g) { LOCAL?.setEdition(g.edition); setGame(g); }      // the companion keeps the game's edition
+      if (g) { showing(g); setPicking(false); }
     } catch (e) { setError((e as Error).message); } finally { setStep(null); }
   };
   const renew = async () => {
     setError("");
     try {
-      if (started.current) { web.current?.injectJavaScript("window.pauseGame(); true;"); await new Promise((r) => setTimeout(r, 800)); }
+      if (started.current) await toTitle();                 // its save taken out first
       const g = update?.needs === "ready" ? await updateGame(setStep) : await makeGame(setStep);
-      if (g) { started.current = false; LOCAL?.setEdition(g.edition); setGame(g); }   // the page reloads; the save goes back in
-    } catch (e) { setError((e as Error).message); } finally { setStep(null); }
-  };
-  // C-216: to the TESTING BUILD, or back to the release -- the same save goes in either way
-  const swap = async (toTesting: boolean) => {
-    setError("");
-    try {
-      if (started.current) { web.current?.injectJavaScript("window.pauseGame(); true;"); await new Promise((r) => setTimeout(r, 800)); }
-      const g = toTesting ? await makeTestingBuild(setStep) : await updateGame(setStep);
-      started.current = false; LOCAL?.setEdition(g.edition); setGame(g);
+      if (g) showing(g);
     } catch (e) { setError((e as Error).message); } finally { setStep(null); }
   };
   const heard = (data: string) => {
@@ -254,7 +274,7 @@ export function GameView({ active, ink, onSaved, muted = false, held: waiting = 
       }
       const f = saveFile(), bytes = bytesOf(m.b64);
       const whole = bytes.length >= 0x10000;                // a whole save, never a blank start
-      if (whole) { if (!f.exists) f.create(); f.write(bytes); given.current = m.b64; onSaved?.(); }   // C-189: read beside the game
+      if (whole) { putSave(bytes); given.current = m.b64; onSaved?.(); }   // C-189: read beside the game
       // C-188: to the paired companion's mirror -- and a SYNC waiting on the game's save waits for that too
       (whole ? mirrorOut(m.b64, onRefused) : Promise.resolve(false)).then((mirrored) => {
         if (whole && m.why === "saved" && (ALONE || mirrored)) autoSync();   // C-261
@@ -291,21 +311,43 @@ export function GameView({ active, ink, onSaved, muted = false, held: waiting = 
       <LinkView edition={game.edition} onBack={() => setLinking(false)} />
     </YStack>
   );
+  // C-837: every word DRAFT
+  const apart = !!placed(), titled = (choices: TitleChoice[], said: string, edition = game.edition) => (
+    <YStack flex={active ? 1 : undefined} display={active ? "flex" : "none"}>
+      <GameTitle key={choices[0]?.key} edition={edition} choices={choices} said={said} />
+      <HowToOverlay playing={false} />
+    </YStack>
+  );
+  if (!playing && asking) return titled([
+    ...GAMES.map((g) => ({ key: `ask-${g}`, label: titleOf(g), note: isTesting(g) ? "the DEBUG build" : g === "content" ? "made from FireRed" : "made from LeafGreen", onPick: () => { void answer(g); } })),
+  ], placeSaid || `Each game keeps its own save now. Which game is your save from? The others start new. ${asking.said}`);
+  if (!playing && picking) {
+    const held = heldGames().map(keyOf), follow = placed()?.follow;
+    const rows = GAMES.filter((g) => held.includes(g) || (isTesting(g) && testing && hasOriginal(editionOf(g)))).flatMap((g): TitleChoice[] => {
+      const f = saveOf(g), at = f.exists ? savePoint(f.bytesSync()) : null;
+      const note = [!held.includes(g) ? "not made yet" : apart ? (at ? `${at.playTime} played${at.place ? `, ${at.place}` : ""}` : "no save yet") : null,
+                    g === follow ? "your companion's game" : null, g === keyOf(game) ? "playing here" : null].filter(Boolean).join(" · ");
+      const copy = apart && isTesting(g) && held.includes(g) && !f.exists && saveOf(gameId4(editionOf(g))).exists;
+      return [{ key: g, label: titleOf(g), note, onPick: () => { void pick(g); } },
+              ...(copy ? [{ key: `copy-${g}`, label: "  START FROM A COPY", note: `of ${titleOf(gameId4(editionOf(g)))}'s save; nothing goes back`,
+                            onPick: () => { void (async () => { choosePlaying(g); await mirrorIn(); copyToTesting(g); await pick(g); })(); } }] : [])];
+    });
+    return titled([...rows, { key: "add", label: "ADD A ROM", note: "FireRed for CONTENT, LeafGreen for CONTEXT", onPick: () => { if (!step) bring(); } },
+                   { key: "back", label: "BACK", onPick: () => setPicking(false) }], error || (step ? STEPS[step] : ""));
+  }
   if (!playing) {
     const choices: TitleChoice[] = [
-      { key: "play", label: "PLAY", note: game.testing ? `the TESTING BUILD, v${game.release}` : `v${game.release}`, onPick: () => setPlaying(true) },
+      { key: "play", label: "PLAY", note: game.testing ? `${game.edition}, the TESTING BUILD, v${game.release}` : `${game.edition}, v${game.release}`, onPick: () => setPlaying(true) },
       { key: "how", label: "HOW TO PLAY", note: "MICRO-START, QUICK-START, the USER MANUAL", onPick: () => openHowTo() },   // C-264 (DRAFT)
       ...(update ? [{ key: "update", label: "UPDATE", note: step ? STEPS[step] : update.needs === "ready" ? `v${update.release} is out -- your save comes with it`
                                                                     : `v${update.release} is out -- choose your FireRed or LeafGreen again`,
                       onPick: () => { if (!step) renew(); } }] : []),
-      ...(game.testing ? [{ key: "release", label: "THE RELEASE", note: step ? STEPS[step] : "back from the TESTING BUILD", onPick: () => { if (!step) swap(false); } }]
-        : testing ? [{ key: "debug", label: "DEBUG", note: step ? STEPS[step] : `the TESTING BUILD, v${testing}, with its DEBUG menu`, onPick: () => { if (!step) swap(true); } }] : []),
+      { key: "games", label: "GAMES", note: apart ? "CONTENT and CONTEXT, each with its own save" : "CONTENT and CONTEXT", onPick: () => setPicking(true) },   // C-837 (DRAFT)
       ...(paired() ? [{ key: "link", label: "LINK CABLE", note: "trade with another player, both games on the companion", onPick: () => setLinking(true) }] : []),   // C-221 (DRAFT)
-      { key: "another", label: "ANOTHER GAME", note: "FireRed for CONTENT, LeafGreen for CONTEXT", onPick: () => { if (!step) bring(); } },
     ];
     return (
       <YStack flex={active ? 1 : undefined} display={active ? "flex" : "none"}>
-        <GameTitle edition={game.edition} choices={choices} said={error || (step ? STEPS[step] : "")} />
+        <GameTitle edition={game.edition} choices={choices} said={error || (step ? STEPS[step] : placeSaid)} />
         <HowToOverlay playing={false} />
       </YStack>
     );
@@ -320,11 +362,8 @@ export function GameView({ active, ink, onSaved, muted = false, held: waiting = 
           {step ? null : <Action label={update.needs === "ready" ? "Update" : "Choose"} ink={ink} onPress={renew} />}
         </XStack>
       ) : null}
-      {game.testing || testing ? (                            /* C-216 (DRAFT) */
-        <XStack padding={8} gap={10} alignItems="center" backgroundColor="$color3">
-          <YStack flex={1}><Small>{step ? STEPS[step] : game.testing ? `TESTING BUILD (v${game.release}): the DEBUG build, with its DEBUG menu.` : `A TESTING BUILD is on the companion (v${testing}).`}  DRAFT</Small></YStack>
-          {step ? null : <Action label={game.testing ? "Back to the release" : "Play it"} ink={ink} onPress={() => swap(!game.testing)} />}
-        </XStack>
+      {game.testing ? (                                       /* C-216 (DRAFT) */
+        <XStack padding={8} backgroundColor="$color3"><Small>{`TESTING BUILD (v${game.release}): the DEBUG build, with its DEBUG menu.  DRAFT`}</Small></XStack>
       ) : null}
       {two ? (                                                /* C-838 (DRAFT) */
         <YStack padding={10} gap={8} backgroundColor="$color3">

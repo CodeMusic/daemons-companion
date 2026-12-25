@@ -35,8 +35,8 @@ describe("a save per game (C-837)", () => {
   });
   afterEach(() => { server.close(); });
   const post = async (p: string, b: object) => { const r = await fetch(base + p, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }); return { status: r.status, ...(await r.json()) as any }; };
-  const send = (u: Uint8Array, more: object = {}) => post("/api/save/mirror", { b64: Buffer.from(u).toString("base64"), ...more });
-  const get = async (g = "") => { const r = await fetch(`${base}/api/save/mirror${g && `?game=${g}`}`); return r.ok ? (await r.json() as any).sha1 : r.status; };
+  const send = (u: Uint8Array, { game, ...more }: any = {}) => post(game ? `/api/save/games/${game}` : "/api/save/mirror", { b64: Buffer.from(u).toString("base64"), ...more });
+  const get = async (g = "") => { const r = await fetch(base + (g ? `/api/save/games/${g}` : "/api/save/mirror")); return r.ok ? (await r.json() as any).sha1 : r.status; };
   const games = async () => (await fetch(`${base}/api/save/games`)).json() as any;
   const place = (game: string, more: object = {}) => post("/api/save/games/place", { game, ...more });
 
@@ -67,7 +67,7 @@ describe("a save per game (C-837)", () => {
     expect((await send(at(7, 25))).status).toBe(200);
     expect(await get("context")).toBe(sha(at(7, 25))); expect(await get("content")).toBe(sha(at(2, 3, "NEWBIE")));
     expect(await get("content-testing")).toBe(404);
-    expect((await send(at(8, 30), { game: "emerald" })).status).toBe(400);
+    expect((await send(at(8, 30), { game: "emerald" })).status).toBe(404);
   });
   it("refuses another trainer's save in a filled place, until told to start over", async () => {
     await place("context"); await send(at(9, 90, "FIRST"), { game: "content" });
@@ -84,8 +84,29 @@ describe("a save per game (C-837)", () => {
     await send(at(7, 21));
     expect((await place("content-testing", { follow: "content" })).status).toBe(200);
     expect(await games()).toMatchObject({ placed: "content-testing", followed: "content" });
-    expect(await get("content-testing")).toBe(sha(at(7, 21))); expect(await get()).toBe(404);
-    expect((await send(at(1, 1, "FRESH"))).status).toBe(200);   // a new adventure begun in the release
+    expect(await get("content-testing")).toBe(sha(at(7, 21))); expect(await get("content")).toBe(404);
+    // an older app still has that one save, and knows no names: it goes on in the testing game, never into CONTENT
+    expect((await send(at(8, 22))).status).toBe(200);
+    expect(await get("content-testing")).toBe(sha(at(8, 22))); expect(await get()).toBe(sha(at(8, 22))); expect(await get("content")).toBe(404);
+    expect((await send(at(1, 1, "FRESH"), { game: "content" })).status).toBe(200);   // a new adventure begun in the release
+  });
+  it("another trainer's save never takes the followed game's place, SYNCed yet or not", async () => {
+    await send(at(6, 20)); await place("content");
+    expect(await send(at(9, 90, "OTHER"), { game: "content" })).toMatchObject({ status: 409, code: "other" });
+    expect(await send(at(9, 90, "OTHER"), { game: "content", chosen: true })).toMatchObject({ status: 409, code: "other" });
+    expect(await get("content")).toBe(sha(at(6, 20)));
+  });
+  it("a save kept by name never goes back over another trainer's, and choosing it gives the devices nothing", async () => {
+    await send(at(6, 20)); await place("content");
+    await send(at(2, 3, "SECOND"), { game: "context" });
+    const { id } = await post("/api/saves/keep", { b64: Buffer.from(at(9, 90, "KEPT")).toString("base64"), label: "kept" });
+    const e = trail(cfg).find((x) => x.sha1 === sha(at(9, 90, "KEPT")))!;
+    expect(await post("/api/saves/history/back", { id: e.id })).toMatchObject({ status: 409, code: "other" });
+    expect((await post("/api/save/games/follow", { game: "context" })).status).toBe(200);
+    const content = await get("content");                      // as its last SYNC left it
+    expect((await post("/api/saves/history/back", { id: e.id })).status).toBe(409);
+    expect((await post("/api/saves/choose", { id })).status).toBe(200);
+    expect(await get("content")).toBe(content); expect(await get("context")).toBe(sha(at(2, 3, "SECOND")));
   });
   it("a copy in a testing game is behind only its own game's saves", async () => {
     await send(at(30, 300)); await place("content");
@@ -155,6 +176,12 @@ describe("a save per game (C-837)", () => {
     expect((await follow("context")).status).toBe(200);
     const other = await money(); await post("/api/sync", {}); expect(await money()).toBe(other);
     await follow("content"); expect(await money()).toBe(was + 100);
+  });
+  it("with no save in the game it follows, the first release saved is followed; a testing game never is", async () => {
+    await place("content-testing", { follow: "content" });
+    await send(at(2, 3), { game: "context-testing" }); expect(await games()).toMatchObject({ followed: "content" });
+    await send(at(6, 20), { game: "context" }); expect(await games()).toMatchObject({ followed: "context" });
+    await send(at(1, 1, "SECOND"), { game: "content" }); expect(await games()).toMatchObject({ followed: "context" });
   });
   it("a testing copy of the followed game is never SYNCed", async () => {
     await send(at(6, 20)); await post("/api/sync", {}); await place("content");

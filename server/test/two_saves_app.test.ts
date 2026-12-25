@@ -31,8 +31,8 @@ vi.mock("../../app/platform/net", async () => {
   } };
 });
 
-function at(counter: number, minutes: number) {
-  const u = buildSave({ player: "ROVER", trainerId: 7, slots: [{ counter, party: [{ personality: 99, otId: 7, species: 1, nickname: "PIP", level: 5 }] }, { counter: counter - 1, party: [] }] });
+function at(counter: number, minutes: number, player = "ROVER") {
+  const u = buildSave({ player, trainerId: 7, slots: [{ counter, party: [{ personality: 99, otId: 7, species: 1, nickname: "PIP", level: 5 }] }, { counter: counter - 1, party: [] }] });
   for (let s = 0; s < 28; s++) {
     const o = s * 0x1000, v = new DataView(u.buffer, u.byteOffset + o, 0x1000);
     if (v.getUint16(0xff4, true) !== 0) continue;
@@ -170,5 +170,91 @@ describe("a device and the companion, one save behind the other (C-838)", () => 
     expect(r.hasOriginal("CONTEXT")).toBe(true); expect(r.hasOriginal("CONTENT")).toBe(false);
     hold("content"); expect(r.heldGames()).toHaveLength(2); expect(r.heldGame().edition).toBe("CONTEXT");
     expect(mine()).toBe(sha(at(6, 20)));
+  });
+
+  // ---- found by a review: a save never lands in another game's place, whatever happens meanwhile -------------------
+  const own2 = async (g: string) => { const r = await fetch(`${NET.base}/api/save/games/${g}`); return r.ok ? (await r.json()).sha1 : r.status; };
+  const give = (g: string, u: Uint8Array, more = {}) => fetch(`${NET.base}/api/save/games/${g}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ b64: Buffer.from(u).toString("base64"), ...more }) });
+  const placedIn = async (g: string, u: Uint8Array) => { await send(u); hold("content", "content-testing", "context"); put(u); const s = await load(), k = await slots(); await s.place(g); k.choosePlaying(g); await s.mirrorIn(); return { s, k }; };
+
+  it("the question about one game is answered for that game, though another is played by then", async () => {
+    const { s, k } = await placedIn("content", at(6, 20));
+    await give("context", at(50, 900));
+    k.putSave(at(5, 15), "content"); await s.mirrorOut(s.b64Of(at(5, 15)));
+    expect(s.twoSaves("content")).not.toBeNull();
+    k.choosePlaying("context"); expect(s.twoSaves()).toBeNull();
+    await s.mirrorIn(); expect(own("context")).toBe(sha(at(50, 900)));   // and does not hold the other game up
+    await s.sendMine("content");
+    expect(await own2("content")).toBe(sha(at(5, 15))); expect(await own2("context")).toBe(sha(at(50, 900)));
+  });
+  it("an answer from the companion that comes after the game was changed stays in its own game", async () => {
+    const { s, k } = await placedIn("content", at(6, 20));
+    await give("content-testing", at(9, 90));
+    k.choosePlaying("content-testing"); const late = s.mirrorIn(); k.choosePlaying("content"); await late;
+    expect(own("content")).toBe(sha(at(6, 20))); expect(own("content-testing")).toBe(sha(at(9, 90)));
+    k.putSave(at(7, 30)); const out = s.mirrorOut(s.b64Of(at(7, 30))); k.choosePlaying("context"); await out;
+    expect(s.agreed("content")).toBe(sha(at(7, 30))); expect(s.agreed("context")).toBe("");
+  });
+  it("an answer file cut short costs no save", async () => {
+    const { s, k } = await placedIn("content", at(6, 20));
+    k.putSave(at(9, 90)); DISK.set("doc/game/placed.json", '{"plac');
+    expect(k.placed()).toEqual({ placed: "content", follow: "content" });
+    expect((await s.moving()).state).toBe("ready"); expect(own("content")).toBe(sha(at(9, 90)));
+    DISK.set("doc/game/placed.json", ""); DISK.set("doc/game/placed-spare.json", "");
+    await s.moving(); expect(own("content")).toBe(sha(at(9, 90)));
+  });
+  it("two adventures: the companion's answer is not this device's, which is asked about by itself", async () => {
+    await send(at(6, 20)); await fetch(`${NET.base}/api/save/games/place`, { method: "POST", body: JSON.stringify({ game: "content" }) });
+    hold("context"); put(at(8, 40, "OTHER"));
+    const s = await load();
+    expect(await s.moving()).toMatchObject({ state: "ask", of: "device", save: { playTime: "0:40" } });
+    await s.place("context", "device");
+    expect(await s.moving()).toEqual({ state: "ready" });
+    expect(own("context")).toBe(sha(at(8, 40, "OTHER"))); expect(own("content")).toBeNull(); expect(s.followed("content")).toBe(true);
+    expect(await s.mirrorOut(s.b64Of(at(8, 40, "OTHER")))).toBe(true);
+    expect(await own2("content")).toBe(sha(at(6, 20))); expect(await own2("context")).toBe(sha(at(8, 40, "OTHER")));
+  });
+  it("neither placed yet: the companion's is asked about first, then this device's", async () => {
+    await send(at(6, 20)); hold("context"); put(at(8, 40, "OTHER"));
+    const s = await load();
+    expect(await s.moving()).toMatchObject({ state: "ask", of: "companion", save: { playTime: "0:20" } });
+    await s.place("content", "companion");
+    expect(await s.moving()).toMatchObject({ state: "ask", of: "device" });
+    expect(own("context")).toBeNull(); expect(await own2("content")).toBe(sha(at(6, 20)));
+  });
+  it("answered while alone, then paired with a companion of another adventure: neither is filed as the other", async () => {
+    hold("context"); put(at(8, 40, "OTHER"));
+    const k = await slots(), s = await load(); k.settlePlace({ placed: "context", follow: "context" });
+    await send(at(6, 20));
+    expect(await s.moving()).toMatchObject({ state: "ask", of: "companion" });
+    await s.place("content", "companion"); await s.moving(); await s.mirrorIn();
+    expect(own("context")).toBe(sha(at(8, 40, "OTHER"))); expect(await own2("content")).toBe(sha(at(6, 20)));
+    expect(k.placed()).toEqual({ placed: "context", follow: "content" });
+  });
+  it("two adventures in one place: neither replaces the other unasked", async () => {
+    const { s, k } = await placedIn("content", at(6, 20));
+    k.choosePlaying("context"); k.putSave(at(3, 9, "OTHER")); await give("context", at(4, 30));
+    await s.mirrorIn();
+    expect(s.twoSaves()).toMatchObject({ apart: true }); expect(own("context")).toBe(sha(at(3, 9, "OTHER")));
+    await s.sendMine(); expect(await own2("context")).toBe(sha(at(3, 9, "OTHER")));
+  });
+  it("a game begun while the place was being settled plays on: nothing is moved under it", async () => {
+    await send(at(6, 20)); await fetch(`${NET.base}/api/save/games/place`, { method: "POST", body: JSON.stringify({ game: "content" }) });
+    hold("content"); put(at(6, 20));
+    const s = await load(), k = await slots(); let playing = false;
+    const m = s.moving(() => !playing); playing = true;
+    expect(await m).toEqual({ state: "one" }); expect(k.placed()).toBeNull();
+  });
+  it("a companion older than this is never sent a named game's save", async () => {
+    const { s, k } = await placedIn("content", at(6, 20)), base = NET.base;
+    const { createServer } = await import("node:http"), heard: string[] = [];
+    const old = createServer((q, r) => { heard.push(q.url!); r.writeHead(q.url === "/api/save/mirror" ? 200 : 404); r.end(JSON.stringify(q.url === "/api/save/mirror" ? { sha1: "0".repeat(40), b64: "" } : { error: "not found" })); });
+    await new Promise<void>((r) => old.listen(0, "127.0.0.1", () => r()));
+    NET.base = `http://127.0.0.1:${(old.address() as AddressInfo).port}`;
+    k.choosePlaying("content-testing"); k.putSave(at(7, 30));
+    expect((await s.moving()).state).toBe("ready");
+    expect(await s.mirrorOut(s.b64Of(at(7, 30)))).toBe(false); await s.mirrorIn();
+    expect(own("content-testing")).toBe(sha(at(7, 30))); expect(heard).not.toContain("/api/save/mirror");
+    NET.base = base; old.close();
   });
 });

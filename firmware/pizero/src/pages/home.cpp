@@ -17,6 +17,7 @@
 #include "pages/parts.h"
 #include "paths.h"
 
+#include <algorithm>
 #include <future>
 
 namespace {

@@ -165,4 +165,8 @@ export const PUSHES: Record<string, Push> = {
   posted: { shifts: { engagement: 0.3 } },
   bought: { shifts: { excitement: 2, glad: 1 } },
   "trip-day": together({ engagement: 1, excitement: 1 }),
+  // UNIFIED & ALIGNED WILL (C-836; EUDAIMONIA's E-83, THE FEELING): the whole company's meeting. The site sends no why with
+  // either, since a why is spoken of in posts and the meeting may be closed to guests. A doubt changes neither (DRAFT).
+  "will-heard": { shifts: { engagement: 2, excitement: 1 } }, // it raised its hand and was heard: once a meeting
+  "will-planted": together({ engagement: 1, excitement: 2 }), // the will was planted: every daemon of the Fields in it
 };

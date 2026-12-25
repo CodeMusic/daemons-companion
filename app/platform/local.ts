@@ -3,8 +3,10 @@
 // (server/src/core.ts and routes.ts -- the same code the server runs) over the phone's own SQLite, and a COPY of the
 // save Delta shared through Files, kept in the app's documents. SYNC writes that copy (the one before it kept beside
 // it), and the phone hands it back to Delta through the share sheet. Delta's own save is never touched.
-import { editionOf } from "../../server/src/game/games";   // C-837
-import { followedSave, placed, putSave } from "../game/slots";
+import { editionOf, GAMES, isGame, isTesting } from "../../server/src/game/games";
+import { savePoint } from "../../server/src/game/mirror";
+import { readProfile } from "../../server/src/game/save/profile";   // C-837
+import { followedSave, placed, putSave, saveFile as slotSave, settlePlace } from "../game/slots";
 import { journalOf, writeChapter, writeSigns } from "../../server/src/lifemanagement/journal";   // C-298; C-356
 import { GATE } from "../game/gate";
 import * as SQLite from "expo-sqlite";
@@ -153,6 +155,18 @@ export function dropCopy() {
 }
 export function edition(): Edition { const p = placed(); if (p) return editionOf(p.follow); return store().getSetting("phone.edition") === "CONTEXT" ? "CONTEXT" : "CONTENT"; }
 export function setEdition(e: Edition) { store().setSetting("phone.edition", e); }
+// C-837: the four games' saves on this phone, as the hub tells its own (/api/save/games)
+function gamesHere() {
+  const p = placed();
+  return { placed: p?.placed ?? null, followed: p?.follow ?? null, games: !p ? [] : GAMES.flatMap((game) => {
+    const f = slotSave(game);
+    if (!f.exists) return [];
+    try {
+      const bytes = f.bytesSync(), who = readProfile(bytes), at = savePoint(bytes);
+      return [{ game, name: who.name, playTime: at?.playTime ?? "", place: at?.place ?? null, marks: (who.marks ?? []).filter(Boolean).length }];
+    } catch { return []; }
+  }) };
+}
 const host = (): Host => ({ edition: edition(), save: phoneSave });
 
 // From Files -- Delta's EXPORT SAVE FILE, saved there or shared straight to this app. Only a DAEMONS save is kept.
@@ -245,6 +259,24 @@ export async function localApi(pathAndQuery: string, body?: any): Promise<Reply>
       await afterSync(traded, s);
       return r;
     } finally { GATE.release(); }
+  }
+  if (path === "/api/save/games" && method === "GET") return ok(gamesHere());                    // C-837
+  if (path === "/api/save/games/follow" && method === "POST") {
+    const here = placed(), g = body?.game;
+    if (!here || !isGame(g) || isTesting(g)) return no(400, "the companion follows a release: content or context");
+    if (g === here.follow) return ok(gamesHere());
+    const next = slotSave(g);
+    if (!next.exists) return no(409, "that game has no save yet: play it and save once first");   // DRAFT
+    if (phoneSave.read()) {
+      const r = await localApi("/api/sync", {});
+      if (r.status !== 200) return no(409, "the game it follows now could not be SYNCed first, so nothing changed");   // DRAFT
+      const out = awayNow(h).map((d) => d.nickname);
+      if (out.length) return no(409, `${out.join(", ")} must come home first`);   // DRAFT
+    }
+    const p = readProfile(next.bytesSync());
+    settlePlace({ placed: here.placed, follow: g });
+    s.marry({ name: p.name, trainerId: p.trainerId, secretId: p.secretId });
+    return ok(gamesHere());
   }
   if (handles(method, path)) {
     const r = route(h, s, { method, path, body: body ?? {}, deviceId, query: Object.fromEntries(query) });

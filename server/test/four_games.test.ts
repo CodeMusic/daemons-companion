@@ -109,4 +109,59 @@ describe("a save per game (C-837)", () => {
     expect(trail(c).filter((e) => e.slot === "content-testing")).toHaveLength(KEEP);
   });
   it("never writes the save it was given", () => { expect(sha(new Uint8Array(readFileSync(join(dir, "own.sav"))))).toBe(sha(at(5, 10))); expect(existsSync(join(dir, "games"))).toBe(false); });
+
+  // ---- the game the companion follows --------------------------------------------------------------------------------
+  const follow = (game: string) => post("/api/save/games/follow", { game });
+  it("follows only a release that has a save, and only once the one save has its place", async () => {
+    expect((await follow("context")).code).toBe("unplaced");
+    await place("content");
+    expect((await follow("context-testing")).status).toBe(400);
+    expect((await follow("context")).code).toBe("empty");
+    expect((await follow("content")).status).toBe(200);
+  });
+  it("does not change while a daemon is out, and names it", async () => {
+    await send(at(6, 20, "ROVER", true)); await post("/api/sync", {}); await place("content");
+    await send(at(2, 3, "OTHER"), { game: "context" });
+    expect(await follow("context")).toMatchObject({ status: 409, code: "out", out: ["PIP"] });
+    expect(await games()).toMatchObject({ followed: "content" });
+  });
+  it("changes with everyone home: the edition, the save read and the game SYNCed all follow, and back again", async () => {
+    await send(at(6, 20)); await post("/api/sync", {}); await place("content");
+    await send(at(2, 3, "OTHER"), { game: "context" });
+    expect(await follow("context")).toMatchObject({ status: 200, followed: "context" });
+    const p = await (await fetch(`${base}/api/profile`)).json() as any;
+    expect(p).toMatchObject({ name: "OTHER", edition: "CONTEXT", thisGame: true });
+    expect((await post("/api/sync", {})).sameGame).toBe(true);
+    expect((await follow("content")).status).toBe(200);
+    expect((await (await fetch(`${base}/api/profile`)).json() as any)).toMatchObject({ name: "ROVER", edition: "CONTENT", thisGame: true });
+  });
+  it("coins won are written into the game followed when they were won, once", async () => {
+    await send(at(6, 20)); await post("/api/sync", {}); await place("content");
+    await send(at(2, 3, "OTHER"), { game: "context" });
+    const money = async () => (await (await fetch(`${base}/api/profile`)).json() as any).money;
+    const was = await money();
+    await post("/api/device/interact", { kind: "casino", detail: "100 a1b2.1 testreel 3" });
+    const pending = (await (await fetch(`${base}/api/profile`)).json() as any).casino.pending;
+    expect(pending).toBeGreaterThan(0);
+    await follow("context"); const other = await money(); await post("/api/sync", {});
+    expect(await money()).toBe(other);
+    await follow("content"); await post("/api/sync", {});
+    expect(await money()).toBe(was + pending);
+  });
+  it("a game never SYNCed is SYNCed once before the change, so its coins never reach the next game", async () => {
+    await send(at(6, 20)); await place("content"); await send(at(2, 3, "OTHER"), { game: "context" });
+    await post("/api/device/interact", { kind: "casino", detail: "100 a1b2.1 testreel 3" });
+    const money = async () => (await (await fetch(`${base}/api/profile`)).json() as any).money, was = await money();
+    expect((await follow("context")).status).toBe(200);
+    const other = await money(); await post("/api/sync", {}); expect(await money()).toBe(other);
+    await follow("content"); expect(await money()).toBe(was + 100);
+  });
+  it("a testing copy of the followed game is never SYNCed", async () => {
+    await send(at(6, 20)); await post("/api/sync", {}); await place("content");
+    await send(at(6, 20), { game: "content-testing" });
+    const was = await get("content-testing");
+    await post("/api/sync", {});
+    expect(await get("content-testing")).toBe(was);
+  });
 });
+

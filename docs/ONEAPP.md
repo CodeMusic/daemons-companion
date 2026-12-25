@@ -39,7 +39,8 @@ older one from SETTINGS. Going back in THE ENGINE ROOM still works, and the coun
 (`app/game/slots.ts` says where each is kept), and GAMES on the title chooses. Each has one save, kept in step on the hub
 under its own name. The first time, the app asks which game the one save there was is from; it is copied to that place and
 its old file is left as it was. Until then, or with the companion away or older than this, there is one save as before.
-The companion follows one release, and only that game is SYNCed. This reverses C-397's one save for every game.
+The companion follows one release, and only that game is SYNCed. Which one is chosen in
+SETTINGS, YOUR GAMES: the game followed until then is SYNCed one last time, and every daemon must be home first. This reverses C-397's one save for every game.
 Choosing a save path in SETTINGS ends the mirror.
 
 ## The steps, in order

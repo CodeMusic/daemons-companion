@@ -41,10 +41,11 @@ export const agreedFile = (g: GameId | null = playingKey()) => inGame(placed() &
 // The answer: the one save copied to its place with what it last agreed, its own file left where it is; the answer is
 // written last, so stopped anywhere before that, it is simply done again
 export function settlePlace(p: Placed) {
-  const from = oneSave(), to = new File(savesDir(), `${p.placed}.sav`);
-  if (!placed() && from.exists && !to.exists) {
-    put(to, from.bytesSync(), savesDir());
-    const last = inGame("mirror.json");
+  if (!placed()) {
+    // before the answer, a file here is only a copy an earlier try was stopped after: never a save played on
+    for (const g of GAMES) for (const f of [new File(savesDir(), `${g}.sav`), inGame(`mirror-${g}.json`)]) if (f.exists) f.delete();
+    const from = oneSave(), last = inGame("mirror.json");
+    if (from.exists) put(new File(savesDir(), `${p.placed}.sav`), from.bytesSync(), savesDir());
     if (last.exists) put(inGame(`mirror-${p.placed}.json`), last.textSync());
   }
   put(inGame("placed.json"), JSON.stringify(p));

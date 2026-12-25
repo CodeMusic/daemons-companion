@@ -80,7 +80,9 @@ import * as BOARDS from "./site/boards.js";   // C-475: a board flashed from a b
 import { deviceName } from "./devices/devicenames.js";                           // C-405: a device by its name           // C-342: the site, built on every push
 import { PRIORITY, TalkJobs } from "./machine/talkjobs.js";
 import { keepSave, listSaves } from "./game/saves.js";   // C-215
-import { recordSave, savedBytes, trail } from "./game/savehistory.js";   // C-364
+import { furthest, recordSave, savedBytes, trail } from "./game/savehistory.js";
+import { editionOf, GAMES, isGame, isTesting, type GameId } from "./game/games.js";   // C-837
+import { behind, savePoint, type SavePoint } from "./game/mirror.js";   // C-838   // C-364
 import { StackFlow } from "./machine/stackflow.js";
 import { keepLoaded, keepOf } from "./machine/tiinykeep.js";   // C-375
 import { readWell, type TiinyWell } from "./machine/tiinyhealth.js";   // C-818
@@ -244,7 +246,7 @@ function fileSave(path: string | null | undefined, cfg?: Config): SaveFile {
       const tmp = `${path}.companion-writing`;
       writeFileSync(tmp, bytes);
       renameSync(tmp, path);
-      if (cfg) recordSave(cfg, bytes, "sync", "the companion");   // C-364
+      if (cfg) recordSave(cfg, bytes, "sync", "the companion", "", slotOfPath(path));   // C-364
       // C-157: the backups pruned -- the newest sixty, and every one from the last fortnight, are kept (backups.ts)
       try { for (const n of prunable(readdirSync(dir), basename(path), now)) unlinkSync(join(dir, n)); } catch { /* kept, then */ }
       return backup;
@@ -255,9 +257,24 @@ function fileSave(path: string | null | undefined, cfg?: Config): SaveFile {
 // game save. The copy is kept beside the companion's database as mirror.sav (never the save path the user set), and while
 // the mirror is on it is the save everything here reads and SYNC writes; the app takes it back before the game goes on.
 // Setting a save path in SETTINGS turns the mirror off.
-export const mirrorPath = (cfg: Config) => join(cfg.database === ":memory:" ? tmpdir() : dirname(cfg.database), "mirror.sav");
+// C-837: once the player has said which of the four games that one save is (`save.placed`), each game's copy is
+// games/<key>.sav, and with no game named it is the one the companion follows (`save.follow`, always a release)
+const besideDb = (cfg: Config) => cfg.database === ":memory:" ? tmpdir() : dirname(cfg.database);
+const gameSetting = (store: Store, key: string): GameId | undefined => { const g = store.getSetting(key); return isGame(g) ? g : undefined; };
+const followedOf = (store: Store) => gameSetting(store, "save.follow"), placedOf = (store: Store) => gameSetting(store, "save.placed");
+export const mirrorPath = (cfg: Config, store: Store, game: GameId | undefined = followedOf(store)) =>
+  game ? join(besideDb(cfg), "games", `${game}.sav`) : join(besideDb(cfg), "mirror.sav");
+function slotOfPath(path: string): GameId | undefined {
+  const g = basename(path, ".sav");
+  return basename(dirname(path)) === "games" && isGame(g) ? g : undefined;
+}
 export const savePathOf = (cfg: Config, store: Store) =>
-  store.getSetting("save.mirror") === "on" ? mirrorPath(cfg) : store.getSetting("savePath") ?? cfg.savePath;
+  store.getSetting("save.mirror") === "on" ? mirrorPath(cfg, store) : store.getSetting("savePath") ?? cfg.savePath;
+// The config as the save read now has it: its path, and the followed game's edition (C-837)
+function ecfgOf(cfg: Config, store: Store): Config {
+  const g = followedOf(store);
+  return { ...cfg, savePath: savePathOf(cfg, store), edition: g ? editionOf(g) : cfg.edition };
+}
 // C-216: where the DEBUG patches are kept -- named in the config, or beside the site (the hub's shared/debug)
 const debugDirOf = (cfg: Config) => cfg.debugDir ?? (cfg.siteDir ? join(dirname(cfg.siteDir), "debug") : null);
 // C-475: the boards' builds the hub has fetched, beside its database
@@ -266,12 +283,28 @@ const firmwareDirOf = (cfg: Config) => join(cfg.database === ":memory:" ? tmpdir
 const givenSave = (cfg: Config, store: Store) => store.getSetting("savePath") ?? cfg.savePath ?? null;
 const gameOf = (bytes: Uint8Array) => { const p = readProfile(bytes); return `${p.name}/${p.trainerId}/${p.secretId}`; };
 export class OtherGame extends Error {}
-export function putMirror(cfg: Config, store: Store, bytes: Uint8Array, base?: string): string {
+// C-838: this game's save, but behind the furthest one known: the device asks the player which to go on from
+export class OlderSave extends Error {
+  constructor(readonly yours: SavePoint, readonly newest: SavePoint & { at: string }) { super("the companion has a newer save of this game"); }   // DRAFT
+}
+// The furthest save known of the game `bytes` is of: the trail's, or the file the companion reads where that is further
+// (a computer's own emulator may have played on, and a companion set up afresh has no trail)
+function newestOf(cfg: Config, store: Store, game: string, slot = followedOf(store)): { point: SavePoint; at: string; bytes: Uint8Array } | null {
+  const t = furthest(cfg, game, slot, placedOf(store)), best = t && { point: t.point, at: t.event.at, bytes: t.bytes };
+  const path = slot === followedOf(store) ? savePathOf(cfg, store) : mirrorPath(cfg, store, slot);
+  if (path && existsSync(path)) try {
+    const bytes = new Uint8Array(readFileSync(path)), point = savePoint(bytes);
+    if (point && gameOf(bytes) === game && (!best || !behind(point, best.point))) return { point, at: statSync(path).mtime.toISOString(), bytes };
+  } catch { /* unreadable: the trail's */ }
+  return best;
+}
+// `chosen`: the player was shown both saves and chose this one, so neither being older nor the copy having moved on refuses it
+export function putMirror(cfg: Config, store: Store, bytes: Uint8Array, base?: string, chosen = false): string {
   readSave(bytes);                                         // a whole save, or it throws
   // base: the copy the device last agreed with. The companion's moved on since (a SYNC wrote it while the game's save
   // was still on its way) -- a late write would undo it; the device takes the companion's at its next look instead
-  if (base && store.getSetting("save.mirror") === "on" && existsSync(mirrorPath(cfg))) {
-    const now = sha1(new Uint8Array(readFileSync(mirrorPath(cfg))));
+  if (!chosen && base && store.getSetting("save.mirror") === "on" && existsSync(mirrorPath(cfg, store))) {
+    const now = sha1(new Uint8Array(readFileSync(mirrorPath(cfg, store))));
     if (now !== base && now !== sha1(bytes)) throw new OtherGame("the companion's copy moved on since this device last had it");
   }
   // Another game's save never takes the companion's place (2026-10-28: a new game begun in the app replaced the hub's
@@ -285,14 +318,78 @@ export function putMirror(cfg: Config, store: Store, bytes: Uint8Array, base?: s
   // in the app never replaces it (the review); keep that one by name (C-215) and choose it, if it is wanted
   const wed = store.married();
   if (wed && gameOf(bytes) !== `${wed.name}/${wed.trainerId}/${wed.secretId}`) throw new OtherGame("the companion is another game's companion");
+  // C-837: nor another trainer's save, never SYNCed, already in the followed game's place
+  if (followedOf(store) && otherIn(mirrorPath(cfg, store), bytes)) throw new OtherGame("this place holds another game's save");
+  if (!chosen) {
+    const yours = savePoint(bytes), newest = newestOf(cfg, store, gameOf(bytes));
+    if (yours && newest && behind(yours, newest.point)) throw new OlderSave(yours, { ...newest.point, at: newest.at });
+  }
   return writeMirror(cfg, store, bytes);
 }
-function writeMirror(cfg: Config, store: Store, bytes: Uint8Array): string {
-  const path = mirrorPath(cfg), tmp = `${path}.companion-writing`;
+// C-837: a save of one of the four that the companion does not follow -- kept in step, never SYNCed. The same rules as
+// the followed game's, held against its own place only; `startOver`: another trainer's, the player asked plainly
+export function putGame(cfg: Config, store: Store, game: GameId, bytes: Uint8Array, base?: string, chosen = false, startOver = false): string {
+  readSave(bytes);
+  const path = mirrorPath(cfg, store, game);
+  if (existsSync(path)) {
+    const now = new Uint8Array(readFileSync(path));
+    if (gameOf(now) !== gameOf(bytes)) {
+      if (!startOver) throw new OtherGame("this place holds another game's save");
+    } else if (!chosen) {
+      if (base && sha1(now) !== base && sha1(now) !== sha1(bytes)) throw new OtherGame("the companion's copy moved on since this device last had it");
+      const yours = savePoint(bytes), newest = newestOf(cfg, store, gameOf(bytes), game);
+      if (yours && newest && behind(yours, newest.point)) throw new OlderSave(yours, { ...newest.point, at: newest.at });
+    }
+  }
+  return writeAt(path, bytes);
+}
+// Whether the file there is a save of another game than `bytes` is
+function otherIn(path: string, bytes: Uint8Array): boolean {
+  try { return existsSync(path) && gameOf(new Uint8Array(readFileSync(path))) !== gameOf(bytes); } catch { return false; }
+}
+function writeAt(path: string, bytes: Uint8Array): string {
+  const tmp = `${path}.companion-writing`;
+  mkdirSync(dirname(path), { recursive: true });
   if (existsSync(path)) copyFileSync(path, `${path}.before`);   // the one before it, kept beside it (as SYNC's backups are)
   writeFileSync(tmp, bytes); renameSync(tmp, path);
-  store.setSetting("save.mirror", "on");
   return sha1(bytes);
+}
+// The one save there was, put in the place the player says it is of: copied, its own file left as it is. The first answer
+// stands. A testing game is never followed (its daemons are not the player's own), so then a release is named to follow
+function placeSave(cfg: Config, store: Store, game: GameId, follow: unknown): { status: number; body: object } {
+  const placed = placedOf(store);
+  if (placed) return placed === game ? { status: 200, body: gamesView(cfg, store) }
+    : { status: 409, body: { error: "the save here already has its place", code: "placed", placed } };   // DRAFT
+  const next = isTesting(game) ? follow : game;
+  if (!isGame(next) || isTesting(next)) return { status: 400, body: { error: "a testing save needs a release for the companion to follow: content or context" } };
+  const now = getMirror(cfg, store);
+  if (now && next !== game) {
+    const out = readSave(now.bytes).party.filter((d) => d.away).map((d) => d.nickname);
+    if (out.length) return { status: 409, body: { error: `${out.join(", ")} must come home first`, code: "out", out } };   // DRAFT
+  }
+  if (now) writeAt(mirrorPath(cfg, store, game), now.bytes);
+  store.setSetting("save.placed", game);
+  store.setSetting("save.follow", next);
+  store.setSetting("save.mirror", "on");
+  if (next !== game) store.setSetting("married", null);     // C-22: the release's own first SYNC says whose it is
+  return { status: 200, body: gamesView(cfg, store) };
+}
+function gamesView(cfg: Config, store: Store) {
+  const placed = placedOf(store) ?? null;
+  return { placed, followed: followedOf(store) ?? null, games: !placed ? [] : GAMES.flatMap((game) => {
+    const path = mirrorPath(cfg, store, game);
+    if (!existsSync(path)) return [];
+    try {
+      const bytes = new Uint8Array(readFileSync(path)), p = readProfile(bytes), at = savePoint(bytes);
+      return [{ game, name: p.name, playTime: at?.playTime ?? "", place: at?.place ?? null, marks: (p.marks ?? []).filter(Boolean).length,
+                at: statSync(path).mtime.toISOString(), sha1: sha1(bytes) }];
+    } catch { return []; }
+  }) };
+}
+function writeMirror(cfg: Config, store: Store, bytes: Uint8Array): string {
+  const id = writeAt(mirrorPath(cfg, store), bytes);
+  store.setSetting("save.mirror", "on");
+  return id;
 }
 // C-365 (the user, 2026-11-14: "we want trading to be true, so if some event happens it would change the phones mirror"):
 // a save that moved here -- the link cable, or going back (C-364) -- written into the save the companion reads when it is
@@ -310,13 +407,31 @@ async function writeCurrent(cfg: Config, store: Store, bytes: Uint8Array): Promi
 // C-365: which copy is the truth when the device's and the companion's both moved -- the companion's (the default), or
 // the device's (C-188 as it was)
 export const truthOf = (store: Store): "companion" | "device" => store.getSetting("save.truth") === "device" ? "device" : "companion";
-// The mirror -- or, before there is one, the save the companion was given, so a device's game starts from it
-export function getMirror(cfg: Config, store: Store): { sha1: string; bytes: Uint8Array } | null {
-  const path = store.getSetting("save.mirror") === "on" ? mirrorPath(cfg) : givenSave(cfg, store);
+// The mirror -- or, before there is one, the save the companion was given, so a device's game starts from it. C-838: the
+// mirror turned off (a save path set) leaves that one older than what the devices have played since: the furthest is given
+export function getMirror(cfg: Config, store: Store, game?: GameId): { sha1: string; bytes: Uint8Array } | null {
+  if (game && game !== followedOf(store)) {                // C-837: one the companion does not follow, as it was last sent
+    const path = mirrorPath(cfg, store, game);
+    if (!existsSync(path)) return null;
+    const bytes = new Uint8Array(readFileSync(path));
+    return { sha1: sha1(bytes), bytes };
+  }
+  const path = store.getSetting("save.mirror") === "on" ? mirrorPath(cfg, store) : givenSave(cfg, store);
+  // C-837: asked for by name while the companion reads a save chosen in YOUR SAVES: that one is given only where it is the
+  // same adventure as the place's own, so choosing a kept save never puts another trainer's into the devices' games
+  if (game && store.getSetting("save.mirror") !== "on") {
+    const own = mirrorPath(cfg, store, game);
+    const its = existsSync(own) ? new Uint8Array(readFileSync(own)) : null, wed = store.married();
+    const whose = its ? gameOf(its) : wed ? `${wed.name}/${wed.trainerId}/${wed.secretId}` : "";
+    let same = false;
+    try { same = !!path && existsSync(path) && gameOf(new Uint8Array(readFileSync(path))) === whose; } catch { /* unreadable: the place's own */ }
+    if (!same) return its && { sha1: sha1(its), bytes: its };
+  }
   if (!path || !existsSync(path)) return null;
   const bytes = new Uint8Array(readFileSync(path));
   try { readSave(bytes); } catch { return null; }
-  return { sha1: sha1(bytes), bytes };
+  const on = store.getSetting("save.mirror") === "on" ? null : newestOf(cfg, store, gameOf(bytes));
+  return on ? { sha1: sha1(on.bytes), bytes: on.bytes } : { sha1: sha1(bytes), bytes };
 }
 const hostOf = (cfg: Config): Host => ({ edition: cfg.edition, save: fileSave(cfg.savePath, cfg) });
 // C-261: what each SYNC brought, numbered -- so a page that did not ask for the SYNC (the site, while the watcher or the
@@ -362,7 +477,7 @@ export function watchSave(cfg: Config, store: Store, every = 2000) {
     if (!changedAt || Date.now() - changedAt < 2 * every) return;     // held still
     let bytes: Uint8Array, asks: boolean;
     try { bytes = new Uint8Array(readFileSync(path)); asks = readSave(bytes).party.some((d) => d.asked) || wireFlags(bytes).calling; } catch { changedAt = 0; return; }
-    recordSave(cfg, bytes, "game", "this computer");                  // C-364: a SYNC's own write is already there
+    recordSave(cfg, bytes, "game", "this computer", "", followedOf(store));                  // C-364: a SYNC's own write is already there
     const id = sha1(bytes), wed = store.married(), p = (() => { try { return readProfile(bytes); } catch { return null; } })();
     const ours = !!wed && !!p && wed.name === p.name && wed.trainerId === p.trainerId && wed.secretId === p.secretId;
     if (!asks || !ours || id === done) { changedAt = 0; return; }    // nothing asked, or not its game: read as it is
@@ -863,7 +978,7 @@ function facePng(cfg: Config, f: ReturnType<typeof boxFace>, phase: Phase, frame
 // config.json. `source` tells the user which, so "it just worked" never leaves them wondering where it read from.
 function settingsView(cfg: Config, store: Store, here = true) {   // here: asked on this machine (C-170: the site away cannot pick)
   const set = store.getSetting("savePath"), mirror = store.getSetting("save.mirror") === "on";
-  const savePath = mirror ? mirrorPath(cfg) : set ?? cfg.savePath ?? null;
+  const savePath = mirror ? mirrorPath(cfg, store) : set ?? cfg.savePath ?? null;
   const exists = !!(savePath && existsSync(savePath));
   // A file is only a save if one of its two slots checks out -- so a wrong pick is said at once, not at SYNC.
   let valid = false;
@@ -1172,7 +1287,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   setInterval(() => { if (backup.on) void backup.tick(); }, 60_000).unref();
   // C-477: a step a paired phone ticked on its own copy away from home, reaching the hub through the vault, gives the
   // daemon its share here, once (C-666's rule for a direct exchange)
-  backup.arrived = (finished) => core.finishesArrived(hostOf({ ...cfg, savePath: savePathOf(cfg, store) }), store, finished);
+  backup.arrived = (finished) => core.finishesArrived(hostOf(ecfgOf(cfg, store)), store, finished);
   const devices = new Devices(store);                          // C-80: every device by its own name (devices.ts)
   const widgetOwners = new Map<string, string>();               // which paired phone each widget is on (by its name)
   weatherLoop(store);                                          // C-158: the real weather, while a city is set on the site
@@ -1291,7 +1406,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       return door ? async (p: { song: boolean; caption: string; lyrics?: string; seconds: number; to: string }, signal: AbortSignal) => { await musicIdle(); await musicPiece(door, p, p.to, { signal }); } : null;
     },
     daemon: (name, device) => {
-      const e: Config = { ...cfg, savePath: savePathOf(cfg, store) }, recipe = namedRecipe(e, store, device, name);
+      const e: Config = ecfgOf(cfg, store), recipe = namedRecipe(e, store, device, name);
       if (!recipe) return null;
       const sp = /^daemon:(\d{1,4})/.exec(name);
       const d = sp ? null : (deviceState(e, store, new Date(), device).daemon as Record<string, any> | null);
@@ -1396,7 +1511,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // C-455: MENTIONS FROM YOUR DAEMON (mentions.ts) -- the carried daemon's letter about the span just gone, in the voice of
   // its persona of the day; the plain letter is kept at once, so no mind (or one that fails) still leaves its page
   const writeMentions = (span: Span, plan?: string): string | null => {
-    const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
+    const ecfg: Config = ecfgOf(cfg, store);
     let d: { personality: number; species: number; nickname?: string; name?: string } | null = null;
     try { d = core.carriedDaemon(hostOf(ecfg), store, "") as any; } catch { d = null; }
     let pn: ReturnType<typeof personaNow> = null;
@@ -1523,7 +1638,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // fewer setups, since each leaks the module's llm unit a few files -- the hardware lane, 2026-10-28)
   const warmTalk = () => {
     if (!house.any) return;
-    const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) }, save = hostOf(ecfg).save.read();
+    const ecfg: Config = ecfgOf(cfg, store), save = hostOf(ecfg).save.read();
     const asks: TalkAsk[] = [{ history: [], speak: false, ...talkWho(ecfg, store, "") }];
     if (save && readGuide(save).held) asks.push({ history: [], speak: false, daemon: { nickname: "THE GUIDE" }, guide: () => "" });
     house.warm(asks).catch(() => {});
@@ -1544,7 +1659,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const todayFailed = new Map<string, number>();
   const personaAsked = (): Record<string, string> => { try { return JSON.parse(store.getSetting("persona.asked") ?? "{}"); } catch { return {}; } };
   const personaNow = (personality: number, now = new Date()): { persona: Persona; facts: DayPersonaFacts } | null => {
-    const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
+    const ecfg: Config = ecfgOf(cfg, store);
     const card = personaCard(ecfg, store, personality >>> 0, now);
     if (!card) return null;
     const facts: DayPersonaFacts = { ...card, weather: weatherNow(store, now), forecast: weatherToday(store, now) };
@@ -1571,7 +1686,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // only a stale one is built again. Not every daemon in the boxes: they are not out living a day.
   const wakePersonas = () => {
     try {
-      const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) }, now = Date.now();
+      const ecfg: Config = ecfgOf(cfg, store), now = Date.now();
       const keys = new Set(Object.entries(personaAsked()).filter(([, at]) => now - Date.parse(at) < 3 * 86_400_000).map(([k]) => k));
       const carried = carriedDaemon(ecfg, store, "");
       if (carried) keys.add(`persona.${carried.personality >>> 0}`);
@@ -1602,7 +1717,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     try {
       const now = new Date(), win = memoryDue(null, now);
       if (!win || remembering || !writerNow(true) || now.getTime() - memoryFailedAt < RETRY_MIN * 60_000) return;
-      const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
+      const ecfg: Config = ecfgOf(cfg, store);
       adoptOnce(ecfg, store);
       const yours = carriedDaemon(ecfg, store, ""), away = awayNow(ecfg), seen = new Set<number>();
       const who: Rememberer[] = [];
@@ -1715,12 +1830,12 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const natureOfSpecies = (species: number) => natureFrom(SPECIES[String(species)]?.nature ?? NATURES[String(species)]);
   // C-386: THE MUSE (ai/muse.ts) -- the persona of the day, a thread of the journal and the synesthesia of now, for every creation
   const museFor = (persona: string, at = new Date()) =>
-    museOf({ persona, journal: journalThreads(store, at), at, hemisphere: hemisphereOf(cfg.edition) });
+    museOf({ persona, journal: journalThreads(store, at), at, hemisphere: hemisphereOf(ecfgOf(cfg, store).edition) });
   // C-779: the same muse for a painting, a song or a sleep sound, with THE MIND's choice of where the journal may go. `ask`
   // makes the words from a muse; away, those for a mind in the world
   const museFrom = (persona: string, request: string, at: Date, ask: (muse: string, away: boolean) => string): MuseAsk =>
     museAsk(journalOut(store.getSetting(JOURNAL_OUT_KEY)), request, threadsOf(store, at),
-            (journal, away) => ask(museOf({ persona, journal, at, hemisphere: hemisphereOf(cfg.edition) }), away));
+            (journal, away) => ask(museOf({ persona, journal, at, hemisphere: hemisphereOf(ecfgOf(cfg, store).edition) }), away));
   const paint = (personality: number, request: string, by?: string): PaintingRow | { error: string } => {
     const now = new Date(), got = personaNow(personality, now);
     if (!got) return { error: "That daemon is not here to paint." };   // DRAFT
@@ -1902,7 +2017,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const learnedLines = () => Object.values(readLearned(store.getSetting("words.learned"))).flatMap((l) => { const recipe = wordsVoice(store, l.species); return toSay(l).map((text) => ({ text, recipe })); });
   const aheadLines = () => [...learnedLines(), ...entryLines()];
   const entryLines = () => {
-    const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) }, save = hostOf(ecfg).save.read();
+    const ecfg: Config = ecfgOf(cfg, store), save = hostOf(ecfg).save.read();
     if (!save) return [];
     const recipe = store.getSetting("voice.recipe.entry") || ENTRY_VOICE, carried = carriedDaemon(ecfg, store)?.species;
     let bound: number[] = [];
@@ -1934,7 +2049,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     if (bubblesBusy || !bubbleBank) return;
     bubblesBusy = true;
     try {
-      const h = hostOf({ ...cfg, savePath: savePathOf(cfg, store) }), now = new Date();
+      const h = hostOf(ecfgOf(cfg, store)), now = new Date();
       for (const d of core.awayNow(h)) {
         const i = core.bubbleInput(h, store, "", now, d);
         if (!i) continue;
@@ -2131,7 +2246,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   /** C-710's night: the songs of the daemon carried, then of every daemon bound in the INDEX, asked for in turn. */
   const singAhead = (): string | null => {
     if (!singDoor((k) => store.getSetting(k))) return "no singer is set up";   // DRAFT
-    const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) }, save = hostOf(ecfg).save.read();
+    const ecfg: Config = ecfgOf(cfg, store), save = hostOf(ecfg).save.read();
     const carried = carriedDaemon(ecfg, store);
     let bound: number[] = [];
     try { if (save) bound = readIndex(save, ecfg.edition).entries.filter((e) => e.bound).map((e) => e.species); } catch { /* none */ }
@@ -2278,14 +2393,14 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     try {
       const last = [...dreamsOf(store)].sort((a, b) => Date.parse(b.to) - Date.parse(a.to))[0];
       if (!last || last.by !== "words" || Date.now() - Date.parse(last.to) > 36 * 3600_000) return;
-      tellDream({ ...cfg, savePath: savePathOf(cfg, store) }, last, validDeviceId(last.device) ? last.device : "");
+      tellDream(ecfgOf(cfg, store), last, validDeviceId(last.device) ? last.device : "");
     } catch { /* the written dream stays */ }
   }, 3 * 60_000).unref();
   // 2026-11-14: a night it woke from by itself -- put to bed and left till noon -- is closed by the hub, its dream kept and
   // told, so the morning's dream does not wait on a tap (and is not lost when the first tap comes late)
   const ownWake = () => {
     try {
-      const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
+      const ecfg: Config = ecfgOf(cfg, store);
       const d = appNight(hostOf(ecfg), store, "", new Date(), 0, true);
       if (d) tellDream(ecfg, d, "");
     } catch { /* the next round */ }
@@ -2313,7 +2428,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       for (let n = 2; used.has(model); n++) model = modelOf(`${nickname} ${n}`);
       used.add(model);
       return { model, nickname, name: String(d.name ?? ""), types: (row?.types ?? []).join("/"), category: row?.category ?? "",
-               entry: row?.entry?.[cfg.edition] ?? "", said: row?.said || undefined };   // C-303
+               entry: row?.entry?.[ecfgOf(cfg, store).edition] ?? "", said: row?.said || undefined };   // C-303
     };
     const byName = away.map(as);
     const box = devices.list().find((r) => kindOf(r.id) === "esp32-s3-box-3");
@@ -2533,7 +2648,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
 
       // C-29: the save path the user set in Settings (stored in the db) overrides config.json; everything that reads
       // or writes a save uses `ecfg`, so the user never edits a file by hand.
-      const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };   // C-188: the device's mirror, while it is on
+      const ecfg: Config = ecfgOf(cfg, store);   // C-188: the device's mirror, while it is on
       // C-80: every device heard, each with the daemon it carries; every daemon away; and those away in no device yet
       const devicesView = () => {
         const away = awayNow(ecfg), { byDevice, unplaced } = carryView(store, away);
@@ -2759,7 +2874,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const b = await body(req), host = linkHost(store.getSetting("link.host"));
           if (!seatOk(b.seat)) return send(res, 400, { error: "seat 0 or 1" });
           if (!host) return send(res, 503, { error: "the link cable is not running on the hub" });   // DRAFT
-          const known = listSaves(cfg, store, savePathOf(cfg, store), mirrorPath(cfg));
+          const known = listSaves(cfg, store, savePathOf(cfg, store), mirrorPath(cfg, store));
           try {
             if (path === "/api/link/seat") {
               const e = known.saves.find((x) => x.id === b.id);
@@ -2769,11 +2884,11 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
               return send(res, 200, { seat: b.seat, save: e });
             }
             const bytes = await takeSave(host, b.seat), label = `LINK CABLE · PLAYER ${b.seat + 1}`;   // DRAFT
-            recordSave(cfg, bytes, "link", label);                                 // C-364
+            recordSave(cfg, bytes, "link", label, "", followedOf(store));                                 // C-364
             const wrote = await writeCurrent(cfg, store, bytes);                   // C-365: a trade is true
             const id = wrote ? null : keepSave(cfg, store, bytes, label);
             store.setSetting(`link.seat.${b.seat}`, null);
-            return send(res, 200, { seat: b.seat, wrote, id, saves: listSaves(cfg, store, savePathOf(cfg, store), mirrorPath(cfg)).saves });
+            return send(res, 200, { seat: b.seat, wrote, id, saves: listSaves(cfg, store, savePathOf(cfg, store), mirrorPath(cfg, store)).saves });
           } catch (e) { return send(res, 502, { error: (e as Error).message }); }
         }
         return await linkRoute(res, linkHost(store.getSetting("link.host")), path, String(req.headers["accept-encoding"] ?? ""));
@@ -3189,12 +3304,12 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         return { boards, heard, apart: loraApart(boards, (id) => id.toUpperCase()) };
       };
       if (req.method === "GET" && path === "/api/hub") {
-        const mirrored = store.getSetting("save.mirror") === "on" && existsSync(mirrorPath(ecfg));
+        const mirrored = store.getSetting("save.mirror") === "on" && existsSync(mirrorPath(ecfg, store));
         const modules = (await house.view()).map((m) => ({ name: m.name, llm: m.llm, answering: !m.error && !!m.llm }));
         const since = new Date(Date.now() - 14 * 86400000);
         const heard = store.interactionsSince(since).filter((i) => i.kind === "msg" || (i.kind === "met" && / lora /.test(i.detail ?? ""))).at(-1)?.at ?? null;
         return send(res, 200, { hub: true, server: REPO_COMMIT, onHub: process.platform === "linux",
-                                mirror: { on: mirrored, at: mirrored ? statSync(mirrorPath(ecfg)).mtime.toISOString() : null },
+                                mirror: { on: mirrored, at: mirrored ? statSync(mirrorPath(ecfg, store)).mtime.toISOString() : null },
                                 ai: { provider: talkProvider(), modules },
                                 lora: loraView(heard),
                                 // the hub on the tailnet, home or away: where the app opens THE ENGINE ROOM when home does not answer
@@ -3580,7 +3695,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         // -- the Tiiny's quick thinker first (it answers in a few seconds), then the player's endpoints, then the house's
         // module, as DAEMONS IN DIALOGUE asks; none in 25 s, and the piece is made without it
         // C-386: from its MUSE -- everything it is tonight, not its entry alone -- so a piece made again feels new
-        const carried = carriedDaemon({ ...cfg, savePath: savePathOf(cfg, store) }, store, deviceId);
+        const carried = carriedDaemon(ecfgOf(cfg, store), store, deviceId);
         const got = carried ? personaNow(carried.personality >>> 0) : null;
         const { ask: asking, ...how }: MuseAsk = got ? museFrom(got.persona.text, "", new Date(), (muse) => sleepAsk(c, muse)) : { ask: sleepAsk(c, null) };
         const image = c.entry || got ? cleanImage(await mindSays(SLEEP_SYSTEM, asking, 40, undefined, how)) : null;
@@ -3709,7 +3824,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const b = await body(req), c = creationsNow().find((x) => x.uid === String(b.uid ?? ""));
         if (!c || c.state !== "failed") return send(res, 404, { error: "no such failed creation" });   // DRAFT
         if (c.kind !== "song" && c.kind !== "painting") return send(res, 400, { error: "only a song or a painting is asked again" });   // DRAFT
-        const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) }, away = awayNow(ecfg);
+        const ecfg: Config = ecfgOf(cfg, store), away = awayNow(ecfg);
         const d = away.find((x) => x.species === c.daemon.species && (x.nickname || x.name) === c.daemon.nickname)
                ?? away.find((x) => x.species === c.daemon.species);
         if (!d) return send(res, 409, { error: `${c.daemon.nickname || "That daemon"} is not away from the game now` });   // DRAFT
@@ -3740,7 +3855,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const request = typeof b.request === "string" ? (mode === "lyrics" ? b.request.slice(0, 3000) : b.request.replace(/\s+/g, " ").trim().slice(0, 300)) : "";
         const styleGuide = typeof b.style === "string" ? b.style.replace(/\s+/g, " ").trim().slice(0, 200) : "";
         if (mode !== "own" && !request.trim()) return send(res, 400, { error: mode === "lyrics" ? "Your lyrics, to sing." : "What to sing about." });   // DRAFT
-        const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
+        const ecfg: Config = ecfgOf(cfg, store);
         const who = b.personality !== undefined ? Number(b.personality) : carriedDaemon(ecfg, store, deviceId)?.personality;
         if (who === undefined || !Number.isFinite(who)) return send(res, 400, { error: "Host a daemon for it to sing." });   // DRAFT
         const voice = (namedRecipe(ecfg, store, deviceId, "daemon") ?? "a small bright voice").replace(/\s+/g, " ").slice(0, 160);
@@ -3757,7 +3872,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const lines = Array.isArray(b.lines) ? b.lines.slice(0, 16).map((n: unknown) => Math.max(2, Math.min(16, Math.round(Number(n) || 6)))) : [];
         if (!about || !lines.length) return send(res, 400, { error: "What to sing about, and its song's phrases." });   // DRAFT
         if (!house.any) return send(res, 503, { error: "Nothing in the house can write words just now." });            // DRAFT
-        const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
+        const ecfg: Config = ecfgOf(cfg, store);
         const out = await wordsFor(carriedDaemon(ecfg, store, deviceId)?.nickname ?? "a daemon", about, lines);
         return out.length ? send(res, 200, { lines: out }) : send(res, 503, { error: "No words came." });   // DRAFT
       }
@@ -3767,7 +3882,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (req.method === "POST" && path === "/api/sing/own") {
         const b = await body(req);
         const about = typeof b.about === "string" ? b.about.replace(/\s+/g, " ").trim().slice(0, 200) : "";
-        const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
+        const ecfg: Config = ecfgOf(cfg, store);
         const who = namedDaemon(ecfg, store, b.personality);   // C-795: {personality} -- that daemon's own song, by its nickname
         if (who && "error" in who) return send(res, who.status, { error: who.error, ...(who.code ? { code: who.code } : {}) });
         if (!about) { askedEmpty(b); return send(res, 400, { error: "What to sing about." }); }   // DRAFT
@@ -5120,7 +5235,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const b = await body(req);
         // C-795: {text, personality} -- said in that daemon's own voice, shaded by its own feelings; it wins over daemon, reader
         // and voice, and is checked before anything is queued
-        const who = namedDaemon({ ...cfg, savePath: savePathOf(cfg, store) }, store, b.personality);
+        const who = namedDaemon(ecfgOf(cfg, store), store, b.personality);
         if (who && "error" in who) return send(res, who.status, { error: who.error, ...(who.code ? { code: who.code } : {}) });
         const asNamed = who ? namedVoice(store, who.d) : null, namedText = asNamed !== null && typeof b.text === "string" && !!b.text.trim();
         if (who && asNamed !== null && b.own === true && !namedText) {   // {own: true, personality}: what that daemon says of itself
@@ -5333,7 +5448,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // C-215: every save the companion knows, one chosen as the one it reads; and a save kept here by name (a new game
       // begun in the app, say -- the mirror refuses another game's, and this keeps it beside the others instead)
       if (path.startsWith("/api/saves") && (phone || isLoopback(req.socket.remoteAddress)) && !board) {
-        const known = () => listSaves(cfg, store, savePathOf(cfg, store), mirrorPath(cfg));
+        const known = () => listSaves(cfg, store, savePathOf(cfg, store), mirrorPath(cfg, store));
         if (req.method === "GET" && path === "/api/saves") return send(res, 200, { saves: known().saves });
         if (req.method === "POST" && path === "/api/saves/choose") {
           const b = await body(req), { saves, paths } = known(), e = saves.find((x) => x.id === b.id);
@@ -5356,13 +5471,17 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const b = await body(req);
           const bytes = typeof b.b64 === "string" ? new Uint8Array(Buffer.from(b.b64, "base64")) : null;
           if (!bytes || bytes.length < 0x10000) return send(res, 400, { error: "{b64, note?}, a whole save" });
-          const e = recordSave(cfg, bytes, "set-aside", phone?.name ?? "this machine", typeof b.note === "string" ? b.note : "");
+          const e = recordSave(cfg, bytes, "set-aside", phone?.name ?? "this machine", typeof b.note === "string" ? b.note : "", isGame(b.game) ? b.game : placedOf(store));
           return send(res, 200, { kept: !!e });
         }
         if (req.method === "POST" && path === "/api/saves/history/back") {
           const b = await body(req), bytes = typeof b.id === "number" ? savedBytes(cfg, b.id) : null;
           if (!bytes) return send(res, 404, { error: "no such save in the trail" });
-          const e = recordSave(cfg, bytes, "back", phone?.name ?? "this machine", `went back to #${b.id}`);
+          const was = trail(cfg).find((x) => x.id === b.id), slot = was?.slot ?? placedOf(store);
+          // C-837: one kept by name, refused, or from before the places never held that place: never over another trainer's
+          if (slot && (!was?.slot || was.kind === "set-aside") && otherIn(mirrorPath(cfg, store, slot), bytes)) return send(res, 409, { error: "that save is another game's than the one in its place", code: "other" });   // DRAFT
+          const e = recordSave(cfg, bytes, "back", phone?.name ?? "this machine", `went back to #${b.id}`, slot);
+          if (slot && slot !== followedOf(store)) { writeAt(mirrorPath(cfg, store, slot), bytes); return send(res, 200, { wrote: "mirror", game: slot, event: e }); }   // C-837
           const wrote = await writeCurrent(cfg, store, bytes);
           if (!wrote) return send(res, 409, { error: "not the game the companion reads, or the computer's game has it open -- close it and try again", event: e });   // DRAFT
           return send(res, 200, { wrote, event: e });
@@ -5385,22 +5504,49 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           catch (e) { return send(res, 400, { error: `not a save: ${(e as Error).message}` }); }
         }
       }
-      if (path === "/api/save/mirror" && (phone || isLoopback(req.socket.remoteAddress)) && !board) {
+      // C-837: the four games' saves, and which of them the one save there was is
+      if (path.startsWith("/api/save/games") && (phone || isLoopback(req.socket.remoteAddress)) && !board) {
+        if (req.method === "GET" && path === "/api/save/games") return send(res, 200, gamesView(cfg, store));
+        if (req.method === "POST" && path === "/api/save/games/place") {
+          const b = await body(req);
+          if (!isGame(b.game)) return send(res, 400, { error: `a game is one of ${GAMES.join(", ")}` });
+          const r = placeSave(cfg, store, b.game, b.follow);
+          return send(res, r.status, r.body);
+        }
+      }
+      // C-837: each of the four at an address of its own, /api/save/games/<game> -- which a companion older than this does
+      // not have, so it can never take one game's save for another's. /api/save/mirror is the one save there was, as an
+      // app older than this keeps it: once that has its place, the game it was placed in, whichever is followed
+      const its = path.startsWith("/api/save/games/") ? path.slice("/api/save/games/".length) : null;
+      if ((path === "/api/save/mirror" || isGame(its)) && (phone || isLoopback(req.socket.remoteAddress)) && !board) {
+        if (its && !placedOf(store)) return send(res, 409, { error: "say first which game the save here is", code: "unplaced" });   // DRAFT
+        const slot = isGame(its) ? its : placedOf(store);
         if (req.method === "GET") {
-          const m = getMirror(cfg, store);
+          const m = getMirror(cfg, store, slot);
           return m ? send(res, 200, { sha1: m.sha1, b64: Buffer.from(m.bytes).toString("base64"), truth: truthOf(store) }) : send(res, 404, { error: "no mirror here" });
         }
         if (req.method === "POST") {
           const b = await body(req);
           const bytes = typeof b.b64 === "string" ? new Uint8Array(Buffer.from(b.b64, "base64")) : null;
           if (!bytes || bytes.length < 0x10000) return send(res, 400, { error: "a mirror is {b64}, a whole save" });
-          const from = phone?.name ?? "this machine";
+          const from = phone?.name ?? "this machine", base = typeof b.base === "string" ? b.base : undefined;
+          if (b.startOver === true && slot && slot === followedOf(store))
+            return send(res, 409, { error: "the companion follows this game: follow another first", code: "followed" });   // DRAFT
           try {
-            const id = putMirror(cfg, store, bytes, typeof b.base === "string" ? b.base : undefined);
-            recordSave(cfg, bytes, "game", from);                                  // C-364
+            const id = slot && slot !== followedOf(store) ? putGame(cfg, store, slot, bytes, base, b.chosen === true, b.startOver === true)
+              : putMirror(cfg, store, bytes, base, b.chosen === true);
+            if (b.chosen === true) recordSave(cfg, bytes, "back", from, "the player chose this device's save", slot);   // C-838: the trail goes on from here
+            else recordSave(cfg, bytes, "game", from, "", slot);                   // C-364
             return send(res, 200, { sha1: id });
           } catch (e) {
-            if (e instanceof OtherGame) { recordSave(cfg, bytes, "set-aside", from, e.message); return send(res, 409, { error: e.message }); }
+            if (e instanceof OtherGame) {
+              recordSave(cfg, bytes, "set-aside", from, e.message, slot);
+              return send(res, 409, { error: e.message, ...(/another game/.test(e.message) ? { code: "other" } : {}) });
+            }
+            if (e instanceof OlderSave) {
+              recordSave(cfg, bytes, "set-aside", from, e.message, slot);
+              return send(res, 409, { error: e.message, code: "older", yours: e.yours, newest: e.newest });
+            }
             return send(res, 400, { error: `not a save: ${(e as Error).message}` });
           }
         }
@@ -5480,12 +5626,12 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const b = await body(req);
         const p = typeof b.savePath === "string" ? b.savePath.trim() : "";
         store.setSetting("savePath", p || null); store.setSetting("save.mirror", null);   // C-188: a path chosen ends the mirror
-        return send(res, 200, settingsView({ ...cfg, savePath: p || cfg.savePath }, store, isLoopback(req.socket.remoteAddress)));
+        return send(res, 200, settingsView({ ...ecfgOf(cfg, store), savePath: p || cfg.savePath }, store, isLoopback(req.socket.remoteAddress)));
       }
       if (req.method === "POST" && path === "/api/settings/pick") {
         const picked = await pickSaveFile();
         if (picked) { store.setSetting("savePath", picked); store.setSetting("save.mirror", null); }
-        return send(res, 200, { picked, ...settingsView({ ...cfg, savePath: picked ?? ecfg.savePath }, store) });
+        return send(res, 200, { picked, ...settingsView({ ...ecfgOf(cfg, store), savePath: picked ?? ecfg.savePath }, store) });
       }
       if (req.method === "POST" && path === "/api/settings/reveal") {
         revealInFinder(ecfg.savePath);
@@ -5616,7 +5762,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const b = await body(req);
         const request = typeof b.prompt === "string" ? b.prompt.replace(/\s+/g, " ").trim().slice(0, 300) : "";
         if (!request) return send(res, 400, { error: "paint {prompt}: what to paint" });   // DRAFT
-        const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
+        const ecfg: Config = ecfgOf(cfg, store);
         const who = b.personality !== undefined ? Number(b.personality) : carriedDaemon(ecfg, store, deviceId)?.personality;
         if (who === undefined || !Number.isFinite(who)) return send(res, 400, { error: "Host a daemon for it to paint." });   // DRAFT
         const r = paint(who, request, phone?.name ?? (deviceId || undefined));   // C-358: who asked
@@ -5643,7 +5789,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const prompt = typeof b.prompt === "string" ? b.prompt.replace(/\s+/g, " ").trim().slice(0, STORY_PROMPT_MOST) : "";
         if (!kind && !prompt) return send(res, 400, { error: "story {kind} or {prompt}: what kind of story" });   // DRAFT
         if (kind === OWN_KIND && !prompt) return send(res, 400, { error: "Say what the story should be about." });   // DRAFT
-        const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
+        const ecfg: Config = ecfgOf(cfg, store);
         const who = b.personality !== undefined ? Number(b.personality) : carriedDaemon(ecfg, store, deviceId)?.personality;
         if (who === undefined || !Number.isFinite(who)) return send(res, 400, { error: "Host a daemon to tell you a story." });   // DRAFT
         const r = tellStory(who, kind || OWN_KIND, prompt, phone?.name ?? (deviceId || undefined));
@@ -5654,7 +5800,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         return "error" in r ? send(res, r.error === "no such story" ? 404 : 409, r) : send(res, 200, { story: r });
       }
       if (req.method === "GET" && path === "/api/stories") {   // and who would tell one here: the daemon this device carries
-        const teller = carriedDaemon({ ...cfg, savePath: savePathOf(cfg, store) }, store, deviceId)?.nickname ?? null;
+        const teller = carriedDaemon(ecfgOf(cfg, store), store, deviceId)?.nickname ?? null;
         // C-633: ?brief=1, small enough for a handheld -- the newest story whole, the five before it by title only
         if (url.searchParams.get("brief") === "1") {
           const [story, ...rest] = stories();
@@ -5675,7 +5821,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       // C-338: the persona of the day, as talk, voices and paintings read it -- {personality?}: the daemon carried
       if (req.method === "GET" && path === "/api/persona") {
-        const ecfg: Config = { ...cfg, savePath: savePathOf(cfg, store) };
+        const ecfg: Config = ecfgOf(cfg, store);
         const q = url.searchParams.get("personality"), who = q !== null ? Number(q) : carriedDaemon(ecfg, store, deviceId)?.personality;
         const got = who === undefined || !Number.isFinite(who) ? null : personaNow(who);
         return got ? send(res, 200, { persona: got.persona }) : send(res, 404, { error: "no daemon here" });

@@ -249,7 +249,8 @@ The device's save is the real one, as on the phone (docs/ONEAPP.md): `~/.local/s
   token gives the whole API, the mirror included. The board's own door (`/api/device/*`, an `x-device` id) answers on
   the home network without it.
 - **The mirror**, by C-188 and C-365's rule. The device takes the mirror at open, while its own save has not moved
-  since they agreed, or when the companion is the truth. It sends its save after every save the game writes. mGBA settles
+  since they agreed, or when the companion is the truth. C-838: a save here that is further on than the
+  hub's stays, and is chosen between in GAME on a phone. It sends its save after every save the game writes. mGBA settles
   its save memory about a second after the game writes it, and the program watches for that.
 - **Paused around SYNC.** ESC pauses the game. A SYNC, SEND or RETURN asked on the device waits for the save to cross first.
 - **Away from home**, through the relay (C-56), as a paired phone goes. **Offline it plays**, and the mirror catches up later.

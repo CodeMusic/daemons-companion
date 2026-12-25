@@ -8,6 +8,24 @@
 // companion's ("replace"); with the truth set to the device, the device's goes out at its next save as it did ("keep").
 // The Cardputer Zero keeps the same rule (firmware/pizero/src/hub/mirror.cpp, choose()), worded alike.
 // No node: imports (it runs on the phone).
+import { readProfile } from "./save/profile.js";
+import { readSave } from "./save/reader.js";
+
+// C-838 (2026-12-25: a newly paired device was given an older save, and its next one became the companion's copy with
+// nobody told): how far on a save is -- the game counts its own saves, and keeps its play time. A save made from another
+// has more of the first and no less of the second; BOTH are asked, since a game gone on from an older save soon has the
+// same count with less play. So `a` is behind `b` when either is lower, and is never put in b's place unasked.
+export type SavePoint = { count: number; seconds: number; playTime: string; place: string | null };
+export function savePoint(bytes: Uint8Array): SavePoint | null {
+  try {
+    const p = readProfile(bytes), t = p.playTime;
+    return { count: readSave(bytes).counter, seconds: t.hours * 3600 + t.minutes * 60 + t.seconds,
+             playTime: `${t.hours}:${String(t.minutes).padStart(2, "0")}`, place: p.savedIn?.place ?? null };
+  } catch { return null; }
+}
+type Far = Pick<SavePoint, "count" | "seconds">;
+export const behind = (a: Far, b: Far) => a.count < b.count || a.seconds < b.seconds;
+
 export function mirrorChoice(mirror: string, mine: string, agreed: string, truth: "companion" | "device" = "companion"): "same" | "take" | "keep" | "replace" {
   if (mirror === mine) return "same";
   if (!mine || mine === agreed) return "take";

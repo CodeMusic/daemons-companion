@@ -30,6 +30,10 @@ and waits for its save to cross first; the app takes the mirror back (`GET /api/
 and when the app opens. The two are known by SHA-1 with the one both last held: the mirror comes back only while the
 device's save has not moved since; when only the device's moved, it goes out (C-384); when both moved, the truth
 decides -- the companion's by default, the device's set aside in its trail first (C-365, `server/src/game/mirror.ts`).
+C-838: a save never goes backwards unasked. The game counts its own saves and keeps its play time; a save lower in
+either than the furthest the companion knows is refused (409, `code: "older"`), and a device further on than the
+companion's copy keeps its own. GAME then shows both and asks, and the one not chosen stays in the trail. A device with no save is given the furthest one known, never an
+older one from SETTINGS. Going back in THE ENGINE ROOM still works, and the count starts again from there.
 Choosing a save path in SETTINGS ends the mirror.
 
 ## The steps, in order

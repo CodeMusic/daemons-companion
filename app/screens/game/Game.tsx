@@ -20,7 +20,7 @@ import { atLaunch, PAD_READY, useHandheld } from "../../state/padmode";
 import { freshPatches, heldGame, makeGame, makeTestingBuild, testingBuilds, updateFor, updateGame, type Game, type Step } from "../../game/rom";
 import { GATE } from "../../game/gate";
 import { PAGE } from "../../game/page";
-import { agreed, b64Of, bytesOf, gameDir, keepHere, keepThere, mirrorIn, mirrorOut, paired, saveFile, writePage } from "../../game/save";
+import { agreed, b64Of, bytesOf, gameDir, keepHere, keepThere, mirrorIn, mirrorOut, onTwoSaves, paired, saveFile, twoSaves, sendMine, takeTheirs, writePage } from "../../game/save";
 import { ALONE, api, LOCAL } from "../../platform/net";
 import { reportInPlay, type Reporting } from "../../game/inplay";   // C-493
 import { Platform } from "react-native";
@@ -57,6 +57,13 @@ export function GameView({ active, ink, onSaved, muted = false, held: waiting = 
     if (!refused) return;
     try { await keepThere(refused.b64); keepHere(true); setRefused(null); setKeptSaid("Kept on the companion as its own save; each save here keeps it there too. Choose it in SETTINGS, YOUR SAVES."); }
     catch (e) { setKeptSaid((e as Error).message); }
+  };
+  // C-838: this device's save and the companion's, one behind the other: the player says which to go on from
+  const [two, setTwo] = useState(twoSaves), [twoSaid, setTwoSaid] = useState("");
+  useEffect(() => onTwoSaves(setTwo), []);
+  const settle = async (which: () => Promise<void>) => {
+    setTwoSaid("One moment...");
+    try { await which(); setTwoSaid(""); if (started.current) await resume(); } catch (e) { setTwoSaid((e as Error).message); }
   };
   const [pace, setPace] = useState<{ drawn: number; ran: number | null; sound: string } | null>(null);   // the speed readout
   // the title (GameTitle.tsx): GAME opens on it, and PLAY starts the emulator -- once a session; leaving the tab and
@@ -318,6 +325,16 @@ export function GameView({ active, ink, onSaved, muted = false, held: waiting = 
           <YStack flex={1}><Small>{step ? STEPS[step] : game.testing ? `TESTING BUILD (v${game.release}): the DEBUG build, with its DEBUG menu.` : `A TESTING BUILD is on the companion (v${testing}).`}  DRAFT</Small></YStack>
           {step ? null : <Action label={game.testing ? "Back to the release" : "Play it"} ink={ink} onPress={() => swap(!game.testing)} />}
         </XStack>
+      ) : null}
+      {two ? (                                                /* C-838 (DRAFT) */
+        <YStack padding={10} gap={8} backgroundColor="$color3">
+          <Small>{`Two saves of this game don't follow on from each other. Which one should every device go on from? The other is kept in the companion's history.  DRAFT`}</Small>
+          <XStack gap={10} flexWrap="wrap">
+            <Action label={`This device: ${two.mine.playTime}${two.mine.place ? `, ${two.mine.place}` : ""}`} ink={ink} onPress={() => settle(sendMine)} />
+            <Action label={`Companion: ${two.theirs.playTime}${two.theirs.place ? `, ${two.theirs.place}` : ""}`} ink={ink} onPress={() => settle(takeTheirs)} />
+          </XStack>
+          {twoSaid ? <Small>{twoSaid}</Small> : null}
+        </YStack>
       ) : null}
       {refused ? (                                            /* C-215 (DRAFT) */
         <XStack padding={8} gap={10} alignItems="center" backgroundColor="$color3">

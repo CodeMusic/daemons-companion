@@ -57,10 +57,11 @@ describe("the save mirror (C-188)", () => {
     const late = await fetch(`${base}/api/save/mirror`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ b64: b64(later()), base: was }) });
     expect(late.status).toBe(409);
   });
-  it("ends when a save path is chosen, and offers that save again", async () => {
+  it("ends when a save path is chosen, and still offers the furthest save of the game, never that older one (C-838)", async () => {
+    const was = (await (await fetch(`${base}/api/save/mirror`)).json()).sha1;
     await fetch(`${base}/api/settings`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ savePath: own }) });
     const r = await (await fetch(`${base}/api/save/mirror`)).json();
-    expect(Buffer.from(r.b64, "base64").equals(readFileSync(own))).toBe(true);
+    expect(r.sha1).toBe(was);
     expect((await (await fetch(`${base}/api/settings`)).json()).source).not.toBe("mirror");
   });
 });

@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "../src/game/savepoint.h"
 #include "game/bps.h"
 #include "game/hash.h"
 #include "kit/policy.h"
@@ -345,6 +346,25 @@ int main() {
   }
   CHECK("say: DAEMONS is said DAY-mons", sayable("DAEMONS, a daemon's Daemon; eudaemon!") == "Daymons, a daymon's Daymon; eudaymon!");
   CHECK("say: daemonic and the rest are left alone", sayable("daemonic caf\xc3\xa9 demo") == "daemonic caf\xc3\xa9 demo" && sayable(sayable("daemons")) == "daymons" && sayable("").empty());
+
+  {
+    auto at = [](uint32_t count, int minutes) {               // a save's section 0 in its second slot, an older one in its first
+      std::vector<uint8_t> b(0x20000, 0xFF);
+      for (int slot = 0; slot < 2; slot++) {
+        uint8_t *s = b.data() + slot * 14 * 0x1000;
+        const uint32_t n = count - 1 + slot;
+        const int m = slot ? minutes : 1;
+        s[0x0E] = uint8_t(m / 60); s[0x0F] = 0; s[0x10] = uint8_t(m % 60); s[0x11] = 0;
+        s[0xFF4] = s[0xFF5] = 0;
+        s[0xFF8] = 0x25; s[0xFF9] = 0x20; s[0xFFA] = 0x01; s[0xFFB] = 0x08;
+        for (int i = 0; i < 4; i++) s[0xFFC + i] = uint8_t(n >> (8 * i));
+      }
+      return savePoint(b);
+    };
+    CHECK("save point: the newer slot's count and play time", at(25, 66).ok && at(25, 66).count == 25 && at(25, 66).seconds == 66 * 60);
+    CHECK("save point: behind by count, or by play at the same count", behind(at(23, 48), at(25, 66)) && behind(at(25, 64), at(25, 66)));
+    CHECK("save point: a save gone on is not behind, nor is nothing", !behind(at(26, 70), at(25, 66)) && !behind(savePoint({}), at(25, 66)));
+  }
 
   printf(failed ? "%d FAILED\n" : "all passed\n", failed);
   return failed ? 1 : 0;

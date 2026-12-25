@@ -1,5 +1,6 @@
 // C-380: the mirror, as app/screens/game/Game.tsx keeps it (mirrorIn, mirrorOut), with the hub's own rule for which
 // copy wins (server/src/game/mirror.ts). Nothing here writes the hub while the mode is Read or Off.
+#include "../game/savepoint.h"   // C-838
 #include "hub/mirror.h"
 
 #include <ArduinoJson.h>
@@ -74,6 +75,11 @@ In pull(const Bytes &mine) {
   if (in.choice == "same") { agree(theirId); in.why = "in step with the hub"; return in; }   // DRAFT
   if (in.choice == "keep") {
     in.why = theirId == last ? "this device's save is newer: it goes to the hub" : "this device's save is the truth: it goes to the hub";   // DRAFT
+    return in;
+  }
+  if (in.choice == "replace" && behind(savePoint(theirs), savePoint(mine))) {   // C-838: the hub's would take play away
+    in.choice = "keep";
+    in.why = "this device's save is further on than the hub's, so it stays: choose between them in GAME on a phone";   // DRAFT
     return in;
   }
   if (in.choice == "replace") {

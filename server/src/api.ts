@@ -5531,7 +5531,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           if (!bytes || bytes.length < 0x10000) return send(res, 400, { error: "a mirror is {b64}, a whole save" });
           const from = phone?.name ?? "this machine", base = typeof b.base === "string" ? b.base : undefined;
           if (b.startOver === true && slot && slot === followedOf(store))
-            return send(res, 409, { error: "the companion follows this game: follow another first", code: "followed" });   // DRAFT
+            return send(res, 409, { error: "Your companion follows the other adventure in this game, so its save stays. This device's stays on this device.", code: "followed" });   // DRAFT
           try {
             const id = slot && slot !== followedOf(store) ? putGame(cfg, store, slot, bytes, base, b.chosen === true, b.startOver === true)
               : putMirror(cfg, store, bytes, base, b.chosen === true);

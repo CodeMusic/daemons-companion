@@ -12,6 +12,9 @@ export type InOrder = { factor: number; why: string | null };
 
 const plural = (kind: string, n: number) => `${kind.replace(/^item:/, "").toLowerCase()} x${n}`;
 
+/** the company's meeting may be closed to guests, and a why is spoken of in posts: these are never named (C-836) */
+const unsaid = (kind: string) => kind.startsWith("will-");
+
 export function inOrder(memory: Memory, e: { kind: string; at: number; day?: number }, row: Partial<Mood>, now: number,
   cfg: LitConfig = LIT_CONFIG, offsetMin = 0): InOrder {
   const at = Math.min(e.at, now);
@@ -27,7 +30,7 @@ export function inOrder(memory: Memory, e: { kind: string; at: number; day?: num
   if (n > 0) {
     const f = Math.min(cfg.streakMost, 1 + (v > 0 ? cfg.streakUp : cfg.streakWear) * n);
     const kinds = new Set(latest.slice(0, n).map((t) => t.kind));
-    parts.push({ f, why: v > 0 ? `after ${kinds.size === 1 ? plural([...kinds][0], n) : `${n} bad turns`}` : `${n + 1} bad turns running` });
+    parts.push({ f, why: v > 0 ? `after ${kinds.size === 1 && !unsaid([...kinds][0]) ? plural([...kinds][0], n) : n === 1 ? "a bad turn" : `${n} bad turns`}` : `${n + 1} bad turns running` });
   }
 
   // the contrast: straight after a turn the other way, when it is no streak

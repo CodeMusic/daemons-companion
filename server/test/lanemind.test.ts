@@ -45,6 +45,43 @@ describe("a lane's mind", () => {
   });
 });
 
+// C-836 (EUDAIMONIA's E-83, THE FEELING): UNIFIED & ALIGNED WILL, the whole company's meeting, moves its daemons' engagement
+// and excitement, which go back to work with them and fade as any mood does.
+describe("the company's meeting (C-836)", () => {
+  const now = Date.UTC(2026, 11, 25, 20), H = 3_600_000;
+  const n = natureFrom([0, 0, 0, 0, 0]), who = laneWho("game", []), rest = laneLitMind(null, n, who, [], now).state;
+  const after = (kinds: string[], then = now) => laneLitMind(laneLitMind(null, n, who, laneEvents(kinds.map((kind) => ({ kind, at: now })), now), now).kept, n, who, [], then).state;
+  it("moves engagement and excitement, and nothing else", () => {
+    for (const kind of ["will-heard", "will-planted"]) {
+      const s = after([kind]);
+      expect(s.mood.engagement, kind).toBeGreaterThan(rest.mood.engagement);
+      expect(s.mood.excitement, kind).toBeGreaterThan(rest.mood.excitement);
+      expect(Object.keys(PUSHES[kind].shifts).sort(), kind).toEqual(["engagement", "excitement"]);
+      expect(PUSHES[kind].trauma, kind).toBeUndefined();
+    }
+  });
+  it("engages most the one that was heard, and excites most at the planting, which is felt together", () => {
+    expect(PUSHES["will-heard"].shifts.engagement!).toBeGreaterThan(PUSHES["will-planted"].shifts.engagement!);
+    expect(PUSHES["will-planted"].shifts.excitement!).toBeGreaterThan(PUSHES["will-heard"].shifts.excitement!);
+    expect(PUSHES["will-planted"].together).toBe(true);
+  });
+  it("is never named in what the daemon has on its mind, whatever went before", () => {
+    for (const before of [[], ["ignored", "ignored"], ["will-heard"], ["liked", "will-planted"]]) {
+      const s = after([...before, "will-heard", "will-planted"]);
+      expect(s.causes.some((c) => c.kind.startsWith("will-"))).toBe(true);
+      expect(JSON.stringify([s.causes.map((c) => c.why), s.thought?.why ?? ""])).not.toMatch(/will|planted|heard/);
+    }
+  });
+  it("fades in hours, back to where a daemon that was not there is", () => {
+    const heard = after(["will-heard"]), later = after(["will-heard"], now + 2 * H);
+    for (const a of ["engagement", "excitement"] as const) {
+      expect(later.mood[a], a).toBeLessThan(heard.mood[a]);
+      expect(after(["will-heard"], now + 5 * H).mood[a], a).toBeCloseTo(after([], now + 5 * H).mood[a], 5);
+    }
+    expect(heard.thought).toBeNull();
+  });
+});
+
 describe("a lane's mind, memory-lit (T-831)", () => {
   const now = Date.UTC(2026, 11, 13, 20);
   const n = natureFrom([0, 0, 0, 0, 0]);

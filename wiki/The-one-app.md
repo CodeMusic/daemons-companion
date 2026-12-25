@@ -97,6 +97,8 @@ Paired, a save is SYNCed by itself only once the companion has taken it as the m
 - **Each game has its own save.** GAME, **GAMES** lists CONTENT and CONTEXT, and their testing builds when you have them.
   Add both your ROMs and choose which to play; each save follows you to your other devices. The first time, the app
   asks which game your save is from.
+  Your companion follows one of them, CONTENT or CONTEXT: change it in SETTINGS, **YOUR GAMES**, once every daemon is
+  home.
 - **Another game never takes the mirror's place** -- a new game begun in the app, say. The app offers to keep that
   game on the companion as a save of its own instead, and SETTINGS, **YOUR SAVES** chooses which save the companion
   reads ([Settings](Settings#your-saves), C-215).

@@ -5,7 +5,7 @@ import { api } from "../../platform/net";
 import { Settings } from "../../state/types";
 import { Action, Card, Entry, Eyebrow, Small } from "../../shared/ui/ui";
 import { useApi } from "../../platform/useApi";
-import { SavesCard, useSaves } from "./Saves";   // C-215
+import { GamesCard, SavesCard, useSaves } from "./Saves";   // C-215
 
 // C-337 (the user, 2026-11-11): the QR pairs at once, past the name box -- so this phone's name on the companion, and
 // the name your daemon calls you (the self's trainer, C-252), are set here after. Every word DRAFT.
@@ -72,6 +72,7 @@ export function SavePathSettings({ ink }: { ink: string }) {
         </XStack>
       </Card>
       )}
+      <GamesCard onChosen={load} />
       <SavesCard saves={saves} onChosen={load} />
       <Card>
         <Eyebrow>OR TYPE THE PATH</Eyebrow>

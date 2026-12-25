@@ -108,6 +108,13 @@ describe("a save per game (C-837)", () => {
     expect((await post("/api/saves/choose", { id })).status).toBe(200);
     expect(await get("content")).toBe(content); expect(await get("context")).toBe(sha(at(2, 3, "SECOND")));
   });
+  it("a save that was refused a place never goes back over the one that has it", async () => {
+    await send(at(6, 20)); await place("content"); await send(at(2, 3, "SECOND"), { game: "context" });
+    await send(at(9, 90, "THIRD"), { game: "context" });
+    const e = trail(cfg).find((x) => x.sha1 === sha(at(9, 90, "THIRD")))!;
+    expect(await post("/api/saves/history/back", { id: e.id })).toMatchObject({ status: 409, code: "other" });
+    expect(await get("context")).toBe(sha(at(2, 3, "SECOND")));
+  });
   it("a copy in a testing game is behind only its own game's saves", async () => {
     await send(at(30, 300)); await place("content");
     expect((await send(at(3, 5), { game: "content-testing" })).status).toBe(200);

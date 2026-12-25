@@ -99,6 +99,18 @@ export async function sendSaveNow(): Promise<string> {
     : refusal ? `Not sent: ${refusal}`
     : "Not sent: the companion has a newer copy (a SYNC), or it is away. Open GAME and it settles itself.";
 }
+// C-837: before a testing game is begun from a copy: the companion's own testing save taken in first when it has one, and
+// no copy made while it cannot be asked -- the copy would go out over it
+export async function noneThere(game: GameId) {
+  if (!paired()) return;
+  try { await api(urlOf(whereIs(game))); }
+  catch (e) {
+    if ((e as { status?: number }).status === 404) return;
+    throw new Error("Your companion is away, so it can't say whether it has a save of this game. Try again when it answers.");   // DRAFT
+  }
+  await mirrorIn(game);
+  if (!saveFile(game).exists) throw new Error("Your companion has a save of this game, and it did not come. Try again.");   // DRAFT
+}
 export async function mirrorIn(game = playingKey()) {
   const w = whereIs(game);
   if (!paired() || open.has(w.game)) return;
@@ -152,7 +164,9 @@ export async function moving(still: () => boolean = () => true): Promise<Moving>
       if (here) { settlePlace({ placed: here.placed, follow: g.followed! }); return { state: "ready" }; }
       if (mine) {
         const its = g.games.some((x) => x.game === g.placed) ? bytesOf((await api<{ b64: string }>(`/api/save/games/${g.placed}`)).b64) : null;
-        if (!its || !alike(mine, its)) return { state: "ask", save: savePoint(mine), game, of: "device" };
+        // one trainer's release and testing saves look alike: silently one only when they are the same save, or the same kind
+        const one = !!its && alike(mine, its) && (isTesting(game) === isTesting(g.placed!) || [sha1(mine), agreed()].includes(sha1(its)));
+        if (!one) return { state: "ask", save: savePoint(mine), game, of: "device" };
         if (!still()) return { state: "one" };
       }
       settlePlace({ placed: g.placed!, follow: g.followed! });

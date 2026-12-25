@@ -246,6 +246,24 @@ describe("a device and the companion, one save behind the other (C-838)", () => 
     expect(own("context")).toBe(sha(at(8, 40, "OTHER"))); expect(await own2("content")).toBe(sha(at(6, 20)));
     expect(k.placed()).toEqual({ placed: "context", follow: "content" });
   });
+  it("another adventure begun on one device is asked about on the others, never taken", async () => {
+    const { s, k } = await placedIn("content", at(6, 20));
+    await give("context", at(4, 30)); k.choosePlaying("context"); await s.mirrorIn(); expect(own("context")).toBe(sha(at(4, 30)));
+    expect((await give("context", at(1, 1, "OTHER"), { startOver: true })).status).toBe(200);
+    await s.mirrorIn(); expect(own("context")).toBe(sha(at(4, 30))); expect(s.twoSaves()).toMatchObject({ apart: true });
+    await s.sendMine(); expect(await own2("context")).toBe(sha(at(4, 30)));
+  });
+  it("the followed game's adventure is never replaced from a device: both saves stay", async () => {
+    const { s, k } = await placedIn("content", at(6, 20)); k.putSave(at(3, 9, "OTHER")); await send(at(7, 25));
+    await s.mirrorIn(); expect(s.twoSaves()).toMatchObject({ apart: true });
+    await expect(s.sendMine()).rejects.toThrow(/stays/);
+    expect(await own2("content")).toBe(sha(at(7, 25))); expect(own("content")).toBe(sha(at(3, 9, "OTHER")));
+  });
+  it("answered alone, then a companion with one trainer's testing save: asked, not filed as the release", async () => {
+    hold("content"); put(at(10, 300)); const k = await slots(), s = await load(); k.settlePlace({ placed: "content", follow: "content" });
+    await send(at(20, 999));
+    expect(await s.moving()).toMatchObject({ state: "ask", of: "companion" }); expect(own("content")).toBe(sha(at(10, 300)));
+  });
   it("two adventures in one place: neither replaces the other unasked", async () => {
     const { s, k } = await placedIn("content", at(6, 20));
     k.choosePlaying("context"); k.putSave(at(3, 9, "OTHER")); await give("context", at(4, 30));

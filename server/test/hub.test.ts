@@ -41,4 +41,10 @@ describe("who answers a talk first, and whether each can (C-211)", () => {
     expect(v.health).toEqual({ n8n: null, modules: [], tiiny: null, tiinyWell: null, endpoints: [], faults: { empty: 0, taskFull: 0, garbled: 0, last: null },
                               sets: { loaded: null, day: { waiting: 0, busy: false }, night: { waiting: 0, busy: false } } });   // C-843
   });
+  it("sets the night window, HH:MM or back to its own (C-843)", async () => {
+    const night = (n: object) => fetch(`${base}/api/talk/settings`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ night: n }) });
+    expect((await night({ from: "22:30" })).status).toBe(200);
+    expect((await night({ until: "25:00" })).status).toBe(400);
+    expect((await night({ from: "" })).status).toBe(200);
+  });
 });

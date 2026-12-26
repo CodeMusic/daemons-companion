@@ -4254,6 +4254,15 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const at = tiinyIn((k) => store.getSetting(k)), held = at ? await tiinyModels(at) : null;
           TALK_HEALTH = { ...TALK_HEALTH, tiiny: at ? { ok: !!held && !!pickThinker(at, held), at: new Date().toISOString(), models: held ?? [] } : null };
         }
+        // C-843: the night window, {night: {from: "01:00", until: "06:00"}} ("" puts one back to its own)
+        if (b.night !== undefined) {
+          const n = b.night ?? {};
+          for (const k of ["from", "until"] as const) {
+            if (typeof n[k] !== "string") continue;
+            if (n[k].trim() && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(n[k].trim())) return send(res, 400, { error: "the night's hours are HH:MM, as 01:00" });   // DRAFT
+            store.setSetting(`night.${k}`, n[k].trim() || null);
+          }
+        }
         // C-280 (1): ENDPOINTS -- {endpoint: {id?, name, url, key?, model}} to give or change one, {forgetEndpoint: id},
         // {moveEndpoint: {id, by: -1|1}}; each checked at once, so its dot is true before the minute's check
         if (b.endpoint !== undefined || typeof b.forgetEndpoint === "string" || b.moveEndpoint !== undefined) {

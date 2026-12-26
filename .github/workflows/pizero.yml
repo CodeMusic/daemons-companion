@@ -9,11 +9,13 @@ name: pizero
 on:
   push:
     branches: [main]
-    paths: ["firmware/pizero/**", "server/data/patches.json", ".github/workflows/pizero.yml"]
+    paths: ["firmware/pizero/**", "firmware/common/**", "server/data/patches.json", ".github/workflows/pizero.yml"]
+  pull_request:          # builds every board and publishes nothing, as firmware.yml does
+    paths: ["firmware/pizero/**", "firmware/common/**", "server/data/patches.json", ".github/workflows/pizero.yml"]
   workflow_dispatch:
 permissions:
-  contents: write
-concurrency: { group: pizero, cancel-in-progress: true }
+  contents: read
+concurrency: { group: "pizero-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   build:
     runs-on: ubuntu-24.04-arm
@@ -50,7 +52,10 @@ jobs:
         with: { name: "pizero-${{ matrix.board }}", path: dist/ }
   release:
     needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with: { path: dist, pattern: "pizero-*", merge-multiple: true }

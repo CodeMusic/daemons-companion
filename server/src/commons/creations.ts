@@ -73,8 +73,8 @@ export function paintingCreation(p: PaintingRow, home: string): Creation {
 
 // C-362: a song (songs.ts Song) as a creation -- its lyrics and style in meta, for the player
 export type SongRow = { id: string; mode: string; title: string; style: string; lyrics: string; about: string; request: string;
-                        species: number; nickname: string; types?: string[]; by?: string; state: "writing" | "singing" | "ready" | "failed";
-                        asked: string; made?: string; seconds?: number; bytes?: number; cover?: string; error?: string };
+                        species: number; nickname: string; types?: string[]; by?: string; state: "writing" | "waiting" | "singing" | "ready" | "failed";
+                        asked: string; made?: string; seconds?: number; bytes?: number; cover?: string; error?: string; method?: string };
 export function songCreation(x: SongRow, home: string): Creation {
   const base = `/api/song/${x.id}`;
   return {
@@ -86,7 +86,7 @@ export function songCreation(x: SongRow, home: string): Creation {
     cover: x.cover === "ready" ? `${base}/cover.png` : null, thumb: x.cover === "ready" ? `${base}/cover-small.jpg` : null,
     files: x.state === "ready" ? { "phone.m4a": `${base}/phone.m4a`, "export.mp3": `${base}/export.mp3` } : {},
     meta: { lyrics: x.lyrics, style: x.style, mode: x.mode, request: x.request, seconds: x.seconds ?? null,
-            stage: x.state, painting: x.cover === "painting", error: x.error ?? null },
+            stage: x.state, painting: x.cover === "painting", error: x.error ?? null, method: x.method ?? null },
     ...(x.bytes ? { bytes: x.bytes } : {}),
   };
 }

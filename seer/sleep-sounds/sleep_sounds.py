@@ -37,6 +37,12 @@ piece (SLEEP_SOUNDS_KEEP_ACE=1); after a TiinyOS restart the first piece loads i
 the Tiiny is making one is not queued behind it: it is made here, on this machine's ACE-Step, at the same time -- every
 model in the house answering somewhere, wherever it is free.
 
+THE NIGHT SET (companion C-843; the user, 2026-12-26): the hub names the Tiiny model a song is made by -- {tiiny:
+ACE-Step/AceStep-XL-Turbo} by day, {tiiny: tencent/SongGeneration-v2-large, here: false} by night, when the hub has
+loaded SongGeneration in ACE-Step's place. SongGeneration's songs are made only on the Tiiny (nothing here makes them):
+they wait their turn there, and fail if it is not loaded. And ACE-Step is never loaded while SongGeneration runs -- a
+piece asked for then (a sleep piece) is made here, on this machine's ACE-Step.
+
 Keys: whatever key LiteLLM itself takes, checked by asking LiteLLM (as tiiny_voice_stream.py does). Never printed.
 
     python3 sleep_sounds.py          # port 4002, ACE-Step at 127.0.0.1:8001, LiteLLM at 127.0.0.1:4000
@@ -49,6 +55,7 @@ LITELLM = os.environ.get("SLEEP_SOUNDS_LITELLM", "http://127.0.0.1:4000")
 ACE = os.environ.get("SLEEP_SOUNDS_ACE", "http://127.0.0.1:8001")
 GATE = os.environ.get("SLEEP_SOUNDS_GATE", "http://127.0.0.1:4001")               # C-376: the Tiiny, keyed
 TIINY_ACE = os.environ.get("SLEEP_SOUNDS_TIINY_MODEL", "ACE-Step/AceStep-XL-Turbo")
+SONGGEN = "tencent/SongGeneration-v2-large"                                           # C-843: the night's
 SPARE = [m for m in os.environ.get("SLEEP_SOUNDS_SPARE", "").split(",") if m.strip()]
 KEEP_ACE = os.environ.get("SLEEP_SOUNDS_KEEP_ACE", "1") == "1"                       # C-388: ACE-Step stays loaded
 LOAD_WAIT_S = 240
@@ -124,8 +131,9 @@ def make_on_tiiny(job, bearer, cfg):
     """Sets aside SPARE, loads ACE-Step, makes the piece, puts everything back. The raw wav's path, or None if the
     Tiiny could not make it before it started (then it is made here)."""
     j = jobs[job]
-    # C-388: the Tiiny busy with a piece -- this one is made here, at the same time, not queued behind it
-    if not on_tiiny.acquire(blocking=False):
+    # C-388: the Tiiny busy with a piece -- this one is made here, at the same time, not queued behind it; C-843: one
+    # that can only be made there waits its turn
+    if not on_tiiny.acquire(blocking=not j.get("here", True)):
         return None
     try:
         return made_on_tiiny(job, j, bearer, cfg)
@@ -135,8 +143,15 @@ def make_on_tiiny(job, bearer, cfg):
 
 def made_on_tiiny(job, j, bearer, cfg):
     models = device(bearer)
+    model = j.get("model", TIINY_ACE)
+    if model == SONGGEN:
+        if models.get(SONGGEN) != "running":
+            raise RuntimeError("the night's model is not loaded")   # C-843: the hub loads it; nothing else does
+        return made_by(job, j, bearer, SONGGEN, cfg)
     if models.get(TIINY_ACE) not in ("downloaded", "running"):
         return None                                       # not on the device: made here
+    if models.get(TIINY_ACE) != "running" and models.get(SONGGEN) == "running":
+        return None                                       # C-843: the night set is loaded -- never ACE-Step over it
     set_aside, loaded_here = [], False
     try:
         if models.get(TIINY_ACE) != "running":
@@ -151,22 +166,31 @@ def made_on_tiiny(job, j, bearer, cfg):
                 if time.time() > deadline:
                     return None
                 time.sleep(5)
-        j["state"] = "making"
-        st, data = gate("POST", "/v1/music/generate", bearer, {"model": TIINY_ACE, "config": cfg}, timeout=1800)
-        if st != 200:
-            try:
-                why = json.loads(data.decode()).get("error") or ""
-            except ValueError:
-                why = ""
-            raise RuntimeError("the Tiiny answered %d %s" % (st, str(why)[:160]))
-        audio = json.loads(data.decode()).get("audio_data") or ""
-        raw = os.path.join(OUT, job + ".tiiny.wav")
-        with open(raw, "wb") as fh:
-            fh.write(__import__("base64").b64decode(audio))
-        j["where"] = "the Tiiny"
-        return raw
+        return made_by(job, j, bearer, TIINY_ACE, cfg)
     finally:
         put_back(bearer, loaded_here and not KEEP_ACE, set_aside)
+
+
+def made_by(job, j, bearer, model, cfg):
+    """One piece made by one of the Tiiny's music models; the raw wav's path."""
+    j["state"] = "making"
+    if model == SONGGEN:   # C-843: its own settings -- the words, a caption carrying the tempo and key, a length it may not keep
+        a = cfg.get("ace_step", {})
+        cap = ", ".join(x for x in (cfg["caption"], "%d bpm" % a["bpm"] if a.get("bpm") else "", a.get("key_scale", "")) if x)
+        cfg = {"lyrics": cfg["lyrics"], "caption": cap, "seconds_total": cfg["seconds_total"]}
+    st, data = gate("POST", "/v1/music/generate", bearer, {"model": model, "config": cfg}, timeout=1800)
+    if st != 200:
+        try:
+            why = json.loads(data.decode()).get("error") or ""
+        except ValueError:
+            why = ""
+        raise RuntimeError("the Tiiny answered %d %s" % (st, str(why)[:160]))
+    audio = json.loads(data.decode()).get("audio_data") or ""
+    raw = os.path.join(OUT, job + ".tiiny.wav")
+    with open(raw, "wb") as fh:
+        fh.write(__import__("base64").b64decode(audio))
+    j["where"] = "the Tiiny" if model == TIINY_ACE else "the Tiiny's night model"
+    return raw
 
 
 def put_back(bearer, unload_ace, set_aside):
@@ -273,6 +297,9 @@ def make(job, bearer, cfg, ask):
     except Exception as e:  # noqa: BLE001 -- before the piece was made: made here instead
         sys.stderr.write("%s the Tiiny could not make %s: %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), job[:8], e))
         raw = None
+        if not j.get("here", True):
+            j.update(state="failed", error=str(e)[:160])
+            return
     if raw:
         try:
             finish(job, raw)
@@ -416,13 +443,15 @@ class Sleep(BaseHTTPRequestHandler):
                "seconds_total": seconds, "ace_step": {"bpm": bpm, "time_signature": ask["time_signature"]}}
         if keyscale:
             cfg["ace_step"]["key_scale"] = keyscale
+        model = b.get("tiiny") if b.get("tiiny") in (TIINY_ACE, SONGGEN) else TIINY_ACE   # C-843
+        here = b.get("here") is not False and model != SONGGEN
         if isinstance(b.get("seed"), int):
             cfg["seed"] = b["seed"]
         auth = self.headers.get("authorization", "")
         bearer = auth[7:].strip()
         job = uuid.uuid4().hex
         with lock:
-            jobs[job] = {"task": None, "state": "queued", "at": time.time(), "song": song}
+            jobs[job] = {"task": None, "state": "queued", "at": time.time(), "song": song, "model": model, "here": here}
         threading.Thread(target=make, args=(job, bearer, cfg, ask), daemon=True).start()
         return self.json(202, {"job": job})
 

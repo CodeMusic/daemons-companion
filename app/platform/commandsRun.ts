@@ -86,7 +86,7 @@ export async function run(cmd: Command, ctx: Ctx): Promise<Done> {
   }
 }
 // its own song with new words about something: the carried daemon's, as far as the ring allows
-async function singAbout(about: string): Promise<Done> {
+export async function singAbout(about: string): Promise<Done> {   // C-843: THE DAEMON SINGS's SUNG INTO BEING too
   stopAll();
   const mine = turn;
   // what is sung about is the player's own words: the hub is told how far they may go, and nothing under THIS PHONE

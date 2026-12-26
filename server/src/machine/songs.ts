@@ -13,11 +13,15 @@ import { join } from "node:path";
 import { ffmpeg } from "./sleepexport.js";
 import type { SleepDoor } from "./sleeptracks.js";
 import type { SingMode } from "../psyche/sing.js";   // C-387: the song's words are MIND, in sing.ts
+import { ACE, laneOf, SONGGEN, type Lanes, type Turn } from "./musicsets.js";   // C-843
 
 export type Song = {
   id: string; mode: SingMode; request: string; title: string; style: string; lyrics: string; about: string;
   species: number; nickname: string; types?: string[]; category?: string; by?: string;
-  state: "writing" | "singing" | "ready" | "failed"; error?: string; job?: string;
+  state: "writing" | "waiting" | "singing" | "ready" | "failed"; error?: string; job?: string;
+  // C-843: sprouted by sunlight (the day set) or grown through twilight (the night set); what the door is asked, kept so
+  // a song still waiting when the hub restarts waits again
+  method?: "sunlight" | "twilight"; caption?: string; keyscale?: string; length?: number;
   asked: string; made?: string; seconds?: number; bytes?: number; cover?: "painting" | "ready" | "failed";
 };
 const WAIT_MS = 30 * 60000, KEEP = 200;
@@ -25,16 +29,19 @@ const WAIT_MS = 30 * 60000, KEEP = 200;
 export class Songs {
   private songs: Song[] = [];
   private busy: Promise<unknown> = Promise.resolve();
+  private making = new Set<Promise<unknown>>();               // C-843: what is being sung now (not what waits its lane)
   ready: ((s: Song) => void) | null = null;                  // C-360: told when a song is sung (its cover is painted then)
-  idle(): Promise<unknown> { return this.busy.catch(() => {}); }
+  idle(): Promise<unknown> { return this.lanes ? Promise.all([...this.making]).catch(() => {}) : this.busy.catch(() => {}); }
   constructor(readonly dir: string, private door: () => SleepDoor | null,
-              private wait = (ms: number) => new Promise((r) => setTimeout(r, ms)), private pollMs = 5000) {
+              private wait = (ms: number) => new Promise((r) => setTimeout(r, ms)), private pollMs = 5000,
+              private lanes: Lanes | null = null) {
     mkdirSync(dir, { recursive: true });
     try { this.songs = JSON.parse(readFileSync(join(dir, "songs.json"), "utf8")); } catch { this.songs = []; }
     for (const s of this.songs) {
       if (s.cover === "painting") delete s.cover;
       if (s.state === "writing") Object.assign(s, { state: "failed", error: "the hub restarted while it was written" });   // DRAFT
-      if (s.state === "singing") { if (s.job) this.queue(s, () => this.finish(s, s.job!)); else Object.assign(s, { state: "failed", error: "the hub restarted" }); }
+      if (s.state === "singing") { if (s.job) this.queue(s, () => this.finish(s, s.job!)); else Object.assign(s, { state: "failed", error: "the hub restarted" }); }   // DRAFT
+      if (s.state === "waiting") { if (s.caption) this.sing(s.id, s.caption, s.keyscale, s.length, s.method); else Object.assign(s, { state: "failed", error: "the hub restarted" }); }   // DRAFT
     }
     this.save();
   }
@@ -67,34 +74,42 @@ export class Songs {
   }
   forget(id: string): boolean {
     const s = this.byId(id);
-    if (!s || s.state === "writing" || s.state === "singing") return false;
+    if (!s || s.state === "writing" || s.state === "singing" || s.state === "waiting") return false;
     rmSync(join(this.dir, s.id), { recursive: true, force: true });
     this.songs = this.songs.filter((x) => x !== s);
     this.save();
     return true;
   }
-  // sung: its words and style to the music door; a piece is made one at a time (ACE-Step has one queue)
-  sing(id: string, caption: string, keyscale?: string, seconds = 150) {   // C-386: in the month's key
+  // sung: its words and style to the music door; one at a time in its set's lane (C-843), or in one queue without lanes
+  sing(id: string, caption: string, keyscale?: string, seconds = 150, method: "sunlight" | "twilight" = "sunlight") {   // C-386: in the month's key
     const s = this.byId(id);
     if (!s) return;
     if (!this.door()) { this.update(id, { state: "failed", error: "No music maker is set up (roverbyteseer's music door)." }); return; }   // DRAFT
-    this.update(id, { state: "singing" });
-    this.queue(s, async () => {
-      const door = this.door()!;
+    this.update(id, { state: this.lanes ? "waiting" : "singing", method, caption, length: seconds, ...(keyscale ? { keyscale } : {}) });
+    const ask = async (turn: Turn | null) => {
+      this.update(id, { state: "singing" });
+      const door = this.door()!, night = turn?.as === "night";
       const r = await fetch(`${door.base}/v1/sleep/make`, { method: "POST", headers: { authorization: `Bearer ${door.key}`, "content-type": "application/json" },
-        body: JSON.stringify({ song: true, caption, lyrics: s.lyrics, seconds, ...(keyscale ? { keyscale } : {}) }) });
+        body: JSON.stringify({ song: true, caption, lyrics: s.lyrics, seconds, ...(keyscale ? { keyscale } : {}),
+                               ...(turn ? { tiiny: night ? SONGGEN : ACE, ...(night ? { here: false } : {}) } : {}) }) });
       if (!r.ok) throw new Error(`the music door said ${r.status}`);
       s.job = ((await r.json()) as { job: string }).job;
       this.save();
       await this.finish(s, s.job);
+    };
+    if (!this.lanes) { this.queue(s, () => ask(null)); return; }
+    this.lanes.turn(laneOf(method), Date.parse(s.asked) || Date.now()).then((turn) => {
+      const p = ask(turn).catch((e) => this.failed(s, e)).finally(() => { this.making.delete(p); turn(); });
+      this.making.add(p);
     });
   }
+  private failed(s: Song, e: unknown) {
+    Object.assign(s, { state: "failed", error: String((e as Error)?.message ?? e).slice(0, 160) });
+    delete s.job;
+    this.save();
+  }
   private queue(s: Song, work: () => Promise<void>) {
-    this.busy = this.busy.then(work).catch((e) => {
-      Object.assign(s, { state: "failed", error: String((e as Error)?.message ?? e).slice(0, 160) });
-      delete s.job;
-      this.save();
-    });
+    this.busy = this.busy.then(work).catch((e) => this.failed(s, e));
   }
   private async finish(s: Song, job: string) {
     const door = this.door();

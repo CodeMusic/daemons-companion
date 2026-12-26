@@ -84,7 +84,8 @@ import { furthest, recordSave, savedBytes, trail } from "./game/savehistory.js";
 import { editionOf, GAMES, isGame, isTesting, type GameId } from "./game/games.js";   // C-837
 import { behind, savePoint, type SavePoint } from "./game/mirror.js";   // C-838   // C-364
 import { StackFlow } from "./machine/stackflow.js";
-import { keepLoaded, keepOf } from "./machine/tiinykeep.js";   // C-375
+import { deviceModels, keepLoaded, keepOf } from "./machine/tiinykeep.js";   // C-375
+import { decideSwap, inNight, Lanes, lastNightEnd, loadedSetOf, methodOf, nightSetOf, swapSet, windowOf } from "./machine/musicsets.js";   // C-843
 import { readWell, type TiinyWell } from "./machine/tiinyhealth.js";   // C-818
 import { homeModel, pickQuick, pickThinker, standIn, unloaded, tiinyChat, tiinyEnhance, tiinyWhy, tiinyHear, tiinyIn, tiinyModels, tiinySpeak, tiinySpeakStream, tiinyUrl, tiinyView, STOPPED, type WriteJob, type Turn } from "./machine/tiiny.js";   // C-249
 import { ENTRY_VOICE, INDEX_VOICE, voiceGeneration, voiceRecipe } from "./psyche/voices.js";   // C-251; C-303: the voices' generation; C-387: the INDEX's and the entry's too
@@ -797,6 +798,9 @@ export type TalkHealth = { n8n: { ok: boolean; at: string } | null; modules: { n
                            tiiny?: { ok: boolean; at: string; models: string[]; standIn?: string | null; why?: string | null } | null;   // C-249; C-373; C-374
                            endpoints?: EndpointHealth[] };                                  // C-280 (1)
 let TALK_HEALTH: TalkHealth = { n8n: null, modules: [] };
+// C-843: each set's lane of songs (machine/musicsets.ts), and whether the Tiiny is changing sets now
+const LANES = new Lanes();
+let SWAPPING = false;
 let TIINY_WELL: TiinyWell | null = null;   // C-818: is it well, asked beside checkTalk so a slow reading holds nothing back
 export const talkFirst = (store: Store): "module" | "n8n" => {
   const p = store.getSetting("talk.provider");
@@ -1638,6 +1642,11 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   setInterval(() => { meetOnTheirOwn(store).catch(() => {}); }, 15 * 60_000).unref();
   discoveryLoop(store);                                        // C-180: the hub's link and the addresses given (ai/discover.ts)
   const healthOfEndpoints = () => checkEndpoints(endpointsIn((k) => store.getSetting(k)), fetch, undefined, probesIn((k) => store.getSetting(k)));
+  // C-843: the day set (tiiny.keep), the night set (tiiny.night), the night window, and the set of the moment
+  const daySet = () => keepOf(store.getSetting("tiiny.keep"));
+  const nightSet = () => nightSetOf(store.getSetting("tiiny.night"), daySet());
+  const nightWindow = () => windowOf(store.getSetting("night.from"), store.getSetting("night.until"));
+  const setNow = () => (LANES.loadedNow() === "night" ? nightSet() : daySet());
   const checkTalk = async () => {                              // C-211: each talk source's health, every minute
     const at = new Date().toISOString();
     const n8nOk = cfg.talk.url ? { ok: await reachable(cfg.talk.url), at } : null;
@@ -1647,8 +1656,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     if (t && held && standIn()) await tiinyChat(t, pickThinker(t, held) ?? t.model, "Answer with one word.", [], "OK?", fetch, 60_000, 5).catch(() => {});
     const sub = t ? standIn() : null;
     // C-375: a real call just found the Tiiny without its models -- load the ones the hub lives on, through seer's gate
-    if (t && held && (sub || unloaded().length))
-      keepLoaded(t, keepOf(store.getSetting("tiiny.keep")), {
+    if (t && held && (sub || unloaded().length) && !SWAPPING)
+      keepLoaded(t, setNow(), {
         start: (id) => TASKS.open({ kind: "processing", title: `the Tiiny loads ${id.split("/").pop()}`, state: "thinking", mind: "the Tiiny" }).id,   // DRAFT
         end: (task, ok) => { TASKS.update(task, ok ? { state: "done" } : { state: "failed", error: "it would not load" }); },   // DRAFT
       }).catch(() => {});
@@ -1660,11 +1669,36 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   };
   const checkWell = async () => {   // C-818
     const t = tiinyIn((k) => store.getSetting(k));
-    TIINY_WELL = t ? await readWell(t, keepOf(store.getSetting("tiiny.keep"))) : null;
+    TIINY_WELL = t ? await readWell(t, setNow()) : null;
+  };
+  // C-843: which set is loaded, a night song left from a night that has passed made by day, and the sets changed over
+  // when the night's work asks (one change at a time, told to the ledger)
+  const checkSets = async () => {
+    const now = new Date(), w = nightWindow(), night = inNight(now, w);
+    if (!night) LANES.demote(lastNightEnd(now, w));
+    const t = tiinyIn((k) => store.getSetting(k));
+    if (!t || SWAPPING) return;
+    const models = await deviceModels(t);
+    if (!models) return;
+    const loaded = loadedSetOf(models);
+    LANES.setLoaded(loaded);
+    const to = decideSwap({ loaded, night, nightLane: LANES.state("night"), dayLane: LANES.state("day") });
+    if (!to) return;
+    SWAPPING = true;
+    LANES.setLoaded("swap");
+    const task = TASKS.open({ kind: "processing", title: to === "night" ? "the Tiiny turns to its night models" : "the Tiiny turns back to its day models", state: "thinking", mind: "the Tiiny" }).id;   // DRAFT
+    try {
+      const ok = await swapSet(t, to === "night" ? nightSet() : daySet(), loaded === "night" ? nightSet() : daySet());
+      TASKS.update(task, ok ? { state: "done" } : { state: "failed", error: "not every model came up" });   // DRAFT
+      const after = await deviceModels(t);
+      LANES.setLoaded(after ? loadedSetOf(after) : loaded);
+    } catch { LANES.setLoaded(loaded); TASKS.update(task, { state: "failed", error: "the change stopped" }); }   // DRAFT
+    finally { SWAPPING = false; }
   };
   checkTalk().catch(() => {});
   checkWell().catch(() => {});
-  setInterval(() => { checkTalk().catch(() => {}); checkWell().catch(() => {}); }, 60_000).unref();
+  checkSets().catch(() => {});
+  setInterval(() => { checkTalk().catch(() => {}); checkWell().catch(() => {}); checkSets().catch(() => {}); }, 60_000).unref();
   // The first talk of the day was a ~15 s setup on the module (p256, the hardware lane 2026-10-28): the daemon carried and,
   // once found, the GUIDE are set up ahead -- a minute after starting, then every half hour (a no-op while they hold;
   // fewer setups, since each leaks the module's llm unit a few files -- the hardware lane, 2026-10-28)
@@ -2034,7 +2068,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const songCovers = new Map<string, () => void>();
   const songs = () => {
     if (!songsKept) {
-      songsKept = new Songs(join(dirname(cfg.database), "songs"), () => sleepDoor((k) => store.getSetting(k)));
+      songsKept = new Songs(join(dirname(cfg.database), "songs"), () => sleepDoor((k) => store.getSetting(k)), undefined, undefined, LANES);   // C-843: in its set's lane
       songsKept.ready = (s) => { const f = songCovers.get(s.id); songCovers.delete(s.id); f?.(); };
     }
     return songsKept;
@@ -2108,7 +2142,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     songWrites = p.catch(() => {});
     return p;
   };
-  const sing = (personality: number, mode: SingMode, request: string, styleGuide: string, voice: string, by?: string): Song | { error: string } => {
+  const sing = (personality: number, mode: SingMode, request: string, styleGuide: string, voice: string, by?: string,
+                method: "sunlight" | "twilight" = "sunlight"): Song | { error: string } => {
     const now = new Date(), got = personaNow(personality, now);
     if (!got) return { error: "That daemon is not here to sing." };   // DRAFT
     if (!writerNow()) return { error: "No mind in the house to write it." };   // DRAFT
@@ -2152,7 +2187,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // C-360: its cover is painted once it is sung (songCovers, run by songs().ready), never while ACE-Step sings
       songCovers.set(row.id, () => paintSongCover());
       songs().sing(row.id, [captionOf(song.style, voice), passingNotes(threeNotesOf(f.species))].filter(Boolean).join(", "),
-                   museKey(now, moodMinor(core.daemonFeelings(store, now, null, null, f.species)), threeNotesOf(f.species)));   // C-386; C-490: its own key
+                   museKey(now, moodMinor(core.daemonFeelings(store, now, null, null, f.species)), threeNotesOf(f.species)), undefined, method);   // C-386; C-490: its own key; C-843
       const paintSongCover = () => {
       const style = paintStyle({ types: f.types, species: f.species, category: f.category }, core.daemonFeelings(store, now, null, null, f.species),
                                store.getSetting(`paint.style.${f.species}`));
@@ -3392,7 +3427,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       // C-66: who answers when you talk -- "auto" (this computer's model, OpenRouter when it is busy), "local" only (the
       // words never leave home), or "openrouter". Only the words heard go to a model, never the recording.
       // C-180: or "module" -- the modules in the house first (ai/house.ts); and, beside it, who reads the INDEX aloud
-      const talkView = async () => ({ provider: talkProvider(), first: talkFirstOf(store), health: { ...TALK_HEALTH, tiinyWell: TIINY_WELL, faults: house.faults }, connected: !!ecfg.talk.url, indexVoice: indexVoice(),
+      const talkView = async () => ({ provider: talkProvider(), first: talkFirstOf(store), health: { ...TALK_HEALTH, tiinyWell: TIINY_WELL, faults: house.faults, sets: { loaded: LANES.loadedNow(), day: LANES.state("day"), night: LANES.state("night") } }, connected: !!ecfg.talk.url, indexVoice: indexVoice(),
                                       modules: await house.view(), moduleAddresses: store.getSetting("ai.moduleAddresses") ?? "",
                                       tiiny: tiinyView((k) => store.getSetting(k)), voices: voiceGeneration((k) => store.getSetting(k)),
                                       endpoints: endpointsView((k) => store.getSetting(k)),   // C-280 (1): never a key, only keySet
@@ -3891,7 +3926,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const who = b.personality !== undefined ? Number(b.personality) : carriedDaemon(ecfg, store, deviceId)?.personality;
         if (who === undefined || !Number.isFinite(who)) return send(res, 400, { error: "Host a daemon for it to sing." });   // DRAFT
         const voice = (namedRecipe(ecfg, store, deviceId, "daemon") ?? "a small bright voice").replace(/\s+/g, " ").slice(0, 160);
-        const r = sing(who, mode, request, styleGuide, voice, phone?.name ?? (deviceId || undefined));
+        // C-843: sprouted by sunlight or grown through twilight; none chosen, the hour's own (sung into being is /api/sing/own)
+        const method = methodOf(b.method, new Date(), nightWindow());
+        if (method === "sung") return send(res, 400, { error: "A song sung into being is asked of its own song: /api/sing/own." });   // DRAFT
+        const r = sing(who, mode, request, styleGuide, voice, phone?.name ?? (deviceId || undefined), method);
         return "error" in r ? send(res, 409, r) : send(res, 200, { song: r });
       }
       // C-739 (the user, 2026-12-04: "'sing your song about {prompt}' then it uses its song as it knows it as the melody with

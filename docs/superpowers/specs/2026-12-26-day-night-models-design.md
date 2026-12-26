@@ -13,22 +13,21 @@ On 2026-12-22 the same song was made by both of the Tiiny's music models:
 | Length asked for | kept | ignored: set by the lyrics |
 | Sound | very good | preferred by the user |
 
-SongGeneration sounds better and ACE-Step is the practical one. So: **content can sprout now or grow overnight.**
+SongGeneration sounds better and ACE-Step is the practical one. So: **content can be sprouted by sunlight or grown through twilight.**
 Anything asked for now is made by the models loaded at that hour. Work nobody is waiting on can be queued for the
 night, when SongGeneration is loaded in ACE-Step's place.
 
 ## Three song methods
 
-*Their names are working names: the user may rename the first two (2026-12-26: "sprout through the sun",
-"grow through twilight").*
+*Named by the user, 2026-12-26: **Sprouted by sunlight**, **Grown through twilight**, **Sung into being**. Every word DRAFT.*
 
 Wherever the house makes a song, these are the options offered: THE DAEMON SINGS, sleep pieces, a custom track
 (a meditation track, say), the dream-space songs, and DAEMONS' songbook. They may serve other kinds of work later.
 
 | Method | Needs | What it is for | Sound |
 |---|---|---|---|
-| **Sprout now** | the day set: ACE-Step XL Turbo | songs and sleep pieces you wait for | very good, fast |
-| **Grow overnight** | the night set: SongGeneration v2 large | dream-space songs, tonight's sleep piece, anything worth the wait | best, about five times slower |
+| **Sprouted by sunlight** | the day set: ACE-Step XL Turbo | songs and sleep pieces you wait for | very good, fast |
+| **Grown through twilight** | the night set: SongGeneration v2 large | dream-space songs, tonight's sleep piece, anything worth the wait | best, about five times slower |
 | **Sung into being** | what both sets share: the voice designer, plus tuning at the singing door | a daemon singing on its own tune in its own voice: SUNG INTO BEING, the songbook, new words to its melody | its own voice on its own notes; a tuned speaking voice, not a trained singer |
 
 The first two are the same kind of thing: a music model writes the arrangement and sings in its own singer's voice.
@@ -37,7 +36,7 @@ by the voice designer in its own voice recipe, then cut into syllables, tuned on
 (`seer/singing`, C-710). It exists because a music model can sing neither in the daemon's voice nor on its melody:
 here, *who* sings matters more than how well. Its models are in both sets, so it is never tied to the day or the night.
 
-**With no method chosen, a song is made by the hour's own set**: sprout now by day, grow overnight during the night
+**With no method chosen, a song is made by the hour's own set**: sprouted by sunlight by day, grown through twilight during the night
 window. Choosing one says which set it needs, whatever the hour.
 
 ## Queues
@@ -52,11 +51,11 @@ Every request is queued; a quiet queue just means it starts at once. Each queue 
 | Asked for | By day | At night |
 |---|---|---|
 | no method | day queue: now if quiet, else in turn | night queue: now if quiet, else in turn |
-| sprout now | day queue: now if quiet, else in turn | day queue: made in the morning, once the day set is back |
-| grow overnight | night queue: waits for the night, then in turn | night queue: now if quiet, else in turn |
+| sprouted by sunlight | day queue: now if quiet, else in turn | day queue: made in the morning, once the day set is back |
+| grown through twilight | night queue: waits for the night, then in turn | night queue: now if quiet, else in turn |
 | sung into being | shared queue: now if quiet, else in turn | shared queue: now if quiet, else in turn |
 
-"Sprout now" asked for at night waits for the morning (the user, 2026-12-26), rather than being made at once on
+"Sprouted by sunlight" asked for at night waits for the morning (the user, 2026-12-26), rather than being made at once on
 roverbyteseer's own ACE-Step 1.5, a lesser model.
 
 Waiting work is what decides a swap: night work waiting at `night.from` brings the night set in, and day work waiting
@@ -107,7 +106,7 @@ Waiting work is what decides a swap: night work waiting at `night.from` brings t
 
 ## Left to the builder
 
-- Where the "grow overnight" mark shows in the app (a toggle on THE DAEMON SINGS and on a sleep piece asked for by hand).
+- Where the "grown through twilight" mark shows in the app (a toggle on THE DAEMON SINGS and on a sleep piece asked for by hand).
 - Whether SongGeneration makes an instrumental sleep piece that loops cleanly. **Not tested**: if it cannot, sleep pieces
   stay on ACE-Step and only songs with words go into the night queue.
 - Which code makes the dream-space songs today, so they can be queued (sleep pieces: `machine/sleeptracks.ts`; songs:

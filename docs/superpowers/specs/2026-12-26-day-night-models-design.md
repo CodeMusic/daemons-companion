@@ -17,6 +17,21 @@ SongGeneration sounds better and ACE-Step is the practical one. So: **content ca
 Anything asked for now is made by the models loaded at that hour. Work nobody is waiting on can be queued for the
 night, when SongGeneration is loaded in ACE-Step's place.
 
+## Three paths for music
+
+| Path | Models | When | What it is for | Sound |
+|---|---|---|---|---|
+| **Sprout now** (day set) | ACE-Step XL Turbo | any request made now, by day | songs and sleep pieces you wait for; a custom track asked for now | very good, fast |
+| **Grow overnight** (night set) | SongGeneration v2 large | the night queue, and requests made during the night window | dream-space songs, tonight's sleep piece, anything marked to grow overnight | best, about five times slower |
+| **In its own voice** (both sets) | the voice designer, plus tuning at the singing door | any hour, the same way | a daemon singing on its own tune: SUNG INTO BEING, the songbook, a new lyric to its own melody | its own voice on its own notes; a tuned speaking voice, not a trained singer |
+
+The first two are the same kind of thing: a music model writes the arrangement and sings in its own singer's voice.
+Which one makes a piece depends on the hour and the mark. The third is a different kind: the daemon's tune is note
+data (DAEMONS `tools/gensongs.py`), its words are said once by the voice designer in its own voice recipe, then cut
+into syllables, tuned onto its notes and laid in time (`seer/singing`, C-710). The voice designer is in both sets, so
+this path is the same day and night, and the swap never touches it. It exists because a music model can sing neither
+in the daemon's voice nor on its melody: here, *who* sings matters more than how well.
+
 ## Goals
 
 - **Two sets of models**, named and kept in the hub's settings:
@@ -36,11 +51,9 @@ night, when SongGeneration is loaded in ACE-Step's place.
 
 ## Non-goals
 
-- **The daemons' own songs are not touched.** SUNG INTO BEING and the songbook are a third path: the daemon's tune is
-  note data (DAEMONS `tools/gensongs.py`), and its words are said by the voice designer and tuned onto those notes at
-  the singing door (`seer/singing`). They are recorded once and kept (`~/.cache/daemons/singsong/shelf`, and DAEMONS
-  `audio/sung-kept/`). A new lyric to a daemon's own tune goes the same way. The voice is loaded day and night, so the
-  day/night choice does not apply. (A daemon singing over a full arrangement grown overnight would be a new feature.)
+- **The third path is not touched** (above). Its takes are recorded once and kept (`~/.cache/daemons/singsong/shelf`,
+  and DAEMONS `audio/sung-kept/`); a new lyric to a daemon's own tune is sung the same way. (A daemon singing over a
+  full arrangement grown overnight would be a new feature.)
 - No new launch agents and nothing on the Tiiny beyond loading and unloading the user's own models through the gate.
 - No fixed night set loaded on empty nights: a swap costs minutes and the day set's warm cache.
 

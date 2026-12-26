@@ -19,6 +19,9 @@ night, when SongGeneration is loaded in ACE-Step's place.
 
 ## Three song methods
 
+*Their names are working names: the user may rename the first two (2026-12-26: "sprout through the sun",
+"grow through twilight").*
+
 Wherever the house makes a song, these are the options offered: THE DAEMON SINGS, sleep pieces, a custom track
 (a meditation track, say), the dream-space songs, and DAEMONS' songbook. They may serve other kinds of work later.
 
@@ -52,6 +55,9 @@ Every request is queued; a quiet queue just means it starts at once. Each queue 
 | sprout now | day queue: now if quiet, else in turn | day queue: made in the morning, once the day set is back |
 | grow overnight | night queue: waits for the night, then in turn | night queue: now if quiet, else in turn |
 | sung into being | shared queue: now if quiet, else in turn | shared queue: now if quiet, else in turn |
+
+"Sprout now" asked for at night waits for the morning (the user, 2026-12-26), rather than being made at once on
+roverbyteseer's own ACE-Step 1.5, a lesser model.
 
 Waiting work is what decides a swap: night work waiting at `night.from` brings the night set in, and day work waiting
 (or `night.until`) sends it back.
@@ -107,5 +113,3 @@ Waiting work is what decides a swap: night work waiting at `night.from` brings t
 - Which code makes the dream-space songs today, so they can be queued (sleep pieces: `machine/sleeptracks.ts`; songs:
   `machine/songs.ts`).
 - What the music door does when a day request arrives during a swap (today it falls back to roverbyteseer's own ACE-Step).
-- **Open, the user's:** "sprout now" asked for at night could, instead of waiting for the morning, be made at once on
-  roverbyteseer's own ACE-Step 1.5 (the music door's fallback today): sooner, but a lesser model.

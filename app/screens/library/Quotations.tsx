@@ -10,9 +10,12 @@
 // T-600's layout: a section a type, opening on its key -- the scale on its staff, the sharps and flats in their colours,
 // the key's colours named -- and its style of quotation; then each line heard, by INDEX number. A form's quote shows as
 // far as a summon has sung it (server/src/library/quotations.ts), scrambled beyond, as the summon draws it (Summoned.tsx).
-// THE WHOLE SONG sings with its quotes as lyrics: DRAFT, each verse's quote said in its daemon's voice as its verse
-// begins (T-614's singing voice is still to come; C-491 asks the user how). The title is the user's (T-600); THE FULL
-// BOOK, its code and its riddle, are theirs and are not here. Every word DRAFT.
+// THE WHOLE SONG sings with its quotes as lyrics (T-614; the user, 2026-12-01 and 12-05: each daemon's own voice, singing):
+// every verse the player has heard whole is SUNG by its own daemon, the chorus by the line's last, as the hub's singing
+// door makes them (C-710, GET /api/sung?line=1). Where no singer can be reached -- a phone hosting alone, away from home,
+// a hub with no singing door -- a quote with no sung voice kept is said in its daemon's voice as its verse begins, on a
+// phone: never both at once. The title is the user's (T-600); THE FULL BOOK, its code and its riddle, are theirs and are
+// not here. Every word DRAFT.
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, View } from "react-native";
@@ -38,8 +41,9 @@ const WORDS = {   // DRAFT, every one
   placeholder: "placeholder words until its quotation is set to its verse",
   music: "♪  THE MUSIC", whole: "▶  THE WHOLE SONG", stop: "■  STOP",
   wholeSong: "THE WHOLE SONG", chorus: "CHORUS",
-  voiceOnPhone: "On a phone, each quote is said in its daemon's voice as its verse is sung.",
+  voiceOnPhone: "No singer can be reached. On a phone, the quotes not sung yet are said in their daemons' voices.",
   voiceComing: "Its voices are being made; play it again once they have come and it says its words.",
+  sungComing: "Some of its verses are still being sung for the first time. Play it again in a minute to hear them.",
 };
 const GLYPHS = "&+=%<>¿¡?!/…ß";                           // the game's own scrambled letters (src/daemon_song_words.c)
 const SCRAMBLE_MS = 110;
@@ -101,7 +105,6 @@ export function QuotationsBook() {
   const [playing, setPlaying] = useState<{ line: BookLine; song: LineSong; mode: "music" | "whole" } | null>(null);
   const [reached, setReached] = useState(-1);
   const [kept, setKept] = useState<Record<string, true>>({});
-  const [waiting, setWaiting] = useState(false);         // whole: some of its voices were not made yet
   const [tick, setTick] = useState(0);
 
   const on = playing && singing.singing === playing.song.key ? playing : null;
@@ -114,15 +117,25 @@ export function QuotationsBook() {
     if (wasOn.current && playing?.song.key === wasOn.current && !singing.failed) setKept((k) => ({ ...k, [wasOn.current!]: true }));
     wasOn.current = null;
   }, [singing.singing, singing.failed, playing]);
-  // THE WHOLE SONG: each part's words said in their daemon's voice as the part begins (DRAFT, T-614 to come)
+  // THE WHOLE SONG with no singer to reach: the words of a part with no sung voice, said in their daemon's voice as the
+  // part begins, those not made yet asked for now
+  const said = on?.mode === "whole" && singing.voiced && !singing.voiced.singer ? singing.voiced : null;
+  const unsaid = useMemo(() => !said || !on || !ON_PHONE ? [] : on.song.slots.flatMap((_, i) => {
+    const l = said.sung[i] ? null : lyricOf(on.line, on.song, i);
+    return l && voiceState(l.text, l.voice) !== "ready" ? [l] : [];
+  }), [said, on]);
+  useEffect(() => { for (const l of unsaid) if (voiceState(l.text, l.voice) === "none") makeVoice(l.text, l.voice); }, [unsaid]);
   const saidAt = useRef(-1);
   useEffect(() => {
-    if (!on || on.mode !== "whole" || !at || at.part === saidAt.current) return;
+    if (!said || !on || !at || at.part === saidAt.current || said.sung[at.part]) return;
     saidAt.current = at.part;
     const l = lyricOf(on.line, on.song, at.part), f = l && ON_PHONE ? wholeVoice(l.text, l.voice) : null;
     if (!f) return;
     (async () => { await setAudioModeAsync({ playsInSilentMode: true }); lyric.replace({ uri: f.uri }); lyric.play(); followVoice(lyric); })().catch(() => {});
-  }, [on, at, lyric]);
+  }, [said, on, at, lyric]);
+  const note = on?.mode !== "whole" || !singing.voiced?.missing ? null
+    : singing.voiced.singer ? WORDS.sungComing
+    : !ON_PHONE ? WORDS.voiceOnPhone : unsaid.length ? WORDS.voiceComing : null;
   // a scrambled word is drawn again while its line is sung
   useEffect(() => {
     if (!on) return;
@@ -136,15 +149,8 @@ export function QuotationsBook() {
     if (on?.song.key === song.key && on.mode === mode) { setPlaying(null); return; }   // the same key again: stop
     setPlaying({ line, song, mode }); setReached(-1); saidAt.current = -1;
     setKept((k) => { const n = { ...k }; delete n[song.key]; return n; });
-    let missing = false;
-    if (mode === "whole" && ON_PHONE) song.slots.forEach((_, i) => {
-      const l = lyricOf(line, song, i);
-      if (!l) return;
-      const st = voiceState(l.text, l.voice);
-      if (st !== "ready") { missing = true; if (st === "none") makeVoice(l.text, l.voice); }
-    });
-    setWaiting(missing);
-    singing.sing(song.key, song.verses, song.shares);
+    singing.sing(song.key, song.verses, song.shares, 0,
+                 mode === "whole" ? { species: line.forms[line.forms.length - 1].species, line: true } : undefined);
   };
   const stop = () => { hushAll(); setPlaying(null); };
 
@@ -165,7 +171,7 @@ export function QuotationsBook() {
         <Section key={s.type} s={s} render={(line) => {
           const key = line.forms.map((f) => f.species).join("-");
           const mine = on?.song.key === key;
-          return <LinePage key={key} line={line} tick={mine ? tick : 0} mode={mine ? on!.mode : null} waiting={mine && waiting}
+          return <LinePage key={key} line={line} tick={mine ? tick : 0} note={mine ? note : null}
                            st={{ at: mine ? at : null, reached: mine ? reached : playing?.song.key === key ? reached : -1, kept: !!kept[key] }}
                            making={mine && singing.phase === "making"} onPlay={play} onStop={stop} />;
         }} />
@@ -230,8 +236,8 @@ function KeyPage({ s }: { s: BookSection }) {
 }
 
 // ------------------------------------------------------------------------------------------------- a line's page
-function LinePage({ line, st, tick, mode, making, waiting, onPlay, onStop }: {
-  line: BookLine; st: Standing; tick: number; mode: "music" | "whole" | null; making: boolean; waiting: boolean;
+function LinePage({ line, st, tick, making, note, onPlay, onStop }: {
+  line: BookLine; st: Standing; tick: number; making: boolean; note: string | null;
   onPlay: (line: BookLine, song: LineSong, mode: "music" | "whole") => void; onStop: () => void;
 }) {
   const song = useMemo(() => songOfLine(line), [line]);
@@ -281,8 +287,7 @@ function LinePage({ line, st, tick, mode, making, waiting, onPlay, onStop }: {
             : <><Action label={WORDS.music} onPress={() => onPlay(line, song, "music")} />
                 <Action label={WORDS.whole} onPress={() => onPlay(line, song, "whole")} /></>}
         </XStack>
-        {mode === "whole" && !ON_PHONE ? <Small color="$color8">{WORDS.voiceOnPhone}</Small> : null}
-        {mode === "whole" && waiting ? <Small color="$color8">{WORDS.voiceComing}</Small> : null}
+        {note ? <Small color="$color8">{note}</Small> : null}
       </YStack>
     </YStack>
   );

@@ -84,6 +84,8 @@ Every daemon has a song of its own from the game, and in the app it sings it.
 - **Its own song** (C-710): play it from **ITS SONG** on the daemon's page or in the studio, or a daemon's **SONG** in
   the INDEX. Each verse it knows whole is sung in that daemon's own voice, over your game's instrument; a verse it is
   still learning plays as music.
+- **A line together** (C-491): in the LIBRARY's **BOOK OF QUOTATIONS**, **THE WHOLE SONG** sings every verse you have
+  heard whole, each by the daemon whose verse it is, and the chorus by the last of them.
 - **"Sing your song about ..."** (C-740), said to it: the same melody, with new words about what you named. It may take
   up to a minute; if the singing is not ready by then, the words are spoken over the music instead.
 

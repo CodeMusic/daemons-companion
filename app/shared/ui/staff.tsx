@@ -12,7 +12,7 @@ import { BOTTOM, CHORUS, heardAt, noteColours, spell, staffOf, withChorus, type 
 import { ALONE, api, authHeader, homeBase, isAway, ON_PHONE } from "../../platform/net";
 import { songTimes, songUri } from "../../sound/ownSong";
 import { inTime, type How } from "../../../server/src/psyche/songstyle";   // T-831: SONGS OF THE MIND
-import { sungFiles, type SungList } from "../../sound/sung";   // C-710
+import { sungFiles, sungMissing, type SungList } from "../../sound/sung";   // C-710
 
 /** A note head's oval in its colour, a black key's split between the two either side; `hollow`, a ring, for a long note. */
 export function Oval({ midi, s, hollow = false }: { midi: number; s: number; hollow?: boolean }) {
@@ -246,6 +246,9 @@ export function SongStaves({ parts: verses, shares: verseShares, at = null, g = 
   );
 }
 
+/** C-491: how a song asked to be sung is voiced: a singer to ask, each part's voice there or not, the whole parts without. */
+export interface Voiced { singer: boolean; sung: boolean[]; missing: number }
+
 /**
  * C-419: singing a song aloud -- its parts at their shares on the save's instrument (app/sound/ownSong.ts), and where it
  * has got to, for the staves. `phase` is "making" while the sound is mixed, "speaking" while it plays (ListenControl's).
@@ -265,6 +268,9 @@ export function useSinging() {
   const [on, setOn] = useState<{ key: string; phase: "making" | "speaking"; t0: number; times: ReturnType<typeof songTimes> } | null>(null);
   const [ms, setMs] = useState(-1);
   const [failed, setFailed] = useState("");
+  // C-491: whether a singer could be reached for this song, which of its parts have a sung voice, and how many of its
+  // whole parts have none yet; null: not known yet, or no voice asked for. `turn` drops the answer to an earlier song
+  const [voiced, setVoiced] = useState<Voiced | null>(null), turn = useRef(0);
   useEffect(() => {
     if (on?.phase !== "speaking") return;
     const t = setInterval(() => {
@@ -276,16 +282,23 @@ export function useSinging() {
   // C-487: `pan`, -1 to 1, where it is heard (a battle's end: its own daemon's song leaning with its player)
   // C-710: `voice`, the daemon whose song it is -- its whole verses (and its chorus) SUNG over the song in its own voice,
   // where the hub has sung them (asked for now where it has not, for next time)
+  // C-491: `voice.line`, its whole line singing together: each verse in its own form's voice (THE BOOK OF QUOTATIONS)
   // T-831: `how`, how its nature and mood perform it -- kept to the written tempo when its SUNG voice may play over it
-  const sing = (key: string, verses: SongPart[], verseShares: number[], pan = 0, voice?: { species: number; shiny?: boolean }, how?: How | null) => {
+  const sing = (key: string, verses: SongPart[], verseShares: number[], pan = 0, voice?: { species: number; shiny?: boolean; line?: boolean }, how?: How | null) => {
     const { parts, shares } = withChorus(verses, verseShares);   // T-613: as SongStaves draws it, so `at` lines up
-    setFailed(""); setMs(-1); quiet();
+    setFailed(""); setMs(-1); quiet(); setVoiced(null);
+    const mine = ++turn.current;
     const performed = how ? (voice ? inTime(how) : how) : null;
     const times = songTimes(parts, performed);
+    const heard = (singer: boolean, list: SungList["parts"]) => {
+      const files = sungFiles(parts, shares, list);
+      if (mine === turn.current) setVoiced({ singer, sung: files.map(Boolean), missing: sungMissing(parts, shares, list) });
+      return files;
+    };
     const listed: Promise<(string | null)[]> = voice && !ALONE && !isAway()
-      ? api<SungList>(`/api/sung?species=${voice.species}${voice.shiny ? "&shiny=1" : ""}`)
-          .then((l) => sungFiles(parts, shares, l.parts ?? [])).catch(() => [])
-      : Promise.resolve([]);
+      ? api<SungList>(`/api/sung?species=${voice.species}${voice.shiny ? "&shiny=1" : ""}${voice.line ? "&line=1" : ""}`)
+          .then((l) => heard(!!l.singer, l.parts ?? [])).catch(() => heard(false, []))
+      : Promise.resolve(voice ? heard(false, []) : []);
     const sources = listed.then((files) => files.map((f) => (f ? createAudioPlayer({ uri: `${homeBase()}${f}`, headers: authHeader() }) : null)));
     sources.then((ps) => { voices.current.players.push(...ps.filter((p): p is AudioPlayer => !!p)); }).catch(() => {});
     setOn({ key, phase: "making", t0: 0, times });
@@ -322,5 +335,5 @@ export function useSinging() {
     while (n + 1 < notes[p].length && notes[p][n + 1] <= ms) n++;
     at = { part: p, note: n };
   }
-  return { singing: on?.key ?? null, phase: on?.phase ?? null, at, failed, sing, hush };
+  return { singing: on?.key ?? null, phase: on?.phase ?? null, at, failed, voiced, sing, hush };
 }

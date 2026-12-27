@@ -107,8 +107,11 @@ Waiting work is what decides a swap: night work waiting at `night.from` brings t
 ## Left to the builder
 
 - Where the "grown through twilight" mark shows in the app (a toggle on THE DAEMON SINGS and on a sleep piece asked for by hand).
-- Whether SongGeneration makes an instrumental sleep piece that loops cleanly. **Not tested**: if it cannot, sleep pieces
-  stay on ACE-Step and only songs with words go into the night queue.
+- Whether SongGeneration makes an instrumental sleep piece that loops cleanly. **Tested 2026-12-26**: the twilight path
+  works end to end (`POST /api/sleep/make {method: "twilight"}` holds the night set until the piece is made) and the loop
+  seam measures clean, but SongGeneration sings over "[Instrumental]", and still did with `generation_type: "bgm"` (the
+  hearing model wrote out sung lines; an ACE-Step piece, as a control, gave none). It ignores the length asked (300 s
+  gave 132 s and 145 s). So sleep pieces stay sunlight by default; twilight is only asked for by name.
 - Which code makes the dream-space songs today, so they can be queued (sleep pieces: `machine/sleeptracks.ts`; songs:
   `machine/songs.ts`).
 - What the music door does when a day request arrives during a swap (today it falls back to roverbyteseer's own ACE-Step).

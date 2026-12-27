@@ -39,6 +39,10 @@ export function sungParts(species: number | string, shiny = false): SungPart[] {
   });
 }
 
+/** C-491: who sings a part when a whole LINE sings together, as THE BOOK OF QUOTATIONS lights it: a verse by the form whose
+ *  verse it is, a chorus run by the line's last form (whose song this is). */
+export const singerOf = (p: SungPart, last: number) => Number(/^f(\d+)s?$/.exec(p.name)?.[1] ?? last);
+
 /** A sung part's id: everything it is sung from, hashed. */
 export const sungId = (p: SungPart, recipe: string) =>
   createHash("sha256").update(JSON.stringify([p.bpm, p.ring, p.notes, p.sung, recipe])).digest("hex").slice(0, 32);

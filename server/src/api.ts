@@ -111,7 +111,7 @@ import { notesOf as threeNotesOf, passingNotes } from "./psyche/palette.js";   /
 import { balanceOf, typeSide } from "./psyche/lean.js";   // C-486: a dream's side and the player's view
 import { hemisphereOf } from "./psyche/months.js";   // C-386
 import { SleepTracks, sleepDoor, SLEEP_FILES, type SleepTrack } from "./machine/sleeptracks.js";   // C-334
-import { SungVerses, singDoor, sungParts, type Sung } from "./machine/sungverses.js";   // C-710
+import { SungVerses, singDoor, singerOf, sungParts, type Sung } from "./machine/sungverses.js";   // C-710
 import { chooseDrift, chosenDrift, driftFile, driftList, keepMadeDrift, madeDriftsIn } from "./machine/drifts.js";   // C-506; C-554 made ones
 import { folderBytes, Renders, RENDER_LIMIT } from "./machine/reverierenders.js";   // C-508: REVERIE's renders
 import { LONG_FALL } from "./psyche/drift.js";
@@ -2301,12 +2301,14 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   };
   const sungOut = (x: Sung | undefined) => x ? { id: x.id, state: x.state, seconds: x.seconds ?? null, ...(x.error ? { error: x.error } : {}),
                                                  file: x.state === "ready" ? `/api/sung/${x.id}.m4a` : null } : null;
-  /** A species' song, part by part, sung or being sung; `ask`: what is missing is asked for now (one at a time). */
-  const singSong = (species: number, shiny: boolean, ask: boolean) => {
-    const recipe = singRecipe(species), door = !!singDoor((k) => store.getSetting(k));
+  /** A species' song, part by part, sung or being sung; `ask`: what is missing is asked for now (one at a time).
+   *  C-491: `line` -- its whole line singing together (THE BOOK OF QUOTATIONS): each verse in its own form's voice. */
+  const singSong = (species: number, shiny: boolean, ask: boolean, line = false) => {
+    const door = !!singDoor((k) => store.getSetting(k));
     return sungParts(species, shiny).map((p) => {
+      const singer = line ? singerOf(p, species) : species, recipe = singRecipe(singer);
       let x = recipe ? sungVerses().have(p, recipe) : undefined;
-      if (ask && recipe && door && (!x || x.state === "failed")) x = sungVerses().ask(p, recipe, species);
+      if (ask && recipe && door && (!x || x.state === "failed")) x = sungVerses().ask(p, recipe, singer);
       return { part: p.name, words: p.sung.map(([w]) => w).join(" "), sung: sungOut(x) };
     });
   };
@@ -4183,7 +4185,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         return sendFile(req, res, f, SLEEP_FILES[name as keyof typeof SLEEP_FILES], "max-age=31536000, immutable");
       }
       // C-710: a daemon's song SUNG, part by part -- GET /api/sung?species=N&shiny=1 (the daemon carried if none): each part's
-      // words and its sung voice, the missing ones asked for now; /api/sung/<id>.m4a: a part's voice, to play over its notes
+      // words and its sung voice, the missing ones asked for now; /api/sung/<id>.m4a: a part's voice, to play over its notes.
+      // C-491: &line=1 -- its line singing together, each verse in its own form's voice and the chorus in its last form's
       if (req.method === "GET" && path === "/api/sung") {
         const who = namedDaemon(ecfg, store, url.searchParams.get("personality"));   // C-801: ?personality= -- CHAT's, that daemon's own
         if (who && "error" in who) return send(res, who.status, { error: who.error, ...(who.code ? { code: who.code } : {}) });
@@ -4191,7 +4194,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const sp = asked === null ? carried?.species : Number(asked);
         if (sp == null || !Number.isInteger(sp) || !SPECIES[String(sp)]) return send(res, 404, { error: "no such daemon" });   // DRAFT
         const shiny = who ? shinyOf(who.d.personality, who.d.otId) : url.searchParams.get("shiny") === "1";
-        return send(res, 200, { species: sp, shiny, singer: !!singDoor((k) => store.getSetting(k)), parts: singSong(sp, shiny, true) });
+        return send(res, 200, { species: sp, shiny, singer: !!singDoor((k) => store.getSetting(k)), parts: singSong(sp, shiny, true, url.searchParams.get("line") === "1") });
       }
       if (req.method === "GET" && /^\/api\/sung\/[0-9a-f]{32}$/.test(path)) {   // C-740: one part, made or being made
         const x = sungVerses().byId(path.slice("/api/sung/".length));

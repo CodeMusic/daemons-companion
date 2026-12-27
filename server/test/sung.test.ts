@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { SungVerses, singDoor, sungId, sungParts } from "../src/machine/sungverses.js";
+import { SungVerses, singDoor, singerOf, sungId, sungParts } from "../src/machine/sungverses.js";
 import { PLANS } from "../src/machine/schedule.js";
 import { SONGS, type SongPart } from "../src/damagotchi/ownsong.js";
 
@@ -24,6 +24,14 @@ describe("sungParts", () => {
   it("is a single form's verse alone when its line has one form", () => {
     const lone = Object.keys(SONGS.songs).find((s) => SONGS.songs[s].length === 1 && SONGS.parts[SONGS.songs[s][0]]?.sung?.length)!;
     expect(sungParts(lone).map((p) => p.name)).toEqual([`f${SONGS.songs[lone][0]}`]);
+  });
+  it("sung as a line, each verse is its own form's and the chorus the last form's (C-491)", () => {
+    const final = Object.keys(SONGS.chorus ?? {}).find((f) => (SONGS.songs[f] ?? []).length === 3)!;
+    const [a, b, c] = SONGS.songs[final].map(Number);
+    expect(sungParts(final).map((p) => singerOf(p, Number(final)))).toEqual([a, Number(final), b, Number(final), c]);
+    const shiny = Object.keys(SONGS.shiny ?? {}).find((f) => SONGS.shiny![f]?.length && SONGS.parts[f]?.sung?.length)!;
+    expect(sungParts(shiny, true).at(-1)!.name).toBe(`f${shiny}s`);
+    expect(singerOf(sungParts(shiny, true).at(-1)!, 0)).toBe(Number(shiny));
   });
   it("names a part by all it is sung from: a new recipe or new words is a new part", () => {
     const [p] = sungParts(1);
@@ -103,8 +111,9 @@ describe("SungVerses", () => {
 });
 
 describe("the app's sung parts (app/sound/sung.ts)", async () => {
-  const { sungFiles } = (await import(/* @vite-ignore */ new URL("../../app/sound/sung.ts", import.meta.url).pathname)) as {
-    sungFiles(parts: SongPart[], shares: number[], list: { part: string; words: string; sung: { state: string; file: string | null } | null }[]): (string | null)[] };
+  const { sungFiles, sungMissing } = (await import(/* @vite-ignore */ new URL("../../app/sound/sung.ts", import.meta.url).pathname)) as {
+    sungFiles(parts: SongPart[], shares: number[], list: { part: string; words: string; sung: { state: string; file: string | null } | null }[]): (string | null)[];
+    sungMissing(parts: SongPart[], shares: number[], list: { part: string; words: string; sung: { state: string; file: string | null } | null }[]): number };
   const { withChorus, songOf } = await import("../src/damagotchi/ownsong.js");
   const final = Object.keys(SONGS.chorus ?? {}).find((f) => (SONGS.songs[f] ?? []).length === 3)!;
   const listed = sungParts(final).map((p, i) => ({ part: p.name, words: p.sung.map(([w]) => w).join(" "),
@@ -122,5 +131,12 @@ describe("the app's sung parts (app/sound/sung.ts)", async () => {
     const { parts, shares } = withChorus(songOf(final), [1, 1, 1]);
     const some = listed.map((l, i) => (i === 1 ? { ...l, sung: { state: "making", file: null } } : l));
     expect(sungFiles(parts, shares, some)[1]).toBeNull();
+    expect(sungMissing(parts, shares, some)).toBe(1);
+  });
+  it("counts only the whole parts still to be sung (C-491)", () => {
+    const whole = withChorus(songOf(final), [1, 1, 1]), part = withChorus(songOf(final), [1, 1, 0.5]);
+    expect(sungMissing(whole.parts, whole.shares, listed)).toBe(0);
+    expect(sungMissing(whole.parts, whole.shares, [])).toBe(5);
+    expect(sungMissing(part.parts, part.shares, listed.map((l) => ({ ...l, sung: null })))).toBe(2);   // its last verse is still being learned
   });
 });

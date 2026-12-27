@@ -32,7 +32,7 @@ export const KIND_SAID: Record<CreationKind, string> = { sleep: "SLEEP SOUNDS", 
 // a sleep piece (sleeptracks.ts SleepTrack) as a creation
 export type SleepRow = {
   id: string; species: number; nickname: string; caption: string; bpm: number; keyscale: string; said: string;
-  state: "making" | "ready" | "failed"; asked: string; made?: string; seconds?: number;
+  state: "waiting" | "making" | "ready" | "failed"; method?: string; asked: string; made?: string; seconds?: number;
   bytes?: { phone: number }; by?: string; title?: string; about?: string; cover?: string; types?: string[];
 };
 export function sleepCreation(t: SleepRow, home: string, beats: string, carrierHz: number): Creation {
@@ -41,14 +41,14 @@ export function sleepCreation(t: SleepRow, home: string, beats: string, carrierH
     uid: uidOf("sleep", t.id, home), kind: "sleep", id: t.id, home,
     title: t.title || `${t.nickname || "A daemon"}'s night`.toUpperCase(),   // DRAFT: until its cover's title is painted
     about: t.about || t.said,
-    made: t.made ?? t.asked, state: t.state,
+    made: t.made ?? t.asked, state: t.state === "waiting" ? "making" : t.state,
     daemon: { nickname: t.nickname, species: t.species, ...(t.types ? { types: t.types } : {}) },
     by: t.by ?? null,
     cover: t.cover === "ready" ? `${base}/cover.png` : null, thumb: t.cover === "ready" ? `${base}/cover-small.jpg` : null,
     files: t.state === "ready" ? { "phone.m4a": `${base}/phone.m4a`, "export.mp3": `${base}/export.mp3`,
                                     "export-drift.mp3": `${base}/export-drift.mp3`, "export.imedx": `${base}/export.imedx` } : {},
     meta: { keyscale: t.keyscale, bpm: t.bpm, seconds: t.seconds ?? null, carrierHz, beats, caption: t.caption,
-            painting: t.cover === "painting" },
+            painting: t.cover === "painting", stage: t.state, method: t.method ?? null },
     ...(t.bytes?.phone ? { bytes: t.bytes.phone } : {}),
   };
 }

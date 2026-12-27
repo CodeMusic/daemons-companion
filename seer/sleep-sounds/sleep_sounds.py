@@ -41,7 +41,10 @@ THE NIGHT SET (companion C-843; the user, 2026-12-26): the hub names the Tiiny m
 ACE-Step/AceStep-XL-Turbo} by day, {tiiny: tencent/SongGeneration-v2-large, here: false} by night, when the hub has
 loaded SongGeneration in ACE-Step's place. SongGeneration's songs are made only on the Tiiny (nothing here makes them):
 they wait their turn there, and fail if it is not loaded. And ACE-Step is never loaded while SongGeneration runs -- a
-piece asked for then (a sleep piece) is made here, on this machine's ACE-Step.
+piece asked for then (a sunlight sleep piece) is made here, on this machine's ACE-Step.
+A sleep piece grown through twilight is asked by the hub the same way ({tiiny: SongGeneration, here: false}, its lyric
+"[Instrumental]"), in the hub's night lane, which holds the night set until it is made. The Tiiny makes one
+generation at a time and answers 429 to another: a piece waits its turn (every BUSY_RETRY_S, for BUSY_WAIT_S), not fails.
 
 Keys: whatever key LiteLLM itself takes, checked by asking LiteLLM (as tiiny_voice_stream.py does). Never printed.
 
@@ -59,6 +62,8 @@ SONGGEN = "tencent/SongGeneration-v2-large"                                     
 SPARE = [m for m in os.environ.get("SLEEP_SOUNDS_SPARE", "").split(",") if m.strip()]
 KEEP_ACE = os.environ.get("SLEEP_SOUNDS_KEEP_ACE", "1") == "1"                       # C-388: ACE-Step stays loaded
 LOAD_WAIT_S = 240
+BUSY_WAIT_S = float(os.environ.get("SLEEP_SOUNDS_BUSY_WAIT_S", "1200"))   # C-843: how long a busy Tiiny is waited on
+BUSY_RETRY_S = float(os.environ.get("SLEEP_SOUNDS_BUSY_RETRY_S", "15"))
 OUT = os.path.expanduser(os.environ.get("SLEEP_SOUNDS_OUT", "~/daemons-sleep-sounds/out"))
 FFMPEG = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
 LOOP_S = 8.0          # the seam, faded across
@@ -178,7 +183,12 @@ def made_by(job, j, bearer, model, cfg):
         a = cfg.get("ace_step", {})
         cap = ", ".join(x for x in (cfg["caption"], "%d bpm" % a["bpm"] if a.get("bpm") else "", a.get("key_scale", "")) if x)
         cfg = {"lyrics": cfg["lyrics"], "caption": cap, "seconds_total": cfg["seconds_total"]}
-    st, data = gate("POST", "/v1/music/generate", bearer, {"model": model, "config": cfg}, timeout=1800)
+    until = time.time() + BUSY_WAIT_S
+    while True:   # C-843: the Tiiny makes one at a time and answers 429 to another -- it waits its turn, not fails
+        st, data = gate("POST", "/v1/music/generate", bearer, {"model": model, "config": cfg}, timeout=1800)
+        if st != 429 or time.time() > until:
+            break
+        time.sleep(BUSY_RETRY_S)
     if st != 200:
         try:
             why = json.loads(data.decode()).get("error") or ""

@@ -23,6 +23,7 @@ const wav = (() => {
 
 const status: Record<string, string> = {};
 const asked: string[] = [], made: { model: string; config: any }[] = [];
+let busy = 0;   // the Tiiny answers 429 this many times first
 const lite = createServer((q, r) => { r.statusCode = q.headers.authorization === "Bearer good" ? 200 : 401; r.end("{}"); });
 const gate = createServer((q, r) => {
   let body = "";
@@ -30,6 +31,7 @@ const gate = createServer((q, r) => {
   q.on("end", () => {
     asked.push(`${q.method} ${q.url}`);
     if (q.url === "/tiiny/models") return r.end(JSON.stringify({ data: Object.entries(status).map(([id, s]) => ({ id, status: s })) }));
+    if (q.url === "/v1/music/generate" && busy > 0) { busy--; r.statusCode = 429; return r.end(JSON.stringify({ error: { message: "busy" } })); }
     if (q.url === "/v1/music/generate") { made.push(JSON.parse(body)); return r.end(JSON.stringify({ audio_data: wav, success: true })); }
     r.end("{}");
   });
@@ -51,7 +53,7 @@ beforeAll(async () => {
   await new Promise((r) => probe.close(r));
   door = spawn("python3", [DOOR], { stdio: "ignore", env: { ...process.env, SLEEP_SOUNDS_PORT: String(port),
     SLEEP_SOUNDS_LITELLM: `http://127.0.0.1:${litePort}`, SLEEP_SOUNDS_GATE: `http://127.0.0.1:${gatePort}`,
-    SLEEP_SOUNDS_ACE: "http://127.0.0.1:9", SLEEP_SOUNDS_OUT: mkdtempSync(join(tmpdir(), "door-")) } });
+    SLEEP_SOUNDS_ACE: "http://127.0.0.1:9", SLEEP_SOUNDS_BUSY_RETRY_S: "0.05", SLEEP_SOUNDS_OUT: mkdtempSync(join(tmpdir(), "door-")) } });
   url = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 100; i++) { try { await fetch(`${url}/v1/sleep/job/x`); return; } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 50)); }
   throw new Error("the door did not start");
@@ -64,6 +66,14 @@ describe("C-843: the music door by night", () => {
     const { job } = await (await ask({ song: true, caption: "warm folk", lyrics: "[verse]\nhi", seconds: 60, bpm: 96, keyscale: "G major", tiiny: SONGGEN, here: false })).json() as { job: string };
     expect(await done(job)).toMatchObject({ state: "done", where: "the Tiiny's night model" });
     expect(made.at(-1)).toEqual({ model: SONGGEN, config: { lyrics: "[verse]\nhi", caption: "warm folk, 96 bpm, G major", seconds_total: 60 } });
+  });
+  it("waits out a busy Tiiny, and makes a sleep piece by SongGeneration when the hub names it", async () => {
+    Object.assign(status, { [ACE]: "downloaded", [SONGGEN]: "running" });
+    busy = 2;
+    const { job } = await (await ask({ caption: "rain", seconds: 120, bpm: 60, keyscale: "D major", tiiny: SONGGEN, here: false })).json() as { job: string };
+    expect(await done(job)).toMatchObject({ state: "done", where: "the Tiiny's night model" });
+    expect(busy).toBe(0);
+    expect(made.at(-1)).toEqual({ model: SONGGEN, config: { lyrics: "[Instrumental]", caption: "rain, 60 bpm, D major", seconds_total: 120 } });
   });
   it("fails a night song when SongGeneration is not loaded, and loads nothing", async () => {
     Object.assign(status, { [ACE]: "running", [SONGGEN]: "downloaded" });

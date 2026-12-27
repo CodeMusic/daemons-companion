@@ -16,11 +16,14 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writ
 import { join } from "node:path";
 import { ffmpeg } from "./sleepexport.js";   // C-360: through THE MESH
 import type { SleepRecipe } from "../psyche/sleepsound.js";
+import { SONGGEN, type Lanes, type Turn } from "./musicsets.js";
 
 export type SleepTrack = {
   id: string; key: string; species: number; nickname: string;
   caption: string; bpm: number; keyscale: string; said: string;
-  state: "making" | "ready" | "failed"; error?: string;
+  state: "waiting" | "making" | "ready" | "failed"; error?: string;
+  method?: "sunlight" | "twilight";               // C-843: twilight waits for the night set and is made by SongGeneration
+  length?: number; seed?: number;                 // what a waiting piece is asked with again after a restart
   job?: string;                                     // roverbyteseer's job, while it is being made (a restart waits on it again)
   asked: string; made?: string; seconds?: number;
   bytes?: { phone: number; watch: number; watchAdpcm: number };
@@ -39,12 +42,14 @@ const WAIT_MS = 30 * 60000;
 export class SleepTracks {
   private tracks: SleepTrack[] = [];
   private busy: Promise<unknown> = Promise.resolve();
+  private making = new Set<Promise<unknown>>();   // C-843: twilight pieces being made (not those waiting for the night)
   // C-360: told when a piece is made (its cover is painted then, never while the music maker works); and the queue's
   // end, so other heavy work on the same machine can wait for it
   ready: ((t: SleepTrack) => void) | null = null;
-  idle(): Promise<unknown> { return this.busy.catch(() => {}); }
+  idle(): Promise<unknown> { return Promise.all([this.busy, ...this.making]).catch(() => {}); }
   constructor(readonly dir: string, private door: () => SleepDoor | null,
-              private wait = (ms: number) => new Promise((r) => setTimeout(r, ms)), private pollMs = 5000) {
+              private wait = (ms: number) => new Promise((r) => setTimeout(r, ms)), private pollMs = 5000,
+              private lanes: Lanes | null = null) {
     mkdirSync(dir, { recursive: true });
     try { this.tracks = JSON.parse(readFileSync(join(dir, "tracks.json"), "utf8")); } catch { this.tracks = []; }
     // a piece left making when the server stopped: wait on its job again (a deploy restarts the hub often); one never
@@ -54,6 +59,8 @@ export class SleepTracks {
       if (!t.job) { Object.assign(t, { state: "failed", error: "the server restarted" }); continue; }
       this.queue(t, () => this.finish(t, t.job!, null));
     }
+    for (const t of this.tracks.filter((t) => t.state === "waiting"))
+      this.twilight(t, { key: t.key, caption: t.caption, bpm: t.bpm, keyscale: t.keyscale, seconds: t.length ?? 300 } as SleepRecipe, t.seed);
     this.save();
   }
   private save() {
@@ -72,7 +79,7 @@ export class SleepTracks {
   }
   // the piece for this recipe: kept, being made, or asked for now. `again` makes a new one for the same context.
   ask(r: SleepRecipe, who: { species: number; nickname: string; said: string; by?: string; device?: string; types?: string[]; category?: string },
-      again = false): SleepTrack {
+      again = false, method: "sunlight" | "twilight" = "sunlight"): SleepTrack {
     const have = this.tracks.find((t) => t.key === r.key && t.state !== "failed");
     if (have && !(again && have.state === "ready")) return have;
     if (!this.door()) throw new Error("No music maker is set up (roverbyteseer's sleep door).");   // DRAFT
@@ -84,6 +91,7 @@ export class SleepTracks {
     this.tracks.push(t);
     this.save();
     const seed = again ? undefined : r.seed;
+    if (method === "twilight" && this.lanes) { this.twilight(t, r, seed); return t; }
     this.queue(t, () => this.make(t, r, seed));
     return t;
   }
@@ -111,7 +119,7 @@ export class SleepTracks {
   // C-361: a piece let go from the hub -- its files, exports and cover with it
   forget(id: string): boolean {
     const t = this.byId(id);
-    if (!t || t.state === "making") return false;
+    if (!t || t.state === "making" || t.state === "waiting") return false;
     this.drop(t);
     this.save();
     return true;
@@ -124,16 +132,32 @@ export class SleepTracks {
       this.save();
     });
   }
+  // C-843: waits its turn in the night lane, which holds the night set until the piece is made
+  private twilight(t: SleepTrack, r: SleepRecipe, seed?: number) {
+    Object.assign(t, { state: "waiting", method: "twilight", length: r.seconds, ...(seed != null ? { seed } : {}) });
+    this.save();
+    this.lanes!.turn("night", Date.parse(t.asked) || Date.now()).then((turn) => {
+      t.state = "making";
+      this.save();
+      const p = this.make(t, r, seed, turn).catch((e) => {
+        Object.assign(t, { state: "failed", error: String((e as Error)?.message ?? e).slice(0, 160) });
+        delete t.job;
+        this.save();
+      }).finally(() => { this.making.delete(p); turn(); });
+      this.making.add(p);
+    });
+  }
   private drop(t: SleepTrack) {
     rmSync(join(this.dir, t.id), { recursive: true, force: true });
     this.tracks = this.tracks.filter((x) => x !== t);
   }
-  private async make(t: SleepTrack, r: SleepRecipe, seed?: number) {
+  private async make(t: SleepTrack, r: SleepRecipe, seed?: number, turn?: Turn) {
     const door = this.door();
     if (!door) throw new Error("No music maker is set up.");   // DRAFT
     const h = { authorization: `Bearer ${door.key}`, "content-type": "application/json" };
     const asked = await fetch(`${door.base}/v1/sleep/make`, { method: "POST", headers: h,
-      body: JSON.stringify({ caption: r.caption, seconds: r.seconds, bpm: r.bpm, keyscale: r.keyscale, ...(seed != null ? { seed } : {}) }) });
+      body: JSON.stringify({ caption: r.caption, seconds: r.seconds, bpm: r.bpm, keyscale: r.keyscale, ...(seed != null ? { seed } : {}),
+                            ...(turn?.as === "night" ? { tiiny: SONGGEN, here: false } : {}) }) });
     if (!asked.ok) throw new Error(`roverbyteseer said ${asked.status}`);
     const { job } = await asked.json() as { job: string };
     t.job = job;

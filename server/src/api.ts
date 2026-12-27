@@ -2261,7 +2261,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     return createReadStream(f).pipe(res);
   };
   const sleepTracks = () => {
-    if (!sleepKept) { sleepKept = new SleepTracks(join(dirname(cfg.database), "sleep"), () => sleepDoor((k) => store.getSetting(k))); sleepKept.ready = (t) => paintCover(t); }
+    if (!sleepKept) { sleepKept = new SleepTracks(join(dirname(cfg.database), "sleep"), () => sleepDoor((k) => store.getSetting(k)), undefined, undefined, LANES); sleepKept.ready = (t) => paintCover(t); }
     return sleepKept;
   };
   // C-710: the verses SUNG in a daemon's own voice (roverbyteseer's singing door, seer/singing): kept, made on asking, and
@@ -3719,7 +3719,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       // C-251: the carried daemon's voice recipe -- as said to the voice model, and the trainer's own words for it if any
       // C-334: sleep sounds made for the carried daemon. GET: tonight's recipe, its piece if made, and the pieces kept for it.
-      // POST /api/sleep/make {again?}: its piece for tonight's context (kept, or asked for now: about three minutes, on
+      // POST /api/sleep/make {again?, method?: "twilight"}: its piece for tonight's context (kept, or asked for now: about three minutes, on
       // roverbyteseer). /api/sleep/tracks: every piece (the watch's list). /api/sleep/track/<id>/<file>: a file.
       // C-506: REVERIE's drifts -- the library (THE LONG FALL first) and the one chosen; a drift's file to play
       if (req.method === "GET" && path === "/api/drifts") return send(res, 200, { drifts: driftList(), chosen: chosenDrift(store) });
@@ -3753,7 +3753,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
                                 tracks: kept.map(trackOut) });
       }
       if (req.method === "POST" && path === "/api/sleep/make") {
-        const b = await body(req).catch(() => ({})) as { again?: boolean };
+        const b = await body(req).catch(() => ({})) as { again?: boolean; method?: string };
         const c = sleepContextFor(ecfg, store, deviceId);
         if (!c) return send(res, 400, { error: "No daemon is carried." });   // DRAFT
         const first = sleepRecipe(c), have = sleepTracks().list(c.species).find((t) => t.key === first.key && t.state !== "failed");
@@ -3771,7 +3771,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const t = sleepTracks().ask(r, { species: c.species ?? 0, nickname: c.nickname ?? "", said: sleepSaid(r, c.nickname || "your daemon"),
                                            by: phone?.name ?? (deviceId || "the site"), device: deviceId || undefined,   // C-358
                                            types: Array.isArray(c.types) ? c.types : typeof c.types === "string" ? c.types.split("/") : undefined,
-                                           category: typeof c.category === "string" ? c.category : undefined }, !!b.again);
+                                           category: typeof c.category === "string" ? c.category : undefined }, !!b.again,
+                                         b.method === "twilight" ? "twilight" : "sunlight");   // C-843: sunlight unless asked
           return send(res, 202, { track: trackOut(t) });
         }
         catch (e) { return send(res, 503, { error: (e as Error).message }); }

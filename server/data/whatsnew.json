@@ -1,9 +1,32 @@
 {
- "latest": 1019,
+ "latest": 1020,
  "builds": [
   {
+   "build": 1020,
+   "commit": "a8f56f00",
+   "date": "2026-12-26",
+   "sections": [
+    {
+     "ticket": "C-843",
+     "title": "Day and night models on the Tiiny: ACE-Step by day, SongGeneration grown overnight from a queue",
+     "lines": [
+      "Day and night models on the Tiiny, and the three song methods",
+      "The night window is set beside the Tiiny's settings",
+      "Sleep pieces grown through twilight, and the door waits on a busy Tiiny"
+     ]
+    },
+    {
+     "ticket": "C-491",
+     "title": "A LINE'S SONG in the app's book: its forms side by side, each verse's music and quote, the whole song beneath, each lit as it sings",
+     "lines": [
+      "THE WHOLE SONG in the book of quotations is sung"
+     ]
+    }
+   ]
+  },
+  {
    "build": 1019,
-   "commit": "7160d0e1",
+   "commit": "1b27d91",
    "date": "2026-12-25",
    "sections": [
     {

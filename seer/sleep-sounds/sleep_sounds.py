@@ -43,7 +43,7 @@ loaded SongGeneration in ACE-Step's place. SongGeneration's songs are made only 
 they wait their turn there, and fail if it is not loaded. And ACE-Step is never loaded while SongGeneration runs -- a
 piece asked for then (a sunlight sleep piece) is made here, on this machine's ACE-Step.
 A sleep piece grown through twilight is asked by the hub the same way ({tiiny: SongGeneration, here: false}, its lyric
-"[Instrumental]"), in the hub's night lane, which holds the night set until it is made. The Tiiny makes one
+"[Instrumental]" and its generation_type bgm, the accompaniment alone), in the hub's night lane, which holds the night set until it is made. The Tiiny makes one
 generation at a time and answers 429 to another: a piece waits its turn (every BUSY_RETRY_S, for BUSY_WAIT_S), not fails.
 
 Keys: whatever key LiteLLM itself takes, checked by asking LiteLLM (as tiiny_voice_stream.py does). Never printed.
@@ -183,6 +183,8 @@ def made_by(job, j, bearer, model, cfg):
         a = cfg.get("ace_step", {})
         cap = ", ".join(x for x in (cfg["caption"], "%d bpm" % a["bpm"] if a.get("bpm") else "", a.get("key_scale", "")) if x)
         cfg = {"lyrics": cfg["lyrics"], "caption": cap, "seconds_total": cfg["seconds_total"]}
+        if not j.get("song"):
+            cfg["generation_type"] = "bgm"   # it sings over "[Instrumental]" (2026-12-26): a sleep piece keeps only the accompaniment
     until = time.time() + BUSY_WAIT_S
     while True:   # C-843: the Tiiny makes one at a time and answers 429 to another -- it waits its turn, not fails
         st, data = gate("POST", "/v1/music/generate", bearer, {"model": model, "config": cfg}, timeout=1800)

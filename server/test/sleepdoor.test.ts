@@ -73,7 +73,7 @@ describe("C-843: the music door by night", () => {
     const { job } = await (await ask({ caption: "rain", seconds: 120, bpm: 60, keyscale: "D major", tiiny: SONGGEN, here: false })).json() as { job: string };
     expect(await done(job)).toMatchObject({ state: "done", where: "the Tiiny's night model" });
     expect(busy).toBe(0);
-    expect(made.at(-1)).toEqual({ model: SONGGEN, config: { lyrics: "[Instrumental]", caption: "rain, 60 bpm, D major", seconds_total: 120 } });
+    expect(made.at(-1)).toEqual({ model: SONGGEN, config: { lyrics: "[Instrumental]", caption: "rain, 60 bpm, D major", seconds_total: 120, generation_type: "bgm" } });
   });
   it("fails a night song when SongGeneration is not loaded, and loads nothing", async () => {
     Object.assign(status, { [ACE]: "running", [SONGGEN]: "downloaded" });

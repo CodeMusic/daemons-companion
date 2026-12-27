@@ -15,7 +15,7 @@ import { forgetPlaces, forgetScroll, keepScroll } from "./state/place";   // C-3
 import { loadLook, LOOK, lookHeard, PALETTE } from "./state/look";
 import { loadAccent, useAccentSetting, useUnlocked, wornAccent } from "./state/accent";   // C-349
 import { AccentBand } from "./shared/ui/accentBand";   // C-349
-import { api, KEYED, KEPT, loadConnection, OFFLINE, ON_PHONE, onUnpaired } from "./platform/net";
+import { ALONE, api, KEYED, KEPT, loadConnection, OFFLINE, ON_PHONE, onUnpaired } from "./platform/net";
 import { bumpFresh } from "./platform/useApi";   // C-344
 import { DaemonScreen } from "./damagotchi/Daemon";
 import { ChatOver } from "./damagotchi/chat/ChatScreen";   // C-795
@@ -54,6 +54,8 @@ import { useBackgroundSync, useDeepLinks, useSiteHeard } from "./shell/sync";
 import { SitePane } from "./shared/ui/SitePane";   // C-739
 import { TalkWave } from "./shared/ui/TalkWave";   // C-739
 import { startLending } from "./platform/lend";   // C-360
+import { ambienceOn } from "./state/ambience";   // C-849
+import { startAmbience } from "./sound/ambience";
 let menuHowTo: (() => void) | null = null;                    // C-264: Shell's HOW TO PLAY, which brings the game panel into view
 
 type Tab = (typeof TABS)[number];
@@ -97,6 +99,7 @@ function Shell() {
   useEffect(() => { menuHowTo = howToPlay; showHowToWith(howToPlay); return () => { menuHowTo = null; showHowToWith(null); }; });   // C-264: the menu bar's Help, here; C-339: WHAT'S NEW's manuals
   useDeepLinks(setTab);                                       // C-176
   useEffect(() => { if (beside && tab === "game") setTab("today"); }, [beside, tab]);
+  useEffect(() => { if (!ALONE && ambienceOn()) startAmbience().catch(() => {}); }, []);   // C-849: AMBIENCE, if it was left on
   useEffect(() => { if (!dev.on && tab === "dev") setTab("settings"); }, [dev.on, tab]);   // C-275: </> goes with DEVELOPER MODE
   const [today, setToday] = useState<Today | null>(null);
   const [error, setError] = useState("");

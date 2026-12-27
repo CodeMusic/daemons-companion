@@ -10,6 +10,8 @@ import { useWidgetConfig } from "../../state/widgetConfig";   // C-739
 import { Card, Choice, Eyebrow, Segments, Small, useHeld } from "../../shared/ui/ui";
 import { useApi } from "../../platform/useApi";
 import { muteAway, setMuteAway } from "../../state/away";
+import { ambienceOn, setAmbienceOn } from "../../state/ambience";   // C-849
+import { startAmbience, stopAmbience } from "../../sound/ambience";
 import { atLaunch, PAD_READY, setAtLaunch, setPadMode, usePadMode, type Launch, type PadMode } from "../../state/padmode";   // C-696
 import { DevModeCard } from "../../shared/ui/devpanel";
 import { MindCard } from "./Mind";   // C-307 (was C-280's PhoneMind)
@@ -40,6 +42,7 @@ export function SettingsScreen({ ink }: { ink: string }) {
           {ALONE ? <AloneSettings ink={ink} /> : <SavePathSettings ink={ink} />}
           <WeatherCard ink={ink} />
           {ALONE ? null : <CaresCard ink={ink} />}{/* C-415 */}
+          {ALONE ? null : <AmbienceCard ink={ink} />}{/* C-849 */}
           {PAD_READY && ON_PHONE ? <HandheldCard ink={ink} /> : null}{/* C-696 */}
           {ON_PHONE ? <GameAwayCard ink={ink} /> : null}
         </YStack>
@@ -105,6 +108,19 @@ function CaresCard({ ink }: { ink: string }) {
 
 // C-260 (DRAFT): beside the companion (an iPad on its side, the Mac), the game can be put away and keeps playing --
 // heard meanwhile, or not
+// C-849: the hub's ambient set, played here, quiet under everything
+function AmbienceCard({ ink }: { ink: string }) {
+  const [on, setOn] = useState(ambienceOn());
+  return (
+    <Card>
+      <Eyebrow>AMBIENCE</Eyebrow>
+      <Small>This season's music from the hub, in this month's key, quiet under everything. It rests while sleep sounds play. DRAFT</Small>
+      <Choice value={on} options={[[true, "On"], [false, "Off"]]} ink={ink}
+              onPick={(v) => { setOn(v); setAmbienceOn(v); if (v) startAmbience().catch(() => {}); else stopAmbience(); }} />
+    </Card>
+  );
+}
+
 function GameAwayCard({ ink }: { ink: string }) {
   const [mute, setMute] = useState(muteAway());
   return (

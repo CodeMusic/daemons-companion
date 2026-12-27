@@ -235,6 +235,8 @@ def finish(job, raw, res=None):
     j = jobs[job]
     dst = os.path.join(OUT, job + ".flac")
     j["seconds"] = round(evened(raw, dst) if j.get("song") else loopable(raw, dst), 1)
+    if j.get("under"):
+        softened(dst)
     if res is not None:
         j["metas"] = {k: res.get("metas", {}).get(k) for k in ("bpm", "keyscale", "timesignature")}
         j["seed"] = res.get("seed_value")
@@ -259,6 +261,14 @@ def loopable(src, dst):
     subprocess.run([FFMPEG, "-loglevel", "error", "-y", "-i", src, "-filter_complex", graph, "-map", "[out]",
                     "-ac", "2", "-c:a", "flac", dst], check=True, timeout=300)
     return d - x
+
+
+def softened(path):
+    """C-849: an ambient piece keeps SongGeneration's voice, under the mix -- its band dipped, its top rolled off."""
+    tmp = path + ".soft.flac"
+    subprocess.run([FFMPEG, "-loglevel", "error", "-y", "-i", path, "-af", "equalizer=f=2800:t=q:w=1.2:g=-7,lowpass=f=7500",
+                    "-ac", "2", "-c:a", "flac", tmp], check=True, timeout=300)
+    os.replace(tmp, path)
 
 
 def evened(src, dst):
@@ -389,7 +399,7 @@ class Sleep(BaseHTTPRequestHandler):
             if not job:
                 return self.json(404, {"error": "no such job"})
             j = jobs[job]
-            return self.json(200, {k: j.get(k) for k in ("state", "error", "seconds", "metas", "seed", "where")} | {"job": job})
+            return self.json(200, {k: j.get(k) for k in ("state", "error", "seconds", "metas", "seed", "where", "under")} | {"job": job})
         if p.startswith("/v1/sleep/file/"):
             job = self.job_of("/v1/sleep/file/", ".flac")
             f = job and os.path.join(OUT, job + ".flac")
@@ -463,7 +473,8 @@ class Sleep(BaseHTTPRequestHandler):
         bearer = auth[7:].strip()
         job = uuid.uuid4().hex
         with lock:
-            jobs[job] = {"task": None, "state": "queued", "at": time.time(), "song": song, "model": model, "here": here}
+            jobs[job] = {"task": None, "state": "queued", "at": time.time(), "song": song, "model": model, "here": here,
+                         "under": b.get("under") is True and not song}   # C-849
         threading.Thread(target=make, args=(job, bearer, cfg, ask), daemon=True).start()
         return self.json(202, {"job": job})
 

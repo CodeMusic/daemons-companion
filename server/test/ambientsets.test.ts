@@ -1,0 +1,49 @@
+// C-849: the hub's ambient sets -- asked ahead through twilight, once, and the set playing found
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AmbientSets } from "../src/machine/ambientsets.js";
+import { Lanes } from "../src/machine/musicsets.js";
+import { ambientRecipe } from "../src/psyche/ambient.js";
+
+afterEach(() => vi.unstubAllGlobals());
+const door = () => ({ base: "http://door.test", key: "k" });
+
+describe("ambient sets", () => {
+  it("are asked ahead through twilight, once each, softened, and the set playing is found", async () => {
+    const asked: any[] = [];
+    vi.stubGlobal("fetch", (async (u: string, o?: RequestInit) => {
+      if (u.endsWith("/v1/sleep/make")) { asked.push(JSON.parse(String(o?.body))); return new Response(JSON.stringify({ job: `j${asked.length}` })); }
+      return new Response(JSON.stringify({ state: "failed", error: "a test" }));
+    }) as unknown as typeof fetch);
+    const dir = mkdtempSync(join(tmpdir(), "amb-")), lanes = new Lanes();
+    lanes.setLoaded("day");
+    const sets = new AmbientSets(dir, door, lanes, async () => {}, 1);
+    const mid = new Date(2026, 11, 15, 12);
+    expect(sets.ensure("CONTENT", mid)).toBe(6);              // December's autumn and winter sets
+    expect(sets.ensure("CONTENT", mid)).toBe(0);
+    expect(lanes.state("night").waiting).toBe(6);
+    expect(sets.making()).toBe(6);
+    expect(sets.current("CONTENT", mid)).toBeNull();
+    lanes.setLoaded("night");
+    await vi.waitFor(() => expect(asked.length).toBeGreaterThan(0));
+    expect(asked[0]).toMatchObject({ under: true, tiiny: "tencent/SongGeneration-v2-large" });
+  });
+  it("plays today's set when ready, else the newest ready one", () => {
+    const dir = mkdtempSync(join(tmpdir(), "amb-")), tracks: any[] = [];
+    const add = (season: string, month: number, at: string) => {
+      for (const part of ["bed", "soundscape", "hush"] as const) {
+        const id = (season + month + part).padEnd(32, "0").replace(/[^0-9a-f]/g, "a").slice(0, 32);
+        tracks.push({ id, key: ambientRecipe(season as any, month, part).key, species: 0, nickname: "", caption: "", bpm: 60, keyscale: "C major",
+                      said: "", state: "ready", asked: at, seconds: 200 });
+      }
+    };
+    add("autumn", 12, "2026-12-01T00:00:00Z");
+    writeFileSync(join(dir, "tracks.json"), JSON.stringify(tracks));
+    const sets = new AmbientSets(dir, door, new Lanes());
+    expect(sets.current("CONTENT", new Date(2026, 11, 10, 12))).toMatchObject({ season: "autumn", month: 12, today: true });
+    expect(sets.current("CONTENT", new Date(2026, 11, 22, 12))).toMatchObject({ season: "autumn", month: 12, today: false });
+    expect(sets.current("CONTENT", new Date(2026, 11, 22, 12))!.pieces.map((p) => p.part)).toEqual(["bed", "soundscape", "hush"]);
+  });
+});

@@ -31,6 +31,7 @@ export type SleepTrack = {
   // made of it (THE EASEL's pipeline), kept as cover.png beside the piece
   by?: string; device?: string; title?: string; about?: string; cover?: "painting" | "ready" | "failed";
   types?: string[]; category?: string;
+  under?: boolean;                                  // C-849: an ambient piece, its voice softened under the mix
 };
 export const SLEEP_FILES = { "phone.m4a": "audio/mp4", "watch.wav": "audio/wav", "watch-adpcm.wav": "audio/wav" } as const;
 export type SleepFile = keyof typeof SLEEP_FILES;
@@ -87,7 +88,8 @@ export class SleepTracks {
     const t: SleepTrack = { id: randomBytes(16).toString("hex"), key: r.key, species: who.species, nickname: who.nickname,
                             caption: r.caption, bpm: r.bpm, keyscale: r.keyscale, said: who.said, state: "making", asked: new Date().toISOString(),
                             ...(who.by ? { by: who.by } : {}), ...(who.device ? { device: who.device } : {}),
-                            ...(who.types ? { types: who.types } : {}), ...(who.category ? { category: who.category } : {}) };
+                            ...(who.types ? { types: who.types } : {}), ...(who.category ? { category: who.category } : {}),
+                            ...(r.under ? { under: true } : {}) };
     this.tracks.push(t);
     this.save();
     const seed = again ? undefined : r.seed;
@@ -157,7 +159,7 @@ export class SleepTracks {
     const h = { authorization: `Bearer ${door.key}`, "content-type": "application/json" };
     const asked = await fetch(`${door.base}/v1/sleep/make`, { method: "POST", headers: h,
       body: JSON.stringify({ caption: r.caption, seconds: r.seconds, bpm: r.bpm, keyscale: r.keyscale, ...(seed != null ? { seed } : {}),
-                            ...(turn?.as === "night" ? { tiiny: SONGGEN, here: false } : {}) }) });
+                            ...(turn?.as === "night" ? { tiiny: SONGGEN, here: false } : {}), ...(t.under ? { under: true } : {}) }) });
     if (!asked.ok) throw new Error(`roverbyteseer said ${asked.status}`);
     const { job } = await asked.json() as { job: string };
     t.job = job;

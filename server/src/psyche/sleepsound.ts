@@ -47,6 +47,7 @@ export type SleepRecipe = {
   seconds: number;        // the piece's length before it is made to loop (C-334: ~5 minutes, looped for 30)
   seed: number;           // the species' own
   bands: Record<string, string>;   // what moved it, in words (shown on the screen: why this piece)
+  under?: boolean;        // C-849: its voice softened under the mix (an ambient set's)
 };
 
 // DRAFT: a sleeping room for each type, in instruments

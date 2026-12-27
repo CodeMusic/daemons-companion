@@ -110,6 +110,7 @@ import { JOURNAL_OUT_KEY, JOURNAL_OUTS, journalOut, journalThreads, museAsk, mus
 import { notesOf as threeNotesOf, passingNotes } from "./psyche/palette.js";   // C-490: what a daemon makes, in its own three notes
 import { balanceOf, typeSide } from "./psyche/lean.js";   // C-486: a dream's side and the player's view
 import { hemisphereOf } from "./psyche/months.js";   // C-386
+import { AmbientSets } from "./machine/ambientsets.js";   // C-849
 import { SleepTracks, sleepDoor, SLEEP_FILES, type SleepTrack } from "./machine/sleeptracks.js";   // C-334
 import { SungVerses, singDoor, singerOf, sungParts, type Sung } from "./machine/sungverses.js";   // C-710
 import { chooseDrift, chosenDrift, driftFile, driftList, keepMadeDrift, madeDriftsIn } from "./machine/drifts.js";   // C-506; C-554 made ones
@@ -1154,6 +1155,8 @@ export const DEVICE_DOOR = [
                                                                    "/api/household/converse", "/api/household/talks", "/api/household/talk", "/api/household/integrate"].includes(p)),   // C-329: the watch's dialogue
   // C-334: sleep sounds -- the watch lists them, asks for one, and copies a piece to its card by an id nobody can guess
   (m: string, p: string) => (m === "GET" && (p === "/api/sleep" || p === "/api/sleep/tracks" || p.startsWith("/api/sleep/track/"))) || (m === "POST" && p === "/api/sleep/make"),
+  // C-849: the ambient set playing, and its pieces' files, as a sleep piece's
+  (m: string, p: string) => m === "GET" && (p === "/api/ambient" || p.startsWith("/api/ambient/track/")),
   // C-362: a song's files, by an id nobody can guess, as a sleep piece's
   (m: string, p: string) => m === "GET" && /^\/api\/song\/[0-9a-f]{32}\/[a-z.0-9]{5,12}$/.test(p),
   // C-358: a file the community already shares (a cover, a piece), as a picture is fetched -- with no key to send
@@ -1698,7 +1701,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   checkTalk().catch(() => {});
   checkWell().catch(() => {});
   checkSets().catch(() => {});
-  setInterval(() => { checkTalk().catch(() => {}); checkWell().catch(() => {}); checkSets().catch(() => {}); }, 60_000).unref();
+  setInterval(() => { checkTalk().catch(() => {}); checkWell().catch(() => {}); checkSets().catch(() => {});
+                      try { ambientSets().ensure(ecfgOf(cfg, store).edition); } catch { /* asked again next minute */ } }, 60_000).unref();   // C-849
   // The first talk of the day was a ~15 s setup on the module (p256, the hardware lane 2026-10-28): the daemon carried and,
   // once found, the GUIDE are set up ahead -- a minute after starting, then every half hour (a no-op while they hold;
   // fewer setups, since each leaks the module's llm unit a few files -- the hardware lane, 2026-10-28)
@@ -2264,6 +2268,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     if (!sleepKept) { sleepKept = new SleepTracks(join(dirname(cfg.database), "sleep"), () => sleepDoor((k) => store.getSetting(k)), undefined, undefined, LANES); sleepKept.ready = (t) => paintCover(t); }
     return sleepKept;
   };
+  // C-849: the ambient sets, on a sleep shelf of their own, grown through twilight ahead of the days they play on
+  let ambientKept: AmbientSets | null = null;
+  const ambientSets = () => (ambientKept ??= new AmbientSets(join(dirname(cfg.database), "ambient"), () => sleepDoor((k) => store.getSetting(k)), LANES));
   // C-710: the verses SUNG in a daemon's own voice (roverbyteseer's singing door, seer/singing): kept, made on asking, and
   // made ahead at night (the plan songs.sung) for the daemon carried first, then every daemon bound in the INDEX. A song is
   // sung by the daemon whose song it is -- its earlier forms' verses too -- in its trainer's recipe or its species', never
@@ -4177,6 +4184,19 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
                                "content-disposition": `attachment; filename="${fileName(name === "export-drift.mp3" ? " (DRIFT DOWN).mp3" : ".mp3")}"` });
           return createReadStream(f).pipe(res);
         } catch (e) { return send(res, 500, { error: `it could not be made: ${(e as Error).message.slice(0, 120)}` }); }   // DRAFT
+      }
+      // C-849: GET /api/ambient -- the set playing (season, month, key, each piece's files), or none yet, and how many are
+      // being grown; /api/ambient/track/<id>/<file>: a piece's file
+      if (req.method === "GET" && path === "/api/ambient") {
+        const a = ambientSets(), set = a.current(ecfg.edition);
+        return send(res, 200, { set: set && { ...set, pieces: set.pieces.map((p) => ({ ...p,
+          files: Object.fromEntries(Object.keys(SLEEP_FILES).map((f) => [f, `/api/ambient/track/${p.id}/${f}`])) })) }, making: a.making() });
+      }
+      if (req.method === "GET" && path.startsWith("/api/ambient/track/")) {
+        const [, , , , id, name] = path.split("/");
+        const f = ambientSets().file(id ?? "", name ?? "");
+        if (!f) return send(res, 404, { error: "no such piece" });
+        return sendFile(req, res, f, SLEEP_FILES[name as keyof typeof SLEEP_FILES], "max-age=31536000, immutable");
       }
       if (req.method === "GET" && path.startsWith("/api/sleep/track/")) {
         const [, , , , id, name] = path.split("/");

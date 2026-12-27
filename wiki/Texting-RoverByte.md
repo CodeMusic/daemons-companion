@@ -57,6 +57,20 @@ Only in the Owner's own chat, and **every change is shown first and made only wh
 
 It looks for sentences like these; very different wording is ordinary talk.
 
+### When a daemon texts you
+
+Turn it on in EUDAIMONIA, in SETTINGS under **TEXTS TO ME** (E-184, C-850). The daemon's name comes first in each text.
+
+| to | do |
+|---|---|
+| answer that text | swipe on it and write. A question on a ticket is shown back first, and waits for **yes** |
+| have a letter here | `read it` |
+| write to a daemon | start with its name: `Bootrom, sounds good` |
+| have quiet until morning | `quiet today`, and `texts back on` to end it |
+| stop one daemon's texts | `stop texts from Bootrom`, and `start texts from Bootrom` |
+
+A text with no name is for RoverByte. If a daemon texted you in the last 15 minutes, RoverByte asks once whether you meant that daemon.
+
 ## Setting it up
 
 [daemons-hermes](https://github.com/CodeMusic/daemons-hermes/blob/main/README.md) has every step, and how to go

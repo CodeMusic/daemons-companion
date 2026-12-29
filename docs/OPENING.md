@@ -8,7 +8,7 @@ decisions still open. Not legal advice: a review by someone qualified is the las
 
 | | Step | Who | State |
 |---|---|---|---|
-| 1 | The public listener: the tunnel reaches only it; nothing there is the keeper's machine; a budget per address | server | **built** |
+| 1 | The public listener: the public address reaches only it; nothing there is the keeper's machine; a budget per address (C-278: behind the Mac mini's Apache, only it let in, each address the one it forwards) | server | **built** |
 | 2 | Passkeys answer only from https pages (or the Android app's signing key) | server | **built** |
 | 3 | A guardian can export everything held (`GET /accounts/export`) and delete it all (`/accounts/delete`) | server, app | **built** (GUARDIAN's SAVE EVERYTHING: the share sheet on the phone, a download on the site) |
 | 3a | A profile's daemons by species to non-friends, and both names rewritten in a daemon sent to one (C-346) | server | **built** |
@@ -18,7 +18,7 @@ decisions still open. Not legal advice: a review by someone qualified is the las
 | 5 | The accounts section of the privacy policy (draft below) into `PRIVACY.md`, and the App Store privacy labels | the user | drafted |
 | 6 | The written retention policy and security programme the 2025 COPPA Rule asks for (drafts below) | the user | drafted |
 | 7 | Sign in with Apple in the app (C-343), and `ACCOUNTS_*` set on roverbyteseer | the user, the phone lane | open |
-| 8 | The Cloudflare Tunnel and its rate-limit rule (steps below) | the user | open |
+| 8 | The public address: a DNS record at WHC, the Mac mini's vhost and certificate (steps below; C-408 chose Apache over a Cloudflare Tunnel) | the user | open |
 | 9 | roverbyteseer's commons updated to this code (`hub/commons.sh` restart) | the companion lane | open (with step 7) |
 | 10 | A review by someone qualified in children's privacy law | the user | open |
 
@@ -94,38 +94,55 @@ functionality); *User Content -- Gameplay content* (linked, app functionality). 
 everything in it are kept until its guardian removes it or deletes the account, and then erased at once; an account
 nobody has used for two years (no sign-in, no device playing as one of its profiles) is erased the same way. Meetings' lines are kept as THE COMMONS keeps them at home (C-220).
 
-**Security programme** (DRAFT): one machine (roverbyteseer), reached from the internet only through the Cloudflare
-Tunnel to a loopback listener; no port open; tokens and codes kept only as hashes; no passwords at all; passkeys hold
+**Security programme** (DRAFT): one machine (roverbyteseer), reached from the internet only through the Mac mini's
+Apache (the house's one open door, 80 and 443) to a listener that lets in that machine alone; no port open on roverbyteseer; tokens and codes kept only as hashes; no passwords at all; passkeys hold
 no secret on the server; every sign-in, device code and passkey answer rate-limited per address, and every request on
 the public listener budgeted (600 per ten minutes); the keeper's actions only from the machine itself; the database
 backed up with the machine (Time Machine) and never copied elsewhere; the code public (CodeMusic/daemons-companion)
 with nothing personal in it. Reviewed once a year and whenever something here changes.
 
-## The tunnel, step by step (the user's, on roverbyteseer)
+## The public address, step by step (the user's)
 
-1. In `commons.env` beside THE COMMONS' data, add `COMMONS_PUBLIC_PORT=4751`, then `hub/commons.sh restart`. The
-   public listener answers on `127.0.0.1:4751` only.
-2. Install cloudflared (`brew install cloudflared`), `cloudflared tunnel login` (picks codemusic.ca), then
-   `cloudflared tunnel create daemons-commons` and `cloudflared tunnel route dns daemons-commons api.daemons.codemusic.ca`.
-3. `~/.cloudflared/config.yml`:
+*C-278. C-408 (2026-11-18) chose the Mac Mini Server's Apache over a Cloudflare Tunnel, because codemusic.ca's DNS is at
+WHC: the router already sends 80 and 443 to the Mac mini (10.0.0.150), which proxies each name to roverbyteseer
+(10.0.0.136), as it does for n8n and PRAXIS.*
 
-   ```yaml
-   tunnel: daemons-commons
-   credentials-file: /Users/<you>/.cloudflared/<the tunnel's id>.json
-   ingress:
-     - hostname: api.daemons.codemusic.ca
-       path: ^/(accounts|commons)/
-       service: http://127.0.0.1:4751
-     - service: http_status:404
+1. On roverbyteseer, in `commons.env` beside THE COMMONS' data, add `COMMONS_PUBLIC_PORT=4751`,
+   `COMMONS_PUBLIC_HOST=10.0.0.136` and `COMMONS_PUBLIC_PROXY=10.0.0.150`, then `hub/commons.sh restart`. The public
+   listener then lets in the Mac mini alone (any other machine is refused), and counts each person by the address
+   Apache appends to `X-Forwarded-For` -- never by one a caller sent, nor by the Mac mini's own, which would give the
+   whole internet one budget.
+2. At WHC, an `A` record for `api.daemons.codemusic.ca` to the house's address, as for the other `daemons` names.
+3. On the Mac mini, a vhost beside C-408's, proxying only THE COMMONS' two paths:
+
+   ```apache
+   <VirtualHost *:443>
+     ServerName api.daemons.codemusic.ca
+     ProxyPreserveHost On
+     ProxyPass        /accounts/ http://10.0.0.136:4751/accounts/
+     ProxyPassReverse /accounts/ http://10.0.0.136:4751/accounts/
+     ProxyPass        /commons/  http://10.0.0.136:4751/commons/
+     ProxyPassReverse /commons/  http://10.0.0.136:4751/commons/
+     LimitRequestBody 262144
+     # the certificate lines, as on the other daemons names
+   </VirtualHost>
+   <VirtualHost *:80>
+     ServerName api.daemons.codemusic.ca
+     Redirect permanent / https://api.daemons.codemusic.ca/
+   </VirtualHost>
    ```
 
-   Never point it at port 4750 (the tailnet listener) or at a home hub.
-4. `sudo cloudflared service install` to keep it running.
-5. In Cloudflare's dashboard for codemusic.ca, a **rate-limiting rule**: path starts with `/accounts/signin`,
-   `/accounts/passkey/login` or `/accounts/device/join`; 10 requests per 10 seconds per IP; block. Always Use HTTPS on.
-6. Set `ACCOUNTS_RP_ID=api.daemons.codemusic.ca` and `ACCOUNTS_ORIGINS=https://api.daemons.codemusic.ca` (and the app's
+   Never point it at port 4750 (the tailnet listener) or at a home hub. Add the name to the Let's Encrypt certificate,
+   and its row to `site/status/sites.json` in DAEMONS (T-885).
+4. Tries at sign-in, a passkey and a device code are already limited per address by the listener (20 in ten minutes),
+   and every request there (600 in ten minutes). A stricter limit at the door (`mod_evasive`, or a firewall rule on the
+   Mac mini) is optional.
+5. Set `ACCOUNTS_RP_ID=api.daemons.codemusic.ca` and `ACCOUNTS_ORIGINS=https://api.daemons.codemusic.ca` (and the app's
    ids with Apple and Google) in `commons.env`, restart, and check `https://api.daemons.codemusic.ca/accounts/names`
    answers while `/commons/keeper` refuses.
+
+*A Cloudflare Tunnel still works, should the DNS move: leave `COMMONS_PUBLIC_HOST` and `COMMONS_PUBLIC_PROXY` unset, so the
+listener answers on loopback only for cloudflared, and each address is `CF-Connecting-IP`.*
 
 Sources: the FTC's amended COPPA Rule (Federal Register, 22 April 2025); Apple's Declared Age Range documentation and
 its developer news on Texas SB 2420; the FTC's 2013 rule on support for internal operations.

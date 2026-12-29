@@ -36,7 +36,12 @@ sweep(); setInterval(sweep, 24 * 60 * 60 * 1000).unref();
 const creationsDir = join(dirname(db), "commons-creations");
 makeCommons(store, accounts, { creationsDir }).listen(port, host, () =>
   console.log(`THE COMMONS on http://${host}:${port}  (database ${db}; meetings' lines ${llm && model ? `from ${model}` : "written"})`));
-// C-226 piece 5: COMMONS_PUBLIC_PORT, the one the Cloudflare Tunnel points at (docs/OPENING.md) -- on this machine's
-// loopback only, where nothing is the keeper's and every address has a budget. Unset, nothing public listens.
+// C-226 piece 5: COMMONS_PUBLIC_PORT, the public listener (docs/OPENING.md), where nothing is the keeper's and every address
+// has a budget. Unset, nothing public listens. C-278: COMMONS_PUBLIC_HOST and COMMONS_PUBLIC_PROXY (a comma list) for the
+// Mac mini's Apache, the only machine then let in; with neither, loopback only, for a Cloudflare Tunnel.
 const pub = Number(process.env.COMMONS_PUBLIC_PORT || 0);
-if (pub) makeCommons(store, accounts, { public: true, creationsDir }).listen(pub, "127.0.0.1", () => console.log(`THE COMMONS, public, on http://127.0.0.1:${pub} (for cloudflared only)`));
+const pubProxies = (process.env.COMMONS_PUBLIC_PROXY ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+const pubHost = process.env.COMMONS_PUBLIC_HOST || "127.0.0.1";
+if (pubHost !== "127.0.0.1" && !pubProxies.length) throw new Error("COMMONS_PUBLIC_HOST beyond loopback needs COMMONS_PUBLIC_PROXY");
+if (pub) makeCommons(store, accounts, { public: true, proxies: pubProxies, creationsDir }).listen(pub, pubHost, () =>
+  console.log(`THE COMMONS, public, on http://${pubHost}:${pub} (${pubProxies.length ? `for ${pubProxies.join(", ")} only` : "for cloudflared only"})`));

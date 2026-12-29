@@ -4192,6 +4192,13 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         return send(res, 200, { set: set && { ...set, pieces: set.pieces.map((p) => ({ ...p,
           files: Object.fromEntries(Object.keys(SLEEP_FILES).map((f) => [f, `/api/ambient/track/${p.id}/${f}`])) })) }, making: a.making() });
       }
+      // POST /api/ambient/regrow {month}: that month's pieces let go and grown again through twilight
+      if (req.method === "POST" && path === "/api/ambient/regrow") {
+        const m = Number((await body(req)).month);
+        if (!Number.isInteger(m) || m < 1 || m > 12) return send(res, 400, { error: "month is 1 to 12" });   // DRAFT
+        const a = ambientSets(), forgot = a.regrow(m);
+        return send(res, 200, { forgot, asked: a.ensure(ecfg.edition) });
+      }
       if (req.method === "GET" && path.startsWith("/api/ambient/track/")) {
         const [, , , , id, name] = path.split("/");
         const f = ambientSets().file(id ?? "", name ?? "");

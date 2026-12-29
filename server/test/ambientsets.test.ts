@@ -46,4 +46,17 @@ describe("ambient sets", () => {
     expect(sets.current("CONTENT", new Date(2026, 11, 22, 12))).toMatchObject({ season: "autumn", month: 12, today: false });
     expect(sets.current("CONTENT", new Date(2026, 11, 22, 12))!.pieces.map((p) => p.part)).toEqual(["bed", "soundscape", "hush"]);
   });
+  it("regrow lets one month's pieces go, and only that month's", () => {
+    const dir = mkdtempSync(join(tmpdir(), "amb-")), tracks: any[] = [];
+    for (const [month, season] of [[1, "winter"], [12, "winter"], [11, "autumn"]] as const)
+      for (const part of ["bed", "soundscape", "hush"] as const)
+        tracks.push({ id: `${month}${part}`.padEnd(32, "0").replace(/[^0-9a-f]/g, "a"), key: ambientRecipe(season, month, part).key,
+                      species: 0, nickname: "", caption: "", bpm: 60, keyscale: "C major", said: "", state: "ready", asked: "2026-12-01T00:00:00Z" });
+    writeFileSync(join(dir, "tracks.json"), JSON.stringify(tracks));
+    const sets = new AmbientSets(dir, door, new Lanes());
+    expect(sets.regrow(1)).toBe(3);                            // m1 only, not m11 or m12
+    expect(sets.shelf.list().map((t) => t.key).sort()).toEqual(
+      ["amb-autumn-m11-bed", "amb-autumn-m11-hush", "amb-autumn-m11-soundscape", "amb-winter-m12-bed", "amb-winter-m12-hush", "amb-winter-m12-soundscape"]);
+    expect(sets.regrow(1)).toBe(0);
+  });
 });

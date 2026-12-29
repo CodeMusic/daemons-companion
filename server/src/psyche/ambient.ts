@@ -1,7 +1,7 @@
 // Runs on the phone too (C-111): no node: imports.
 // C-849 (the user, 2026-12-26/27): ambient sets grown through twilight -- background music and soundscapes for
 // everywhere. The season sets the sound (the house's seasons, seasons.ts, by the save's edition); the month sets the
-// key (C-386, the twelve-tone wheel), so a season moves through three keys and a month a season turns in has two sets.
+// key and its colour the mood (C-386, the twelve-tone wheel), so a season moves through three keys and a month a season turns in has two sets.
 // A set is three looping pieces. SongGeneration sings over them; the voice is kept, softened under the mix (`under`).
 // Every word here is DRAFT.
 import { season as seasonOf, type Edition, type Season } from "./seasons.js";
@@ -28,7 +28,19 @@ const PART: Record<AmbientPart, { words: string; bpm: number }> = {
   soundscape: { words: "ambient soundscape, nature sounds in front, music faint beneath", bpm: 56 },
   hush: { words: "very quiet ambient piece, few notes, much space, loopable", bpm: 50 },
 };
+// DRAFT: each colour of the bow as a mood; a black-key month blends its two (C-386)
+const COLOUR_SOUND: Record<string, string> = {
+  red: "warm and glowing, a slow heartbeat pulse", orange: "amber warmth, a gentle lift",
+  yellow: "bright and sunlit, airy", green: "verdant, unhurried, growing", blue: "cool, deep and spacious",
+  indigo: "dusky and mysterious, night-deep", violet: "dreamlike twilight, softly shimmering",
+};
 const SECONDS = 300;
+
+// the month's colour as sound: one mood, or the first turning toward the second
+export function colourMood(month: number): string {
+  const [a, b] = Synesthesia.month(month).hues.map((h) => COLOUR_SOUND[h] ?? "");
+  return b ? `${a}, turning toward ${b}` : a;
+}
 
 // the set playing on a day
 export function setFor(edition: Edition, date: Date): SetName {
@@ -47,9 +59,9 @@ export const setKey = (s: SetName) => `amb-${s.season}-m${s.month}`;
 
 export function ambientRecipe(season: Season, month: number, part: AmbientPart): SleepRecipe & { under: true } {
   const s = SEASON_SOUND[season], p = PART[part];
-  const keyscale = Synesthesia.keyscale(Synesthesia.month(month));
-  const caption = [p.words, s.instruments, s.texture, part === "hush" ? "" : s.sounds, `${season}`].filter(Boolean).join(", ");
+  const q = Synesthesia.month(month), keyscale = Synesthesia.keyscale(q);
+  const caption = [p.words, colourMood(month), s.instruments, s.texture, part === "hush" ? "" : s.sounds, `${season}`].filter(Boolean).join(", ");
   const key = `${setKey({ season, month })}-${part}`;
   return { key, caption, bpm: p.bpm, keyscale, seconds: SECONDS, seed: fnv(key) % 2147483647, under: true,
-           bands: { season, month: String(month), part } };
+           bands: { season, month: String(month), colour: Synesthesia.colourWords(q), part } };
 }

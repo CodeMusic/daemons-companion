@@ -11,7 +11,7 @@ which relates to the profile feature". Decided the same day by multiple choice; 
 | How a trade works | **Send it AWAY, swap at SYNC.** A daemon already AWAY is offered on the hub; another player takes it with one of theirs; each player's next SYNC writes the daemon they receive into the slot their own left. | Nobody needs to be online at the same moment, and it runs on the save writing the companion already does (C-185's gift, C-184's marker). The game's own TRADE CENTER over an emulated link cable is a later ticket (C-221). |
 | Two kinds | **TRADE IT** (it becomes theirs) or **LEND IT** (a loan both sides agree to). | A loan is the owner's to **call home** from the app. Each side then hands back the daemon it borrowed, as it is now, and gets its own back. |
 | Rules | **As in FireRed.** The original trainer is kept (boosted experience, obedience up to your MARKS), CONTENT and CONTEXT trade freely, and **trade evolutions happen as a daemon arrives**. A loaned daemon does not trade-evolve. | It is FireRed's rule. Invariant 3 means the type chart is the same on both sides anyway. |
-| Who can reach it | **The home network and the tailnet.** The hub (CoreMP135) is the exchange; nothing is on the internet. | Off the tailnet is decided (C-278, 2026-11-03): **`api.daemons.codemusic.ca` through a Cloudflare Tunnel to roverbyteseer**, nearer release. Proximity links: NFC and LoRa are designed in `docs/LINKS.md` (C-222, DRAFT), Bluetooth is C-246's. |
+| Who can reach it | **The home network and the tailnet.** The hub (CoreMP135) is the exchange; nothing is on the internet. | Off the tailnet is decided (C-278, 2026-11-03): **`api.daemons.codemusic.ca` to roverbyteseer**, nearer release; decided first through a Cloudflare Tunnel, the door moved to the Mac mini's Apache by C-408 (2026-11-18). Proximity links: NFC and LoRa are designed in `docs/LINKS.md` (C-222, DRAFT), Bluetooth is C-246's. |
 | Identity | **A player name plus the device's pairing; a password is optional**, and only for joining as the same player from a second device. | Kids may play: there is no email and nothing they must remember. |
 | Fairness | **A daemon is locked while it is offered, and the swap is atomic.** | See below. |
 
@@ -81,6 +81,8 @@ which relates to the profile feature". Decided the same day by multiple choice; 
      The tunnel dials out, so no port is opened and Cloudflare holds https and the abuse; roverbyteseer serves only
      what is shared (accounts, the exchange, friends, THE COMMONS, the Tiiny's AI), and a home hub keeps its devices,
      saves and settings and dials out to it. For beta testers before then, Tailscale Funnel on roverbyteseer.
+     **Moved by C-408 (2026-11-18)**: the door is the Mac mini's Apache, which proxies the name to roverbyteseer as it
+     does for n8n and PRAXIS (`docs/OPENING.md`); the tunnel stays possible as a fallback.
    - ~~**Friends and gifts** (C-223)~~ -- built 2026-10-29: a friends list, a gift with no return (an item or a daemon), and shared dreams.
    - **Battles** (C-224): one player's daemons against another's, through the hub, outside the link cable as well.
 

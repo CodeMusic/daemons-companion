@@ -1,5 +1,5 @@
-// C-226 piece 5: before THE COMMONS opens -- the public listener the Cloudflare Tunnel points at is never the keeper's
-// machine (cloudflared connects from loopback), a forwarded request never is either, every address there has a budget,
+// C-226 piece 5: before THE COMMONS opens -- the public listener (behind the Mac mini's Apache, C-408,
+// or the Cloudflare Tunnel) is never the keeper's machine (cloudflared connects from loopback; Apache is the one proxy let in), a forwarded request never is either, every address there has a budget,
 // a passkey answers only from https, and a guardian can export everything held.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AddressInfo } from "node:net";

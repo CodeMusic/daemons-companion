@@ -12,7 +12,7 @@ them.*
 | Who holds an account | **A guardian holds the account; kids are profiles inside it.** A child never gives an email, an age or a password. | What COPPA and GDPR-K expect, and how Nintendo's family groups work: the grown-up is the one the service knows. |
 | How they sign in | **Sign in with Apple or Google for the guardian, then a passkey on each device.** | We keep no password. Recovery is Apple's or Google's. A passkey is phishing-proof and needs nothing remembered. |
 | The name others see | **Built from word lists, never typed** (e.g. QUIET KERNEL). Friends may also see a nickname the guardian approves. | Nobody can show a real name, a rude word or a way to be contacted. |
-| Where it lives first | **roverbyteseer, behind C-278's Cloudflare Tunnel**, as plain HTTP + SQLite that moves to a cloud service later unchanged. | Matches C-278. Nothing to pay for until there are players to pay for. |
+| Where it lives first | **roverbyteseer, behind the Mac mini's Apache (C-408)**, a Cloudflare Tunnel kept as the fallback (C-278), as plain HTTP + SQLite that moves to a cloud service later unchanged. | Matches C-278. Nothing to pay for until there are players to pay for. |
 
 ## What it builds on
 
@@ -100,8 +100,8 @@ words. Rules for the lists:
 
 ## Where it runs
 
-On roverbyteseer, beside THE COMMONS, as one more Node process with SQLite, reached only through the Cloudflare
-Tunnel at `api.daemons.codemusic.ca` (C-278). Everything shared moves behind it: accounts, the exchange, friends,
+On roverbyteseer, beside THE COMMONS, as one more Node process with SQLite, reached only at `api.daemons.codemusic.ca`
+through the Mac mini's Apache (C-408; C-278's Cloudflare Tunnel is the fallback). Everything shared moves behind it: accounts, the exchange, friends,
 THE COMMONS. A home hub stays a home hub: it dials out, keeps its devices and saves, and is something a player may
 have rather than something they need. Moving to a cloud service later (C-226's original note) is a change of host,
 since nothing depends on roverbyteseer being a Mac.

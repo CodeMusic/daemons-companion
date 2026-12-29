@@ -95,7 +95,7 @@ everything in it are kept until its guardian removes it or deletes the account, 
 nobody has used for two years (no sign-in, no device playing as one of its profiles) is erased the same way. Meetings' lines are kept as THE COMMONS keeps them at home (C-220).
 
 **Security programme** (DRAFT): one machine (roverbyteseer), reached from the internet only through the Mac mini's
-Apache (the house's one open door, 80 and 443) to a listener that lets in that machine alone; no port open on roverbyteseer; tokens and codes kept only as hashes; no passwords at all; passkeys hold
+Apache (the house's one open door, 80 and 443) to a listener that lets in that machine alone; no port open to the internet on roverbyteseer -- the listener is a LAN port (10.0.0.136:4751), and it is the server's code, not a firewall, that answers only the Mac mini; tokens and codes kept only as hashes; no passwords at all; passkeys hold
 no secret on the server; every sign-in, device code and passkey answer rate-limited per address, and every request on
 the public listener budgeted (600 per ten minutes); the keeper's actions only from the machine itself; the database
 backed up with the machine (Time Machine) and never copied elsewhere; the code public (CodeMusic/daemons-companion)

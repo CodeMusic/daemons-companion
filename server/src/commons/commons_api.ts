@@ -18,11 +18,12 @@
 //   /accounts/*                            ACCOUNTS: guardians, profiles, kids' devices, passkeys (accounts_api.ts)
 //
 // The tailnet only for now (the user, 2026-10-28): it listens where its config says. C-226 piece 5: the internet reaches
-// it only through a Cloudflare Tunnel (C-278) to a second, PUBLIC listener on this machine's loopback (commons_main.ts
-// COMMONS_PUBLIC_PORT): there nothing is ever "the keeper's machine" -- cloudflared connects from loopback, so without
-// this every request from the internet would look like the keeper's -- each address is Cloudflare's CF-Connecting-IP,
-// and every address has a budget of requests besides the tries below. A request that carries a forwarding header is
-// never the keeper's on either listener.
+// it only through a second, PUBLIC listener (commons_main.ts COMMONS_PUBLIC_PORT): there nothing is ever "the keeper's
+// machine" -- whatever passes requests on connects from a machine of ours, so without this every request from the
+// internet would look like the keeper's -- and every address has a budget of requests besides the tries below. C-278:
+// what passes them on is the Mac mini's Apache (COMMONS_PUBLIC_PROXY): only it may connect, and each address is the one
+// it appends to X-Forwarded-For. With no proxy named, a Cloudflare Tunnel on loopback, and each address is
+// CF-Connecting-IP. A request that carries a forwarding header is never the keeper's on either listener.
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from "node:http";
 import type { Store } from "../shared/store.js";
 import { KEYS } from "../shared/keys.js";
@@ -51,9 +52,19 @@ const TRIES = new Map<string, number[]>(), MOST = 20, WINDOW_MS = 10 * 60 * 1000
 export const PUBLIC_MOST = 600;
 const SEEN = new Map<string, number[]>();
 const FORWARDED = ["cf-connecting-ip", "x-forwarded-for", "forwarded", "x-real-ip", "cf-ray"];
+const bare = (a?: string) => (a ?? "").replace(/^::ffff:/, "");
+// C-278: the address a public request is counted by. Behind a named proxy, the last X-Forwarded-For entry -- the one the
+// proxy itself added; any earlier one, or a CF-Connecting-IP, came from the caller and could be anything.
+export function publicAddress(req: IncomingMessage, proxies: string[] = []): string {
+  if (proxies.length) {
+    const xff = String(req.headers["x-forwarded-for"] ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+    return `px:${xff.length ? xff[xff.length - 1] : bare(req.socket.remoteAddress)}`;
+  }
+  return `cf:${String(req.headers["cf-connecting-ip"] ?? req.socket.remoteAddress ?? "")}`;
+}
 
 export function makeCommons(store: Store, accounts: AccountsConfig | null = null,
-                            opts: { public?: boolean; creationsDir?: string } = {}): Server {
+                            opts: { public?: boolean; proxies?: string[]; creationsDir?: string } = {}): Server {
   // C-358: COMMUNITY, the creations homes shared (commonscreations.ts) -- kept only when given a folder
   const shared = opts.creationsDir ? new CommonsCreations(opts.creationsDir) : null;
   return createServer(async (req, res) => {
@@ -64,7 +75,9 @@ export function makeCommons(store: Store, accounts: AccountsConfig | null = null
       // never the public listener, and never a request something passed on (piece 5)
       const forwarded = FORWARDED.some((h) => req.headers[h] !== undefined);
       const here = !opts.public && !forwarded && (isLoopback(req.socket.remoteAddress) || req.socket.remoteAddress === req.socket.localAddress);
-      const who = opts.public ? `cf:${String(req.headers["cf-connecting-ip"] ?? req.socket.remoteAddress ?? "")}` : req.socket.remoteAddress ?? "";
+      const proxies = opts.public ? opts.proxies ?? [] : [];
+      if (proxies.length && !proxies.includes(bare(req.socket.remoteAddress))) return send(res, 403, { error: "not through the public address" });   // DRAFT
+      const who = opts.public ? publicAddress(req, proxies) : req.socket.remoteAddress ?? "";
       if (opts.public) {
         const now = Date.now(), t = (SEEN.get(who) ?? []).filter((x) => now - x < WINDOW_MS);
         SEEN.set(who, [...t, now]);

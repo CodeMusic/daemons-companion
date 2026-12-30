@@ -1,5 +1,5 @@
-// C-226 piece 5: before THE COMMONS opens -- the public listener the Cloudflare Tunnel points at is never the keeper's
-// machine (cloudflared connects from loopback), a forwarded request never is either, every address there has a budget,
+// C-226 piece 5: before THE COMMONS opens -- the public listener (behind the Mac mini's Apache, C-408,
+// or the Cloudflare Tunnel) is never the keeper's machine (cloudflared connects from loopback; Apache is the one proxy let in), a forwarded request never is either, every address there has a budget,
 // a passkey answers only from https, and a guardian can export everything held.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AddressInfo } from "node:net";
@@ -45,6 +45,19 @@ describe("before it opens (piece 5)", () => {
     for (let i = 0; i < PUBLIC_MOST; i++) expect((await fetch(`${pub}/accounts/names`, { headers: a })).status).toBe(200);
     expect((await call(`${pub}/accounts/names`, undefined, a)).status).toBe(429);
     expect((await call(`${pub}/accounts/names`, undefined, { "cf-connecting-ip": "198.51.100.8" })).status).toBe(200);   // another person
+  });
+
+  it("behind the Mac mini's Apache (C-278), lets only it in and counts each address by the one it appended", async () => {
+    const store = new Store(":memory:");
+    const viaApache = await up(makeCommons(store, cfg, { public: true, proxies: ["127.0.0.1"] }));
+    const elsewhere = await up(makeCommons(store, cfg, { public: true, proxies: ["10.0.0.150"] }));
+    expect((await call(`${elsewhere}/accounts/names`)).status).toBe(403);   // not from the proxy
+    expect((await call(`${viaApache}/commons/keeper`)).status).toBe(403);
+    // a caller's own X-Forwarded-For or CF-Connecting-IP comes first; Apache appends the real address last
+    const a = { "x-forwarded-for": "203.0.113.50, 192.0.2.10", "cf-connecting-ip": "203.0.113.51" };
+    for (let i = 0; i < PUBLIC_MOST; i++) expect((await fetch(`${viaApache}/accounts/names`, { headers: a })).status).toBe(200);
+    expect((await call(`${viaApache}/accounts/names`, undefined, { ...a, "x-forwarded-for": "203.0.113.99, 192.0.2.10" })).status).toBe(429);
+    expect((await call(`${viaApache}/accounts/names`, undefined, { "x-forwarded-for": "192.0.2.11" })).status).toBe(200);   // another person
   });
 
   it("lets a passkey answer only from https pages or an Android app", () => {

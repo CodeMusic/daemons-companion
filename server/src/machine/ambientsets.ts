@@ -46,9 +46,9 @@ export class AmbientSets {
     }
     return null;
   }
-  // lets a month's pieces go (not one being made), so ensure grows them again from today's words; how many
-  regrow(month: number): number {
-    return this.shelf.list().filter((t) => new RegExp(`^amb-[a-z]+-m${month}-`).test(t.key))
+  // lets a month's pieces go, or one part of it (not one being made), so ensure grows them again; how many
+  regrow(month: number, part?: AmbientPart): number {
+    return this.shelf.list().filter((t) => new RegExp(`^amb-[a-z]+-m${month}-${part ? `${part}$` : ""}`).test(t.key))
       .filter((t) => this.shelf.forget(t.id)).length;
   }
   making(): number { return this.shelf.list().filter((t) => t.state === "making" || t.state === "waiting").length; }

@@ -58,5 +58,8 @@ describe("ambient sets", () => {
     expect(sets.shelf.list().map((t) => t.key).sort()).toEqual(
       ["amb-autumn-m11-bed", "amb-autumn-m11-hush", "amb-autumn-m11-soundscape", "amb-winter-m12-bed", "amb-winter-m12-hush", "amb-winter-m12-soundscape"]);
     expect(sets.regrow(1)).toBe(0);
+    expect(sets.regrow(12, "soundscape")).toBe(1);             // one part only
+    expect(sets.shelf.list().filter((t) => t.key.startsWith("amb-winter-m12-")).map((t) => t.key).sort())
+      .toEqual(["amb-winter-m12-bed", "amb-winter-m12-hush"]);
   });
 });

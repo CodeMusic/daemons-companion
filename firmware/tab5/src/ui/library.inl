@@ -323,7 +323,11 @@ static const ShelfBook SHELF_MANUALS[] = {             // the app's MANUALS shel
   { "social", "PLAYING TOGETHER", "Trading, gifts, friends and THE COMMONS." }, { "tiiny", "A BIGGER MIND", "A Tiiny Pocket for the house's mind." },
   { "site", "THE SITE", "EUDAIMONIA, the web site. Not a book of the game." },
 };
-static const ShelfBook SHELF_STUDY[] = { { "word", "THE OLD WORD", "How the Greek daimon branched, and why it is said DAY-mons." } };
+static const ShelfBook SHELF_STUDY[] = {               // C-817: the STREAM's textbook and the song book, as the app's shelf has them
+  { "word", "THE OLD WORD", "How the Greek daimon branched, and why it is said DAY-mons." },
+  { "streambook", "THE STREAM", "The STREAM's lectures, taught in full." },
+  { "sung", "SUNG INTO BEING", "Every daemon's song: its words, and what it does." },
+};
 static const ShelfBook SHELF_DESIGNS[] = { { "embodied", "EMBODIED", "A daemon in a robot body: the design. Nothing in it is built yet." } };
 static void openShelfBook(lv_event_t *e) {
   const ShelfBook *b = (const ShelfBook *)lv_event_get_user_data(e);
@@ -557,7 +561,7 @@ static void drawLibrary(lv_obj_t *p) {
     button(mc, "READ", openManual, (void *)"manual");
   }
   shelfCard(p, "MANUALS", SHELF_MANUALS, sizeof SHELF_MANUALS / sizeof *SHELF_MANUALS);   // C-137: as the app's shelves
-  shelfCard(p, "HISTORY AND STUDY", SHELF_STUDY, 1);
+  shelfCard(p, "HISTORY AND STUDY", SHELF_STUDY, sizeof SHELF_STUDY / sizeof *SHELF_STUDY);
   shelfCard(p, "DESIGNS", SHELF_DESIGNS, 1);
   JsonDocument gd = newDoc();
   if (kept("guide", gd) && (gd["held"] | false)) {

@@ -17,7 +17,7 @@ import { free as meshFree, score as meshScore, power as meshPower, type MeshNode
 import { DiskStore, HoardNode, HOARD_FRESH_MS, restsBy, ticketFor, ticketOk, type LinkKind } from "../src/hoard/node.js";
 import { canRead, canRemove, capacityOf, cleanName, cleanUpFor, lastingOf, mimeOf, minutesOf, plan, shareNow, sizeSaid,
          type Copy, type HoardFile, type Holder, type Who } from "../src/hoard/rules.js";
-import { doorFor, estimateMs, learn, potential, rank, sourceScore, type Source } from "../src/hoard/route.js";
+import { doorFor, estimateMs, learn, potential, rank, rankWays, sendMs, sourceScore, type Source, type Way } from "../src/hoard/route.js";
 
 const tmp = mkdtempSync(join(tmpdir(), "hoard-test-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -196,6 +196,23 @@ describe("THE HOARD's route: the node that would deliver it soonest (C-574)", ()
     expect(doorFor(doors, "192.168.1.5")).toBeNull();
     expect(doorFor(doors, "203.0.113.9")).toBeNull();
     expect(doorFor(["https://files.example.org"], "203.0.113.9")).toEqual({ url: "https://files.example.org", near: "away" });
+  });
+});
+
+describe("THE HOARD's route: a file sent by the quickest of the hub's own ways (C-574)", () => {
+  const way = (o: Partial<Way>): Way => ({ url: "http://10.0.0.69:4730", near: "here", ping: 5, learned: null, ...o });
+  it("sends on the home network before the tailnet, and the tailnet before across the internet", () => {
+    const r = rankWays([way({ url: "https://hub.example.org", near: "away", ping: 30 }), way({ url: "http://100.80.1.2:4730", near: "tailnet", ping: 20 }), way({})], 50 * MB);
+    expect(r.map((w) => w.near)).toEqual(["here", "tailnet", "away"]);
+  });
+  it("leaves out a way that did not answer, and an address said twice", () => {
+    const r = rankWays([way({ ping: null }), way({ url: "http://100.80.1.2:4730", near: "tailnet", ping: 20 }), way({ url: "http://100.80.1.2:4730", near: "tailnet", ping: 20 })], MB);
+    expect(r.map((w) => w.url)).toEqual(["http://100.80.1.2:4730"]);
+    expect(rankWays([way({ ping: null })], MB)).toEqual([]);
+  });
+  it("weighs what a send that near has really measured, and the ping for a small file", () => {
+    expect(rankWays([way({ learned: 2 }), way({ url: "http://100.80.1.2:4730", near: "tailnet", ping: 20, learned: 40 })], 50 * MB)[0].near).toBe("tailnet");
+    expect(sendMs(way({ ping: 300 }), 1000)).toBeGreaterThan(sendMs(way({ near: "tailnet", ping: 20 }), 1000));
   });
 });
 

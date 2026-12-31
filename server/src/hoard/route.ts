@@ -79,6 +79,26 @@ export function learn(was: number | null, bytes: number, ms: number): number | n
   return Math.round((was ? was * (2 / 3) + mbps / 3 : mbps) * 100) / 100;
 }
 
+// ---- C-574: a file SENT by the best path ----
+// A file is sent to the hub at whichever of its own addresses would take it soonest: the home network's, the tailnet's,
+// any other it was paired at. Never the relay's (the hub refuses a file's bytes there). The sender's own upload is the
+// narrow part away from home, so each way is reckoned by how near it is, what a send that near has measured, and its
+// ping from here; one that did not answer is not a way. A send that fails on the way tries the next (app/platform/hoard.ts).
+/** what a send is taken to carry before anything is measured, megabits a second, by how near (DRAFT) */
+export const SEND_MBPS: Record<Near, number> = { here: 80, tailnet: 20, away: 10 };
+export type Way = { url: string; near: Near; ping: number | null; learned: number | null };
+/** how long sending `size` bytes that way would take, ms */
+export function sendMs(w: Way, size: number): number {
+  const mbps = Math.max(0.1, w.learned && w.learned > 0 ? w.learned : SEND_MBPS[w.near]);
+  return Math.round((w.ping ?? PING_UNKNOWN_MS[w.near]) + (Math.max(0, size) * 8) / (mbps * 1e6) * 1000);
+}
+/** the ways that answered, the one that would take the file soonest first (the same address twice is one way) */
+export function rankWays(ways: Way[], size: number): (Way & { ms: number })[] {
+  const seen = new Set<string>();
+  return ways.filter((w) => w.ping !== null && !!w.url && !seen.has(w.url) && !!seen.add(w.url))
+    .map((w) => ({ ...w, ms: sendMs(w, size) })).sort((a, b) => a.ms - b.ms || a.url.localeCompare(b.url));
+}
+
 // ---- how near an asker is to a node, from their addresses ----
 const v4 = (a: string) => { const m = /(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(a); return m ? m.slice(1).map(Number) : null; };
 export const isPrivate = (a: string) => { const q = v4(a); return !!q && (q[0] === 10 || q[0] === 127 || (q[0] === 192 && q[1] === 168) || (q[0] === 172 && q[1] >= 16 && q[1] <= 31) || (q[0] === 169 && q[1] === 254)); };

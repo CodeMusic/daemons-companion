@@ -34,7 +34,7 @@ export function carriedFor<T extends Away>(store: Store, away: T[], deviceId: st
   const mine = away.find((d) => d.personality === map[deviceId]);
   if (mine) return mine;
   const taken = new Set(Object.entries(map).filter(([id]) => id !== deviceId).map(([, p]) => p));
-  const free = away.find((d) => !taken.has(d.personality) && !partyHolding(store, String(d.personality)));
+  const free = away.find((d) => !taken.has(d.personality) && !partyHolding(store, d.personality));
   if (!free) return null;
   keep(store, { ...map, [deviceId]: free.personality });
   return free;
@@ -72,11 +72,12 @@ export function yoursOf<T extends Away>(store: Store, away: T[]): Yours<T> | nul
 /** C-470: name your daemon (a personality away), or null for the one in the device used most recently */
 export function setYours(store: Store, personality: number | null) { store.setSetting(YOURS, personality === null ? null : String(personality)); }
 
-// Put this daemon in this device (null: nothing in it). It leaves whichever device or TV's party had it.
+// Put this daemon in this device (null: nothing in it). It leaves whichever device or TV's party had it. Never in a TV.
 export function assign(store: Store, deviceId: string, personality: number | null) {
   if (personality !== null) {
-    const tv = partyHolding(store, String(personality));
-    if (tv) partyRemove(store, tv, String(personality));
+    if (isTv(store, deviceId)) return;
+    const tv = partyHolding(store, personality);
+    if (tv) partyRemove(store, tv, personality);
   }
   const map = carrying(store);
   for (const [id, p] of Object.entries(map)) if (p === personality) delete map[id];
@@ -85,11 +86,11 @@ export function assign(store: Store, deviceId: string, personality: number | nul
 }
 
 // Every device's daemon as the site shows it, only those still away (one that came home leaves its device empty), and
-// the daemons away that no device has yet.
+// the daemons away that no device or TV's party has yet.
 export function carryView<T extends Away>(store: Store, away: T[]) {
   const map = carrying(store);
   const byDevice: Record<string, T> = {};
   for (const [id, p] of Object.entries(map)) { const d = away.find((a) => a.personality === p); if (d) byDevice[id] = d; }
   const held = new Set(Object.values(byDevice).map((d) => d.personality));
-  return { byDevice, unplaced: away.filter((d) => !held.has(d.personality)) };
+  return { byDevice, unplaced: away.filter((d) => !held.has(d.personality) && !partyHolding(store, d.personality)) };
 }

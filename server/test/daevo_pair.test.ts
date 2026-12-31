@@ -80,6 +80,14 @@ describe("a TV's key on the hub", () => {
     expect((await call("POST", "/api/pair/code", tv)).status).toBe(403);
   });
 
+  it("is refused a daemon by the devices' way, as a bad device id is", async () => {
+    await pairTv("tv-7");
+    const tv = await call("POST", "/api/devices/carry", PHONE, { id: "tv-7", personality: null });
+    const bad = await call("POST", "/api/devices/carry", PHONE, { id: "?", personality: null });
+    expect(tv.status).toBe(400);
+    expect(tv).toEqual(bad);
+  });
+
   it("opens DAEVO from the home network, not only from the hub's own machine", async () => {
     const tv = await pairTv("tv-3");
     const fromTheNetwork = (req: import("node:http").IncomingMessage) => { Object.defineProperty(req.socket, "remoteAddress", { value: "192.168.1.50", configurable: true }); };

@@ -130,7 +130,7 @@ import { Makings, type Makers } from "./hoard/makings.js";
 import { People } from "./hoard/people.js";                 // C-577: the faces in THE HOARD's pictures   // C-605: THE HOARD's makings, one at a time
 import { Friends } from "./aether/friends.js";                // C-644: THE AETHER's FRIENDS, by invite code
 import { aetherApi, isAetherApi } from "./aether/http.js";     // C-673: THE AETHER's requests
-import { DAEVO_DOOR, addTv, tvOfKey } from "./daevo/tvs.js";     // C-860: a TV's own key
+import { DAEVO_DOOR, addTv, isTv, tvOfKey } from "./daevo/tvs.js";     // C-860: a TV's own key
 import { FRIEND_HEADER, FriendSignIn, friendSiteApi, isAetherFriend } from "./aether/friendsite.js";   // C-613: a friend from outside, on THE AETHER's site
 import { pickSeer, seeImage } from "./machine/seeing.js";    // C-577: a picture shown to the house's own model
 import { musicPiece } from "./machine/musicdoor.js";         // C-604: one piece from the music door
@@ -3409,7 +3409,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (req.method === "POST" && path === "/api/devices/carry") {     // C-80: put this daemon in that device (null: none)
         const b = await body(req);
         const p = b.personality === null ? null : Number(b.personality);
-        if (!validDeviceId(b.id) || (p !== null && !awayNow(ecfg).some((d) => d.personality === p)))
+        if (!validDeviceId(b.id) || isTv(store, b.id) || (p !== null && !awayNow(ecfg).some((d) => d.personality === p)))
           return send(res, 400, { error: "carry {id, personality}: a device to host it, and a daemon that is away (SEND it in the game, then SYNC)" });
         assign(store, b.id, p);
         return send(res, 200, devicesView());

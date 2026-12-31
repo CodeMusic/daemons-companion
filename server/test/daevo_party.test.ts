@@ -2,12 +2,11 @@
 import { describe, expect, it } from "vitest";
 import { PARTY_MOST, partyAdd, partyHolding, partyLead, partyOf, partyRemove } from "../src/daevo/party.js";
 import { addTv } from "../src/daevo/tvs.js";
-import { assign, carriedFor } from "../src/damagotchi/carry.js";
+import { assign, carriedFor, carrying, carryView } from "../src/damagotchi/carry.js";
 import { Store } from "../src/shared/db.js";
 
 const fresh = () => new Store(":memory:");
-// a party names a daemon by its personality, written out; carry.ts keeps the number
-const A = "101", B = "102", C = "103";
+const A = 101, B = 102, C = 103;
 const away = [{ personality: 101 }, { personality: 102 }];
 
 describe("the TV's party", () => {
@@ -20,12 +19,12 @@ describe("the TV's party", () => {
   });
 
   it("six, and no seventh", () => {
-    const s = fresh(), six = ["1", "2", "3", "4", "5", "6"];
+    const s = fresh(), six = [1, 2, 3, 4, 5, 6];
     for (const p of six) partyAdd(s, "tv-1", p);
     expect(PARTY_MOST).toBe(6);
     assign(s, "watch-1", 7);
-    expect(() => partyAdd(s, "tv-1", "7")).toThrow("full");
-    expect(partyOf(s, "tv-1")).toEqual({ lead: "1", daemons: six });
+    expect(() => partyAdd(s, "tv-1", 7)).toThrow("full");
+    expect(partyOf(s, "tv-1")).toEqual({ lead: 1, daemons: six });
     expect(carriedFor(s, [{ personality: 7 }], "watch-1")).toEqual({ personality: 7 });   // refused: it stays where it was
   });
 
@@ -45,7 +44,7 @@ describe("the TV's party", () => {
 
   it("a daemon leaves a handheld for the party", () => {
     const s = fresh();
-    assign(s, "watch-1", 101);
+    assign(s, "watch-1", A);
     partyAdd(s, "tv-1", A);
     expect(carriedFor(s, [away[0]], "watch-1")).toBeNull();
     expect(carriedFor(s, away, "watch-1")).toEqual(away[1]);   // never refilled from the party
@@ -54,7 +53,7 @@ describe("the TV's party", () => {
   it("a daemon leaves the party for a handheld", () => {
     const s = fresh();
     partyAdd(s, "tv-1", A);
-    assign(s, "watch-1", 101);
+    assign(s, "watch-1", A);
     expect(partyOf(s, "tv-1")).toEqual({ lead: null, daemons: [] });
     expect(carriedFor(s, away, "watch-1")).toEqual(away[0]);
   });
@@ -79,7 +78,21 @@ describe("the TV's party", () => {
     const s = fresh();
     addTv(s, "key-one", "tv-1", "Den");
     expect(carriedFor(s, away, "tv-1")).toBeNull();
-    assign(s, "tv-1", 101);
-    expect(carriedFor(s, away, "tv-1")).toBeNull();
+  });
+
+  it("a TV is never assigned by the old way", () => {
+    const s = fresh();
+    addTv(s, "key-one", "tv-1", "Den");
+    partyAdd(s, "tv-1", A);
+    assign(s, "tv-1", A);
+    assign(s, "tv-1", B);
+    expect(carrying(s)).toEqual({});
+    expect(partyOf(s, "tv-1")).toEqual({ lead: A, daemons: [A] });
+  });
+
+  it("is not listed as waiting for a device", () => {
+    const s = fresh();
+    partyAdd(s, "tv-1", A);
+    expect(carryView(s, away)).toEqual({ byDevice: {}, unplaced: [away[1]] });
   });
 });

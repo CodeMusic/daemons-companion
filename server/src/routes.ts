@@ -101,6 +101,13 @@ const SUMMONED = "play.summoned";
 function summonedOf(store: Store): { species: number; at: string; share?: number }[] {
   try { const v = JSON.parse(store.getSetting(SUMMONED) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; }
 }
+// C-489 (the user, 2026-12-31: "It doesn't know I have those daemons"): what THE BOOK OF QUOTATIONS holds -- those that
+// came, and every daemon held, as far as it knows its own verse now
+function quotedOf(h: Host, store: Store, deviceId: string, now: Date): { species: number; share?: number }[] {
+  let knows: Record<number, number> = {};
+  try { knows = indexSongsWith(h, store, deviceId, now).share; } catch { /* no save: those that came only */ }
+  return [...summonedOf(store), ...Object.entries(knows).map(([sp, share]) => ({ species: Number(sp), share }))];
+}
 
 // C-327: each device's daemon, by device id, and the household spaces in use
 function householdView(h: Host, store: Store, now: Date) {
@@ -221,9 +228,9 @@ export function route(h: Host, store: Store, a: Ask, now = new Date()): Reply {
       const fixes = fixesOf(store, a.query?.device || undefined), since = new Date(a.query?.since ?? "");
       return ok({ fixes, walked: isNaN(since.getTime()) ? null : walkedSince(fixes, since) });
     }   // C-174: the newest first   // C-131: each MARK's and understanding's words, for the Tab5 (no save needed)
-    // C-489, C-491: THE BOOK OF QUOTATIONS, as far as summoning has filled it (no save needed: the summons are kept here);
+    // C-489, C-491: THE BOOK OF QUOTATIONS, as far as summoning and the daemons held have filled it (it opens with no save);
     // ?preview=1, a bench check, every verse as if heard whole
-    if (path === "/api/quotations") return ok(quotationsBook(summonedOf(store), !!a.query?.preview));
+    if (path === "/api/quotations") return ok(quotationsBook(quotedOf(h, store, deviceId, now), !!a.query?.preview));
     const save = h.save.read();
     if (!save) return no(404, NO_SAVE);
     if (path === "/api/profile") {

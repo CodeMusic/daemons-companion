@@ -35,6 +35,13 @@ describe("ratings", () => {
     expect(taste.ratings("ash")).toEqual([]);
   });
 
+  it("a title over 200 characters is refused", () => {
+    const { taste } = fresh();
+    expect(taste.rate("ash", "x".repeat(200), 1, null, known).title).toHaveLength(200);
+    expect(() => taste.rate("ash", "x".repeat(201), 1, null, known)).toThrow("title");
+    expect(taste.ratings("ash")).toHaveLength(1);
+  });
+
   it("the latest rating wins in ratings(), and history() keeps both", () => {
     const { taste, tick } = fresh();
     taste.rate("ash", "hoard:1", -1, null, known);

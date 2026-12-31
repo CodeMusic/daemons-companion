@@ -1,6 +1,7 @@
 // BRAIN: none -- storage: DAEVO's requests, answered on the hub
 // The hub's only: never imported by core.ts, routes.ts, carry.ts, party.ts or tvs.ts (those reach the phone's bundle).
-// C-860: a TV asks for itself; a paired phone, or the hub's own machine, names the TV with ?tv=.
+// C-860: a TV asks for itself; a paired phone, or the hub's own machine, names the TV with ?tv=. The hub's own machine,
+// with no key, may do all of this but /api/daevo/tvs and its forget, which take a paired phone's key.
 //
 //   /api/daevo/party            the TV's party; POST {op: add | remove | lead, personality}
 //   /api/daevo/members          the household's people, and who is watching the TV
@@ -13,7 +14,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Ctx } from "../hoard/http.js";
 import type { Store } from "../shared/store.js";
-import { PARTY_MOST, partyAdd, partyClear, partyKeep, partyLead, partyRemove } from "./party.js";
+import { PARTY_MOST, partyAdd, partyClear, partyLead, partyOf, partyRemove, partyShown } from "./party.js";
 import type { Taste } from "./taste.js";
 import { forgetTv, isTv, tvs } from "./tvs.js";
 
@@ -27,6 +28,7 @@ export type Daevo = {
 const OPS = { add: partyAdd, remove: partyRemove, lead: partyLead };
 /** what each thing party.ts and taste.ts throw answers */
 const REFUSALS: Record<string, number> = { "full": 409, "not here": 404, "step": 400, "unknown member": 400, "title": 400 };
+const refusal = (message: string) => Object.hasOwn(REFUSALS, message) ? REFUSALS[message] : 500;
 
 /** DAEVO's requests. true: answered */
 export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerResponse, c: Ctx): Promise<boolean> {
@@ -39,9 +41,9 @@ export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerRespon
     if (D.tv && named !== null && named !== D.tv) return no(403, "tv");
     const tv = D.tv ?? named ?? "";
     const known = (m: string) => D.members().some((x) => x.key === m);
-    // with no save to read nobody is known to have come home, so no party loses a daemon, and none joins
+    // with no save to read nobody is known to have come home, so the whole party is shown, and none joins
     const away = path === "/api/daevo/party" ? D.away() : null;
-    const stillAway = (p: number) => away === null || away.includes(p);
+    const isAway = (p: number) => away === null || away.includes(p);
     if (path === "/api/daevo/tvs" || path === "/api/daevo/tvs/forget") {
       if (D.tv || !c.key) return no(403, "only a paired phone sees the household's TVs");   // DRAFT
       if (method === "GET" && path === "/api/daevo/tvs") { send(res, 200, { tvs: tvs(D.store) }); return true; }
@@ -54,8 +56,8 @@ export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerRespon
     }
     if ((path === "/api/daevo/party" || path === "/api/daevo/watching") && !D.tv && !isTv(D.store, tv)) return no(400, "tv");
 
-    if (method === "GET" && path === "/api/daevo/party") { send(res, 200, { party: partyKeep(D.store, tv, stillAway), most: PARTY_MOST }); return true; }
-    if (method === "GET" && path === "/api/daevo/members") { send(res, 200, { members: D.members(), watching: D.taste.watching(tv) }); return true; }
+    if (method === "GET" && path === "/api/daevo/party") { send(res, 200, { party: partyShown(partyOf(D.store, tv), isAway), most: PARTY_MOST }); return true; }
+    if (method === "GET" && path === "/api/daevo/members") { send(res, 200, { members: D.members(), watching: D.taste.watching(tv).filter(known) }); return true; }
     if (method === "GET" && path === "/api/daevo/ratings") { send(res, 200, { ratings: D.taste.ratings(url.searchParams.get("member") ?? "") }); return true; }
     if (method === "POST") {
       const b = await c.body(req);
@@ -64,7 +66,7 @@ export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerRespon
         if (!Number.isInteger(p) || p < 0 || p > 0xffffffff) return no(400, "personality");
         if (typeof b.op !== "string" || !Object.hasOwn(OPS, b.op)) return no(400, "op");
         if (b.op === "add" && !away?.includes(p)) return no(409, "home");
-        send(res, 200, { party: OPS[b.op as keyof typeof OPS](D.store, tv, p, stillAway) }); return true;
+        send(res, 200, { party: partyShown(OPS[b.op as keyof typeof OPS](D.store, tv, p, isAway), isAway) }); return true;
       }
       if (path === "/api/daevo/watching") {
         if (!Array.isArray(b?.members)) return no(400, "unknown member");
@@ -79,6 +81,6 @@ export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerRespon
     return no(404, "not found");
   } catch (e) {
     const { message, status } = e as Error & { status?: number };
-    return no(status ?? REFUSALS[message] ?? 500, message);
+    return no(status ?? refusal(message), message);
   }
 }

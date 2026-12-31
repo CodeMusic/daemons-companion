@@ -1,6 +1,6 @@
 // C-860: the TV's party -- up to six daemons, one leading, and never one that a handheld carries too.
 import { describe, expect, it } from "vitest";
-import { PARTY_MOST, partyAdd, partyClear, partyHolding, partyKeep, partyLead, partyOf, partyRemove } from "../src/daevo/party.js";
+import { PARTY_MOST, partyAdd, partyClear, partyHolding, partyLead, partyOf, partyRemove, partyShown } from "../src/daevo/party.js";
 import { addTv, forgetTv, isTv, tvOfKey, tvs } from "../src/daevo/tvs.js";
 import { assign, carriedFor, carrying, carryView } from "../src/damagotchi/carry.js";
 import { swap } from "../src/devices/household.js";
@@ -149,6 +149,20 @@ describe("forgetting a TV", () => {
     expect(tvs(s).map((t) => t.device)).toEqual(["tv-2"]);
   });
 
+  it("makes the TVs' table once for a store", () => {
+    const s = fresh(), exec = s.db.exec.bind(s.db);
+    let made = 0;
+    s.db.exec = (sql: string) => { if (sql.includes("daevo_tvs")) made++; return exec(sql); };
+    isTv(s, "tv-1"); addTv(s, "key-one", "tv-1", "Den"); tvs(s);
+    expect(made).toBe(1);
+  });
+
+  it("still has the TVs' table after the write that first asked for it failed", () => {
+    const s = fresh();
+    expect(() => s.together(() => { isTv(s, "tv-1"); throw new Error("disk"); })).toThrow("disk");
+    expect(isTv(s, "tv-1")).toBe(false);
+  });
+
   it("clears one TV's party, leaving its daemons unplaced", () => {
     const s = fresh();
     partyAdd(s, "tv-1", A); partyAdd(s, "tv-2", B);
@@ -161,28 +175,51 @@ describe("forgetting a TV", () => {
 });
 
 describe("a daemon that came home", () => {
-  it("leaves the party for good, and the next in order leads", () => {
-    const s = fresh();
-    for (const p of [A, B, C]) partyAdd(s, "tv-1", p);
-    partyAdd(s, "tv-2", 104);
-    partyLead(s, "tv-1", B);
-    expect(partyKeep(s, "tv-1", (p) => p !== B)).toEqual({ lead: C, daemons: [A, C] });
-    expect(partyOf(s, "tv-1")).toEqual({ lead: C, daemons: [A, C] });
-    expect(partyHolding(s, B)).toBeNull();
-    expect(partyOf(s, "tv-2").daemons).toEqual([104]);
+  const not = (...home: number[]) => (p: number) => !home.includes(p);
+  const six = [1, 2, 3, 4, 5, 6];
+  const full = () => { const s = fresh(); for (const p of six) partyAdd(s, "tv-1", p); return s; };
+
+  it("is not shown, and the first shown leads in its place", () => {
+    const party = { lead: B, daemons: [A, B, C] };
+    expect(partyShown(party, not(B))).toEqual({ lead: A, daemons: [A, C] });
+    expect(partyShown(party, not(A))).toEqual({ lead: B, daemons: [B, C] });
+    expect(partyShown(party, not(A, B, C))).toEqual({ lead: null, daemons: [] });
+    expect(partyShown(party, not())).toEqual(party);
+    expect(party).toEqual({ lead: B, daemons: [A, B, C] });
   });
 
-  it("passes the lead over several that came home, and to nobody when all did", () => {
-    const s = fresh();
-    for (const p of [A, B, C]) partyAdd(s, "tv-1", p);
-    expect(partyKeep(s, "tv-1", (p) => p === C)).toEqual({ lead: C, daemons: [C] });
-    expect(partyKeep(s, "tv-1", () => false)).toEqual({ lead: null, daemons: [] });
+  it("gives up its place to a seventh, the oldest first and only as many as needed", () => {
+    const s = full();
+    expect(partyAdd(s, "tv-1", 7, not(2, 4))).toEqual({ lead: 1, daemons: [1, 3, 4, 5, 6, 7] });
+    expect(partyHolding(s, 2)).toBeNull();
+    expect(partyOf(s, "tv-1").daemons).toContain(4);
   });
 
-  it("changes nothing when all are away", () => {
+  it("passes the lead on when it is the one that gives up its place", () => {
+    const s = full();
+    expect(partyAdd(s, "tv-1", 7, not(1))).toEqual({ lead: 2, daemons: [2, 3, 4, 5, 6, 7] });
+  });
+
+  it("stays while there is room", () => {
     const s = fresh();
     partyAdd(s, "tv-1", A);
-    failAt(s, "daevo.party");   // any write would throw
-    expect(partyKeep(s, "tv-1", () => true)).toEqual({ lead: A, daemons: [A] });
+    expect(partyAdd(s, "tv-1", B, not(A))).toEqual({ lead: A, daemons: [A, B] });
+  });
+
+  it("is not dropped by an add that fails", () => {
+    const s = full();
+    assign(s, "watch-1", 7);
+    failAt(s, "carry");
+    expect(() => partyAdd(s, "tv-1", 7, not(2))).toThrow("disk");
+    expect(partyOf(s, "tv-1").daemons).toEqual(six);
+  });
+
+  it("cannot lead, and can be removed", () => {
+    const s = fresh();
+    for (const p of [A, B, C]) partyAdd(s, "tv-1", p);
+    expect(() => partyLead(s, "tv-1", B, not(B))).toThrow("not here");
+    expect(partyOf(s, "tv-1")).toEqual({ lead: A, daemons: [A, B, C] });
+    expect(partyLead(s, "tv-1", C, not(B))).toEqual({ lead: C, daemons: [A, B, C] });
+    expect(partyRemove(s, "tv-1", B)).toEqual({ lead: C, daemons: [A, C] });
   });
 });

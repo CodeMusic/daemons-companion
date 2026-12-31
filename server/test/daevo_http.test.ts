@@ -1,13 +1,16 @@
 // C-860: DAEVO's routes, through the whole server, on a synthetic save built as the game builds one.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { IncomingMessage } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeServer } from "../src/api.js";
+import { daevoApi, type Daevo } from "../src/daevo/http.js";
 import { partyOf } from "../src/daevo/party.js";
+import { Taste } from "../src/daevo/taste.js";
 import { assign, carrying } from "../src/damagotchi/carry.js";
+import { Devices } from "../src/devices/devices.js";
 import { Hoard } from "../src/hoard/hoard.js";
 import { DEFAULTS } from "../src/shared/config.js";
 import { Store } from "../src/shared/db.js";
@@ -131,35 +134,44 @@ describe("the party's routes", () => {
     expect(carrying(store)["watch-2"]).toBe(999);
   });
 
-  it("drops a daemon that came home from the stored party, on every route", async () => {
+  it("shows none of the party while another game is followed, and all of it again after", async () => {
+    await call("POST", "/api/daevo/party", tv, { op: "lead", personality: 102 });
+    const before = (await call("GET", "/api/daevo/party", tv)).body.party, stored = partyOf(store, "tv-1");
+    const other = join(scratch("daevo-other-"), "other.sav");
+    writeFileSync(other, saveOf(SIX.map((d) => ({ ...d, away: false }))));
+    store.setSetting("savePath", other);
+    try {
+      expect(await call("GET", "/api/daevo/party", tv)).toEqual({ status: 200, body: { party: { lead: null, daemons: [] }, most: 6 } });
+      expect(partyOf(store, "tv-1")).toEqual(stored);
+    } finally { store.setSetting("savePath", null); }
+    expect((await call("GET", "/api/daevo/party", tv)).body.party).toEqual(before);
+    expect(before.lead).toBe(102);
+  });
+
+  it("hides a daemon that came home, and gives its place up only to an add", async () => {
     const home = (...who: number[]) => writeFileSync(path, saveOf(SIX.map((d) => ({ ...d, away: !who.includes(d.personality) }))));
     const full = async () => {
       writeFileSync(path, save);
+      for (const personality of partyOf(store, "tv-1").daemons) await call("POST", "/api/daevo/party", tv, { op: "remove", personality });
       for (const personality of [101, 102, 103, 104, 105, 106]) await call("POST", "/api/daevo/party", tv, { op: "add", personality });
       await call("POST", "/api/daevo/party", tv, { op: "lead", personality: 102 });
       expect(partyOf(store, "tv-1").daemons).toHaveLength(6);
     };
     try {
       await full(); home(102);
-      const order = partyOf(store, "tv-1").daemons, next = order[(order.indexOf(102) + 1) % 6];
-      const got = (await call("GET", "/api/daevo/party", tv)).body.party;
-      expect(got).toEqual({ lead: next, daemons: order.filter((p) => p !== 102) });
-      expect(partyOf(store, "tv-1")).toEqual(got);
+      const stored = partyOf(store, "tv-1"), shown = { lead: 101, daemons: [101, 103, 104, 105, 106] };
+      expect((await call("GET", "/api/daevo/party", tv)).body.party).toEqual(shown);
+      expect(await call("POST", "/api/daevo/party", tv, { op: "lead", personality: 102 })).toEqual({ status: 404, body: { error: "not here" } });
+      expect(partyOf(store, "tv-1")).toEqual(stored);
+      expect((await call("POST", "/api/daevo/party", tv, { op: "lead", personality: 103 })).body.party).toEqual({ ...shown, lead: 103 });
+      expect(partyOf(store, "tv-1")).toEqual({ ...stored, lead: 103 });
+      expect((await call("POST", "/api/daevo/party", tv, { op: "remove", personality: 104 })).body.party.daemons).toEqual([101, 103, 105, 106]);
+      expect(partyOf(store, "tv-1").daemons).toEqual([101, 102, 103, 105, 106]);
 
       await full(); home(101);
-      const added = await call("POST", "/api/daevo/party", tv, { op: "add", personality: 107 });   // the place it left
-      expect(added.status).toBe(200);
-      expect(added.body.party.daemons).not.toContain(101);
-      expect(added.body.party.daemons).toContain(107);
+      const added = await call("POST", "/api/daevo/party", tv, { op: "add", personality: 107 });
+      expect(added).toEqual({ status: 200, body: { party: { lead: 102, daemons: [102, 103, 104, 105, 106, 107] } } });
       expect(partyOf(store, "tv-1")).toEqual(added.body.party);
-      await call("POST", "/api/daevo/party", tv, { op: "remove", personality: 107 });
-
-      for (const op of ["remove", "lead"]) {
-        await full(); home(103);
-        const r = await call("POST", "/api/daevo/party", tv, { op, personality: 104 });
-        expect(r.body.party.daemons).not.toContain(103);
-        expect(partyOf(store, "tv-1")).toEqual(r.body.party);
-      }
     } finally { writeFileSync(path, save); }
   });
 
@@ -203,6 +215,16 @@ describe("who is watching, and ratings", () => {
     expect(r.body.rating).toMatchObject({ member: ADA, title: "Arrival", step: 2, by: 101 });
     expect((await call("POST", "/api/daevo/rate", PHONE, { member: BEA, title: "Heat", step: -3 })).body.rating.by).toBeNull();
     expect((await call("GET", `/api/daevo/ratings?member=${ADA}`, PHONE)).body).toEqual({ ratings: [r.body.rating] });
+  });
+
+  it("answers as watching only members still known, and keeps what it was told", async () => {
+    const gone = "daevo-http-gone-key-01234567890", CY = Hoard.keyOf(gone);
+    store.addPhone(gone, "Cy's phone");
+    await call("POST", "/api/daevo/watching", tv, { members: [CY, ADA] });
+    store.forgetPhone("Cy's phone");
+    expect((await call("GET", "/api/daevo/members", tv)).body.watching).toEqual([ADA]);
+    expect(new Taste(store).watching("tv-1")).toEqual([CY, ADA]);
+    await call("POST", "/api/daevo/watching", tv, { members: [ADA] });
   });
 
   it("refuses a bad step, member, title or asker, and keeps nothing", async () => {
@@ -255,6 +277,23 @@ describe("the household's TVs", () => {
 describe("the rest", () => {
   it("answers 404 for a route DAEVO has not", async () => {
     expect((await call("GET", "/api/daevo/nothing", tv)).status).toBe(404);
+  });
+
+  it("answers 500 to an error named like something every object has", async () => {
+    let status = 0;
+    const D = { members: () => { throw new Error("constructor"); }, tv: "tv-1" } as unknown as Daevo;
+    const c = { method: "GET", path: "/api/daevo/members", url: new URL("http://hub/api/daevo/members"), who: null, key: null,
+      send: (_res: unknown, code: number) => { status = code; } } as unknown as Parameters<typeof daevoApi>[3];
+    await daevoApi(D, {} as IncomingMessage, {} as ServerResponse, c);
+    expect(status).toBe(500);
+  });
+
+  it("refuses a thinker's key, a body's and a board's", async () => {
+    const thinker = "daevo-http-thinker-key-01234567", body = "daevo-http-body-key-0123456789a";
+    store.addThinker(thinker, "Attic");
+    store.addBody(body, "pidog-1", "Rex");
+    const board = new Devices(store).keyFor("watch-9")!;
+    for (const key of [thinker, body, board]) expect((await fromHome(() => call("GET", "/api/daevo/party", key))).status).toBe(403);
   });
 
   it("a TV's POST from the home network does not put it in YOUR DEVICES", async () => {

@@ -137,6 +137,7 @@ export class Store {
     if (r) this.db.prepare("UPDATE bodies SET seen = ? WHERE token = ?").run(new Date().toISOString(), token);
     return r ?? null;
   }
+  isBody(id: string): boolean { return this.db.prepare("SELECT 1 FROM bodies WHERE id = ?").get(id) !== undefined; }
   forgetBody(id: string) { this.db.prepare("DELETE FROM bodies WHERE id = ?").run(id); }
   // C-648: a browser signed in to THE HOARD's site signs out -- its own key forgotten, nothing else
   forgetToken(token: string) { this.db.prepare("DELETE FROM phones WHERE token = ?").run(token); }

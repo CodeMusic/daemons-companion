@@ -7,8 +7,11 @@ import type { Store } from "../shared/store.js";
 /** all that a TV's key may reach */
 export const DAEVO_DOOR = (path: string): boolean => path.startsWith("/api/daevo/");
 
+const made = new WeakSet<Store>();
 function db(store: Store) {
+  if (made.has(store)) return store.db;
   store.db.exec("CREATE TABLE IF NOT EXISTS daevo_tvs (token TEXT PRIMARY KEY, device TEXT NOT NULL UNIQUE, name TEXT NOT NULL, added INTEGER NOT NULL)");
+  if (!(store.db as { isTransaction?: boolean }).isTransaction) made.add(store);   // a rollback would take the table
   return store.db;
 }
 

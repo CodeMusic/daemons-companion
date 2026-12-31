@@ -66,7 +66,7 @@ import { wireFlags } from "./game/save/mailbox.js";
 import { denyOf, keepWireSettings, lineAsk, lineFor, runNight, wireQueue, wireSettings, type DayShapes } from "./game/wire.js";   // C-569: THE WIRE
 import { aim, DeviceHub, type Via } from "./devices/device.js";
 import { Devices, validDeviceId } from "./devices/devices.js";
-import { assign, carryView, setYours, yoursOf } from "./damagotchi/carry.js";
+import { assign, carrying, carryView, setYours, yoursOf } from "./damagotchi/carry.js";
 import { SharedNetworks } from "./devices/networks.js";
 import { SharedRemotes } from "./devices/remotes.js";
 import { hostname, networkInterfaces } from "node:os";
@@ -783,9 +783,9 @@ export const tradeLink = (store: Store): Link => {
 export const doStep = (cfg: Config, store: Store, id: number, from: "site" | "device", deviceId = "") =>
   core.doStep(hostOf(cfg), store, id, from, deviceId);
 const awayNow = (cfg: Config) => core.awayNow(hostOf(cfg));
-// C-860: the personalities away, or null when the save cannot be read (awayNow answers none then)
+// C-860: the personalities away, or null when the save cannot be read
 function awayKnown(cfg: Config): number[] | null {
-  try { const bytes = hostOf(cfg).save.read(); return bytes ? readAway(bytes).map((d) => d.personality) : null; } catch { return null; }
+  try { return core.awayKnown(hostOf(cfg))?.map((d) => d.personality) ?? null; } catch { return null; }
 }
 const carriedDaemon = (cfg: Config, store: Store, deviceId = "") => core.carriedDaemon(hostOf(cfg), store, deviceId);
 // C-469: the carried daemon's WORKING MEMORY (workingmemory.ts), its day's own things read again (the goal's next step, what
@@ -3066,6 +3066,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (b.only !== undefined && b.only !== "think" && b.only !== "body" && b.only !== "tv") return send(res, 400, { error: "only: think, body or tv, or leave it out" });   // DRAFT
         if (b.only === "body" && !validDeviceId(b.device)) return send(res, 400, { error: "a body pairs with its device id" });   // DRAFT
         if (b.only === "tv" && !validDeviceId(b.device)) return send(res, 400, { error: "a TV pairs with its device id" });   // DRAFT
+        if (b.only === "tv" && !isTv(store, b.device) && (devices.list().some((d) => d.id === b.device) || Object.hasOwn(carrying(store), b.device) || store.isBody(b.device)))
+          return send(res, 400, { error: "that id is another device's" });   // DRAFT
         if (!pairing.take(b.code, isLoopback(req.socket.remoteAddress) ? "" : req.socket.remoteAddress ?? "?")) return send(res, 403, { error: "that code is not right, or has run out -- show a new one on the site" });
         const token = randomBytes(24).toString("base64url");
         if (b.only === "think") return send(res, 200, { token, name: store.addThinker(token, name), away: null, tailnet: null });   // C-766

@@ -43,7 +43,7 @@ export class Taste {
   rate(member: string, title: string, step: number, by: number | null, known: (m: string) => boolean): Rating {
     if (!Number.isInteger(step) || step < -3 || step > 3) throw new Error("step");
     if (!known(member)) throw new Error("unknown member");
-    if (typeof title !== "string" || !title) throw new Error("title");
+    if (typeof title !== "string" || !title || title.length > 200) throw new Error("title");
     const rating: Rating = { member, title, step: step as Step, at: this.store.now(), by };
     this.store.db.prepare("INSERT INTO daevo_ratings (member, title, step, at, asked_by) VALUES (?, ?, ?, ?, ?)")
       .run(member, title, rating.step, rating.at, by);

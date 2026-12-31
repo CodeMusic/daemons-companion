@@ -6,6 +6,8 @@ import { DAEVO_DOOR, addTv, isTv, tvOfKey } from "../src/daevo/tvs.js";
 import { makeServer, relaySecret } from "../src/api.js";
 import { DEFAULTS } from "../src/shared/config.js";
 import { Store } from "../src/shared/db.js";
+import { assign } from "../src/damagotchi/carry.js";
+import { Devices } from "../src/devices/devices.js";
 
 describe("the TVs' table", () => {
   it("knows a TV by its key and its device id, on a bare store", () => {
@@ -70,6 +72,26 @@ describe("a TV's key on the hub", () => {
   it("refuses a TV with no device id", async () => {
     const r = await call("POST", "/api/pair", null, { code: await newCode(), name: "Den", only: "tv" });
     expect(r.status).toBe(400);
+  });
+
+  it("refuses an id that is already another kind of device, and keeps the code", async () => {
+    new Devices(store).seen("watch-5", "wifi");
+    assign(store, "watch-6", 101);
+    store.addBody("daevo-pair-body-key-0123456789", "pidog-1", "Rex");
+    const code = await newCode();
+    for (const device of ["watch-5", "watch-6", "pidog-1"]) {
+      expect((await call("POST", "/api/pair", null, { code, name: "Den", only: "tv", device })).status).toBe(400);
+      expect(isTv(store, device)).toBe(false);
+    }
+    expect((await call("POST", "/api/pair", null, { code, name: "Den", only: "tv", device: "tv-8" })).status).toBe(200);
+  });
+
+  it("pairs again a TV the hub also knows as a device, and replaces its key", async () => {
+    const old = await pairTv("tv-9");
+    new Devices(store).seen("tv-9", "wifi");
+    const next = await pairTv("tv-9", "Loft");
+    expect(tvOfKey(store, old)).toBeNull();
+    expect(tvOfKey(store, next)).toEqual({ device: "tv-9", name: "Loft" });
   });
 
   it("opens only DAEVO", async () => {

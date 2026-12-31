@@ -1,9 +1,55 @@
 {
- "latest": 1020,
+ "latest": 1021,
  "builds": [
   {
+   "build": 1021,
+   "commit": "947ed6bf",
+   "date": "2026-12-31",
+   "sections": [
+    {
+     "ticket": "C-849",
+     "title": "Ambient sets grown through twilight: background music and soundscapes that change with the seasons and cultures",
+     "lines": [
+      "Ambient sets grown through twilight — the season's sound, the month's key, AMBIENCE in the app",
+      "The month's colour shapes its ambient pieces — one mood, or two blended on a black key",
+      "POST /api/ambient/regrow — a month's ambient pieces let go and grown again",
+      "Regrow takes one part of a month's ambient set",
+      "Ambient sets grown a year ahead, and all sixteen kept"
+     ]
+    },
+    {
+     "ticket": "C-278",
+     "title": "Off the tailnet: api.daemons.codemusic.ca, the public exchange on roverbyteseer",
+     "lines": [
+      "The public listener behind the Mac mini's Apache"
+     ]
+    },
+    {
+     "ticket": "C-574",
+     "title": "THE CLOUD moves files by the best path, as THE MIND routes thought",
+     "lines": [
+      "A file put in THE HOARD is sent by the best path"
+     ]
+    },
+    {
+     "ticket": "C-817",
+     "title": "The Tab5's word reader has no THE STREAM or SUNG INTO BEING: their manual.md uses shortcodes server/src/library/manual.ts does not expand",
+     "lines": [
+      "The Tab5 reads THE STREAM and SUNG INTO BEING"
+     ]
+    },
+    {
+     "ticket": "C-859",
+     "title": "THE BOOK OF QUOTATIONS holds the daemons you own",
+     "lines": [
+      "THE BOOK OF QUOTATIONS holds the daemons you own"
+     ]
+    }
+   ]
+  },
+  {
    "build": 1020,
-   "commit": "a8f56f00",
+   "commit": "a5dc932",
    "date": "2026-12-26",
    "sections": [
     {

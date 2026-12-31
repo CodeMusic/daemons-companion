@@ -17,7 +17,7 @@ the game's are.
 |---|---|
 | **TODAY** | **YOUR GAME** -- where you last saved, how many MARKS you hold, your MONEY and what the CASINO has waiting for the next SYNC -- and **IN THE LIBRARY**, what waits there; each opens its place |
 | **DAEMON** | the party as the game draws it, the **INDEX**, **SOUNDINGS**, **DREAMS** and, once the book is held, **READS** |
-| **LIBRARY** | a bookcase, a shelf per kind: FOUND IN THE GAME (THE GUIDE, THE SUBTLE LAYER), MANUALS (QUICK START, THE PLAYER'S MANUAL, THE COMPANION, THE WATCH, THE GLASSES, THE CARDPUTERS, PLAYING TOGETHER, A BIGGER MIND), THE DAEMICOM (its four books), HISTORY AND STUDY (THE OLD WORD, CALLOW SCHOOL) and YOUR OWN PAGES (the NOTEBOOK, the SONGBOOK and STREAM) |
+| **LIBRARY** | a bookcase, a shelf per kind: FOUND IN THE GAME (THE GUIDE, THE SUBTLE LAYER), MANUALS (QUICK START, THE PLAYER'S MANUAL, THE COMPANION, THE WATCH, THE GLASSES, THE CARDPUTERS, PLAYING TOGETHER, A BIGGER MIND), THE DAEMICOM (its four books), HISTORY AND STUDY (THE OLD WORD, CALLOW SCHOOL, THE STREAM, SUNG INTO BEING) and YOUR OWN PAGES (the NOTEBOOK, the SONGBOOK and STREAM) |
 | **YOU** | you as the game draws you, the save's facts, the MARKS and ROOTS, the region maps, GROVES, GAME EVENTS, **THE ROAD AHEAD** and **TRADE** ([Trading](Trading)) |
 
 ## When the game saves
@@ -81,7 +81,7 @@ out by its own cover; tap one and it opens as a page of its own, **‹ LIBRARY**
 | **FOUND IN THE GAME** | the books your save has found -- THE GUIDE, THE SUBTLE LAYER -- each only once found; until then *The books you find in the game will stand here.* |
 | **MANUALS** | QUICK START, THE PLAYER'S MANUAL, **THE COMPANION**, THE WATCH, THE GLASSES, THE CARDPUTERS, PLAYING TOGETHER, A BIGGER MIND |
 | **THE DAEMICOM** | the console's four books, for everyone, with or without a save: THE LORE OF THE DAEMICOM, THE DAEMICOM USER MANUAL, THE BOOK OF FAMILIARS, THE BOOK OF TALISMANS (DAEMONS T-622, DRAFT) |
-| **HISTORY AND STUDY** | THE OLD WORD, CALLOW SCHOOL |
+| **HISTORY AND STUDY** | THE OLD WORD, CALLOW SCHOOL, THE STREAM, SUNG INTO BEING |
 | **DESIGNS** | EMBODIED: a daemon in a robot body, the design for review ([the PDF](https://github.com/CodeMusic/DAEMONS/blob/main/docs/DAEMONS-embodied.pdf)); nothing in it is built (C-549, DRAFT) |
 | **YOUR OWN PAGES** | the NOTEBOOK, the SONGBOOK, STREAM |
 
@@ -208,6 +208,9 @@ alone has none. A watch reads the same books from its BOOKS ([The T-Watch Ultra]
 On the Tab5 the LIBRARY holds the same books; THE GUIDE and THE SUBTLE LAYER open full screen, the SONGBOOK's LISTEN
 plays on its speaker, and **PLAY THE HARP** (or FLUTE) is there by touch -- the strings touched or drawn across, the holes
 held (the finger alone: its microphones are TALK's), each note on a speaker channel of its own so plucks ring together.
+A Tab5 reads a printed book as words, since it cannot draw a PDF. **THE STREAM** and **SUNG INTO BEING** are on its
+HISTORY AND STUDY shelf that way (C-817): each lecture word for word, and each daemon's song under its key with its
+title, its words as sung and what it does. The drawings, the staves and the sprites are the PDF's alone.
 
 ## The INDEX
 

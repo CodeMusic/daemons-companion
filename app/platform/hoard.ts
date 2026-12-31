@@ -17,7 +17,7 @@ import { Directory, File, Paths } from "expo-file-system";
 import { FileSystemUploadType, uploadAsync } from "expo-file-system/legacy";
 import { Platform } from "react-native";
 import { endsShare, SCENES_MOST, type FullPolicy, type HoardFile, type Kind, type OfferKind, type Place, type Share, type Stage } from "../../server/src/hoard/rules";
-import { hostOf, isPrivate, isTailnet, rank, type Link, type Near, type Source } from "../../server/src/hoard/route";
+import { hostOf, isPrivate, isTailnet, learn, rank, rankWays, type Link, type Near, type Source, type Way } from "../../server/src/hoard/route";
 import { hoardKept, wantsPlugged, wantsWifi } from "../state/hoard";
 import { ALONE, apiLive, asThisDevice, authHeader, homeBase, isAway, ON_PHONE, SERVER, TAILNET } from "./net";
 
@@ -280,12 +280,42 @@ async function sendBytes<T>(url: string, from: { uri: string; blob?: Blob }, mim
 /** A file sent to THE HOARD now, whatever WHEN says. Throws Refused when the hub said no, anything else when it could
  *  not be reached. */
 export async function upload(p: Putting): Promise<Put> {
-  const url = await direct(`/api/hoard/upload?${q({ name: p.name, mime: p.mime, share: p.share, friend: p.share === "friend" ? p.friend : undefined,
+  const path = `/api/hoard/upload?${q({ name: p.name, mime: p.mime, share: p.share, friend: p.share === "friend" ? p.friend : undefined,
     minutes: p.share === "me" ? undefined : p.minutes, once: p.share !== "me" && p.once ? 1 : undefined, how: p.how, place: p.place === "household" ? "household" : undefined,
-    friends: p.share === "friends" ? (p.friends ?? []).join(",") : undefined, opens: p.share !== "me" ? p.opens : undefined })}`);
-  const put = await sendBytes<Put>(url, p);
+    friends: p.share === "friends" ? (p.friends ?? []).join(",") : undefined, opens: p.share !== "me" ? p.opens : undefined })}`;
+  const put = await sendBest<Put>(path, p);
   if (!put.file) throw new Refused("the hub did not say it kept it");
   return put;
+}
+
+// C-574: a file is sent by the best path -- whichever of the hub's own addresses would take it soonest (route.ts's
+// rankWays), timed from here first; when a way drops on the way, the next is tried. What each send measured is kept, by
+// how near, for the next one. Never the relay: the hub refuses a file's bytes there.
+const sendLearned: Partial<Record<Near, number>> = {};
+/** the hub's own addresses this device knows, the quickest first; none: the hub could not be reached directly */
+export async function waysToHub(size: number): Promise<Way[]> {
+  if (ALONE) throw new Refused("THE HOARD is the hub's, and this phone is on its own.");
+  const bases = [...new Set([base(), SERVER, TAILNET].filter((x): x is string => !!x).map((x) => x.replace(/\/+$/, "")))];
+  const pings = await Promise.all(bases.map((b) => pingAt(b)));
+  return rankWays(bases.map((b, i) => ({ url: b, near: nearOf(b), ping: pings[i], learned: sendLearned[nearOf(b)] ?? null })), size);
+}
+async function sendBest<T>(path: string, p: Putting): Promise<T> {
+  const ways = await waysToHub(p.size ?? 0);
+  const tail = await asThisDevice(path);
+  if (!ways.length) return sendBytes<T>(base() + tail, p);   // nothing answered a ping: try as before, and say why it failed
+  let last: unknown = null;
+  for (const w of ways) {
+    const t0 = now();
+    try {
+      const got = await sendBytes<T>(w.url + tail, p);
+      if (p.size) { const v = learn(sendLearned[w.near] ?? null, p.size, now() - t0); if (v) sendLearned[w.near] = v; }
+      return got;
+    } catch (e) {
+      if (e instanceof Refused) throw e;                              // the hub answered, and said no: no other way changes that
+      last = e;
+    }
+  }
+  throw last;
 }
 
 // MOVE: this device lets go of its own copy only once the hub's copy is known to be the same, and only a copy that is

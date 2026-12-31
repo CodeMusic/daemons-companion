@@ -3,11 +3,19 @@ import { describe, expect, it } from "vitest";
 import { PARTY_MOST, partyAdd, partyHolding, partyLead, partyOf, partyRemove } from "../src/daevo/party.js";
 import { addTv } from "../src/daevo/tvs.js";
 import { assign, carriedFor, carrying, carryView } from "../src/damagotchi/carry.js";
+import { swap } from "../src/devices/household.js";
 import { Store } from "../src/shared/db.js";
 
 const fresh = () => new Store(":memory:");
 const A = 101, B = 102, C = 103;
 const away = [{ personality: 101 }, { personality: 102 }];
+
+// the store fails at the nth write of one setting from now
+function failAt(s: Store, key: string, nth = 1) {
+  const set = s.setSetting.bind(s);
+  let left = nth;
+  s.setSetting = (k, v) => { if (k === key && --left === 0) throw new Error("disk"); set(k, v); };
+}
 
 describe("the TV's party", () => {
   it("the first daemon leads", () => {
@@ -25,7 +33,7 @@ describe("the TV's party", () => {
     assign(s, "watch-1", 7);
     expect(() => partyAdd(s, "tv-1", 7)).toThrow("full");
     expect(partyOf(s, "tv-1")).toEqual({ lead: 1, daemons: six });
-    expect(carriedFor(s, [{ personality: 7 }], "watch-1")).toEqual({ personality: 7 });   // refused: it stays where it was
+    expect(carrying(s)).toEqual({ "watch-1": 7 });   // refused: it stays where it was
   });
 
   it("adding twice changes nothing", () => {
@@ -94,5 +102,38 @@ describe("the TV's party", () => {
     const s = fresh();
     partyAdd(s, "tv-1", A);
     expect(carryView(s, away)).toEqual({ byDevice: {}, unplaced: [away[1]] });
+  });
+
+  it("is not swapped onto by a device", () => {
+    const s = fresh();
+    addTv(s, "key-one", "tv-1", "Den");
+    assign(s, "watch-1", A);
+    expect(swap(s, away, "watch-1", "tv-1")).toBe("name two devices");
+    expect(swap(s, away, "tv-1", "watch-1")).toBe("name two devices");
+    expect(carrying(s)).toEqual({ "watch-1": A });
+  });
+
+  it("stays in the party when giving it to a device fails", () => {
+    const s = fresh();
+    partyAdd(s, "tv-1", A);
+    failAt(s, "carry");
+    expect(() => assign(s, "watch-1", A)).toThrow("disk");
+    expect(partyOf(s, "tv-1")).toEqual({ lead: A, daemons: [A] });
+  });
+
+  it("stays in its party when the move to another TV fails", () => {
+    const s = fresh();
+    partyAdd(s, "tv-1", A);
+    failAt(s, "daevo.party", 2);   // taken out of the first, not yet put in the second
+    expect(() => partyAdd(s, "tv-2", A)).toThrow("disk");
+    expect(partyOf(s, "tv-1")).toEqual({ lead: A, daemons: [A] });
+  });
+
+  it("stays on its device when joining the party fails", () => {
+    const s = fresh();
+    assign(s, "watch-1", A);
+    failAt(s, "daevo.party");
+    expect(() => partyAdd(s, "tv-1", A)).toThrow("disk");
+    expect(carrying(s)).toEqual({ "watch-1": A });
   });
 });

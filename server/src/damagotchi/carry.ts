@@ -9,7 +9,7 @@
 // C-860: or in one TV's party (daevo/party.ts), never both; a TV is handed none here.
 import type { Store } from "../shared/store.js";
 import { validDeviceId } from "../devices/deviceid.js";
-import { partyHolding, partyRemove } from "../daevo/party.js";
+import { partyHolding, takeFromParty } from "../daevo/party.js";
 import { isTv } from "../daevo/tvs.js";
 
 const KEY = "carry";
@@ -74,10 +74,14 @@ export function setYours(store: Store, personality: number | null) { store.setSe
 
 // Put this daemon in this device (null: nothing in it). It leaves whichever device or TV's party had it. Never in a TV.
 export function assign(store: Store, deviceId: string, personality: number | null) {
+  store.together(() => assignWithin(store, deviceId, personality));
+}
+/** assign, for a caller already inside store.together */
+export function assignWithin(store: Store, deviceId: string, personality: number | null) {
   if (personality !== null) {
     if (isTv(store, deviceId)) return;
     const tv = partyHolding(store, personality);
-    if (tv) partyRemove(store, tv, personality);
+    if (tv) takeFromParty(store, tv, personality);
   }
   const map = carrying(store);
   for (const [id, p] of Object.entries(map)) if (p === personality) delete map[id];

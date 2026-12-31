@@ -11,7 +11,8 @@
 // - A line is filed under its first form's first type: the key its song is in, as T-599's batches are (docs/quotations.md).
 // - A form's verse is FILLED as far as a summon has sung it (routes.ts keeps play.summoned: each daemon that came, with
 //   the most of its own verse it knew): a summoned daemon sings every earlier verse of its line whole and its own as far as
-//   it knows it (app/screens/library/Summoned.tsx), so its earlier forms' quotes are filled whole by it.
+//   it knows it (app/screens/library/Summoned.tsx), so its earlier forms' quotes are filled whole by it. A daemon the
+//   player HOLDS fills it the same way, uncalled (the user, 2026-12-31; routes.ts quotedOf).
 // - The hidden CHORUS is heard in the book once the line's last verse is filled whole, as the summon sings it (withChorus).
 // The title is the user's to choose (T-600); THE FULL BOOK, its code and its riddle, are the user's and are not here.
 // Every word DRAFT.
@@ -57,7 +58,7 @@ function linesOf(): string[][] {
 }
 const LINES = linesOf();
 
-/** How much of each form's verse summoning has filled: the most any summon has sung of it. */
+/** How much of each form's verse is filled: the most any daemon that came, or is held, has known of it. */
 export function filledOf(summoned: Summoned[]): Map<string, number> {
   const out = new Map<string, number>();
   for (const s of summoned) {

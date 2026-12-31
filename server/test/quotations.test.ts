@@ -1,5 +1,5 @@
-// C-489, C-491: THE BOOK OF QUOTATIONS, as far as summoning has filled it -- a section a type, each line's forms in order,
-// each form's verse filled as far as a summon sang it. On synthetic saves only.
+// C-489, C-491: THE BOOK OF QUOTATIONS, as far as summoning and the daemons held have filled it -- a section a type, each
+// line's forms in order, each form's verse filled as far as it was sung or is known. On synthetic saves only.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AddressInfo } from "node:net";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -14,7 +14,7 @@ import { buildSave } from "./build_save.js";
 import { expFor } from "../src/game/save/growth.js";
 import speciesJson from "../data/species.json" with { type: "json" };
 
-const ROVERCUB = 1, ROVERSEER = 2, ROVERBYTE = 3;
+const ROVERCUB = 1, ROVERSEER = 2, ROVERBYTE = 3, CAREMUSAI = 134;
 const lineEnding = (book: ReturnType<typeof quotationsBook>, sp: number): BookLine | undefined =>
   book.sections.flatMap((s) => s.lines).find((l) => l.forms[l.forms.length - 1].species === sp);
 
@@ -79,7 +79,10 @@ describe("the book's pages (library/quotations.ts)", () => {
 describe("the book through the API (GET /api/quotations)", () => {
   const OLD = { personality: 0x22345678, otId: 0x00ab1234, species: 1, nickname: "OLD", level: 30,
                 exp: expFor((speciesJson as Record<string, any>)["1"].growth ?? 0, 30) };
-  const save = syncSave(buildSave({ player: "ROVER", trainerId: 0x00ab1234, slots: [{ counter: 1, party: [OLD] }, { counter: 2, party: [OLD] }] }),
+  // CARE has just changed form: its own verse is only begun, its first form's was learned whole
+  const CARE = { personality: 0x32345679, otId: 0x00ab1234, species: CAREMUSAI, nickname: "CARE", level: 25,
+                 exp: expFor((speciesJson as Record<string, any>)[String(CAREMUSAI)].growth ?? 0, 25) };
+  const save = syncSave(buildSave({ player: "ROVER", trainerId: 0x00ab1234, slots: [{ counter: 1, party: [OLD, CARE] }, { counter: 2, party: [OLD, CARE] }] }),
                         { link: false, met: { seen: [ROVERCUB, ROVERSEER], friendship: 0 } }).save;
   const path = join(mkdtempSync(join(tmpdir(), "quotations-")), "copy.sav");
   writeFileSync(path, save);
@@ -93,13 +96,28 @@ describe("the book through the API (GET /api/quotations)", () => {
   const post = (b: unknown) => fetch(base + "/api/play/summoned", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
   const book = () => fetch(base + "/api/quotations").then((r) => r.json());
 
-  it("is blank at first, and fills as daemons come to their song in PLAY FREELY", async () => {
-    expect((await book()).heard).toBe(0);
-    await post({ species: ROVERCUB });                                         // OLD knows its verse whole
+  it("holds the daemons owned before any is called: each as far as it knows its verse, its earlier forms whole", async () => {
+    const b = await book(), rover = lineEnding(b, ROVERBYTE)!, care = lineEnding(b, CAREMUSAI)!;   // the user, 2026-12-31
+    expect(rover.forms.map((f) => [f.heard, f.share])).toEqual([[true, 1], [false, 0], [false, 0]]);   // OLD knows its verse whole
+    expect(care.forms[0]).toMatchObject({ name: "MUSAI", heard: true, share: 1 });
+    expect(care.forms[1].heard).toBe(true);
+    expect(care.forms[1].share).toBeGreaterThan(0);
+    expect(care.forms[1].share).toBeLessThan(1);
+    expect(care.chorus).toBe(false);
+    expect([b.heard, b.whole]).toEqual([3, 2]);
+  });
+  it("still fills as daemons not owned come to their song in PLAY FREELY", async () => {
     await post({ species: ROVERSEER });                                        // seen, not held: knows none of its own
     const b = await book(), rover = lineEnding(b, ROVERBYTE)!;
     expect(rover.forms.map((f) => [f.heard, f.share])).toEqual([[true, 1], [true, 0], [false, 0]]);
-    expect([b.heard, b.whole]).toEqual([2, 1]);
+    expect([b.heard, b.whole]).toEqual([4, 2]);
+  });
+  it("opens blank where there is no save", async () => {
+    const bare = makeServer({ ...DEFAULTS, database: ":memory:", savePath: join(tmpdir(), "no-such-folder", "none.sav") });
+    await new Promise<void>((r) => bare.listen(0, "127.0.0.1", () => r()));
+    const r = await fetch(`http://127.0.0.1:${(bare.address() as AddressInfo).port}/api/quotations`), b = await r.json();
+    bare.close();
+    expect([r.status, b.heard, b.whole]).toEqual([200, 0, 0]);
   });
   it("opens whole as a bench check", async () => {
     const b = await fetch(base + "/api/quotations?preview=1").then((r) => r.json());

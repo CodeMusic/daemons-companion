@@ -9,7 +9,8 @@
 //
 // T-600's layout: a section a type, opening on its key -- the scale on its staff, the sharps and flats in their colours,
 // the key's colours named -- and its style of quotation; then each line heard, by INDEX number. A form's quote shows as
-// far as a summon has sung it (server/src/library/quotations.ts), scrambled beyond, as the summon draws it (Summoned.tsx).
+// far as a summon has sung it, or as a daemon held knows it (the user, 2026-12-31; server/src/library/quotations.ts),
+// scrambled beyond, as the summon draws it (Summoned.tsx).
 // THE WHOLE SONG sings with its quotes as lyrics (T-614; the user, 2026-12-01 and 12-05: each daemon's own voice, singing):
 // every verse the player has heard whole is SUNG by its own daemon, the chorus by the line's last, as the hub's singing
 // door makes them (C-710, GET /api/sung?line=1). Where no singer can be reached -- a phone hosting alone, away from home,
@@ -34,8 +35,8 @@ import { Action, Art, Card, Eyebrow, Small } from "../../shared/ui/ui";
 
 const WORDS = {   // DRAFT, every one
   title: "THE BOOK OF QUOTATIONS",
-  about: "Every daemon that comes to its song in PLAY FREELY writes its quotation here, as far as it sang it. Where it did not know its verse yet, the words are still static.",
-  none: "No daemon of this type has come to its song yet. Play one's hook in PLAY FREELY, in its key.",
+  about: "Every daemon you hold writes its quotation here, as far as it knows its verse, and so does any that comes to its song in PLAY FREELY. Where a verse is not known yet, the words are still static.",
+  none: "You hold no daemon of this type yet, and none has come to its song. Play one's hook in PLAY FREELY, in its key.",
   notYet: "NOT YET SUMMONED",
   entry: "its INDEX entry stands in until its quotation is set to its verse",
   placeholder: "placeholder words until its quotation is set to its verse",

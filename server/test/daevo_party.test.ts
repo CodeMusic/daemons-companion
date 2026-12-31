@@ -1,10 +1,12 @@
 // C-860: the TV's party -- up to six daemons, one leading, and never one that a handheld carries too.
+import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { PARTY_MOST, partyAdd, partyClear, partyHolding, partyLead, partyOf, partyRemove, partyShown } from "../src/daevo/party.js";
 import { addTv, forgetTv, isTv, tvOfKey, tvs } from "../src/daevo/tvs.js";
 import { assign, carriedFor, carrying, carryView } from "../src/damagotchi/carry.js";
 import { swap } from "../src/devices/household.js";
 import { Store } from "../src/shared/db.js";
+import { Store as StoreOn } from "../src/shared/store.js";
 
 const fresh = () => new Store(":memory:");
 const A = 101, B = 102, C = 103;
@@ -159,6 +161,14 @@ describe("forgetting a TV", () => {
 
   it("still has the TVs' table after the write that first asked for it failed", () => {
     const s = fresh();
+    expect(() => s.together(() => { isTv(s, "tv-1"); throw new Error("disk"); })).toThrow("disk");
+    expect(isTv(s, "tv-1")).toBe(false);
+  });
+
+  // the phone's wrapper (app/platform/local.ts) and older Node have no isTransaction to ask
+  it("keeps the TVs' table where the database cannot say whether it is in a transaction", () => {
+    const d = new DatabaseSync(":memory:");
+    const s = new StoreOn({ exec: (sql) => d.exec(sql), prepare: (sql) => d.prepare(sql) as any });
     expect(() => s.together(() => { isTv(s, "tv-1"); throw new Error("disk"); })).toThrow("disk");
     expect(isTv(s, "tv-1")).toBe(false);
   });

@@ -2867,7 +2867,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (validDeviceId(deviceId) && (robot || path.startsWith("/api/device/") || path.startsWith("/api/ai/")) &&
           (asked || relayed || !isLoopback(req.socket.remoteAddress))) devices.seen(deviceId, via);
       // C-470: and USED -- it asked for something -- for YOUR daemon (carry.ts yoursOf), the device in your hand first
-      if (req.method === "POST" && !tv && validDeviceId(deviceId) && (asked || relayed || phone || !isLoopback(req.socket.remoteAddress)))
+      // C-860: not by pairing, nor DAEVO without a key that holds: a TV recorded so would be refused when it pairs
+      const unnamed = path === "/api/pair" || (path.startsWith("/api/daevo/") && !phone && !board);
+      if (req.method === "POST" && !tv && !unnamed && validDeviceId(deviceId) && (asked || relayed || phone || !isLoopback(req.socket.remoteAddress)))
         devices.used(deviceId);
       // the user, 2026-11-16: four rows read "This phone's widget". A widget's id is the paired phone's own (the app adds
       // it to every request it makes for itself, never one it carries for a board): kept beside the phone's name.

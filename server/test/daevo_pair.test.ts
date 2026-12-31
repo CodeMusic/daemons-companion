@@ -94,6 +94,43 @@ describe("a TV's key on the hub", () => {
     expect(tvOfKey(store, next)).toEqual({ device: "tv-9", name: "Loft" });
   });
 
+  // from the home network, saying which device it is -- as a TV does, and as loopback tests never showed
+  async function fromHome<T>(work: () => Promise<T>): Promise<T> {
+    const lan = (req: import("node:http").IncomingMessage) => { Object.defineProperty(req.socket, "remoteAddress", { value: "192.168.1.50", configurable: true }); };
+    server.prependListener("request", lan);
+    try { return await work(); } finally { server.off("request", lan); }
+  }
+  const says = (device: string) => ({ "x-device": device, connection: "close" });
+  const pairAs = async (device: string, b: object) => {
+    const code = await newCode();
+    return fromHome(() => call("POST", "/api/pair", null, { code, name: "Den", device, ...b }, says(device)));
+  };
+  const listed = () => new Devices(store).list().map((d) => d.id);
+
+  it("pairs a TV that says which device it is, and does not list it among the devices", async () => {
+    expect((await pairAs("tv-20", { only: "tv" })).status).toBe(200);
+    expect(listed()).not.toContain("tv-20");
+  });
+
+  it("pairs again a forgotten TV that went on asking with its old key", async () => {
+    const old = (await pairAs("tv-21", { only: "tv" })).body.token as string;
+    expect((await call("POST", "/api/daevo/tvs/forget", PHONE, { device: "tv-21" })).status).toBe(200);
+    expect((await fromHome(() => call("POST", "/api/daevo/party", old, { op: "add", personality: 1 }, says("tv-21")))).status).toBe(403);
+    expect(listed()).not.toContain("tv-21");
+    expect((await pairAs("tv-21", { only: "tv" })).status).toBe(200);
+  });
+
+  it("still refuses a TV a handheld's id, from the home network too", async () => {
+    new Devices(store).seen("watch-22", "wifi");
+    expect((await pairAs("watch-22", { only: "tv" })).status).toBe(400);
+    expect(isTv(store, "watch-22")).toBe(false);
+  });
+
+  it("still lists a body among the devices as it pairs", async () => {
+    expect((await pairAs("pidog-23", { only: "body" })).status).toBe(200);
+    expect(listed()).toContain("pidog-23");
+  });
+
   it("opens only DAEVO", async () => {
     const tv = await pairTv("tv-2");
     expect((await call("GET", "/api/daevo/party", tv)).status).toBe(200);

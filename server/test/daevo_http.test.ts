@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeServer } from "../src/api.js";
@@ -17,7 +17,9 @@ const SIX = [1, 2, 3, 4, 5, 6].map((n) => ({ personality: 100 + n, otId: 0x00ab1
 const SEVENTH = { ...SIX[0], personality: 107, nickname: "D7" };
 const saveOf = (party: typeof SIX) => buildSave({ player: "ROVER", trainerId: 0x00ab1234, slots: [{ counter: 1, party }, { counter: 2, party }], boxes: [SEVENTH] });
 const save = saveOf(SIX);
-const path = join(mkdtempSync(join(tmpdir(), "daevo-")), "copy.sav");
+const made: string[] = [];
+const scratch = (name: string) => { const dir = mkdtempSync(join(tmpdir(), name)); made.push(dir); return dir; };
+const path = join(scratch("daevo-"), "copy.sav");
 writeFileSync(path, save);
 
 const store = new Store(":memory:");
@@ -46,12 +48,15 @@ beforeAll(async () => {
   store.addPhone(PHONE, "Ada's phone");
   store.addPhone(TABLET, "Ada's tablet");
   store.addPhone(OTHER, "Bea's phone");
-  new Hoard(store, mkdtempSync(join(tmpdir(), "daevo-hoard-"))).setPerson(Hoard.keyOf(TABLET), ADA, "Ada");
+  new Hoard(store, scratch("daevo-hoard-")).setPerson(Hoard.keyOf(TABLET), ADA, "Ada");
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
   hub = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   tv = await pairTv("tv-1");
 });
-afterAll(() => { server.close(); });
+afterAll(() => {
+  server.close();
+  for (const dir of made) rmSync(dir, { recursive: true, force: true });
+});
 
 describe("the party's routes", () => {
   it("GET answers the TV's party and how many it holds", async () => {
@@ -72,6 +77,16 @@ describe("the party's routes", () => {
     }
     expect(await call("POST", "/api/daevo/party", tv, { op: "swap", personality: 101 })).toEqual({ status: 400, body: { error: "op" } });
     expect(partyOf(store, "tv-1").daemons).toEqual([101]);
+  });
+
+  it("takes an op only as a string, and moves nothing otherwise", async () => {
+    assign(store, "watch-3", 999);
+    const before = partyOf(store, "tv-1");
+    for (const op of [["add"], ["remove"], ["lead"], 1, null, undefined, "toString"]) {
+      expect(await call("POST", "/api/daevo/party", tv, { op, personality: 999 })).toEqual({ status: 400, body: { error: "op" } });
+    }
+    expect(partyOf(store, "tv-1")).toEqual(before);
+    expect(carrying(store)["watch-3"]).toBe(999);
   });
 
   it("a phone sends a daemon to the TV", async () => {
@@ -176,7 +191,7 @@ describe("who is watching, and ratings", () => {
   });
 
   it("refuses to watch with someone the hub does not know", async () => {
-    for (const members of [[ADA, Hoard.keyOf(TABLET)], ["k000000000000"], "everyone", 3, undefined]) {
+    for (const members of [[ADA, Hoard.keyOf(TABLET)], ["k000000000000"], [[ADA]], "everyone", 3, undefined]) {
       expect(await call("POST", "/api/daevo/watching", tv, { members })).toEqual({ status: 400, body: { error: "unknown member" } });
     }
     expect((await call("GET", "/api/daevo/members", tv)).body.watching).toEqual([ADA]);
@@ -200,6 +215,10 @@ describe("who is watching, and ratings", () => {
     await no({ member: "k000000000000" }, "unknown member");
     await no({ title: "" }, "title");
     await no({ by: "101" }, "by");
+    await no({ by: [101] }, "by");
+    await no({ step: [1] }, "step");
+    await no({ member: [ADA] }, "unknown member");
+    await no({ title: ["Dune"] }, "title");
     expect((await call("GET", `/api/daevo/ratings?member=${ADA}`, tv)).body).toEqual(before);
   });
 });
@@ -227,7 +246,7 @@ describe("the household's TVs", () => {
   });
 
   it("refuses to forget a TV it does not know", async () => {
-    for (const device of ["tv-nope", undefined, 7]) {
+    for (const device of ["tv-nope", undefined, 7, ["tv-1"]]) {
       expect(await call("POST", "/api/daevo/tvs/forget", PHONE, { device })).toEqual({ status: 404, body: { error: "not here" } });
     }
   });

@@ -62,7 +62,7 @@ export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerRespon
       if (path === "/api/daevo/party") {
         const p = b?.personality;
         if (!Number.isInteger(p) || p < 0 || p > 0xffffffff) return no(400, "personality");
-        if (!Object.hasOwn(OPS, b.op)) return no(400, "op");
+        if (typeof b.op !== "string" || !Object.hasOwn(OPS, b.op)) return no(400, "op");
         if (b.op === "add" && !away?.includes(p)) return no(409, "home");
         send(res, 200, { party: OPS[b.op as keyof typeof OPS](D.store, tv, p, stillAway) }); return true;
       }

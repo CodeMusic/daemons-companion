@@ -50,7 +50,7 @@ export class SleepTracks {
   idle(): Promise<unknown> { return Promise.all([this.busy, ...this.making]).catch(() => {}); }
   constructor(readonly dir: string, private door: () => SleepDoor | null,
               private wait = (ms: number) => new Promise((r) => setTimeout(r, ms)), private pollMs = 5000,
-              private lanes: Lanes | null = null) {
+              private lanes: Lanes | null = null, readonly keep = KEEP) {
     mkdirSync(dir, { recursive: true });
     try { this.tracks = JSON.parse(readFileSync(join(dir, "tracks.json"), "utf8")); } catch { this.tracks = []; }
     // a piece left making when the server stopped: wait on its job again (a deploy restarts the hub often); one never
@@ -204,8 +204,8 @@ export class SleepTracks {
     Object.assign(t, { state: "ready", made: new Date().toISOString(),
                        bytes: { phone: size("phone.m4a"), watch: size("watch.wav"), watchAdpcm: size("watch-adpcm.wav") } });
     delete t.error; delete t.job;
-    // keep the newest KEEP of this daemon's
-    for (const old of this.list(t.species).filter((x) => x.state === "ready").slice(KEEP)) this.drop(old);
+    // keep the newest `keep` of this daemon's
+    for (const old of this.list(t.species).filter((x) => x.state === "ready").slice(this.keep)) this.drop(old);
     this.save();
     try { this.ready?.(t); } catch { /* its cover is painted when next listed */ }
   }

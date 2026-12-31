@@ -21,8 +21,8 @@ describe("ambient sets", () => {
     lanes.setLoaded("day");
     const sets = new AmbientSets(dir, door, lanes, async () => {}, 1);
     const mid = new Date(2026, 11, 15, 12);
-    expect(sets.ensure("CONTENT", mid)).toBe(6);              // December's autumn and winter sets
-    expect(sets.ensure("CONTENT", mid)).toBe(0);
+    expect(sets.ensure("CONTENT", mid, 10)).toBe(6);          // December's autumn and winter sets
+    expect(sets.ensure("CONTENT", mid, 10)).toBe(0);
     expect(lanes.state("night").waiting).toBe(6);
     expect(sets.making()).toBe(6);
     expect(sets.current("CONTENT", mid)).toBeNull();
@@ -61,5 +61,14 @@ describe("ambient sets", () => {
     expect(sets.regrow(12, "soundscape")).toBe(1);             // one part only
     expect(sets.shelf.list().filter((t) => t.key.startsWith("amb-winter-m12-")).map((t) => t.key).sort())
       .toEqual(["amb-winter-m12-bed", "amb-winter-m12-hush"]);
+  });
+  it("grow a whole year ahead, and keep all of it", () => {
+    vi.stubGlobal("fetch", (async () => new Response(JSON.stringify({ job: "j" }))) as unknown as typeof fetch);
+    const lanes = new Lanes(); lanes.setLoaded("day");
+    const sets = new AmbientSets(mkdtempSync(join(tmpdir(), "amb-")), door, lanes, async () => {}, 1);
+    expect(sets.ensure("CONTENT", new Date(2026, 11, 31, 12))).toBe(48);   // sixteen sets: four months hold two seasons
+    expect(new Set(sets.shelf.list().map((t) => t.key.replace(/-(bed|soundscape|hush)$/, ""))).size).toBe(16);
+    expect(sets.ensure("CONTENT", new Date(2026, 11, 31, 12))).toBe(0);
+    expect(sets.shelf.keep).toBe(Infinity);
   });
 });

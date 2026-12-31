@@ -1,6 +1,6 @@
 // BRAIN: none -- the hub's ambient sets, kept on a sleep shelf of their own
 // C-849: every (season, month) set the coming days need is grown through twilight ahead of time (psyche/ambient.ts
-// names them); a piece is a sleep piece in all but its words, so it is made, kept, served and survives a restart as one.
+// names them), a year ahead, so a year's sets (sixteen, a season turning in four months) are all kept; a piece is a sleep piece in all but its words, so it is made, kept, served and survives a restart as one.
 import { SleepTracks, type SleepDoor, type SleepFile } from "./sleeptracks.js";
 import type { Lanes } from "./musicsets.js";
 import { AMBIENT_PARTS, ambientRecipe, setFor, setsAhead, type AmbientPart, type SetName } from "../psyche/ambient.js";
@@ -13,12 +13,12 @@ export class AmbientSets {
   readonly shelf: SleepTracks;
   constructor(dir: string, door: () => SleepDoor | null, lanes: Lanes,
               wait?: (ms: number) => Promise<unknown>, pollMs?: number) {
-    this.shelf = new SleepTracks(dir, door, wait, pollMs, lanes);
+    this.shelf = new SleepTracks(dir, door, wait, pollMs, lanes, Infinity);   // bounded by its keys, never let go by age
   }
-  // asks, through twilight, every piece the coming days need and the shelf has not got; how many it asked
-  ensure(edition: Edition, now = new Date()): number {
+  // asks, through twilight, every piece the coming year needs and the shelf has not got, nearest first; how many
+  ensure(edition: Edition, now = new Date(), days = 366): number {
     let asked = 0;
-    for (const s of setsAhead(edition, now))
+    for (const s of setsAhead(edition, now, days))
       for (const part of AMBIENT_PARTS) {
         const r = ambientRecipe(s.season, s.month, part);
         if (this.shelf.list().some((t) => t.key === r.key && t.state !== "failed")) continue;

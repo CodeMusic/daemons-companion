@@ -1,0 +1,86 @@
+// BRAIN: none -- storage: DAEVO's requests, answered on the hub
+// The hub's only: never imported by core.ts, routes.ts, carry.ts, party.ts or tvs.ts (those reach the phone's bundle).
+// C-860: a TV asks for itself; a paired phone, or the hub's own machine, names the TV with ?tv=.
+//
+//   /api/daevo/party            the TV's party; POST {op: add | remove | lead, personality}
+//   /api/daevo/members          the household's people, and who is watching the TV
+//   /api/daevo/watching         POST {members}
+//   /api/daevo/rate             POST {member, title, step, by?}
+//   /api/daevo/ratings?member=  their latest rating of each title
+//   /api/daevo/tvs              a paired phone's only: the TVs, and POST /api/daevo/tvs/forget {device}
+//
+// Every word a person reads is DRAFT.
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { Ctx } from "../hoard/http.js";
+import type { Store } from "../shared/store.js";
+import { PARTY_MOST, partyAdd, partyClear, partyLead, partyOf, partyRemove, type Party } from "./party.js";
+import type { Taste } from "./taste.js";
+import { forgetTv, isTv, tvs } from "./tvs.js";
+
+export const isDaevoApi = (path: string) => path.startsWith("/api/daevo/");
+export type Daevo = {
+  store: Store; taste: Taste; members: () => { key: string; name: string }[];
+  away: () => number[];          // the personalities of the daemons away now
+  tv: string | null;             // the device id of the TV whose key asks
+};
+
+const OPS = { add: partyAdd, remove: partyRemove, lead: partyLead };
+/** what each thing party.ts and taste.ts throw answers */
+const REFUSALS: Record<string, number> = { "full": 409, "not here": 404, "step": 400, "unknown member": 400, "title": 400 };
+
+/** DAEVO's requests. true: answered */
+export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerResponse, c: Ctx): Promise<boolean> {
+  if (!isDaevoApi(c.path)) return false;
+  const { method, path, url, send } = c;
+  const no = (status: number, error: string) => { send(res, status, { error }); return true; };
+  try {
+    if (!D.tv && !c.who) return no(403, "DAEVO is the household's: pair this device first");   // DRAFT
+    const named = url.searchParams.get("tv");
+    if (D.tv && named !== null && named !== D.tv) return no(403, "tv");
+    const tv = D.tv ?? named ?? "";
+    const known = (m: string) => D.members().some((x) => x.key === m);
+    if (path === "/api/daevo/tvs" || path === "/api/daevo/tvs/forget") {
+      if (D.tv || !c.key) return no(403, "only a paired phone sees the household's TVs");   // DRAFT
+      if (method === "GET" && path === "/api/daevo/tvs") { send(res, 200, { tvs: tvs(D.store) }); return true; }
+      if (method === "POST" && path === "/api/daevo/tvs/forget") {
+        const device = (await c.body(req))?.device;
+        if (typeof device !== "string" || !isTv(D.store, device)) return no(404, "not here");
+        D.store.together(() => { forgetTv(D.store, device); partyClear(D.store, device); D.taste.forget(device); });
+        send(res, 200, { ok: true }); return true;
+      }
+    }
+    if ((path === "/api/daevo/party" || path === "/api/daevo/watching") && !D.tv && !isTv(D.store, tv)) return no(400, "tv");
+
+    if (method === "GET" && path === "/api/daevo/party") { send(res, 200, { party: stillAway(partyOf(D.store, tv), D.away()), most: PARTY_MOST }); return true; }
+    if (method === "GET" && path === "/api/daevo/members") { send(res, 200, { members: D.members(), watching: D.taste.watching(tv) }); return true; }
+    if (method === "GET" && path === "/api/daevo/ratings") { send(res, 200, { ratings: D.taste.ratings(url.searchParams.get("member") ?? "") }); return true; }
+    if (method === "POST") {
+      const b = await c.body(req);
+      if (path === "/api/daevo/party") {
+        const p = b?.personality;
+        if (!Number.isInteger(p) || p < 0 || p > 0xffffffff) return no(400, "personality");
+        if (!Object.hasOwn(OPS, b.op)) return no(400, "op");
+        send(res, 200, { party: OPS[b.op as keyof typeof OPS](D.store, tv, p) }); return true;
+      }
+      if (path === "/api/daevo/watching") {
+        if (!Array.isArray(b?.members)) return no(400, "unknown member");
+        send(res, 200, { watching: D.taste.setWatching(tv, b.members, known) }); return true;
+      }
+      if (path === "/api/daevo/rate") {
+        const by = b?.by ?? null;
+        if (by !== null && !Number.isInteger(by)) return no(400, "by");
+        send(res, 200, { rating: D.taste.rate(b?.member, b?.title, b?.step, by, known) }); return true;
+      }
+    }
+    return no(404, "not found");
+  } catch (e) {
+    const { message, status } = e as Error & { status?: number };
+    return no(status ?? REFUSALS[message] ?? 500, message);
+  }
+}
+
+/** a daemon that came home is not shown; the stored party is left as it is */
+function stillAway(party: Party, away: number[]): Party {
+  const daemons = party.daemons.filter((p) => away.includes(p));
+  return { lead: party.lead !== null && daemons.includes(party.lead) ? party.lead : daemons[0] ?? null, daemons };
+}

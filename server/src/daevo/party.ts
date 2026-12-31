@@ -45,6 +45,12 @@ export function takeFromParty(store: Store, tv: string, personality: number): Pa
   return keep(store, tv, { lead, daemons });
 }
 
+/** the TV's whole party goes; its daemons are then in no device */
+export function partyClear(store: Store, tv: string): void {
+  const { [tv]: _gone, ...rest } = all(store);
+  store.setSetting(KEY, JSON.stringify(rest));
+}
+
 export function partyRemove(store: Store, tv: string, personality: number): Party {
   return store.together(() => takeFromParty(store, tv, personality));
 }

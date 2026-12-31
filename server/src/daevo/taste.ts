@@ -37,6 +37,9 @@ export class Taste {
     return each;
   }
 
+  /** the TV is gone; every rating stays, being the member's */
+  forget(tv: string): void { this.store.db.prepare("DELETE FROM daevo_watching WHERE tv = ?").run(tv); }
+
   rate(member: string, title: string, step: number, by: number | null, known: (m: string) => boolean): Rating {
     if (!Number.isInteger(step) || step < -3 || step > 3) throw new Error("step");
     if (!known(member)) throw new Error("unknown member");

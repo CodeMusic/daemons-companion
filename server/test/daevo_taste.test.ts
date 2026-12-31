@@ -84,3 +84,13 @@ describe("who is watching", () => {
     expect(taste.watching("tv-1")).toEqual(["ash"]);
   });
 });
+
+describe("forgetting a TV", () => {
+  it("drops that TV's watching list alone", () => {
+    const taste = new Taste(new Store(":memory:"));
+    taste.setWatching("tv-1", ["ash"], known); taste.setWatching("tv-2", ["bo"], known);
+    taste.forget("tv-1");
+    expect(taste.watching("tv-1")).toEqual([]);
+    expect(taste.watching("tv-2")).toEqual(["bo"]);
+  });
+});

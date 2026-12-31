@@ -20,6 +20,14 @@ export function tvOfKey(store: Store, token: string): { device: string; name: st
   const r = db(store).prepare("SELECT device, name FROM daevo_tvs WHERE token = ?").get(token) as { device: string; name: string } | undefined;
   return r ? { device: r.device, name: r.name } : null;
 }
+export function tvs(store: Store): { device: string; name: string; added: number }[] {
+  const rows = db(store).prepare("SELECT device, name, added FROM daevo_tvs ORDER BY added, device").all() as { device: string; name: string; added: number }[];
+  return rows.map((r) => ({ ...r }));
+}
+/** its key opens nothing after this; its party and watching list are party.ts's and taste.ts's to drop */
+export function forgetTv(store: Store, device: string): void {
+  db(store).prepare("DELETE FROM daevo_tvs WHERE device = ?").run(device);
+}
 export function isTv(store: Store, device: string): boolean {
   return db(store).prepare("SELECT 1 FROM daevo_tvs WHERE device = ?").get(device) !== undefined;
 }

@@ -1,7 +1,7 @@
 // C-860: the TV's party -- up to six daemons, one leading, and never one that a handheld carries too.
 import { describe, expect, it } from "vitest";
-import { PARTY_MOST, partyAdd, partyHolding, partyLead, partyOf, partyRemove } from "../src/daevo/party.js";
-import { addTv } from "../src/daevo/tvs.js";
+import { PARTY_MOST, partyAdd, partyClear, partyHolding, partyLead, partyOf, partyRemove } from "../src/daevo/party.js";
+import { addTv, forgetTv, isTv, tvOfKey, tvs } from "../src/daevo/tvs.js";
 import { assign, carriedFor, carrying, carryView } from "../src/damagotchi/carry.js";
 import { swap } from "../src/devices/household.js";
 import { Store } from "../src/shared/db.js";
@@ -135,5 +135,27 @@ describe("the TV's party", () => {
     failAt(s, "daevo.party");
     expect(() => partyAdd(s, "tv-1", A)).toThrow("disk");
     expect(carrying(s)).toEqual({ "watch-1": A });
+  });
+});
+
+describe("forgetting a TV", () => {
+  it("lists the TVs, and forgets one TV's key alone", () => {
+    const s = fresh();
+    addTv(s, "key-one", "tv-1", "Den"); addTv(s, "key-two", "tv-2", "Loft");
+    expect(tvs(s).map((t) => [t.device, t.name])).toEqual([["tv-1", "Den"], ["tv-2", "Loft"]]);
+    forgetTv(s, "tv-1");
+    expect(isTv(s, "tv-1")).toBe(false);
+    expect(tvOfKey(s, "key-one")).toBeNull();
+    expect(tvs(s).map((t) => t.device)).toEqual(["tv-2"]);
+  });
+
+  it("clears one TV's party, leaving its daemons unplaced", () => {
+    const s = fresh();
+    partyAdd(s, "tv-1", A); partyAdd(s, "tv-2", B);
+    partyClear(s, "tv-1");
+    expect(partyOf(s, "tv-1")).toEqual({ lead: null, daemons: [] });
+    expect(partyHolding(s, A)).toBeNull();
+    expect(partyOf(s, "tv-2").daemons).toEqual([B]);
+    expect(carryView(s, away).unplaced).toEqual([away[0]]);
   });
 });

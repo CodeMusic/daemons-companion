@@ -131,6 +131,8 @@ import { People } from "./hoard/people.js";                 // C-577: the faces 
 import { Friends } from "./aether/friends.js";                // C-644: THE AETHER's FRIENDS, by invite code
 import { aetherApi, isAetherApi } from "./aether/http.js";     // C-673: THE AETHER's requests
 import { DAEVO_DOOR, addTv, isTv, tvOfKey } from "./daevo/tvs.js";     // C-860: a TV's own key
+import { daevoApi, isDaevoApi } from "./daevo/http.js";          // C-860: DAEVO's requests
+import { Taste } from "./daevo/taste.js";
 import { FRIEND_HEADER, FriendSignIn, friendSiteApi, isAetherFriend } from "./aether/friendsite.js";   // C-613: a friend from outside, on THE AETHER's site
 import { pickSeer, seeImage } from "./machine/seeing.js";    // C-577: a picture shown to the house's own model
 import { musicPiece } from "./machine/musicdoor.js";         // C-604: one piece from the music door
@@ -1407,6 +1409,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const forgetHoard = () => { try { rmSync(dirname(hoardDir), { recursive: true, force: true }); } catch { /* gone already */ } };
   if (cfg.database === ":memory:") process.once("exit", forgetHoard);
   const HOARD = new Hoard(store, hoardDir);
+  const DAEVO = { store, taste: new Taste(store), members: () => HOARD.members() };   // C-860
   const SIGNIN = new SignIn(store, HOARD);   // C-648: its site's members and their passkeys
   const FRIENDS = new Friends(store);        // C-644: THE AETHER's FRIENDS -- a file shared with NAMED FRIENDS asks it who they are
   HOARD.friendsOf = (person) => FRIENDS.idsOf(person);
@@ -2998,7 +3001,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       if (isHoardEngine(path)) { await hoardEngine(HOARD, req, res, hoardCtx(), SIGNIN); return; }   // C-600: THE ENGINE ROOM's HOARD
       if (isHoardApi(path)) { await hoardApi(HOARD, req, res, hoardCtx(), MAKINGS, PEOPLE); return; }   // C-598: the household's files; C-605: its makings
-      if (req.method === "GET" && path === "/api/daevo/party") return send(res, 200, { party: [] });   // C-860: a stub until DAEVO's routes
+      if (isDaevoApi(path)) {                                           // C-860: DAEVO -- the TV's party and taste
+        await daevoApi({ ...DAEVO, tv, away: () => awayNow(ecfg).map((d) => d.personality) }, req, res, hoardCtx()); return;
+      }
       if (isAetherApi(path)) {                                          // C-673: THE AETHER -- C-644 its FRIENDS
         await aetherApi({ friends: FRIENDS, store, keeper: (w) => HOARD.keeper(w) !== null, find: () => {   // C-642: FIND MY DAEMON's inputs
           const away = awayNow(ecfg), { byDevice } = carryView(store, away);

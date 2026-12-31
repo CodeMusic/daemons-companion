@@ -1,0 +1,56 @@
+// C-290: this file runs on the phone too (C-111) -- the app imports it, directly or through another file -- so keep it free of Node-only APIs (node:*, fs).
+// BRAIN: none -- storage and rules: the party of daemons each TV holds
+// The hub's only: never imported by core.ts or routes.ts.
+// C-860: a TV holds up to six daemons, one of them leading. A daemon is in one party or on one device, never both.
+import { assign, carrying } from "../damagotchi/carry.js";
+import type { Store } from "../shared/store.js";
+
+export const PARTY_MOST = 6;
+/** personalities, in the order they came */
+export type Party = { lead: string | null; daemons: string[] };
+
+const KEY = "daevo.party";
+function all(store: Store): Record<string, Party> {
+  try { return JSON.parse(store.getSetting(KEY) ?? "{}"); } catch { return {}; }
+}
+function keep(store: Store, tv: string, party: Party): Party {
+  store.setSetting(KEY, JSON.stringify({ ...all(store), [tv]: party }));
+  return party;
+}
+
+export function partyOf(store: Store, tv: string): Party { return all(store)[tv] ?? { lead: null, daemons: [] }; }
+/** the TV that has it */
+export function partyHolding(store: Store, personality: string): string | null {
+  return Object.entries(all(store)).find(([, p]) => p.daemons.includes(personality))?.[0] ?? null;
+}
+
+export function partyAdd(store: Store, tv: string, personality: string): Party {
+  const party = partyOf(store, tv);
+  if (party.daemons.includes(personality)) return party;
+  if (party.daemons.length >= PARTY_MOST) throw new Error("full");
+  const other = partyHolding(store, personality);
+  if (other) partyRemove(store, other, personality);
+  return store.together(() => {
+    for (const [device, p] of Object.entries(carrying(store))) if (String(p) === personality) assign(store, device, null);
+    return keep(store, tv, { lead: party.lead ?? personality, daemons: [...party.daemons, personality] });
+  });
+}
+
+/** when the lead goes, the next in order leads */
+export function partyRemove(store: Store, tv: string, personality: string): Party {
+  return store.together(() => {
+    const party = partyOf(store, tv), at = party.daemons.indexOf(personality);
+    if (at < 0) return party;
+    const daemons = party.daemons.filter((p) => p !== personality);
+    const lead = party.lead === personality ? daemons[at % daemons.length] ?? null : party.lead;
+    return keep(store, tv, { lead, daemons });
+  });
+}
+
+export function partyLead(store: Store, tv: string, personality: string): Party {
+  return store.together(() => {
+    const party = partyOf(store, tv);
+    if (!party.daemons.includes(personality)) throw new Error("not here");
+    return keep(store, tv, { ...party, lead: personality });
+  });
+}

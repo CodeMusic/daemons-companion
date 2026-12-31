@@ -1,0 +1,85 @@
+// C-860: the TV's party -- up to six daemons, one leading, and never one that a handheld carries too.
+import { describe, expect, it } from "vitest";
+import { PARTY_MOST, partyAdd, partyHolding, partyLead, partyOf, partyRemove } from "../src/daevo/party.js";
+import { addTv } from "../src/daevo/tvs.js";
+import { assign, carriedFor } from "../src/damagotchi/carry.js";
+import { Store } from "../src/shared/db.js";
+
+const fresh = () => new Store(":memory:");
+// a party names a daemon by its personality, written out; carry.ts keeps the number
+const A = "101", B = "102", C = "103";
+const away = [{ personality: 101 }, { personality: 102 }];
+
+describe("the TV's party", () => {
+  it("the first daemon leads", () => {
+    const s = fresh();
+    expect(partyOf(s, "tv-1")).toEqual({ lead: null, daemons: [] });
+    expect(partyAdd(s, "tv-1", A)).toEqual({ lead: A, daemons: [A] });
+    expect(partyHolding(s, A)).toBe("tv-1");
+    expect(partyHolding(s, B)).toBeNull();
+  });
+
+  it("six, and no seventh", () => {
+    const s = fresh(), six = ["1", "2", "3", "4", "5", "6"];
+    for (const p of six) partyAdd(s, "tv-1", p);
+    expect(PARTY_MOST).toBe(6);
+    assign(s, "watch-1", 7);
+    expect(() => partyAdd(s, "tv-1", "7")).toThrow("full");
+    expect(partyOf(s, "tv-1")).toEqual({ lead: "1", daemons: six });
+    expect(carriedFor(s, [{ personality: 7 }], "watch-1")).toEqual({ personality: 7 });   // refused: it stays where it was
+  });
+
+  it("adding twice changes nothing", () => {
+    const s = fresh();
+    partyAdd(s, "tv-1", A); partyAdd(s, "tv-1", B);
+    expect(partyAdd(s, "tv-1", B)).toEqual({ lead: A, daemons: [A, B] });
+  });
+
+  it("is in one party at a time", () => {
+    const s = fresh();
+    partyAdd(s, "tv-1", A);
+    partyAdd(s, "tv-2", A);
+    expect(partyOf(s, "tv-1")).toEqual({ lead: null, daemons: [] });
+    expect(partyHolding(s, A)).toBe("tv-2");
+  });
+
+  it("a daemon leaves a handheld for the party", () => {
+    const s = fresh();
+    assign(s, "watch-1", 101);
+    partyAdd(s, "tv-1", A);
+    expect(carriedFor(s, [away[0]], "watch-1")).toBeNull();
+    expect(carriedFor(s, away, "watch-1")).toEqual(away[1]);   // never refilled from the party
+  });
+
+  it("a daemon leaves the party for a handheld", () => {
+    const s = fresh();
+    partyAdd(s, "tv-1", A);
+    assign(s, "watch-1", 101);
+    expect(partyOf(s, "tv-1")).toEqual({ lead: null, daemons: [] });
+    expect(carriedFor(s, away, "watch-1")).toEqual(away[0]);
+  });
+
+  it("removing the lead passes it on", () => {
+    const s = fresh();
+    partyAdd(s, "tv-1", A); partyAdd(s, "tv-1", B); partyAdd(s, "tv-1", C);
+    partyLead(s, "tv-1", B);
+    expect(partyRemove(s, "tv-1", B)).toEqual({ lead: C, daemons: [A, C] });
+    expect(partyRemove(s, "tv-1", C)).toEqual({ lead: A, daemons: [A] });
+  });
+
+  it("leads only with a daemon that is there, and removing one that is not changes nothing", () => {
+    const s = fresh();
+    partyAdd(s, "tv-1", A); partyAdd(s, "tv-1", B);
+    expect(partyLead(s, "tv-1", B)).toEqual({ lead: B, daemons: [A, B] });
+    expect(() => partyLead(s, "tv-1", C)).toThrow("not here");
+    expect(partyRemove(s, "tv-1", C)).toEqual({ lead: B, daemons: [A, B] });
+  });
+
+  it("a TV is not handed a daemon by the old way", () => {
+    const s = fresh();
+    addTv(s, "key-one", "tv-1", "Den");
+    expect(carriedFor(s, away, "tv-1")).toBeNull();
+    assign(s, "tv-1", 101);
+    expect(carriedFor(s, away, "tv-1")).toBeNull();
+  });
+});

@@ -1,3 +1,4 @@
+// C-290: this file runs on the phone too (C-111) -- the app imports it, directly or through another file -- so keep it free of Node-only APIs (node:*, fs).
 // BRAIN: none -- storage: DAEVO's TVs, the key each one paired with
 // The hub's only: never imported by core.ts or routes.ts.
 // C-860: a TV pairs like a robot body does, and its key opens only DAEVO's routes, at home. One key to a TV.

@@ -1,6 +1,6 @@
 // C-860: the TV's party -- up to six daemons, one leading, and never one that a handheld carries too.
 import { describe, expect, it } from "vitest";
-import { PARTY_MOST, partyAdd, partyClear, partyHolding, partyLead, partyOf, partyRemove } from "../src/daevo/party.js";
+import { PARTY_MOST, partyAdd, partyClear, partyHolding, partyKeep, partyLead, partyOf, partyRemove } from "../src/daevo/party.js";
 import { addTv, forgetTv, isTv, tvOfKey, tvs } from "../src/daevo/tvs.js";
 import { assign, carriedFor, carrying, carryView } from "../src/damagotchi/carry.js";
 import { swap } from "../src/devices/household.js";
@@ -157,5 +157,32 @@ describe("forgetting a TV", () => {
     expect(partyHolding(s, A)).toBeNull();
     expect(partyOf(s, "tv-2").daemons).toEqual([B]);
     expect(carryView(s, away).unplaced).toEqual([away[0]]);
+  });
+});
+
+describe("a daemon that came home", () => {
+  it("leaves the party for good, and the next in order leads", () => {
+    const s = fresh();
+    for (const p of [A, B, C]) partyAdd(s, "tv-1", p);
+    partyAdd(s, "tv-2", 104);
+    partyLead(s, "tv-1", B);
+    expect(partyKeep(s, "tv-1", (p) => p !== B)).toEqual({ lead: C, daemons: [A, C] });
+    expect(partyOf(s, "tv-1")).toEqual({ lead: C, daemons: [A, C] });
+    expect(partyHolding(s, B)).toBeNull();
+    expect(partyOf(s, "tv-2").daemons).toEqual([104]);
+  });
+
+  it("passes the lead over several that came home, and to nobody when all did", () => {
+    const s = fresh();
+    for (const p of [A, B, C]) partyAdd(s, "tv-1", p);
+    expect(partyKeep(s, "tv-1", (p) => p === C)).toEqual({ lead: C, daemons: [C] });
+    expect(partyKeep(s, "tv-1", () => false)).toEqual({ lead: null, daemons: [] });
+  });
+
+  it("changes nothing when all are away", () => {
+    const s = fresh();
+    partyAdd(s, "tv-1", A);
+    failAt(s, "daevo.party");   // any write would throw
+    expect(partyKeep(s, "tv-1", () => true)).toEqual({ lead: A, daemons: [A] });
   });
 });

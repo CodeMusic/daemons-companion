@@ -24,9 +24,9 @@ export function partyHolding(store: Store, personality: number): string | null {
   return Object.entries(all(store)).find(([, p]) => p.daemons.includes(personality))?.[0] ?? null;
 }
 
-export function partyAdd(store: Store, tv: string, personality: number): Party {
+export function partyAdd(store: Store, tv: string, personality: number, stillAway = anyone): Party {
   return store.together(() => {
-    const party = partyOf(store, tv);
+    const party = prune(store, tv, stillAway);
     if (party.daemons.includes(personality)) return party;
     if (party.daemons.length >= PARTY_MOST) throw new Error("full");
     const other = partyHolding(store, personality);
@@ -34,6 +34,18 @@ export function partyAdd(store: Store, tv: string, personality: number): Party {
     for (const [device, p] of Object.entries(carrying(store))) if (p === personality) assignWithin(store, device, null);
     return keep(store, tv, { lead: party.lead ?? personality, daemons: [...party.daemons, personality] });
   });
+}
+
+/** whether a daemon is still away; one that came home leaves the party, in the same write as what follows */
+type StillAway = (personality: number) => boolean;
+const anyone: StillAway = () => true;
+function prune(store: Store, tv: string, stillAway: StillAway): Party {
+  let party = partyOf(store, tv);
+  for (const p of party.daemons) if (!stillAway(p)) party = takeFromParty(store, tv, p);
+  return party;
+}
+export function partyKeep(store: Store, tv: string, stillAway: StillAway): Party {
+  return store.together(() => prune(store, tv, stillAway));
 }
 
 /** partyRemove, for a caller already inside store.together; when the lead goes, the next in order leads */
@@ -51,13 +63,13 @@ export function partyClear(store: Store, tv: string): void {
   store.setSetting(KEY, JSON.stringify(rest));
 }
 
-export function partyRemove(store: Store, tv: string, personality: number): Party {
-  return store.together(() => takeFromParty(store, tv, personality));
+export function partyRemove(store: Store, tv: string, personality: number, stillAway = anyone): Party {
+  return store.together(() => { prune(store, tv, stillAway); return takeFromParty(store, tv, personality); });
 }
 
-export function partyLead(store: Store, tv: string, personality: number): Party {
+export function partyLead(store: Store, tv: string, personality: number, stillAway = anyone): Party {
   return store.together(() => {
-    const party = partyOf(store, tv);
+    const party = prune(store, tv, stillAway);
     if (!party.daemons.includes(personality)) throw new Error("not here");
     return keep(store, tv, { ...party, lead: personality });
   });

@@ -783,6 +783,10 @@ export const tradeLink = (store: Store): Link => {
 export const doStep = (cfg: Config, store: Store, id: number, from: "site" | "device", deviceId = "") =>
   core.doStep(hostOf(cfg), store, id, from, deviceId);
 const awayNow = (cfg: Config) => core.awayNow(hostOf(cfg));
+// C-860: the personalities away, or null when the save cannot be read (awayNow answers none then)
+function awayKnown(cfg: Config): number[] | null {
+  try { const bytes = hostOf(cfg).save.read(); return bytes ? readAway(bytes).map((d) => d.personality) : null; } catch { return null; }
+}
 const carriedDaemon = (cfg: Config, store: Store, deviceId = "") => core.carriedDaemon(hostOf(cfg), store, deviceId);
 // C-469: the carried daemon's WORKING MEMORY (workingmemory.ts), its day's own things read again (the goal's next step, what
 // moved it most) -- or null with no daemon carried
@@ -3002,7 +3006,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (isHoardEngine(path)) { await hoardEngine(HOARD, req, res, hoardCtx(), SIGNIN); return; }   // C-600: THE ENGINE ROOM's HOARD
       if (isHoardApi(path)) { await hoardApi(HOARD, req, res, hoardCtx(), MAKINGS, PEOPLE); return; }   // C-598: the household's files; C-605: its makings
       if (isDaevoApi(path)) {                                           // C-860: DAEVO -- the TV's party and taste
-        await daevoApi({ ...DAEVO, tv, away: () => awayNow(ecfg).map((d) => d.personality) }, req, res, hoardCtx()); return;
+        await daevoApi({ ...DAEVO, tv, away: () => awayKnown(ecfg) }, req, res, hoardCtx()); return;
       }
       if (isAetherApi(path)) {                                          // C-673: THE AETHER -- C-644 its FRIENDS
         await aetherApi({ friends: FRIENDS, store, keeper: (w) => HOARD.keeper(w) !== null, find: () => {   // C-642: FIND MY DAEMON's inputs

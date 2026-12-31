@@ -14,7 +14,9 @@ import { Store } from "../src/shared/db.js";
 import { buildSave } from "./build_save.js";
 
 const SIX = [1, 2, 3, 4, 5, 6].map((n) => ({ personality: 100 + n, otId: 0x00ab1234, species: n, nickname: `D${n}`, level: 5, away: true }));
-const save = buildSave({ player: "ROVER", trainerId: 0x00ab1234, slots: [{ counter: 1, party: SIX }, { counter: 2, party: SIX }] });
+const SEVENTH = { ...SIX[0], personality: 107, nickname: "D7" };
+const saveOf = (party: typeof SIX) => buildSave({ player: "ROVER", trainerId: 0x00ab1234, slots: [{ counter: 1, party }, { counter: 2, party }], boxes: [SEVENTH] });
+const save = saveOf(SIX);
 const path = join(mkdtempSync(join(tmpdir(), "daevo-")), "copy.sav");
 writeFileSync(path, save);
 
@@ -105,15 +107,56 @@ describe("the party's routes", () => {
     expect((await call("GET", "/api/daevo/party", tv)).body.party).toEqual(six);
   });
 
-  it("shows only the daemons still away, and keeps what was stored", async () => {
+  it("adds only a daemon that is away, and moves nothing when it is not", async () => {
     await call("POST", "/api/daevo/party", tv, { op: "remove", personality: 106 });
-    await call("POST", "/api/daevo/party", tv, { op: "add", personality: 999 });   // no daemon away by this
-    await call("POST", "/api/daevo/party", tv, { op: "lead", personality: 999 });
-    const shown = (await call("GET", "/api/daevo/party", tv)).body.party;
-    expect(shown.daemons).not.toContain(999);
-    expect(shown.lead).toBe(shown.daemons[0]);
-    expect(partyOf(store, "tv-1")).toMatchObject({ lead: 999 });
-    expect(partyOf(store, "tv-1").daemons).toContain(999);
+    assign(store, "watch-2", 999);
+    const before = partyOf(store, "tv-1");
+    expect(await call("POST", "/api/daevo/party", tv, { op: "add", personality: 999 })).toEqual({ status: 409, body: { error: "home" } });
+    expect(partyOf(store, "tv-1")).toEqual(before);
+    expect(carrying(store)["watch-2"]).toBe(999);
+  });
+
+  it("drops a daemon that came home from the stored party, on every route", async () => {
+    const home = (...who: number[]) => writeFileSync(path, saveOf(SIX.map((d) => ({ ...d, away: !who.includes(d.personality) }))));
+    const full = async () => {
+      writeFileSync(path, save);
+      for (const personality of [101, 102, 103, 104, 105, 106]) await call("POST", "/api/daevo/party", tv, { op: "add", personality });
+      await call("POST", "/api/daevo/party", tv, { op: "lead", personality: 102 });
+      expect(partyOf(store, "tv-1").daemons).toHaveLength(6);
+    };
+    try {
+      await full(); home(102);
+      const order = partyOf(store, "tv-1").daemons, next = order[(order.indexOf(102) + 1) % 6];
+      const got = (await call("GET", "/api/daevo/party", tv)).body.party;
+      expect(got).toEqual({ lead: next, daemons: order.filter((p) => p !== 102) });
+      expect(partyOf(store, "tv-1")).toEqual(got);
+
+      await full(); home(101);
+      const added = await call("POST", "/api/daevo/party", tv, { op: "add", personality: 107 });   // the place it left
+      expect(added.status).toBe(200);
+      expect(added.body.party.daemons).not.toContain(101);
+      expect(added.body.party.daemons).toContain(107);
+      expect(partyOf(store, "tv-1")).toEqual(added.body.party);
+      await call("POST", "/api/daevo/party", tv, { op: "remove", personality: 107 });
+
+      for (const op of ["remove", "lead"]) {
+        await full(); home(103);
+        const r = await call("POST", "/api/daevo/party", tv, { op, personality: 104 });
+        expect(r.body.party.daemons).not.toContain(103);
+        expect(partyOf(store, "tv-1")).toEqual(r.body.party);
+      }
+    } finally { writeFileSync(path, save); }
+  });
+
+  it("keeps the party when the save cannot be read", async () => {
+    const before = (await call("GET", "/api/daevo/party", tv)).body.party;
+    expect(before.daemons.length).toBeGreaterThan(0);
+    try {
+      writeFileSync(path, "not a save");
+      expect((await call("GET", "/api/daevo/party", tv)).body.party).toEqual(before);
+      expect((await call("POST", "/api/daevo/party", tv, { op: "add", personality: 107 })).body).toEqual({ error: "home" });
+      expect(partyOf(store, "tv-1")).toEqual(before);
+    } finally { writeFileSync(path, save); }
   });
 });
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Input, Text, XStack, YStack } from "../../shared/pad/controls";
 import { ALONE, apiLive, isAway, KEYED } from "../../platform/net";
-import { type Bring, bringable, DAEVO_WORDS as W, type DaevoTv, movedLine, pairedSince, type Person, refusalWords, type Sofa } from "../../state/daevo";
+import { type Bring, bringable, DAEVO_WORDS as W, type DaevoTv, movedLine, pairedSince, type PeopleChange, peopleChanged, type Person, refusalWords, type Sofa } from "../../state/daevo";
 import type { Carried, DeviceRow } from "../../state/types";
 import { Action, Art, Card, Choice, Eyebrow, Pending, Small } from "../../shared/ui/ui";
 import { nameOf } from "./Devices";
@@ -16,7 +16,7 @@ type Pairing = Code & { before: DaevoTv[]; until: number };
 /** one change, its failure said under `row`; true when it went */
 type Act = (row: string, what: () => Promise<unknown>) => Promise<boolean>;
 
-const NAME_MOST = 24, ASK_EVERY_MS = 4000, SURE_MS = 5000, TV_PORT = 4730;   // the port DAEVO on the TV adds by itself
+const NAME_MOST = 40, ASK_EVERY_MS = 4000, SURE_MS = 5000, TV_PORT = 4730;   // the port DAEVO on the TV adds by itself
 const field = { backgroundColor: "$color1", borderColor: "$color6", color: "$color12", fontSize: 15 } as const;
 const at = (path: string, tv: string) => `/api/daevo/${path}?tv=${encodeURIComponent(tv)}`;
 // a device as a sentence names it: "ROOK, in the Cardputer", "PIP, in this phone's widget"
@@ -78,12 +78,13 @@ function HubDaevo({ ink }: { ink: string }) {
   const readPeople = useCallback(async (list: DaevoTv[]) => {
     const all = await Promise.all((list.length ? list.map((t) => at("members", t.device)) : ["/api/daevo/members"]).map((path) =>
       apiLive<Members>(path).then((m) => ({ m, why: null }), (e) => ({ m: null, why: refusalWords((e as Error).message) }))));
-    if (!alive.current) return;
-    const first = all.find((r) => r.m)?.m;
+    if (!alive.current) return null;
+    const first = all.find((r) => r.m)?.m ?? null;
     if (first) setPeople({ members: first.members, me: first.me });
     say("people", first ? null : all[0].why);
     list.forEach((t, i) => say(`watching:${t.device}`, all[i].why));
     setWatching((w) => ({ ...w, ...Object.fromEntries(list.flatMap((t, i) => { const { m } = all[i]; return m ? [[t.device, m.watching] as const] : []; })) }));
+    return first;
   }, [say]);
   const load = useCallback(async () => {
     const r = await ask<{ tvs: DaevoTv[] }>("tvs", "/api/daevo/tvs");
@@ -146,7 +147,12 @@ function HubDaevo({ ink }: { ink: string }) {
     await readPeople(list);
   });
   const forget = (tv: string) => change(`forget:${tv}`, async () => { await apiLive("/api/daevo/tvs/forget", { device: tv }); await load(); });
-  const member = (b: Record<string, unknown>) => change("people", async () => { await apiLive("/api/daevo/members", b); await readPeople(list); });
+  const member = (b: PeopleChange) => change("people", async () => {
+    let failed: Error | null = null;
+    try { await apiLive("/api/daevo/members", b); } catch (e) { failed = e as Error; }
+    const now = await readPeople(list);                      // after a failure too: the hub may have made the change
+    if (failed && !(now && peopleChanged(b, people?.members ?? [], now))) throw new Error(refusalWords(failed.message, "people"));
+  });
   const pair = () => doing("pair", async () => {
     const { tvs: before } = await apiLive<{ tvs: DaevoTv[] }>("/api/daevo/tvs");
     if (isAway()) return;                                    // the row now says that it is done at home
@@ -169,7 +175,7 @@ function HubDaevo({ ink }: { ink: string }) {
       ))}
       {tvs ? <>
         {tvs.length ? null : <Small>{W.pairNone}</Small>}
-        {pairing ? <PairCode p={pairing} /> : <>
+        {pairing ? <PairCode p={pairing} ink={ink} onCancel={() => { setPairing(null); say("pair", null); }} /> : <>
           <XStack><Chip label={W.pair} ink={ink} off={busy || isAway()} onPress={pair} /></XStack>
           {isAway() ? <Small color="$color10">{W.pairAway}</Small> : null}
         </>}
@@ -247,7 +253,7 @@ function TvBlock({ tv, ink, busy, sofa, said, brings, moved, people, watching, o
   );
 }
 
-function PairCode({ p }: { p: Pairing }) {
+function PairCode({ p, ink, onCancel }: { p: Pairing; ink: string; onCancel: () => void }) {
   const [first, other] = addresses(p.lan);
   return (
     <YStack gap={2} marginTop={4}>
@@ -256,6 +262,7 @@ function PairCode({ p }: { p: Pairing }) {
       {other ? <Small color="$color10">{W.pairElse(other)}</Small> : null}
       <Small>{W.pairMinutes(p.minutes)}</Small>
       {p.lan.open ? null : <Small color="$color9">{W.pairClosed}</Small>}
+      <XStack marginTop={4}><Chip label={W.cancel} ink={ink} onPress={onCancel} /></XStack>
     </YStack>
   );
 }
@@ -263,7 +270,7 @@ function PairCode({ p }: { p: Pairing }) {
 // The household's people, named here, and which of them this phone is
 function Household({ people, ink, busy, said, onMember }: {
   people: { members: Person[]; me: string | null } | null; ink: string; busy: boolean; said?: string | null;
-  onMember: (b: Record<string, unknown>) => Promise<boolean>;
+  onMember: (b: PeopleChange) => Promise<boolean>;
 }) {
   const [naming, setNaming] = useState<{ id: string | null; name: string } | null>(null);   // id null: someone new
   const save = async () => {

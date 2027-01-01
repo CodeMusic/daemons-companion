@@ -45,9 +45,24 @@ const REFUSALS: Record<string, string> = {
   "unknown member": "That person is not in the household any more. Refresh, and look again.", // DRAFT
 };
 
-/** the sentence for one of the hub's bare refusals; any other text comes back as it was */
-export function refusalWords(error: string): string {
+/** the sentence for one of the hub's bare refusals; any other text comes back as it was. The hub says "full" of a sofa
+ *  and of the household alike, so a change to the people says that it is one */
+export function refusalWords(error: string, of: "sofa" | "people" = "sofa"): string {
+  if (of === "people" && error === "full") return DAEVO_WORDS.householdFull;
   return Object.hasOwn(REFUSALS, error) ? REFUSALS[error] : error;
+}
+
+export type PeopleChange = { op: "add"; name: string } | { op: "rename"; id: string; name: string } | { op: "remove"; id: string } | { op: "me"; id: string | null };
+/** whether a change whose answer was a failure is there all the same, the people read again. A name that was already
+ *  someone's in `before` is not an add that landed */
+export function peopleChanged(b: PeopleChange, before: Person[], now: { members: Person[]; me: string | null }): boolean {
+  const kept = (name: string) => name.normalize("NFC").replace(/\s+/g, " ").trim();   // as the hub keeps it
+  switch (b.op) {
+    case "add": return now.members.some((p) => p.name === kept(b.name) && !before.some((x) => x.id === p.id));
+    case "rename": return now.members.some((p) => p.id === b.id && p.name === kept(b.name));
+    case "remove": return !now.members.some((p) => p.id === b.id);
+    case "me": return now.me === b.id;
+  }
 }
 
 /** the TV that paired since `before` was read: one not in it, or one whose `added` moved */
@@ -81,6 +96,7 @@ export const DAEVO_WORDS = {
   pairAway: "A TV is paired at home.", // DRAFT
   pairNone: "No TV is paired yet.", // DRAFT
   household: "THE HOUSEHOLD", // DRAFT
+  householdFull: "The household holds twelve. Remove someone first.", // DRAFT
   addPerson: "Add a person", // DRAFT
   personHint: "Their name", // DRAFT
   rename: "Rename", // DRAFT

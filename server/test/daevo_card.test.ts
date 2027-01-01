@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 const app = (f: string) => import(/* @vite-ignore */ new URL(`../../app/${f}`, import.meta.url).pathname) as Promise<any>;
-const { bringable, movedLine, refusalWords, pairedSince, DAEVO_WORDS } = await app("state/daevo.ts");
+const { bringable, movedLine, refusalWords, pairedSince, peopleChanged, DAEVO_WORDS } = await app("state/daevo.ts");
 
 const away = [
   { personality: 101, slot: 0, species: 1, nickname: "EMBER", name: "EMBERLING", level: 5 },
@@ -47,6 +47,23 @@ describe("C-870: the DAEVO card's decisions", () => {
     }
     expect(refusalWords("only a phone or the hub names people")).toBe("only a phone or the hub names people");
     expect(refusalWords("toString")).toBe("toString");
+  });
+  it("tells a full household from a full sofa", () => {
+    expect(refusalWords("full", "people")).toBe(DAEVO_WORDS.householdFull);
+    expect(refusalWords("full")).not.toBe(DAEVO_WORDS.householdFull);
+    expect(refusalWords("taken", "people")).toBe(refusalWords("taken"));
+  });
+  it("sees a change to the people that landed though its answer was a failure", () => {
+    const ada = { id: "p1", name: "Ada" }, bea = { id: "p2", name: "Bea" };
+    const now = { members: [ada, bea], me: "p1" };
+    expect(peopleChanged({ op: "add", name: " Bea " }, [ada], now)).toBe(true);
+    expect(peopleChanged({ op: "add", name: "Bea" }, [ada, bea], now)).toBe(false);   // someone had that name already
+    expect(peopleChanged({ op: "rename", id: "p2", name: "Bea" }, [ada, { id: "p2", name: "Bee" }], now)).toBe(true);
+    expect(peopleChanged({ op: "rename", id: "p2", name: "Ada" }, [ada, bea], now)).toBe(false);
+    expect(peopleChanged({ op: "remove", id: "p3" }, [ada, bea, { id: "p3", name: "Den" }], now)).toBe(true);
+    expect(peopleChanged({ op: "remove", id: "p2" }, [ada, bea], now)).toBe(false);
+    expect(peopleChanged({ op: "me", id: "p1" }, [ada, bea], now)).toBe(true);
+    expect(peopleChanged({ op: "me", id: null }, [ada, bea], now)).toBe(false);
   });
   it("sees a new TV, and the same TV pairing again", () => {
     expect(pairedSince(tvs, tvs)).toBeNull();

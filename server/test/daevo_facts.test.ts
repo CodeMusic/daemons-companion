@@ -66,6 +66,22 @@ describe("a video's facts", () => {
     expect(factsOf({ streams: [{ ...video, pix_fmt }] })!.video).toMatchObject({ bitDepth, chroma });
     expect(factsOf({ streams: [{ ...video, pix_fmt, bits_per_raw_sample: "10" }] })!.video.bitDepth).toBe(10);
   });
+  it("takes a zero or less for not known", () => {
+    const of = (more: object, format: object = {}) => factsOf({ format, streams: [{ ...video, ...more }] });
+    for (const more of [{ width: 0 }, { height: 0 }, { width: -1920 }, { height: "-1" }]) expect(of(more)).toBeNull();
+    for (const avg_frame_rate of ["0/1", "-25/1"]) expect(of({ avg_frame_rate })!.video.fps).toBeNull();
+    for (const bits_per_raw_sample of ["0", -8]) {
+      expect(of({ bits_per_raw_sample })!.video.bitDepth).toBeNull();
+      expect(of({ bits_per_raw_sample, pix_fmt: "yuv420p10le" })!.video.bitDepth).toBe(10);
+    }
+    for (const zero of ["0", "-1"]) expect(of({}, { duration: zero, bit_rate: zero })).toMatchObject({ seconds: null, bitRate: null });
+  });
+  it("leaves out a record with a value missing", () => {
+    const of = (side: object) => factsOf({ streams: [{ ...video, color_transfer: "smpte2084", side_data_list: [side] }] })!.video;
+    expect(of({ side_data_type: "DOVI configuration record", dv_profile: 8, dv_level: 6 })).toMatchObject({ dolbyVision: null, hdr: "hdr10" });
+    expect(of({ side_data_type: "Mastering display metadata", max_luminance: "10000000/10000" })).toMatchObject({ mastering: null, hdr: "hdr10" });
+    expect(of({ side_data_type: "Content light level metadata", max_content: 1000 })).toMatchObject({ light: null, hdr: "hdr10" });
+  });
 });
 
 describe("a video's title", () => {
@@ -86,6 +102,25 @@ describe("a video's title", () => {
     ["The Film (Uncut) (1999).mkv", { kind: "film", name: "The Film (Uncut)", year: 1999 }],
     ["The Film [Uncut] - [1999].mkv", { kind: "film", name: "The Film [Uncut]", year: 1999 }],
     ["The Film (Uncut) 1080p.mkv", { kind: "film", name: "The Film (Uncut)", year: null }],
+    ["Lanterns S01E1234.mkv", { kind: "film", name: "Lanterns S01E1234", year: null }],
+    ["Chess1e2.mkv", { kind: "film", name: "Chess1e2", year: null }],
+    ["The Long Tide {1999}.mkv", { kind: "film", name: "The Long Tide", year: 1999 }],
+    ["The Long Tide {1080p}.mkv", { kind: "film", name: "The Long Tide", year: null }],
+    ["The Web of Lies.mkv", { kind: "film", name: "The Web of Lies", year: null }],
+    ["Harbour.Lights.WEB.1080p.mkv", { kind: "film", name: "Harbour Lights", year: null }],
+    ["Harbour Lights [WEB] [HDR].mkv", { kind: "film", name: "Harbour Lights", year: null }],
+    ["Harbour Lights UHD.mkv", { kind: "film", name: "Harbour Lights", year: null }],
+    ["Harbour Lights (UHD).mkv", { kind: "film", name: "Harbour Lights", year: null }],
+    ["Harbour HDR Edition.mkv", { kind: "film", name: "Harbour HDR Edition", year: null }],
+    ["TV/Lanterns/S01E02.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, name: null }],
+    ["TV/Lanterns/Season 1/S01E02.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, name: null }],
+    ["Lanterns/series 2/S02E04.mkv", { kind: "episode", show: "Lanterns", season: 2, episode: 4, name: null }],
+    ["Lanterns/S2/S02E04.mkv", { kind: "episode", show: "Lanterns", season: 2, episode: 4, name: null }],
+    ["Lanterns/Specials/S00E01.mkv", { kind: "episode", show: "Lanterns", season: 0, episode: 1, name: null }],
+    ["Season 01/S01E02.mkv", { kind: "film", name: "S01E02", year: null }],
+    ["Lanterns [S01E02] The Ferry.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, name: "The Ferry" }],
+    ["Lanterns - (S01E02) - The Ferry.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, name: "The Ferry" }],
+    ["Lanterns/[S01E02].mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, name: null }],
   ])("%s", (path, title) => { expect(titleOf(path)).toEqual(title); });
   it("knows a video file by its ending", () => {
     for (const yes of ["a.mkv", "a.MP4", "a.m2ts", "a.webm"]) expect(VIDEO_FILE.test(yes)).toBe(true);

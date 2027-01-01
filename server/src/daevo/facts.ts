@@ -38,13 +38,16 @@ function fraction(v: unknown): number | null {
   return top === null || !bottom ? null : top / bottom;
 }
 
+/** a size, depth, rate or length of zero or less is not known */
+const positive = (n: number | null): number | null => (n !== null && n > 0 ? n : null);
+
 const round3 = (n: number | null): number | null => (n === null ? null : Math.round(n * 1000) / 1000);
 
 // the only shapes of pix_fmt that say their bit depth
 const PLANAR_YUV = /^(?:yuv|yuvj|yuva)4(?:20|22|44)p(\d{1,2})?(?:le|be)?$/;
 
 function depthOf(raw: unknown, pixFmt: string | null): number | null {
-  const stated = num(raw);
+  const stated = positive(num(raw));
   if (stated !== null) return stated;
   const shape = pixFmt?.match(PLANAR_YUV);
   return shape ? Number(shape[1] ?? 8) : null;
@@ -82,7 +85,7 @@ function hdrOf(transfer: string | null, dolby: boolean, dynamic: boolean): Hdr |
 
 /** null without a codec and a size: there is nothing true to put in their place */
 function videoOf(stream: Obj, frame: unknown): VideoFacts | null {
-  const codec = text(stream.codec_name), width = num(stream.width), height = num(stream.height);
+  const codec = text(stream.codec_name), width = positive(num(stream.width)), height = positive(num(stream.height));
   if (codec === null || width === null || height === null) return null;
   const side = [...list(stream.side_data_list), ...list(list(obj(frame).frames)[0]?.side_data_list)];
   const entry = (type: string) => side.find((e) => e.side_data_type === type) ?? {};
@@ -90,7 +93,7 @@ function videoOf(stream: Obj, frame: unknown): VideoFacts | null {
   const dolbyVision = dolbyVisionOf(entry("DOVI configuration record"));
   const dynamic = side.some((e) => text(e.side_data_type)?.includes("SMPTE2094-40"));
   return {
-    codec, profile: text(stream.profile), width, height, fps: round3(fraction(stream.avg_frame_rate)),
+    codec, profile: text(stream.profile), width, height, fps: positive(round3(fraction(stream.avg_frame_rate))),
     bitDepth: depthOf(stream.bits_per_raw_sample, pixFmt), chroma: chromaOf(pixFmt),
     primaries: text(stream.color_primaries), transfer, matrix: text(stream.color_space),
     hdr: hdrOf(transfer, dolbyVision !== null, dynamic), dolbyVision,
@@ -135,18 +138,26 @@ export function factsOf(probe: unknown, frame?: unknown): Facts | null {
   const video = picture ? videoOf(picture, frame) : null;
   if (!video) return null;
   return {
-    container: text(format.format_name), seconds: num(format.duration), bitRate: num(format.bit_rate),
+    container: text(format.format_name), seconds: positive(num(format.duration)), bitRate: positive(num(format.bit_rate)),
     video, audio: ofType("audio").flatMap(audioOf), subs: ofType("subtitle").flatMap(subOf),
   };
 }
 
-const EPISODE = /S(\d{1,2})E(\d{1,3})/i;
+const EPISODE = /(?<![A-Za-z0-9])S(\d{1,2})E(\d{1,3})(?!\d)/i;
 // standing alone: between spaces, brackets or the ends of the stem
 const YEAR = /(?<=^|[\s([{])(?:19|20)\d\d(?=$|[\s)\]}])/g;
-const RELEASE_WORD = /(?<=^|[\s([{])(?:2160p|1080p|720p|480p|bluray|remux|web|webrip|hdr|uhd|x264|x265|hevc)(?=$|[\s)\]}])/i;
+// these cut a name anywhere; `web`, `hdr` and `uhd` are words of real titles too, so they cut only before another or at the end
+const SURE_WORDS = "2160p|1080p|720p|480p|x264|x265|hevc|bluray|remux|webrip";
+const UNSURE_WORDS = "web|hdr|uhd";
+const WORD_ENDS = "(?=$|[\\s)\\]}])";
+const RELEASE_WORD = new RegExp(
+  `(?<=^|[\\s([{])(?:(?:${SURE_WORDS})${WORD_ENDS}` +
+  `|(?:${UNSURE_WORDS})(?=$|[\\s()[\\]{}]+(?:$|(?:${SURE_WORDS}|${UNSURE_WORDS})${WORD_ENDS})))`, "i");
+const SEASON_FOLDER = /^(?:(?:season|series) \d+|s\d{1,2}|specials)$/i;
 
 const trimDashes = (s: string) => s.replace(/^[\s-]+|[\s-]+$/g, "");
-const trimOpening = (s: string) => s.replace(/[\s\-([]+$/, "");
+const trimOpening = (s: string) => s.replace(/[\s\-([{]+$/, "");
+const trimClosing = (s: string) => s.replace(/^[\s\-)\]}]+/, "");
 
 function filmOf(stem: string): Title {
   const last = [...stem.matchAll(YEAR)].at(-1);
@@ -162,8 +173,9 @@ export function titleOf(path: string): Title {
   const stem = parts[parts.length - 1].replace(/\.[^.]*$/, "").replace(/[._]/g, " ").trim();
   const found = stem.match(EPISODE);
   if (!found) return filmOf(stem);
-  const show = trimDashes(stem.slice(0, found.index)) || (parts.length > 1 ? parts[0] : "");
+  const folder = parts.slice(0, -1).reverse().find((p) => p !== "" && !SEASON_FOLDER.test(p));
+  const show = trimOpening(trimDashes(stem.slice(0, found.index))) || folder;
   if (!show) return filmOf(stem);   // an episode needs a show
-  const name = trimDashes(stem.slice(found.index! + found[0].length)) || null;
+  const name = trimDashes(trimClosing(stem.slice(found.index! + found[0].length))) || null;
   return { kind: "episode", show, season: Number(found[1]), episode: Number(found[2]), name };
 }

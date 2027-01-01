@@ -3,7 +3,7 @@
 // C-860: a TV asks for itself; a paired phone, or the hub's own machine, names the TV with ?tv=. The hub's own machine,
 // with no key, may do all of this but /api/daevo/tvs and its forget, which take a paired phone's key.
 //
-//   /api/daevo/party            the TV's party; POST {op: add | remove | lead, personality}
+//   /api/daevo/party            the TV's party, and who each daemon in it is; POST {op: add | remove | lead, personality}
 //   /api/daevo/members          the household's people, who is watching the TV, and which one a phone is; POST
 //                               {op: add | rename | remove | me}, never a TV's; op me is a paired phone's only
 //   /api/daevo/watching         POST {members}
@@ -30,6 +30,8 @@ export const isDaevoApi = (path: string) => path.startsWith("/api/daevo/");
 export type Daevo = {
   store: Store; taste: Taste; people: People; library: Library;
   away: () => number[] | null;   // the personalities of the daemons away now; null: the save cannot be read
+  // what a TV names and draws a daemon by; art is a path under /art/. Each is null when the hub does not know it
+  who: (personality: number) => { name: string | null; species: number | null; art: string | null };
   tv: string | null;             // the device id of the TV whose key asks
 };
 
@@ -108,7 +110,11 @@ export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerRespon
     }
     if ((path === "/api/daevo/party" || path === "/api/daevo/watching") && !D.tv && !isTv(D.store, tv)) return no(400, "tv");
 
-    if (method === "GET" && path === "/api/daevo/party") { send(res, 200, { party: partyShown(partyOf(D.store, tv), isAway), most: PARTY_MOST }); return true; }
+    if (method === "GET" && path === "/api/daevo/party") {
+      const party = partyShown(partyOf(D.store, tv), isAway);
+      const shown = party.daemons.map((personality) => ({ personality, ...D.who(personality) }));
+      send(res, 200, { party, most: PARTY_MOST, shown }); return true;
+    }
     if (method === "GET" && path === "/api/daevo/members") {
       const me = !D.tv && c.key ? D.people.mine(c.key) : null;
       send(res, 200, { members: D.people.list(), watching: D.taste.watching(tv).filter(known), me }); return true;

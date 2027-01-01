@@ -13,7 +13,7 @@ type Found = { name: string; platform: Platform; host?: string; entity?: string;
 
 // Every word the TV card puts on screen
 export const TV_WORDS = {
-  head: "TV",                                                                                               // DRAFT
+  head: "TV REMOTE",                                                                                        // DRAFT
   about: "A remote for the watch. The watch has no infrared, so a button is a request to the companion, which presses it the TV's own way.",   // DRAFT
   platforms: [["roku", "ROKU"], ["apple", "APPLE TV"], ["google", "GOOGLE TV"], ["fire", "FIRE TV"]] as [Platform, string][],   // DRAFT
   how: {

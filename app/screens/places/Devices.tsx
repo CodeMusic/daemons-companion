@@ -23,7 +23,7 @@ async function loadOrder(): Promise<Order> {
 }
 const saveOrder = (o: Order) => remember(ORDER_KEY, o);
 // the user, 2026-11-16: four rows read "This phone's widget" -- only the asker's own is; another is named for its phone
-const nameOf = (d: DeviceRow) => d.kind === "iphone-widget" && d.mine === false
+export const nameOf = (d: DeviceRow) => d.kind === "iphone-widget" && d.mine === false
   ? (d.owner ? `${d.owner}'s widget` : "Another phone's widget")   // DRAFT
   : lookFor(d.kind)?.name ?? KIND_NAMES[d.kind] ?? d.kind;
 // C-344: the devices here keep the order they were first seen in -- lastSeen moves with every heartbeat and re-sorted them

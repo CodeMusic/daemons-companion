@@ -59,6 +59,18 @@ does on the hub's own machine. That code pairs a TV and nothing else: sent witho
 wrong code, and stays good for a TV. It is answered on the home network and the tailnet only, never through the relay
 or from outside.
 
+## In the companion app
+
+PLACES has a DAEVO card, for a phone or a site that has a hub; a phone hosting alone does not show it. For each paired TV
+it shows the daemons on the sofa and lets you bring one, call one back, choose who leads, say who is watching, and forget
+the TV. A daemon brought from a device or from another TV's sofa leaves it, and the card says so. Below the TVs, Pair a
+TV shows a code and the address to type, at home only, and THE HOUSEHOLD names the people and says which one this phone
+is (the hub's own site, which has no phone's key, leaves that out).
+
+It asks the hub when PLACES opens, after each change and on Refresh. Only while a pairing code is showing does it ask
+again by itself, every four seconds, for the list of TVs. The card is `app/screens/places/Daevo.tsx`, and what it decides
+is `app/state/daevo.ts`. The card headed TV REMOTE, lower on PLACES, is the watch's remote and not part of DAEVO.
+
 ## Offering a folder of videos
 
 Any Mac that can be a node of THE MESH can offer a folder to DAEVO. It needs ffprobe, which comes with ffmpeg.

@@ -63,6 +63,8 @@ export const DAEVO_WORDS = {
   bring: "Bring one", // DRAFT
   full: "Six is the most a sofa holds.", // DRAFT
   unread: "The hub cannot read the game just now, so nobody can be brought.", // DRAFT
+  unsure: "The hub did not say where every daemon is. Refresh, and look again.", // DRAFT
+  nameless: "A daemon", // DRAFT
   noneOut: "SEND a daemon from the party in the game and SYNC: it can come to the sofa.", // DRAFT
   makeLead: "Make it lead", // DRAFT
   callBack: "Call it back", // DRAFT
@@ -71,6 +73,8 @@ export const DAEVO_WORDS = {
   forgetSure: "Tap again to forget it", // DRAFT
   pair: "Pair a TV", // DRAFT
   pairHow: (address: string) => `Open DAEVO on the TV, then type ${address} and this code.`, // DRAFT
+  pairElse: (address: string) => `If the TV does not find it, type ${address} instead.`, // DRAFT
+  pairClosed: "The hub is not open to the home network yet. SETTINGS, PAIR A PHONE opens it.", // DRAFT
   pairMinutes: (m: number) => `The code lasts ${m} ${m === 1 ? "minute" : "minutes"}.`, // DRAFT
   pairAway: "A TV is paired at home.", // DRAFT
   pairNone: "No TV is paired yet.", // DRAFT
@@ -79,6 +83,7 @@ export const DAEVO_WORDS = {
   personHint: "Their name", // DRAFT
   rename: "Rename", // DRAFT
   save: "Save", // DRAFT
+  cancel: "Cancel", // DRAFT
   remove: "Remove", // DRAFT
   removeSure: "Tap again to remove them", // DRAFT
   thisPhone: "This phone is", // DRAFT

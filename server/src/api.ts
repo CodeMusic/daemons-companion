@@ -797,7 +797,7 @@ function daevoWho(cfg: Config, store: Store): Daevo["who"] {
     const d = evolvedAs(store, saved), rel = artFileOf(SPECIES[String(d.species)]?.art?.front);
     // /art/party paints the save's species, so one that evolved here is drawn as the INDEX draws what it became
     const art = !rel || !existsSync(join(ART_DIR, rel)) ? null
-      : d.species === saved.species ? `/art/party/${saved.slot}.png` : `/art/species/${d.species}.png`;
+      : `${d.species === saved.species ? `/art/party/${saved.slot}` : `/art/species/${d.species}`}.png?p=${personality}`;   // ?p: a slot's daemon changes, and a TV caches by URL
     return { name: d.nickname || d.name || null, species: d.species, art };
   };
 }

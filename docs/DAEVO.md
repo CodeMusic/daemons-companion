@@ -36,10 +36,11 @@ take a `node` answer 400 without one.
 ## Who is in the party
 
 `GET party` answers `{party: {lead, daemons}, most, shown}`. `shown` has one entry for each of `party.daemons`, in the
-same order: `{personality, name, species, art}`. `art` is a path on the hub, under `/art/`, that needs no key. A daemon
+same order: `{personality, name, species, art}`. `art` is a path on the hub, under `/art/`. The picture is
+fetched without a key: a request to `/art/` that carries a TV's key is refused. The path ends in `?p=<personality>`, so
+that a TV that caches by address does not draw one daemon for another. A daemon
 that has evolved on the hub is shown as what it became. `art` is `null` when the hub has no picture of the species, and
-`name`, `species` and `art` are all `null` when the save cannot be read. A path under `/art/party/` names a place in the
-game's party or boxes, so the picture at it can change.
+`name`, `species` and `art` are all `null` when the save cannot be read.
 
 ## Pairing a TV
 

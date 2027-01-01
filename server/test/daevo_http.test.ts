@@ -198,6 +198,12 @@ describe("who each daemon in the party is", () => {
     return key;
   };
 
+  /** the picture as a TV fetches it: from home, with no key */
+  const pictured = async (art: string) => {
+    const r = await fromHome(() => fetch(hub + art, { headers: { connection: "close" } }));
+    return [r.status, r.headers.get("content-type")];
+  };
+
   it("answers each one in the party's order, three nulls for one it cannot name", async () => {
     const kept = new Store(":memory:");
     partyAdd(kept, "tv-1", 101); partyAdd(kept, "tv-1", 102);
@@ -214,21 +220,21 @@ describe("who each daemon in the party is", () => {
     const key = await party("tv-who", 101, 107);
     const r = await call("GET", "/api/daevo/party", key);
     expect(r.body.shown).toEqual([
-      { personality: 101, name: "D1", species: 1, art: "/art/party/0.png" },
-      { personality: 107, name: "D7", species: 1, art: "/art/party/100.png" },
+      { personality: 101, name: "D1", species: 1, art: "/art/party/0.png?p=101" },
+      { personality: 107, name: "D7", species: 1, art: "/art/party/100.png?p=107" },
     ]);
     expect(await fromHome(() => call("GET", "/api/daevo/party", key))).toEqual(r);
-    for (const { art } of r.body.shown) {
-      const picture = await fromHome(() => fetch(hub + art, { headers: { connection: "close" } }));
-      expect([picture.status, picture.headers.get("content-type")]).toEqual([200, "image/png"]);
-    }
+    for (const { art } of r.body.shown) expect(await pictured(art)).toEqual([200, "image/png"]);
+    expect((await fromHome(() => call("GET", r.body.shown[0].art, key))).status).toBe(403);
   });
 
   it("shows one that has evolved here as what it became", async () => {
     const key = await party("tv-evolved", 104);
     store.setSetting("evolved.104", JSON.stringify({ from: 4, to: 7, at: new Date().toISOString() }));
     try {
-      expect((await call("GET", "/api/daevo/party", key)).body.shown).toEqual([{ personality: 104, name: "D4", species: 7, art: "/art/species/7.png" }]);
+      const { shown } = (await call("GET", "/api/daevo/party", key)).body;
+      expect(shown).toEqual([{ personality: 104, name: "D4", species: 7, art: "/art/species/7.png?p=104" }]);
+      expect(await pictured(shown[0].art)).toEqual([200, "image/png"]);
     } finally { store.setSetting("evolved.104", null); }
   });
 

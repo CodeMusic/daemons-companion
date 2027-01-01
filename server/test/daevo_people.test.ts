@@ -19,10 +19,25 @@ describe("DAEVO's people", () => {
     expect(P.add("x".repeat(NAME_MOST)).name).toHaveLength(NAME_MOST);
     expect(() => P.add(" ada ")).toThrow("taken");
   });
-  it("is full at twelve", () => {
+  it("is full at twelve, until one is removed", () => {
     const P = fresh();
     for (let i = 0; i < PEOPLE_MOST; i++) P.add(`P${i}`);
     expect(() => P.add("one more")).toThrow("full");
+    P.remove(P.list()[0].id);
+    expect(P.add("one more").name).toBe("one more");
+    expect(() => P.add("and another")).toThrow("full");
+  });
+  it("cleans a name before it is kept", () => {
+    const P = fresh();
+    expect(P.add("Ada\nBea").name).toBe("Ada Bea");
+    expect(P.add("  Ada \t Lee ").name).toBe("Ada Lee");
+    for (const bad of ["\u200b", "\u200b\u200c\u200d\u2060\ufeff", "\u200b \u200b", "\u0007Ada"]) expect(() => P.add(bad)).toThrow("name");
+    expect(P.add("Zo\u00eb").name).toBe("Zo\u00eb");
+    expect(() => P.add("Zoe\u0308")).toThrow("taken");
+    expect(() => P.add("ada  bea")).toThrow("taken");
+    const family = "\u{1F468}\u200d\u{1F469}\u200d\u{1F467} A";
+    expect(P.add(family).name).toBe(family);
+    expect(P.add(`  ${"x".repeat(NAME_MOST - 2)} \n\n y  `).name).toHaveLength(NAME_MOST);
   });
   it("renames, and lets a person keep their own name in another case", () => {
     const P = fresh(), ada = P.add("Ada"); P.add("Bea");
@@ -31,8 +46,10 @@ describe("DAEVO's people", () => {
     expect(() => P.rename("p000000000000", "Cy")).toThrow("not here");
   });
   it("removes a person without reusing them, and frees the name", () => {
-    const P = fresh(), ada = P.add("Ada");
+    const store = new Store(":memory:"), P = new People(store), ada = P.add("Ada");
     P.remove(ada.id);
+    expect(store.db.prepare("SELECT name, gone IS NOT NULL AS gone FROM daevo_people WHERE id = ?").get(ada.id)).toMatchObject({ name: "Ada", gone: 1 });
+    expect(() => P.claim("k0123456789ab", ada.id)).toThrow("not here");
     expect(P.list()).toEqual([]);
     expect(P.known(ada.id)).toBe(false);
     expect(() => P.remove(ada.id)).toThrow("not here");

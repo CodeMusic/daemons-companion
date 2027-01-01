@@ -1,6 +1,7 @@
 // BRAIN: none -- storage: the people the family named, and which of them each paired phone says it is
 // The hub's only: never imported by core.ts, routes.ts, carry.ts, party.ts or tvs.ts (those reach the phone's bundle).
 // C-860: a person is someone the family named, never a key. A removed one keeps its row, so its ratings are nobody else's.
+// A re-paired phone has a new key, so its `me` is null until it says again; the person and every rating stay.
 import { randomBytes } from "node:crypto";
 import type { Store } from "../shared/store.js";
 
@@ -63,8 +64,10 @@ export class People {
 
   /** the name as it is kept, if nobody but `self` has it */
   private free(name: unknown, self?: string): string {
-    const kept = typeof name === "string" ? name.trim() : "";
-    if (!kept || kept.length > NAME_MOST) throw new Error("name");
+    const kept = typeof name === "string" ? name.normalize("NFC").replace(/\p{White_Space}+/gu, " ").trim() : "";
+    // a joiner inside a name is kept (emoji use it); a name of nothing but unseen characters is none
+    const unseen = /^[\p{Cf}\p{Default_Ignorable_Code_Point}\p{White_Space}]*$/u.test(kept);
+    if (unseen || /\p{Cc}/u.test(kept) || kept.length > NAME_MOST) throw new Error("name");
     if (this.list().some((p) => p.id !== self && p.name.toLowerCase() === kept.toLowerCase())) throw new Error("taken");
     return kept;
   }

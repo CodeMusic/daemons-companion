@@ -28,7 +28,7 @@ export type Daevo = {
 };
 
 const OPS = { add: partyAdd, remove: partyRemove, lead: partyLead };
-/** each change to the people, and what it answers; `key` is the asking person's, which only `me` reads */
+/** each change to the people, and what it answers; `key` is the asking phone's own, which only `me` reads */
 const PEOPLE_OPS = {
   add: (D: Daevo, b: any) => ({ member: D.people.add(b.name) }),
   rename: (D: Daevo, b: any) => ({ member: D.people.rename(b.id, b.name) }),
@@ -36,7 +36,7 @@ const PEOPLE_OPS = {
     D.store.together(() => { D.people.remove(b.id); D.taste.forgetMember(b.id); });
     return { ok: true };
   },
-  me: (D: Daevo, b: any, key: string) => { D.people.claim(key, b.id); return { me: D.people.mine(key) }; },
+  me: (D: Daevo, b: any, key: string | null) => { D.people.claim(key!, b.id); return { me: D.people.mine(key!) }; },
 };
 /** what each thing party.ts, taste.ts and people.ts throw answers */
 const REFUSALS: Record<string, number> = { "full": 409, "not here": 404, "step": 400, "unknown member": 400, "title": 400, "name": 400, "taken": 409 };
@@ -70,7 +70,7 @@ export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerRespon
 
     if (method === "GET" && path === "/api/daevo/party") { send(res, 200, { party: partyShown(partyOf(D.store, tv), isAway), most: PARTY_MOST }); return true; }
     if (method === "GET" && path === "/api/daevo/members") {
-      const me = !D.tv && c.key ? D.people.mine(c.who!.key) : null;
+      const me = !D.tv && c.key ? D.people.mine(c.key) : null;
       send(res, 200, { members: D.people.list(), watching: D.taste.watching(tv).filter(known), me }); return true;
     }
     if (method === "GET" && path === "/api/daevo/ratings") { send(res, 200, { ratings: D.taste.ratings(url.searchParams.get("member") ?? "") }); return true; }
@@ -87,7 +87,7 @@ export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerRespon
         if (D.tv) return no(403, "only a phone or the hub names people");   // DRAFT
         if (typeof b?.op !== "string" || !Object.hasOwn(PEOPLE_OPS, b.op)) return no(400, "op");
         if (b.op === "me" && !c.key) return no(403, "only a paired phone says who it is");   // DRAFT
-        send(res, 200, PEOPLE_OPS[b.op as keyof typeof PEOPLE_OPS](D, b, c.who?.key ?? "")); return true;
+        send(res, 200, PEOPLE_OPS[b.op as keyof typeof PEOPLE_OPS](D, b, c.key)); return true;
       }
       if (path === "/api/daevo/watching") {
         if (!Array.isArray(b?.members)) return no(400, "unknown member");

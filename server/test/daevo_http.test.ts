@@ -256,10 +256,13 @@ describe("the household's people", () => {
     expect((await call("GET", "/api/daevo/members", PHONE)).body.me).toBe(cy.id);
     expect((await call("GET", "/api/daevo/members", OTHER)).body.me).toBeNull();
     expect((await call("POST", "/api/daevo/members", PHONE, { op: "constructor" })).status).toBe(400);
-    // one person's devices say the same
-    expect((await call("GET", "/api/daevo/members", TABLET)).body.me).toBe(cy.id);
+    // PHONE and TABLET are one person to THE HOARD (beforeAll), and still two phones to DAEVO
+    expect((await call("GET", "/api/daevo/members", TABLET)).body.me).toBeNull();
+    expect((await call("POST", "/api/daevo/members", TABLET, { op: "me", id: ADA })).body).toEqual({ me: ADA });
+    expect((await call("GET", "/api/daevo/members", PHONE)).body.me).toBe(cy.id);
+    expect((await call("GET", "/api/daevo/members", TABLET)).body.me).toBe(ADA);
     expect((await call("POST", "/api/daevo/members", TABLET, { op: "me", id: null })).body).toEqual({ me: null });
-    expect((await call("GET", "/api/daevo/members", PHONE)).body.me).toBeNull();
+    expect((await call("GET", "/api/daevo/members", PHONE)).body.me).toBe(cy.id);
   });
 
   it("keeps a removed person's ratings, and no longer has them watching", async () => {
@@ -272,6 +275,11 @@ describe("the household's people", () => {
     expect((await call("POST", "/api/daevo/rate", PHONE, { member: dee.id, title: "A Film", step: 1 })).status).toBe(400);
     expect((await call("GET", `/api/daevo/ratings?member=${dee.id}`, PHONE)).body.ratings).toHaveLength(1);
     expect(await call("POST", "/api/daevo/members", PHONE, { op: "remove", id: dee.id })).toEqual({ status: 404, body: { error: "not here" } });
+    expect(await call("POST", "/api/daevo/members", PHONE, { op: "me", id: dee.id })).toEqual({ status: 404, body: { error: "not here" } });
+    const again = (await call("POST", "/api/daevo/members", PHONE, { op: "add", name: "Dee" })).body.member;
+    expect(again.id).not.toBe(dee.id);
+    expect((await call("GET", `/api/daevo/ratings?member=${dee.id}`, PHONE)).body.ratings).toMatchObject([{ member: dee.id, title: "A Film", step: 2 }]);
+    expect((await call("GET", `/api/daevo/ratings?member=${again.id}`, PHONE)).body.ratings).toEqual([]);
   });
 
   it("a paired key is not a person", async () => {
@@ -280,8 +288,10 @@ describe("the household's people", () => {
 
   it("refuses a TV's key on every change to the people", async () => {
     const key = await pairTv("tv-people");
+    const before = (await call("GET", "/api/daevo/members", PHONE)).body.members;
     for (const b of [{ op: "add", name: "Eve" }, { op: "rename", id: ADA, name: "Eve" }, { op: "remove", id: ADA }, { op: "me", id: ADA }])
       expect((await fromHome(() => call("POST", "/api/daevo/members", key, b))).status).toBe(403);
+    expect((await call("GET", "/api/daevo/members", PHONE)).body.members).toEqual(before);
   });
 
   it("lets the hub's own machine name people, but not say it is one", async () => {

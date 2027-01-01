@@ -49,6 +49,23 @@ describe("a video's facts", () => {
                        { streams: [{ codec_type: "video", codec_name: "mjpeg", disposition: { attached_pic: 1 } }] }])
       expect(factsOf(bad)).toBeNull();
   });
+  const video = { codec_type: "video", codec_name: "h264", width: 1920, height: 1080 };
+  it("states nothing of a picture or a track it cannot name", () => {
+    for (const missing of ["codec_name", "width", "height"]) expect(factsOf({ streams: [{ ...video, [missing]: undefined }] })).toBeNull();
+    expect(factsOf({ streams: [video, { codec_type: "audio", channels: 2 }, { codec_type: "subtitle" }] })).toMatchObject({ audio: [], subs: [] });
+  });
+  it("knows lossless DTS by how its profile starts", () => {
+    const lossless = (profile: string) => factsOf({ streams: [video, { codec_type: "audio", codec_name: "dts", profile }] })!.audio[0].lossless;
+    for (const yes of ["DTS-HD MA", "DTS-HD MA + DTS:X", "DTS-HD MA + DTS:X IMAX"]) expect(lossless(yes)).toBe(true);
+    for (const no of ["DTS-HD HRA", "DTS", "DTS-ES", "DTS 96/24"]) expect(lossless(no)).toBe(false);
+  });
+  it.each([
+    ["yuv420p", 8, "4:2:0"], ["yuvj422p", 8, "4:2:2"], ["yuva444p12be", 12, "4:4:4"], ["yuv422p10le", 10, "4:2:2"],
+    ["p210le", null, null], ["p010le", null, null], ["nv12", null, null], ["gbrp10le", null, null],
+  ])("reads a bit depth from %s only where its shape says it", (pix_fmt, bitDepth, chroma) => {
+    expect(factsOf({ streams: [{ ...video, pix_fmt }] })!.video).toMatchObject({ bitDepth, chroma });
+    expect(factsOf({ streams: [{ ...video, pix_fmt, bits_per_raw_sample: "10" }] })!.video.bitDepth).toBe(10);
+  });
 });
 
 describe("a video's title", () => {
@@ -62,6 +79,13 @@ describe("a video's title", () => {
     ["2001 Nights (2019).mkv", { kind: "film", name: "2001 Nights", year: 2019 }],
     ["clip.mkv", { kind: "film", name: "clip", year: null }],
     ["1080p.mkv", { kind: "film", name: "1080p", year: null }],
+    ["2001 Nights.mkv", { kind: "film", name: "2001 Nights", year: null }],
+    ["1999.mkv", { kind: "film", name: "1999", year: null }],
+    ["S01E02.mkv", { kind: "film", name: "S01E02", year: null }],
+    ["Lanterns/S01E02.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, name: null }],
+    ["The Film (Uncut) (1999).mkv", { kind: "film", name: "The Film (Uncut)", year: 1999 }],
+    ["The Film [Uncut] - [1999].mkv", { kind: "film", name: "The Film [Uncut]", year: 1999 }],
+    ["The Film (Uncut) 1080p.mkv", { kind: "film", name: "The Film (Uncut)", year: null }],
   ])("%s", (path, title) => { expect(titleOf(path)).toEqual(title); });
   it("knows a video file by its ending", () => {
     for (const yes of ["a.mkv", "a.MP4", "a.m2ts", "a.webm"]) expect(VIDEO_FILE.test(yes)).toBe(true);

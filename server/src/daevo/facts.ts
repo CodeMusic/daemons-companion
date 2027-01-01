@@ -40,12 +40,14 @@ function fraction(v: unknown): number | null {
 
 const round3 = (n: number | null): number | null => (n === null ? null : Math.round(n * 1000) / 1000);
 
+// the only shapes of pix_fmt that say their bit depth
+const PLANAR_YUV = /^(?:yuv|yuvj|yuva)4(?:20|22|44)p(\d{1,2})?(?:le|be)?$/;
+
 function depthOf(raw: unknown, pixFmt: string | null): number | null {
   const stated = num(raw);
   if (stated !== null) return stated;
-  const digits = pixFmt?.match(/p(\d+)(?:le|be)?$/)?.[1];
-  if (digits) return Number(digits);
-  return pixFmt?.endsWith("p") ? 8 : null;
+  const shape = pixFmt?.match(PLANAR_YUV);
+  return shape ? Number(shape[1] ?? 8) : null;
 }
 
 function chromaOf(pixFmt: string | null): VideoFacts["chroma"] {
@@ -105,7 +107,7 @@ function tagsOf(stream: Obj) {
 }
 
 const isLossless = (codec: string, profile: string | null) =>
-  ["truehd", "mlp", "flac", "alac"].includes(codec) || codec.startsWith("pcm_") || (codec === "dts" && profile === "DTS-HD MA");
+  ["truehd", "mlp", "flac", "alac"].includes(codec) || codec.startsWith("pcm_") || (codec === "dts" && !!profile?.startsWith("DTS-HD MA"));
 
 /** a track with no codec name is left out */
 function audioOf(stream: Obj): AudioFacts[] {
@@ -144,12 +146,13 @@ const YEAR = /(?<=^|[\s([{])(?:19|20)\d\d(?=$|[\s)\]}])/g;
 const RELEASE_WORD = /(?<=^|[\s([{])(?:2160p|1080p|720p|480p|bluray|remux|web|webrip|hdr|uhd|x264|x265|hevc)(?=$|[\s)\]}])/i;
 
 const trimDashes = (s: string) => s.replace(/^[\s-]+|[\s-]+$/g, "");
-const trimBrackets = (s: string) => s.replace(/^[\s\-()[\]{}]+|[\s\-()[\]{}]+$/g, "");
+const trimOpening = (s: string) => s.replace(/[\s\-([]+$/, "");
 
 function filmOf(stem: string): Title {
-  const year = [...stem.matchAll(YEAR)].at(-1);
+  const last = [...stem.matchAll(YEAR)].at(-1);
+  const year = last && trimOpening(stem.slice(0, last.index)) ? last : undefined;   // a year only after a name
   const end = year ? year.index : stem.match(RELEASE_WORD)?.index;
-  const name = end === undefined ? stem : trimBrackets(stem.slice(0, end));
+  const name = end === undefined ? stem : trimOpening(stem.slice(0, end));
   return { kind: "film", name: name || stem, year: year ? Number(year[0]) : null };
 }
 
@@ -160,6 +163,7 @@ export function titleOf(path: string): Title {
   const found = stem.match(EPISODE);
   if (!found) return filmOf(stem);
   const show = trimDashes(stem.slice(0, found.index)) || (parts.length > 1 ? parts[0] : "");
+  if (!show) return filmOf(stem);   // an episode needs a show
   const name = trimDashes(stem.slice(found.index! + found[0].length)) || null;
   return { kind: "episode", show, season: Number(found[1]), episode: Number(found[2]), name };
 }

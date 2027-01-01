@@ -53,16 +53,24 @@ MESH_MEDIA_DIR="/the/full/path/to/the/videos" hub/mesh.sh install
 `install` keeps the setting beside the node's key, so it holds after a restart; on a node already installed it adds the
 setting without pairing again. `MESH_MEDIA_EVERY_MIN` sets the minutes between scans (30 if unset, never under 5). To
 change either by hand, edit `mesh.env` in `~/Library/Application Support/daemons-mesh/` and run `hub/mesh.sh restart`.
+A path edited by hand keeps its quotes: a space in an unquoted path stops the whole node from starting.
+
+Offer the drive's own folder, not a folder that a drive is mounted inside. An unmounted drive inside an offered folder
+leaves an empty folder there, and its films would be let go. Two machines that offer folders need different names,
+because a node's id comes from the machine's name.
 
 The node looks at the folder 10 seconds after it starts, then again that many minutes after each scan ends. Its log
 (`hub/mesh.sh log`) says what each scan did, or why nothing was sent.
 
 - **Files are read where they lie.** Nothing is copied, moved, renamed or written in the folder, and no video is sent to
   the hub. What is sent: each file's path inside the folder, its size and time, and its facts as ffprobe tells them.
-- A file is read once, and again only when its size or time changes. A fact ffprobe does not tell is left empty.
+- A file is read once, and again only when its size or time changes. A file that could not be read is tried again at
+  each scan. A fact ffprobe does not tell is left empty, and an audio track's lossless mark can be yes, no, or not known.
+- Facts are kept until a file changes. After an update that corrects how facts are read, `library/forget` for a node
+  makes its films be read afresh.
 - Hidden files and links are passed over, and folders are followed eight deep.
-- **A folder that cannot be read, or is empty, never empties the library**: an unplugged drive looks like an empty
-  folder.
+- **A folder that cannot be read, or holds no video at all, never empties the library**: an unplugged drive looks
+  like an empty folder.
 - No file is read while the node's memory is under pressure.
 
 To stop offering, take the `MESH_MEDIA_DIR` line out of `mesh.env` and restart. The hub keeps listing what that node had

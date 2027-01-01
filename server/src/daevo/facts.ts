@@ -11,7 +11,7 @@ export type VideoFacts = {
   light: { maxCll: number; maxFall: number } | null;
 };
 export type AudioFacts = { codec: string; profile: string | null; channels: number | null; layout: string | null;
-  language: string | null; title: string | null; lossless: boolean; first: boolean };
+  language: string | null; title: string | null; lossless: boolean | null; first: boolean };
 export type SubFacts = { codec: string; language: string | null; title: string | null; text: boolean | null; forced: boolean; first: boolean };
 export type Facts = { container: string | null; seconds: number | null; bitRate: number | null; video: VideoFacts; audio: AudioFacts[]; subs: SubFacts[] };
 export type Title = { kind: "film"; name: string; year: number | null }
@@ -38,7 +38,7 @@ function fraction(v: unknown): number | null {
   return top === null || !bottom ? null : top / bottom;
 }
 
-/** a size, depth, rate or length of zero or less is not known */
+/** a size, depth, rate, length, count or light level of zero or less is not known */
 const positive = (n: number | null): number | null => (n !== null && n > 0 ? n : null);
 
 const round3 = (n: number | null): number | null => (n === null ? null : Math.round(n * 1000) / 1000);
@@ -65,20 +65,21 @@ function dolbyVisionOf(entry: Obj): VideoFacts["dolbyVision"] {
 }
 
 function masteringOf(entry: Obj): VideoFacts["mastering"] {
-  const maxNits = fraction(entry.max_luminance), minNits = fraction(entry.min_luminance);
+  const maxNits = positive(fraction(entry.max_luminance)), minNits = fraction(entry.min_luminance);
   return maxNits === null || minNits === null ? null : { maxNits, minNits };
 }
 
 function lightOf(entry: Obj): VideoFacts["light"] {
-  const maxCll = num(entry.max_content), maxFall = num(entry.max_average);
+  const maxCll = positive(num(entry.max_content)), maxFall = positive(num(entry.max_average));
   return maxCll === null || maxFall === null ? null : { maxCll, maxFall };
 }
 
 const SDR = ["bt709", "smpte170m", "bt470bg", "gamma22", "gamma28", "iec61966-2-1"];
 
-function hdrOf(transfer: string | null, dolby: boolean, dynamic: boolean): Hdr | null {
+/** `framed`: a frame was read, the only place HDR10+ shows */
+function hdrOf(transfer: string | null, dolby: boolean, framed: boolean, dynamic: boolean): Hdr | null {
   if (dolby) return "dolby vision";
-  if (transfer === "smpte2084") return dynamic ? "hdr10+" : "hdr10";
+  if (transfer === "smpte2084") return !framed ? null : dynamic ? "hdr10+" : "hdr10";
   if (transfer === "arib-std-b67") return "hlg";
   return transfer !== null && SDR.includes(transfer) ? "sdr" : null;
 }
@@ -87,7 +88,9 @@ function hdrOf(transfer: string | null, dolby: boolean, dynamic: boolean): Hdr |
 function videoOf(stream: Obj, frame: unknown): VideoFacts | null {
   const codec = text(stream.codec_name), width = positive(num(stream.width)), height = positive(num(stream.height));
   if (codec === null || width === null || height === null) return null;
-  const side = [...list(stream.side_data_list), ...list(list(obj(frame).frames)[0]?.side_data_list)];
+  const frames = obj(frame).frames, first: unknown = Array.isArray(frames) ? frames[0] : null;
+  const framed = typeof first === "object" && first !== null && !Array.isArray(first);
+  const side = [...list(stream.side_data_list), ...list(obj(first).side_data_list)];
   const entry = (type: string) => side.find((e) => e.side_data_type === type) ?? {};
   const pixFmt = text(stream.pix_fmt), transfer = text(stream.color_transfer);
   const dolbyVision = dolbyVisionOf(entry("DOVI configuration record"));
@@ -96,7 +99,7 @@ function videoOf(stream: Obj, frame: unknown): VideoFacts | null {
     codec, profile: text(stream.profile), width, height, fps: positive(round3(fraction(stream.avg_frame_rate))),
     bitDepth: depthOf(stream.bits_per_raw_sample, pixFmt), chroma: chromaOf(pixFmt),
     primaries: text(stream.color_primaries), transfer, matrix: text(stream.color_space),
-    hdr: hdrOf(transfer, dolbyVision !== null, dynamic), dolbyVision,
+    hdr: hdrOf(transfer, dolbyVision !== null, framed, dynamic), dolbyVision,
     mastering: masteringOf(entry("Mastering display metadata")),
     light: lightOf(entry("Content light level metadata")),
   };
@@ -109,14 +112,21 @@ function tagsOf(stream: Obj) {
   return { language: language === "und" ? null : language, title: text(tags.title) };
 }
 
-const isLossless = (codec: string, profile: string | null) =>
-  ["truehd", "mlp", "flac", "alac"].includes(codec) || codec.startsWith("pcm_") || (codec === "dts" && !!profile?.startsWith("DTS-HD MA"));
+const LOSSLESS = ["truehd", "mlp", "flac", "alac"];
+const LOSSY = ["aac", "ac3", "eac3", "mp2", "mp3", "opus", "vorbis"];
+
+/** null: a codec not named here, or DTS without the profile that would tell */
+function isLossless(codec: string, profile: string | null): boolean | null {
+  if (codec === "dts") return profile === null ? null : profile.startsWith("DTS-HD MA");
+  if (LOSSLESS.includes(codec) || codec.startsWith("pcm_")) return true;
+  return LOSSY.includes(codec) ? false : null;
+}
 
 /** a track with no codec name is left out */
 function audioOf(stream: Obj): AudioFacts[] {
   const codec = text(stream.codec_name), profile = text(stream.profile);
   if (codec === null) return [];
-  return [{ codec, profile, channels: num(stream.channels), layout: text(stream.channel_layout), ...tagsOf(stream),
+  return [{ codec, profile, channels: positive(num(stream.channels)), layout: text(stream.channel_layout), ...tagsOf(stream),
     lossless: isLossless(codec, profile), first: flag(stream, "default") }];
 }
 

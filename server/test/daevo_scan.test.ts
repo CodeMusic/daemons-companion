@@ -1,11 +1,18 @@
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { FACTS_MOST, type Held } from "../src/daevo/library.js";
 import { FOUND_FFPROBE, everyMinutes, hubFor, keepScanning, probe, scanOnce, walk } from "../src/daevo/scan.js";
 import { FOUND_FFMPEG } from "../src/machine/voice.js";
+
+// statSync is the real one unless a test says otherwise
+vi.mock("node:fs", async (original) => {
+  const real = await original<typeof import("node:fs")>();
+  return { ...real, statSync: vi.fn(real.statSync) };
+});
+const { statSync: realStat } = await vi.importActual<typeof import("node:fs")>("node:fs");
 
 const made: string[] = [];
 const folder = (files: Record<string, string>) => {
@@ -62,6 +69,57 @@ describe("the scan of an offered folder", () => {
     const r = await scanOnce({ dir, hub, probe: async (f) => (f.endsWith("good.mkv") ? FACTS : null) });
     expect(r).toEqual({ seen: 3, added: 1, gone: 1, failed: 2, skipped: null });
     expect(calls.flatMap((c) => c.gone)).toEqual(["bad.mkv"]);
+  });
+  it("lets nothing go when the folder is lost while files are read", async () => {
+    const dir = folder({ "a.mkv": "aa", "b.mkv": "bb", "c.mkv": "cc", "d.mkv": "dd" }), lines: string[] = [];
+    const { hub, calls } = hubOf(["a.mkv", "b.mkv", "c.mkv", "d.mkv"].map((path) => ({ path, size: 1, mtime: 1 })));
+    let first = true;
+    const r = await scanOnce({ dir, hub, log: (l) => lines.push(l), probe: async () => {
+      if (!first) return null;
+      first = false; rmSync(dir, { recursive: true });
+      return FACTS;
+    } });
+    expect(calls.flatMap((c) => c.gone)).toEqual([]);
+    expect(calls.flatMap((c) => c.add)).toHaveLength(1);
+    expect(r).toMatchObject({ added: 1, gone: 0, failed: 0 });
+    expect(lines).toEqual([]);   // not called unreadable
+  });
+  it("still lets go of a file that is there and cannot be read, but not of one that went as it was read", async () => {
+    const dir = folder({ "bad.mkv": "zz", "went.mkv": "ww" });
+    const { hub, calls } = hubOf(["bad.mkv", "went.mkv"].map((path) => ({ path, size: 1, mtime: 1 })));
+    const r = await scanOnce({ dir, hub, probe: async (f) => { if (f.endsWith("went.mkv")) rmSync(f); return null; } });
+    expect(calls.flatMap((c) => c.gone)).toEqual(["bad.mkv"]);
+    expect(r).toMatchObject({ gone: 1, failed: 1, skipped: null });
+  });
+  it("keeps a file that was listed and then is not there to look at", async () => {
+    const dir = folder({ "a.mkv": "a", "x.mkv": "x" }), skipped: string[] = [];
+    const { hub, calls } = hubOf(["a.mkv", "x.mkv", "deleted.mkv"].map((path) => ({ path, size: 1, mtime: 1_000_000 })));
+    vi.mocked(statSync).mockImplementation(((path: any, options: any) => {
+      if (String(path).endsWith("x.mkv")) throw Object.assign(new Error("gone"), { code: "ENOENT" });
+      return realStat(path, options);
+    }) as typeof statSync);
+    try {
+      walk(dir, skipped);
+      await scanOnce({ dir, hub, probe: async () => FACTS });
+    } finally { vi.mocked(statSync).mockImplementation(realStat); }
+    expect(skipped).toEqual(["x.mkv"]);
+    expect(calls.flatMap((c) => c.gone)).toEqual(["deleted.mkv"]);
+  });
+  it("lets nothing go when the folder is on another device than it was", async () => {
+    const dir = folder({ "a.mkv": "a", "new.mkv": "n" }), lines: string[] = [];
+    const { hub, calls } = hubOf([{ path: "a.mkv", size: 1, mtime: 1_000_000 }, { path: "old.mkv", size: 1, mtime: 1 }]);
+    let moved = false;
+    vi.mocked(statSync).mockImplementation(((path: any, options: any) => {
+      const s = realStat(path, options)!;
+      return moved && path === dir ? { ...s, dev: Number(s.dev) + 1 } : s;
+    }) as typeof statSync);
+    let r;
+    try { r = await scanOnce({ dir, hub, log: (l) => lines.push(l), probe: async () => { moved = true; return FACTS; } }); }
+    finally { vi.mocked(statSync).mockImplementation(realStat); }
+    expect(calls.flatMap((c) => c.gone)).toEqual([]);
+    expect(calls.flatMap((c) => c.add).map((v) => v.path)).toEqual(["new.mkv"]);
+    expect(r).toEqual({ seen: 2, added: 1, gone: 0, failed: 0, skipped: "the folder was lost during the scan, so nothing was let go" });
+    expect(lines).toEqual(["daevo: the folder was lost during the scan, so nothing was let go"]);
   });
   it("offers in calls of fifty", async () => {
     const dir = folder(Object.fromEntries(Array.from({ length: 120 }, (_, i) => [`${i}.mkv`, "x"])));
@@ -152,6 +210,15 @@ describe("the scan of an offered folder", () => {
     writeFileSync(fake, `#!/bin/sh\ncase "$*" in *-show_frames*) exit 1 ;; esac\necho '{"streams":[{"codec_type":"video","codec_name":"hevc","width":2,"height":2}],"format":{}}'\n`);
     chmodSync(fake, 0o755);
     expect((await probe(join(dir, "a.mkv"), fake))?.video.codec).toBe("hevc");
+  });
+  it("reads the frame of the first video that is not an attached picture", async () => {
+    const dir = folder({ "a.mkv": "a" }), fake = join(dir, "ffprobe"), asked = join(dir, "asked");
+    writeFileSync(fake, `#!/bin/sh\necho "$*" >> '${asked}'\necho '{"streams":[{"codec_type":"video","codec_name":"hevc","width":2,"height":2}],"format":{}}'\n`);
+    chmodSync(fake, 0o755);
+    await probe(join(dir, "a.mkv"), fake);
+    const [streams, frame] = readFileSync(asked, "utf8").trim().split("\n");
+    expect(streams).not.toContain("-select_streams");
+    expect(frame).toContain(`-select_streams V:0 -read_intervals %+#1 -show_frames -show_entries frame=side_data_list ${join(dir, "a.mkv")}`);
   });
   it.skipIf(!FOUND_FFPROBE || !FOUND_FFMPEG)("reads a real file's facts with ffprobe", async () => {
     const dir = folder({}), file = join(dir, "clip.mkv");

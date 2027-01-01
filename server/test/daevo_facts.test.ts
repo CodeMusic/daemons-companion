@@ -15,9 +15,12 @@ const HDR10 = { format: { format_name: "matroska,webm", duration: "7200.500000",
   { codec_type: "subtitle", codec_name: "something_new", disposition: {} },
 ] };
 
+// a frame that was read and holds no side data
+const FRAME = { frames: [{}] };
+
 describe("a video's facts", () => {
   it("reads an HDR10 film as ffprobe tells it", () => {
-    const f = factsOf(HDR10)!;
+    const f = factsOf(HDR10, FRAME)!;
     expect(f).toMatchObject({ container: "matroska,webm", seconds: 7200.5, bitRate: 62400000 });
     expect(f.video).toEqual({ codec: "hevc", profile: "Main 10", width: 3840, height: 2160, fps: 23.976, bitDepth: 10, chroma: "4:2:0",
       primaries: "bt2020", transfer: "smpte2084", matrix: "bt2020nc", hdr: "hdr10", dolbyVision: null,
@@ -77,10 +80,36 @@ describe("a video's facts", () => {
     for (const zero of ["0", "-1"]) expect(of({}, { duration: zero, bit_rate: zero })).toMatchObject({ seconds: null, bitRate: null });
   });
   it("leaves out a record with a value missing", () => {
-    const of = (side: object) => factsOf({ streams: [{ ...video, color_transfer: "smpte2084", side_data_list: [side] }] })!.video;
+    const of = (side: object) => factsOf({ streams: [{ ...video, color_transfer: "smpte2084", side_data_list: [side] }] }, FRAME)!.video;
     expect(of({ side_data_type: "DOVI configuration record", dv_profile: 8, dv_level: 6 })).toMatchObject({ dolbyVision: null, hdr: "hdr10" });
     expect(of({ side_data_type: "Mastering display metadata", max_luminance: "10000000/10000" })).toMatchObject({ mastering: null, hdr: "hdr10" });
     expect(of({ side_data_type: "Content light level metadata", max_content: 1000 })).toMatchObject({ light: null, hdr: "hdr10" });
+  });
+  it("takes a zero in HDR10 metadata for not given", () => {
+    const of = (side: object) => factsOf({ streams: [{ ...video, side_data_list: [side] }] })!.video;
+    const light = (max_content: unknown, max_average: unknown) => of({ side_data_type: "Content light level metadata", max_content, max_average }).light;
+    for (const [cll, fall] of [[0, 400], [1000, 0], [0, 0], ["-1", 400]]) expect(light(cll, fall)).toBeNull();
+    const mastering = (max_luminance: string, min_luminance: string) => of({ side_data_type: "Mastering display metadata", max_luminance, min_luminance }).mastering;
+    for (const max of ["0/10000", "-10000/10000"]) expect(mastering(max, "50/10000")).toBeNull();
+    expect(mastering("10000000/10000", "0/10000")).toEqual({ maxNits: 1000, minNits: 0 });
+  });
+  it("takes no channels, or fewer, for not known", () => {
+    for (const channels of [0, "0", -2]) expect(factsOf({ streams: [video, { codec_type: "audio", codec_name: "aac", channels }] })!.audio[0].channels).toBeNull();
+  });
+  it("names no HDR kind for PQ when no frame was read", () => {
+    const pq = { streams: [{ ...video, color_transfer: "smpte2084" }] };
+    for (const frame of [undefined, null, "text", {}, { frames: [] }, { frames: "no" }, { frames: [null] }, { frames: [7] }])
+      expect(factsOf(pq, frame)!.video).toMatchObject({ transfer: "smpte2084", hdr: null });
+    expect(factsOf(pq, FRAME)!.video.hdr).toBe("hdr10");
+    const dovi = { side_data_type: "DOVI configuration record", dv_profile: 5, dv_level: 6, dv_bl_signal_compatibility_id: 0 };
+    expect(factsOf({ streams: [{ ...video, color_transfer: "smpte2084", side_data_list: [dovi] }] })!.video.hdr).toBe("dolby vision");
+  });
+  it("says neither lossless nor not of a track the rules do not name", () => {
+    const of = (codec_name: string, profile?: string) => factsOf({ streams: [video, { codec_type: "audio", codec_name, profile }] })!.audio[0].lossless;
+    for (const codec of ["wavpack", "tta", "something_new", "dts"]) expect(of(codec)).toBeNull();
+    expect(of("dts", "unknown")).toBeNull();
+    for (const yes of ["truehd", "mlp", "flac", "alac", "pcm_s24le"]) expect(of(yes)).toBe(true);
+    for (const no of ["ac3", "eac3", "aac", "mp2", "mp3", "opus", "vorbis"]) expect(of(no)).toBe(false);
   });
 });
 

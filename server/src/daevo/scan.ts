@@ -29,9 +29,7 @@ export function walk(dir: string, skipped?: string[]): Held[] | null {
       try {
         const s = statSync(join(dir, ...at));
         found.push({ path, size: s.size, mtime: Math.max(0, Math.round(s.mtimeMs)) });   // and a time before 1970
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code !== "ENOENT") skipped?.push(path);   // ENOENT: gone since it was listed
-      }
+      } catch { skipped?.push(path); }   // listed and then not there may be a lost drive
     }
     return true;
   };
@@ -49,13 +47,17 @@ export async function probe(file: string, ffprobe = FOUND_FFPROBE ?? "ffprobe"):
   const full = resolve(file);   // a relative name with a colon would be read as a protocol
   const streams = await ask(ffprobe, ["-show_format", "-show_streams", full]);
   if (streams === null) return null;
-  const frame = await ask(ffprobe, ["-select_streams", "v:0", "-read_intervals", "%+#1", "-show_frames",
+  // V: the first video stream that is not an attached picture
+  const frame = await ask(ffprobe, ["-select_streams", "V:0", "-read_intervals", "%+#1", "-show_frames",
     "-show_entries", "frame=side_data_list", full]);
   return factsOf(streams, frame);
 }
 
 export type Hub = { held: () => Promise<Held[]>; offer: (add: unknown[], gone: string[]) => Promise<unknown> };
 export type Scanned = { seen: number; added: number; gone: number; failed: number; skipped: string | null };
+
+const deviceOf = (path: string) => { try { return statSync(path).dev; } catch { return null; } };
+const canList = (dir: string) => { try { readdirSync(dir); return true; } catch { return false; } };
 
 export async function scanOnce(o: { dir: string; hub: Hub; probe?: (file: string) => Promise<Facts | null>; rest?: () => boolean; log?: (line: string) => void }): Promise<Scanned> {
   const look = o.probe ?? ((file: string) => probe(file));
@@ -64,6 +66,7 @@ export async function scanOnce(o: { dir: string; hub: Hub; probe?: (file: string
     return { seen, added: 0, gone: 0, failed: 0, skipped: why };
   };
   const unseen: string[] = [];
+  const device = deviceOf(o.dir);
   const files = walk(o.dir, unseen);
   if (!files) return skip(0, "the folder cannot be read");   // DRAFT
   const held = new Map((await o.hub.held()).map((h) => [h.path, h]));
@@ -87,6 +90,7 @@ export async function scanOnce(o: { dir: string; hub: Hub; probe?: (file: string
       if (batch.length === OFFER_MOST) await send();
       continue;
     }
+    if (!facts && deviceOf(join(o.dir, file.path)) === null) { unseen.push(file.path); continue; }   // not looked at
     failed++;
     o.log?.(facts ? `daevo: too many facts to offer ${file.path}` : `daevo: could not read ${file.path}`);   // DRAFT
     if (old) unread.push(file.path);
@@ -96,6 +100,11 @@ export async function scanOnce(o: { dir: string; hub: Hub; probe?: (file: string
   const seen = new Set(files.map((f) => f.path));
   const hidden = (path: string) => unseen.some((u) => path === u || path.startsWith(`${u}/`));
   const gone = [...[...held.keys()].filter((p) => !seen.has(p) && !hidden(p)), ...unread];
+  if (gone.length && !(canList(o.dir) && deviceOf(o.dir) === device)) {
+    const why = "the folder was lost during the scan, so nothing was let go";   // DRAFT
+    o.log?.(`daevo: ${why}`);   // DRAFT
+    return { seen: files.length, added, gone: 0, failed, skipped: why };
+  }
   for (let i = 0; i < gone.length; i += GONE_MOST) await o.hub.offer([], gone.slice(i, i + GONE_MOST));
   return { seen: files.length, added, gone: gone.length, failed, skipped: null };
 }

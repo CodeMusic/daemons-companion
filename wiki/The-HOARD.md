@@ -1,14 +1,17 @@
 # THE HOARD
 
-*DRAFT, every word. THE HOARD is built and on the hub; it has not yet been tried on a phone by its first household.*
+*THE HOARD is built and on the hub, and its first household has used it on a phone (2026-12-31); its words are settled.
+The rest of THE AETHER around it (LATELY, FIND MY DAEMON, SHARED, FRIENDS) is still DRAFT.*
 
 **THE HOARD** is the household's own storage: a cloud of your own, kept on your own machines. It is to files what
 [THE MIND](The-hub-and-its-AI#the-mind-c-307) is to thought. The hub, and any computer you choose, each offer some
 room; a file put in is kept there, belongs to whoever put it in, and is shared only as they say. Nothing is kept on
 anyone else's computers.
 
-It is in the app's **PLACES**, on THE HOARD's card (**OPEN THE HOARD ›**), and in THE ENGINE ROOM for whoever looks after
-the house. A phone on its own has no HOARD: pair it with a companion first. The design, for anyone building on it, is
+It is the first page of the app's **AETHER** tab, and in THE ENGINE ROOM for whoever looks after the house. Its card's
+**Open THE HOARD's gallery ›** opens the same HOARD as a site, which also opens in any browser, signed into with a
+passkey. A phone on its own has no HOARD: pair it with a companion first. Every button is told in full in THE
+COMPANION's manual, under THE AETHER. The design, for anyone building on it, is
 [docs/HOARD.md](https://github.com/CodeMusic/daemons-companion/blob/main/docs/HOARD.md).
 
 - [In the app](#in-the-app)
@@ -21,13 +24,20 @@ the house. A phone on its own has no HOARD: pair it with a companion first. The 
 
 ## In the app
 
-THE HOARD's page has **FILES** (**MINE** and **SHARED WITH ME**), **JOBS** and **CREATIONS**.
+THE HOARD's page has **FILES** (**MINE**, **THE HOUSEHOLD'S** and **SHARED WITH ME**), **DAEMONS**, **JOBS**,
+**CREATIONS** and **DELETED**.
 
 - **PUT A FILE IN** -- choose a file from the phone's Files or photos, or from the computer the site is open on. A
   **COPY** is a backup, and the device keeps its own; a **MOVE** lets go of it on the device, only once the hub's hash
-  of what arrived matches the device's own.
+  of what arrived matches the device's own. It goes **INTO WHOSE HOARD** you say: **YOUR OWN**, or **THE HOUSEHOLD'S**,
+  which every member can open. A file can be copied or moved between the two later.
+- **A file put in again** under the same name replaces the one before, which is kept as one of its **EARLIER
+  VERSIONS** for thirty days.
 - **Opening one** -- a picture is shown, audio and video play, a text is shown; a long one shows its first part.
   **SAVE OR SHARE THE ORIGINAL** hands over the file itself, exactly as it went in.
+- **DELETED** -- nothing removed is gone at once: it waits thirty days, with **BRING IT BACK** and **DELETE NOW**.
+- **DAEMONS** -- a daemon put in the household's hoard **moves** there, as a gift does: it leaves your game at your next
+  SYNC, and anyone at home can take it into theirs. One can also be **LEFT AT A PLACE** for someone to find there.
 - **SETTINGS, THE HOARD** -- **WHEN THIS PHONE SENDS A FILE** (**ANY TIME**, **ONLY ON WI-FI**, **ONLY PLUGGED IN**, or
   **WI-FI AND PLUGGED IN**; a file held back waits in FILES with **SEND IT NOW**), and who **A NEW FILE IS SHARED WITH**
   unless you say otherwise.
@@ -40,7 +50,11 @@ As a file goes in, its owner says who it is shared with, and for how long:
 |---|---|
 | **ONLY YOU** | -- |
 | **THE HOUSEHOLD** | **ALWAYS**; **A LIMITED TIME** (days, hours or minutes); or **UNTIL THEY HAVE DOWNLOADED IT** |
-| **A FRIEND** -- a link that opens that one file | the same |
+| **FRIENDS** -- the ones you tick, made by an invite code | the same |
+| **A LINK** -- made for a friend you name; it opens that one file | the same |
+
+A file can also open **ON A DAY TO COME**: a **time capsule**. Until that day, whoever it is shared with sees its name,
+who it is from and the day it opens, and nothing more.
 
 The hub alone decides who may read what:
 
@@ -48,8 +62,8 @@ The hub alone decides who may read what:
   lasts;
 - when a share **ends**, the file is not removed: it is its owner's alone again;
 - **until downloaded** ends the share at the first whole download by someone else;
-- **only its owner** changes who it is shared with (a friend's link is made again, and the old one stops opening it) or
-  removes it -- from every machine that holds it, for good;
+- **only its owner** changes who it is shared with (a link is made again, and the old one stops opening it) or
+  removes it -- into DELETED for thirty days, then from every machine that holds it, for good;
 - a **PROTECTED** file is never removed to make room.
 
 A friend's link works wherever the hub can be reached: the home network and the tailnet today.
@@ -112,18 +126,16 @@ owner and share, PROTECT and delete; and its **keepers**. A keeper sees that a f
 
 Decided, not yet built:
 
-- **Your hoard and the household's** -- each member keeps a hoard of their own beside the household's, and anything can
-  be copied or moved between them.
-- **Daemons in THE HOARD** -- one put in the household's hoard leaves your game, as a real trade does; anyone at home can
-  bring it into theirs.
-- **FIND MY DAEMON** -- a map of where each daemon is now. Only its owner sees it, unless they show the household.
-- **Every device** -- THE HOARD on the site and on each device, as its hardware allows.
-- **Friends by invite code** -- entered once, a lasting friend you can share with, until you take it back.
-- **A site of your own** -- a household's things, or a chosen few, made into a site with its own way in.
+- **Every device** -- THE HOARD's files, JOBS and ASK on the Linux boards and the handhelds, as each one's keyboard or
+  microphone allows.
+- **A friend's gallery in place** -- what is shared with a friend is downloaded, not yet shown in place as a member's is.
+- **BACK UP THIS PHONE** reading the phone's photos -- the switch is there; the next TestFlight build brings it.
 - **THE PEOPLE in your pictures** -- where a computer of the household has a face reader, the hub can tell which
   faces are one person across the pictures you may read, and a speaking picture's mouth is placed by its face. The hub's
   half is built; its page is to come. A face is only ever read on the household's own
   machines.
+- **Other ways across** -- Bluetooth, radio and LoRa for a transfer; a file larger than any one machine (files are not
+  split across machines today).
 - **A cloud provider**, later, as one more kind of offer: paid, never automatic, only for what its owner sends there.
 
 THE HOARD is the one name for all of it.

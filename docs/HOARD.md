@@ -3,7 +3,8 @@
 *Part of THE AETHER, the household's own cloud (C-673): FIND MY DAEMON, FRIENDS and what each device can do with it are in [`AETHER.md`](AETHER.md).*
 
 *DRAFT, 2026-11-27 (C-596). The user described all of it that day and asked for it built; this file says what was
-built, how it works, and what is still to come. Every word a person reads in it is a draft.*
+built, how it works, and what is still to come. Its first household used it on a phone, and settled its words, on
+2026-12-31 (C-615).*
 
 THE HOARD is to storage what THE MIND is to thought. The household's own machines offer room; a file put in is kept on
 them, belongs to whoever put it there, and is shared only as its owner said; a file asked for comes from whichever
@@ -291,7 +292,6 @@ DOWNLOAD, at `/api/aether-friend/...`. A revoked friendship ends their passkey a
 
 ## 10. Not yet
 
-- **On a phone**: the app's pages have been used on the site, not yet on a phone (the next TestFlight build).
 - **The devices** (C-607 the Linux boards, C-608 the handhelds): THE HOARD's files, JOBS and ASK A FILE on a device
   with a keyboard or a microphone. The hub needs nothing new for them.
 - **The standalone server's reward** (C-609), its install from inside the app (C-610), and a phone or tablet version

@@ -132,7 +132,7 @@ import { People } from "./hoard/people.js";                 // C-577: the faces 
 import { Friends } from "./aether/friends.js";                // C-644: THE AETHER's FRIENDS, by invite code
 import { aetherApi, isAetherApi } from "./aether/http.js";     // C-673: THE AETHER's requests
 import { DAEVO_DOOR, addTv, isTv, tvOfKey } from "./daevo/tvs.js";     // C-860: a TV's own key
-import { daevoApi, isDaevoApi } from "./daevo/http.js";          // C-860: DAEVO's requests
+import { daevoApi, isDaevoApi, type Daevo } from "./daevo/http.js";          // C-860: DAEVO's requests
 import { Taste } from "./daevo/taste.js";
 import { People as DaevoPeople } from "./daevo/people.js";
 import { Library } from "./daevo/library.js";
@@ -786,6 +786,21 @@ export const tradeLink = (store: Store): Link => {
 export const doStep = (cfg: Config, store: Store, id: number, from: "site" | "device", deviceId = "") =>
   core.doStep(hostOf(cfg), store, id, from, deviceId);
 const awayNow = (cfg: Config) => core.awayNow(hostOf(cfg));
+// C-860: who a daemon away is, as it is shown (evolvedAs), for a TV to name and draw; nulls when it cannot be told.
+// The save is read once for all who are asked of one answer
+function daevoWho(cfg: Config, store: Store): Daevo["who"] {
+  let away: ReturnType<typeof awayNow> | undefined;
+  return (personality) => {
+    try { away ??= awayNow(cfg); } catch { away = []; }
+    const saved = away.find((d) => d.personality === personality);
+    if (!saved) return { name: null, species: null, art: null };
+    const d = evolvedAs(store, saved), rel = artFileOf(SPECIES[String(d.species)]?.art?.front);
+    // /art/party paints the save's species, so one that evolved here is drawn as the INDEX draws what it became
+    const art = !rel || !existsSync(join(ART_DIR, rel)) ? null
+      : `${d.species === saved.species ? `/art/party/${saved.slot}` : `/art/species/${d.species}`}.png?p=${personality}`;   // ?p: a slot's daemon changes, and a TV caches by URL
+    return { name: d.nickname || d.name || null, species: d.species, art };
+  };
+}
 // C-860: the personalities away, or null when the save cannot be read
 function awayKnown(cfg: Config): number[] | null {
   try { return core.awayKnown(hostOf(cfg))?.map((d) => d.personality) ?? null; } catch { return null; }
@@ -3011,7 +3026,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (isHoardEngine(path)) { await hoardEngine(HOARD, req, res, hoardCtx(), SIGNIN); return; }   // C-600: THE ENGINE ROOM's HOARD
       if (isHoardApi(path)) { await hoardApi(HOARD, req, res, hoardCtx(), MAKINGS, PEOPLE); return; }   // C-598: the household's files; C-605: its makings
       if (isDaevoApi(path)) {                                           // C-860: DAEVO -- the TV's party and taste
-        await daevoApi({ ...DAEVO, tv, away: () => awayKnown(ecfg) }, req, res, hoardCtx()); return;
+        await daevoApi({ ...DAEVO, tv, away: () => awayKnown(ecfg), who: daevoWho(ecfg, store) }, req, res, hoardCtx()); return;
       }
       if (isAetherApi(path)) {                                          // C-673: THE AETHER -- C-644 its FRIENDS
         await aetherApi({ friends: FRIENDS, store, keeper: (w) => HOARD.keeper(w) !== null, find: () => {   // C-642: FIND MY DAEMON's inputs

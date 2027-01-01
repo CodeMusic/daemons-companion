@@ -17,7 +17,7 @@ its key, or the hub's own machine. A paired TV asks for itself; a phone or the h
 
 | Route | What it does | TV | Paired phone | The hub's machine |
 |---|---|---|---|---|
-| `GET party`; `POST party {op: add, remove or lead, personality}` | the TV's party; only a daemon that is out of the game can join | yes | yes | yes |
+| `GET party`; `POST party {op: add, remove or lead, personality}` | the TV's party, and with GET who each daemon in it is (below); only a daemon that is out of the game can join | yes | yes | yes |
 | `GET members` | the household's people, who is watching the TV, and which one this phone is | yes | yes | yes |
 | `POST members {op: add, rename or remove}` | name the people | no | yes | yes |
 | `POST members {op: me, id}` | this phone says which person it is | no | yes | no |
@@ -32,6 +32,15 @@ its key, or the hub's own machine. A paired TV asks for itself; a phone or the h
 
 A machine that offers videos uses the key it paired with, which counts as a paired phone's here. The three routes that
 take a `node` answer 400 without one.
+
+## Who is in the party
+
+`GET party` answers `{party: {lead, daemons}, most, shown}`. `shown` has one entry for each of `party.daemons`, in the
+same order: `{personality, name, species, art}`. `art` is a path on the hub, under `/art/`. The picture is
+fetched without a key: a request to `/art/` that carries a TV's key is refused. The path ends in `?p=<personality>`, so
+that a TV that caches by address does not draw one daemon for another. A daemon
+that has evolved on the hub is shown as what it became. `art` is `null` when the hub has no picture of the species, and
+`name`, `species` and `art` are all `null` when the save cannot be read.
 
 ## Pairing a TV
 

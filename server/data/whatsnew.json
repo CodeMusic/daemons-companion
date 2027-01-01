@@ -1,9 +1,24 @@
 {
- "latest": 1021,
+ "latest": 1022,
  "builds": [
   {
+   "build": 1022,
+   "commit": "7f500b85",
+   "date": "2026-12-31",
+   "sections": [
+    {
+     "ticket": "C-861",
+     "title": "THE STREAM, no longer a draft",
+     "lines": [
+      "LISTEN no longer marks THE STREAM a draft",
+      "Five books are read aloud again from their newer words: THE STREAM, THE PLAYER'S MANUAL, THE COMPANION, THE SITE and EMBODIED. Where one is kept, LISTEN fetches the newer reading"
+     ]
+    }
+   ]
+  },
+  {
    "build": 1021,
-   "commit": "947ed6bf",
+   "commit": "213e09a3",
    "date": "2026-12-31",
    "sections": [
     {

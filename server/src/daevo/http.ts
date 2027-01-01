@@ -1,15 +1,17 @@
 // BRAIN: none -- storage: DAEVO's requests, answered on the hub
 // The hub's only: never imported by core.ts, routes.ts, carry.ts, party.ts or tvs.ts (those reach the phone's bundle).
 // C-860: a TV asks for itself; a paired phone, or the hub's own machine, names the TV with ?tv=. The hub's own machine,
-// with no key, may do all of this but /api/daevo/tvs and its forget, which take a paired phone's key.
+// with no key, may do all of this but say which person it is (C-870: the TVs are its too).
 //
-//   /api/daevo/party            the TV's party, and who each daemon in it is; POST {op: add | remove | lead, personality}
+//   /api/daevo/party            the TV's party, who each daemon in it is, and whether the save was readable (C-870);
+//                               POST {op: add | remove | lead, personality}
 //   /api/daevo/members          the household's people, who is watching the TV, and which one a phone is; POST
 //                               {op: add | rename | remove | me}, never a TV's; op me is a paired phone's only
 //   /api/daevo/watching         POST {members}
 //   /api/daevo/rate             POST {member, title, step, by?}
 //   /api/daevo/ratings?member=  their latest rating of each title
-//   /api/daevo/tvs              a paired phone's only: the TVs, and POST /api/daevo/tvs/forget {device}
+//   /api/daevo/tvs              never a TV's: the TVs, and POST /api/daevo/tvs/forget {device}
+//   /api/daevo/tvs/code         POST: a code that pairs a TV and nothing else (C-870); never a TV's, and at home only
 //   /api/daevo/library?from=&most=  the household's videos by title, 200 at a time, with their total;
 //                               /api/daevo/library/<id> one of them
 //   /api/daevo/library/held?node=  what a node is held to have; POST library/offer {node, name, add?, gone?} and
@@ -33,6 +35,8 @@ export type Daevo = {
   // what a TV names and draws a daemon by; art is a path under /art/. Each is null when the hub does not know it
   who: (personality: number) => { name: string | null; species: number | null; art: string | null };
   tv: string | null;             // the device id of the TV whose key asks
+  home: boolean;                 // C-870: neither through the relay nor from outside
+  tvCode: () => { code: string; minutes: number; lan: unknown };
 };
 
 const OPS = { add: partyAdd, remove: partyRemove, lead: partyLead };
@@ -64,8 +68,13 @@ export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerRespon
     // with no save to read nobody is known to have come home, so the whole party is shown, and none joins
     const away = path === "/api/daevo/party" ? D.away() : null;
     const isAway = (p: number) => away === null || away.includes(p);
-    if (path === "/api/daevo/tvs" || path === "/api/daevo/tvs/forget") {
-      if (D.tv || !c.key) return no(403, "only a paired phone sees the household's TVs");   // DRAFT
+    if (path === "/api/daevo/tvs" || path === "/api/daevo/tvs/forget" || path === "/api/daevo/tvs/code") {
+      if (method === "POST" && path === "/api/daevo/tvs/code") {
+        if (D.tv) return no(403, "a TV's key shows no code");   // DRAFT
+        if (!D.home) return no(403, "a TV is paired at home, on the home network or the tailnet");   // DRAFT
+        send(res, 200, D.tvCode()); return true;
+      }
+      if (D.tv) return no(403, "only a paired phone sees the household's TVs");   // DRAFT
       if (method === "GET" && path === "/api/daevo/tvs") { send(res, 200, { tvs: tvs(D.store) }); return true; }
       if (method === "POST" && path === "/api/daevo/tvs/forget") {
         const device = (await c.body(req))?.device;
@@ -113,7 +122,7 @@ export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerRespon
     if (method === "GET" && path === "/api/daevo/party") {
       const party = partyShown(partyOf(D.store, tv), isAway);
       const shown = party.daemons.map((personality) => ({ personality, ...D.who(personality) }));
-      send(res, 200, { party, most: PARTY_MOST, shown }); return true;
+      send(res, 200, { party, most: PARTY_MOST, shown, readable: away !== null }); return true;
     }
     if (method === "GET" && path === "/api/daevo/members") {
       const me = !D.tv && c.key ? D.people.mine(c.key) : null;

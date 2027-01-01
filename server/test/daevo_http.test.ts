@@ -65,7 +65,7 @@ afterAll(() => {
 
 describe("the party's routes", () => {
   it("GET answers the TV's party and how many it holds", async () => {
-    expect(await call("GET", "/api/daevo/party", tv)).toEqual({ status: 200, body: { party: { lead: null, daemons: [] }, most: 6, shown: [] } });
+    expect(await call("GET", "/api/daevo/party", tv)).toEqual({ status: 200, body: { party: { lead: null, daemons: [] }, most: 6, shown: [], readable: true } });
   });
 
   it("POST adds, leads and removes", async () => {
@@ -143,7 +143,7 @@ describe("the party's routes", () => {
     writeFileSync(other, saveOf(SIX.map((d) => ({ ...d, away: false }))));
     store.setSetting("savePath", other);
     try {
-      expect(await call("GET", "/api/daevo/party", tv)).toEqual({ status: 200, body: { party: { lead: null, daemons: [] }, most: 6, shown: [] } });
+      expect(await call("GET", "/api/daevo/party", tv)).toEqual({ status: 200, body: { party: { lead: null, daemons: [] }, most: 6, shown: [], readable: true } });
       expect(partyOf(store, "tv-1")).toEqual(stored);
     } finally { store.setSetting("savePath", null); }
     expect((await call("GET", "/api/daevo/party", tv)).body.party).toEqual(before);
@@ -185,6 +185,19 @@ describe("the party's routes", () => {
       expect((await call("GET", "/api/daevo/party", tv)).body.party).toEqual(before);
       expect((await call("POST", "/api/daevo/party", tv, { op: "add", personality: 107 })).body).toEqual({ error: "home" });
       expect(partyOf(store, "tv-1")).toEqual(before);
+    } finally { writeFileSync(path, save); }
+  });
+});
+
+describe("whether the save was read", () => {
+  it("says whether the save could be read (C-870)", async () => {
+    expect((await call("GET", "/api/daevo/party?tv=tv-1", PHONE)).body.readable).toBe(true);
+  });
+
+  it("says when it could not (C-870)", async () => {
+    try {
+      writeFileSync(path, "not a save");
+      expect((await call("GET", "/api/daevo/party?tv=tv-1", PHONE)).body.readable).toBe(false);
     } finally { writeFileSync(path, save); }
   });
 });
@@ -376,7 +389,9 @@ describe("the household's TVs", () => {
     expect(r.body.tvs.map((t: any) => [t.device, t.name, typeof t.added])).toContainEqual(["tv-1", "Den", "number"]);
     expect((await call("GET", "/api/daevo/tvs", tv)).status).toBe(403);
     expect((await call("POST", "/api/daevo/tvs/forget", tv, { device: "tv-1" })).status).toBe(403);
-    expect((await call("GET", "/api/daevo/tvs", null)).status).toBe(403);      // the hub's own machine, with no phone's key
+    const own = await call("GET", "/api/daevo/tvs", null);      // C-870: the hub's own machine
+    expect(own.status).toBe(200);
+    expect(own.body.tvs.map((t: any) => t.device)).toContain("tv-1");
   });
 
   it("forgets a TV: its key, its party and who was watching it", async () => {

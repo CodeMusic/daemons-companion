@@ -57,6 +57,10 @@ const fromOutside = (p: string, key: string) => new Promise<number>((done, fail)
   request(hub + p, { headers: { authorization: `Bearer ${key}`, "x-forwarded-for": "203.0.113.9", host: "engine.daemons.codemusic.ca" } },
     (r) => { r.resume(); done(r.statusCode ?? 0); }).on("error", fail).end();
 });
+const postFromOutside = (p: string, key: string) => new Promise<number>((done, fail) => {
+  request(hub + p, { method: "POST", headers: { authorization: `Bearer ${key}`, "x-forwarded-for": "203.0.113.9", host: "engine.daemons.codemusic.ca" } },
+    (r) => { r.resume(); done(r.statusCode ?? 0); }).on("error", fail).end();
+});
 const newCode = async () => (await call("POST", "/api/pair/code", PHONE)).body.code as string;
 const pairTv = async (device: string, name = "Den") => (await call("POST", "/api/pair", null, { code: await newCode(), name, only: "tv", device })).body.token as string;
 
@@ -168,5 +172,31 @@ describe("a TV's key on the hub", () => {
     expect((await call("POST", "/api/pair", null, { code, name: "Den", only: "tv", device: "tv-5" })).status).toBe(200);
     expect((await call("POST", "/api/pair", null, { code, name: "Den", only: "tv", device: "tv-6" })).status).toBe(403);
     expect(isTv(store, "tv-6")).toBe(false);
+  });
+});
+
+describe("a TV's code, asked for by a phone (C-870)", () => {
+  const tvCode = async () => (await call("POST", "/api/daevo/tvs/code", PHONE)).body;
+  it("answers a code, its minutes and the address", async () => {
+    const b = await tvCode();
+    expect(b.code).toMatch(/^\d{6}$/);
+    expect(b.minutes).toBe(10);
+    expect(b.lan).toHaveProperty("port");
+  });
+  it("pairs a TV, and nothing else", async () => {
+    const { code } = await tvCode();
+    const asPhone = await call("POST", "/api/pair", null, { code, name: "Not a TV" });
+    expect(asPhone.status).toBe(403);
+    expect(asPhone.body.error).toBe("that code is not right, or has run out -- show a new one on the site");
+    expect((await call("POST", "/api/pair", null, { code, name: "Thinker", only: "think" })).status).toBe(403);
+    expect((await call("POST", "/api/pair", null, { code, name: "Den", only: "tv", device: "tv-870" })).status).toBe(200);
+  });
+  it("is not given to a TV's key, through the relay, or outside", async () => {
+    const tvKey = await pairTv("tv-871");
+    expect((await call("POST", "/api/daevo/tvs/code", tvKey)).status).toBe(403);
+    const relayed = await call("POST", "/api/daevo/tvs/code", PHONE, {}, { "x-companion-relay": relaySecret(store) });
+    expect(relayed.status).toBe(403);
+    expect(relayed.body.code).toBeUndefined();
+    expect(await postFromOutside("/api/daevo/tvs/code", PHONE)).toBe(403);
   });
 });

@@ -1,0 +1,165 @@
+// BRAIN: none -- parsing: ffprobe's JSON into a video's facts, and a file's path into its title
+// C-860: pure and with no imports; the hub and a worker both use it. A fact the file does not state is null, never worked out.
+
+export type Hdr = "sdr" | "hdr10" | "hdr10+" | "hlg" | "dolby vision";
+export type VideoFacts = {
+  codec: string; profile: string | null; width: number; height: number; fps: number | null;
+  bitDepth: number | null; chroma: "4:2:0" | "4:2:2" | "4:4:4" | null;
+  primaries: string | null; transfer: string | null; matrix: string | null; hdr: Hdr | null;
+  dolbyVision: { profile: number; level: number; compatibility: number } | null;
+  mastering: { maxNits: number; minNits: number } | null;
+  light: { maxCll: number; maxFall: number } | null;
+};
+export type AudioFacts = { codec: string; profile: string | null; channels: number | null; layout: string | null;
+  language: string | null; title: string | null; lossless: boolean; first: boolean };
+export type SubFacts = { codec: string; language: string | null; title: string | null; text: boolean | null; forced: boolean; first: boolean };
+export type Facts = { container: string | null; seconds: number | null; bitRate: number | null; video: VideoFacts; audio: AudioFacts[]; subs: SubFacts[] };
+export type Title = { kind: "film"; name: string; year: number | null }
+                  | { kind: "episode"; show: string; season: number; episode: number; name: string | null };
+
+export const VIDEO_FILE = /\.(mkv|mp4|m4v|mov|ts|m2ts|avi|webm)$/i;
+
+type Obj = Record<string, unknown>;
+
+const obj = (v: unknown): Obj => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Obj) : {});
+const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : []);
+const text = (v: unknown): string | null => (typeof v === "string" && v !== "" && v !== "unknown" && v !== "N/A" ? v : null);
+
+/** ffprobe writes numbers both as numbers and as strings */
+function num(v: unknown): number | null {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : null;
+}
+
+function fraction(v: unknown): number | null {
+  const parts = typeof v === "string" ? v.split("/") : [];
+  if (parts.length !== 2) return null;
+  const top = num(parts[0]), bottom = num(parts[1]);
+  return top === null || !bottom ? null : top / bottom;
+}
+
+const round3 = (n: number | null): number | null => (n === null ? null : Math.round(n * 1000) / 1000);
+
+function depthOf(raw: unknown, pixFmt: string | null): number | null {
+  const stated = num(raw);
+  if (stated !== null) return stated;
+  const digits = pixFmt?.match(/p(\d+)(?:le|be)?$/)?.[1];
+  if (digits) return Number(digits);
+  return pixFmt?.endsWith("p") ? 8 : null;
+}
+
+function chromaOf(pixFmt: string | null): VideoFacts["chroma"] {
+  if (pixFmt?.includes("420")) return "4:2:0";
+  if (pixFmt?.includes("422")) return "4:2:2";
+  return pixFmt?.includes("444") ? "4:4:4" : null;
+}
+
+function dolbyVisionOf(entry: Obj): VideoFacts["dolbyVision"] {
+  const profile = num(entry.dv_profile), level = num(entry.dv_level), compatibility = num(entry.dv_bl_signal_compatibility_id);
+  return profile === null || level === null || compatibility === null ? null : { profile, level, compatibility };
+}
+
+function masteringOf(entry: Obj): VideoFacts["mastering"] {
+  const maxNits = fraction(entry.max_luminance), minNits = fraction(entry.min_luminance);
+  return maxNits === null || minNits === null ? null : { maxNits, minNits };
+}
+
+function lightOf(entry: Obj): VideoFacts["light"] {
+  const maxCll = num(entry.max_content), maxFall = num(entry.max_average);
+  return maxCll === null || maxFall === null ? null : { maxCll, maxFall };
+}
+
+const SDR = ["bt709", "smpte170m", "bt470bg", "gamma22", "gamma28", "iec61966-2-1"];
+
+function hdrOf(transfer: string | null, dolby: boolean, dynamic: boolean): Hdr | null {
+  if (dolby) return "dolby vision";
+  if (transfer === "smpte2084") return dynamic ? "hdr10+" : "hdr10";
+  if (transfer === "arib-std-b67") return "hlg";
+  return transfer !== null && SDR.includes(transfer) ? "sdr" : null;
+}
+
+/** null without a codec and a size: there is nothing true to put in their place */
+function videoOf(stream: Obj, frame: unknown): VideoFacts | null {
+  const codec = text(stream.codec_name), width = num(stream.width), height = num(stream.height);
+  if (codec === null || width === null || height === null) return null;
+  const side = [...list(stream.side_data_list), ...list(list(obj(frame).frames)[0]?.side_data_list)];
+  const entry = (type: string) => side.find((e) => e.side_data_type === type) ?? {};
+  const pixFmt = text(stream.pix_fmt), transfer = text(stream.color_transfer);
+  const dolbyVision = dolbyVisionOf(entry("DOVI configuration record"));
+  const dynamic = side.some((e) => text(e.side_data_type)?.includes("SMPTE2094-40"));
+  return {
+    codec, profile: text(stream.profile), width, height, fps: round3(fraction(stream.avg_frame_rate)),
+    bitDepth: depthOf(stream.bits_per_raw_sample, pixFmt), chroma: chromaOf(pixFmt),
+    primaries: text(stream.color_primaries), transfer, matrix: text(stream.color_space),
+    hdr: hdrOf(transfer, dolbyVision !== null, dynamic), dolbyVision,
+    mastering: masteringOf(entry("Mastering display metadata")),
+    light: lightOf(entry("Content light level metadata")),
+  };
+}
+
+const flag = (stream: Obj, name: "attached_pic" | "default" | "forced") => num(obj(stream.disposition)[name]) === 1;
+
+function tagsOf(stream: Obj) {
+  const tags = obj(stream.tags), language = text(tags.language);
+  return { language: language === "und" ? null : language, title: text(tags.title) };
+}
+
+const isLossless = (codec: string, profile: string | null) =>
+  ["truehd", "mlp", "flac", "alac"].includes(codec) || codec.startsWith("pcm_") || (codec === "dts" && profile === "DTS-HD MA");
+
+/** a track with no codec name is left out */
+function audioOf(stream: Obj): AudioFacts[] {
+  const codec = text(stream.codec_name), profile = text(stream.profile);
+  if (codec === null) return [];
+  return [{ codec, profile, channels: num(stream.channels), layout: text(stream.channel_layout), ...tagsOf(stream),
+    lossless: isLossless(codec, profile), first: flag(stream, "default") }];
+}
+
+const TEXT_SUBS = ["subrip", "ass", "ssa", "webvtt", "mov_text", "text"];
+const PICTURE_SUBS = ["hdmv_pgs_subtitle", "dvd_subtitle", "dvb_subtitle"];
+
+function subOf(stream: Obj): SubFacts[] {
+  const codec = text(stream.codec_name);
+  if (codec === null) return [];
+  const isText = TEXT_SUBS.includes(codec) ? true : PICTURE_SUBS.includes(codec) ? false : null;
+  return [{ codec, ...tagsOf(stream), text: isText, forced: flag(stream, "forced"), first: flag(stream, "default") }];
+}
+
+/** `probe`: ffprobe's JSON for -show_format -show_streams. `frame`: its JSON for the first video frame's side data, if read. */
+export function factsOf(probe: unknown, frame?: unknown): Facts | null {
+  const streams = list(obj(probe).streams), format = obj(obj(probe).format);
+  const ofType = (type: string) => streams.filter((s) => s.codec_type === type);
+  const picture = ofType("video").find((s) => !flag(s, "attached_pic"));
+  const video = picture ? videoOf(picture, frame) : null;
+  if (!video) return null;
+  return {
+    container: text(format.format_name), seconds: num(format.duration), bitRate: num(format.bit_rate),
+    video, audio: ofType("audio").flatMap(audioOf), subs: ofType("subtitle").flatMap(subOf),
+  };
+}
+
+const EPISODE = /S(\d{1,2})E(\d{1,3})/i;
+// standing alone: between spaces, brackets or the ends of the stem
+const YEAR = /(?<=^|[\s([{])(?:19|20)\d\d(?=$|[\s)\]}])/g;
+const RELEASE_WORD = /(?<=^|[\s([{])(?:2160p|1080p|720p|480p|bluray|remux|web|webrip|hdr|uhd|x264|x265|hevc)(?=$|[\s)\]}])/i;
+
+const trimDashes = (s: string) => s.replace(/^[\s-]+|[\s-]+$/g, "");
+const trimBrackets = (s: string) => s.replace(/^[\s\-()[\]{}]+|[\s\-()[\]{}]+$/g, "");
+
+function filmOf(stem: string): Title {
+  const year = [...stem.matchAll(YEAR)].at(-1);
+  const end = year ? year.index : stem.match(RELEASE_WORD)?.index;
+  const name = end === undefined ? stem : trimBrackets(stem.slice(0, end));
+  return { kind: "film", name: name || stem, year: year ? Number(year[0]) : null };
+}
+
+/** `path` is relative to the offered folder, with `/` between parts */
+export function titleOf(path: string): Title {
+  const parts = path.split("/");
+  const stem = parts[parts.length - 1].replace(/\.[^.]*$/, "").replace(/[._]/g, " ").trim();
+  const found = stem.match(EPISODE);
+  if (!found) return filmOf(stem);
+  const show = trimDashes(stem.slice(0, found.index)) || (parts.length > 1 ? parts[0] : "");
+  const name = trimDashes(stem.slice(found.index! + found[0].length)) || null;
+  return { kind: "episode", show, season: Number(found[1]), episode: Number(found[2]), name };
+}

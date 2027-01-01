@@ -40,6 +40,8 @@ function HubDaevo({ ink }: { ink: string }) {
   const [said, setSaid] = useState<Record<string, string | null>>({});
   const [ready, setReady] = useState(false), [busy, setBusy] = useState(false);
   const alive = useRef(true), acting = useRef(false);
+  // a bring the hub has not been heard to answer: the next read of that sofa tells whether the daemon moved
+  const unheard = useRef<{ tv: string; personality: number; text: string | null; seated: boolean } | null>(null);
 
   const say = useCallback((row: string, text: string | null) => { if (alive.current) setSaid((s) => ({ ...s, [row]: text })); }, []);
   const ask = useCallback(async <T,>(row: string, path: string): Promise<T | null> => {
@@ -64,17 +66,25 @@ function HubDaevo({ ink }: { ink: string }) {
     if (!alive.current) return null;
     if (o) setOut(o);
     setSofas((s) => ({ ...s, ...read }));
+    const b = unheard.current, sofa = b && read[b.tv];
+    if (b && sofa) {
+      unheard.current = null;
+      b.seated = sofa.party.daemons.includes(b.personality);
+      if (b.seated) { setMoved({ tv: b.tv, text: b.text }); say(`bring:${b.tv}`, null); }
+    }
     return o && parties.every(Boolean) ? { ...o, sofas: read } : null;
-  }, [ask]);
-  // the people come with each TV's watching; the first answer is the household's own
+  }, [ask, say]);
+  // the people come with each TV's watching, so any one answer names them
   const readPeople = useCallback(async (list: DaevoTv[]) => {
-    const all = await Promise.all(list.length ? list.map((t, i) => ask<Members>(i ? `watching:${t.device}` : "people", at("members", t.device)))
-      : [ask<Members>("people", "/api/daevo/members")]);
+    const all = await Promise.all((list.length ? list.map((t) => at("members", t.device)) : ["/api/daevo/members"]).map((path) =>
+      apiLive<Members>(path).then((m) => ({ m, why: null }), (e) => ({ m: null, why: refusalWords((e as Error).message) }))));
     if (!alive.current) return;
-    const first = all.find((m) => m);
+    const first = all.find((r) => r.m)?.m;
     if (first) setPeople({ members: first.members, me: first.me });
-    setWatching((w) => ({ ...w, ...Object.fromEntries(list.flatMap((t, i) => { const m = all[i]; return m ? [[t.device, m.watching] as const] : []; })) }));
-  }, [ask]);
+    say("people", first ? null : all[0].why);
+    list.forEach((t, i) => say(`watching:${t.device}`, all[i].why));
+    setWatching((w) => ({ ...w, ...Object.fromEntries(list.flatMap((t, i) => { const { m } = all[i]; return m ? [[t.device, m.watching] as const] : []; })) }));
+  }, [say]);
   const load = useCallback(async () => {
     const r = await ask<{ tvs: DaevoTv[] }>("tvs", "/api/daevo/tvs");
     if (!r || !alive.current) return;
@@ -88,7 +98,7 @@ function HubDaevo({ ink }: { ink: string }) {
     return () => { alive.current = false; };
   }, [doing, load]);
 
-  // while a code is showing, and only then, the TVs are asked for again -- and never through the relay
+  // while a code is showing, and only then, the TVs are asked for again; away from home it stops
   useEffect(() => {
     if (!pairing) return;
     let asking = false, gone = false;
@@ -101,10 +111,11 @@ function HubDaevo({ ink }: { ink: string }) {
       if (r && pairedSince(pairing.before, r.tvs)) {
         if (acting.current) return;                          // a change is out: the next ask finds the TV again
         setPairing(null); doing("tvs", load);
-      } else if (Date.now() >= pairing.until || isAway()) setPairing(null);
+      } else if (isAway()) setPairing(null);
+      else if (Date.now() >= pairing.until) { setPairing(null); say("pair", W.pairRanOut); }
     }, ASK_EVERY_MS);
     return () => { gone = true; clearInterval(t); };
-  }, [pairing, ask, doing, load]);
+  }, [pairing, ask, say, doing, load]);
 
   if (!ready) return <Pending title={W.head} height={[300, 260]} />;
   const list = tvs ?? [];
@@ -118,12 +129,20 @@ function HubDaevo({ ink }: { ink: string }) {
     if (!now) throw new Error(W.unsure);
     if (!now.sofas[tv].readable || now.sofas[tv].party.daemons.includes(b.personality)) return;   // the row says so
     const from = bringable(tv, now.away, now.devices, list, now.sofas, placeName).find((x) => x.personality === b.personality)?.from ?? null;
-    await apiLive(at("party", tv), { op: "add", personality: b.personality });
-    if (alive.current) setMoved({ tv, text: movedLine(b.name, from) });
+    const sent = { tv, personality: b.personality, text: movedLine(b.name, from), seated: false };
+    unheard.current = sent;
+    let failed: unknown = null;
+    try {
+      await apiLive(at("party", tv), { op: "add", personality: b.personality });
+      unheard.current = null;
+      if (alive.current) setMoved({ tv, text: sent.text });
+    } catch (e) { failed = e; }
     await readWhere(list);
+    if (failed && !sent.seated) throw failed;
   });
   const watch = (tv: string, members: string[]) => change(`watching:${tv}`, async () => {
-    await apiLive(at("watching", tv), { members });
+    const r = await apiLive<{ watching: string[] }>(at("watching", tv), { members });
+    if (alive.current) setWatching((w) => ({ ...w, [tv]: r.watching }));   // kept though the read below may fail
     await readPeople(list);
   });
   const forget = (tv: string) => change(`forget:${tv}`, async () => { await apiLive("/api/daevo/tvs/forget", { device: tv }); await load(); });
@@ -157,7 +176,7 @@ function HubDaevo({ ink }: { ink: string }) {
         <Said text={said.pair} />
         <Household people={people} ink={ink} busy={busy} said={said.people} onMember={member} />
       </> : null}
-      <Action label={W.refresh} ink={ink} onPress={() => { doing("tvs", load); }} />
+      <YStack opacity={busy ? 0.55 : 1}><Action label={W.refresh} ink={ink} onPress={() => { doing("tvs", load); }} /></YStack>
     </Card>
   );
 }
@@ -210,9 +229,9 @@ function TvBlock({ tv, ink, busy, sofa, said, brings, moved, people, watching, o
         <Said text={said[`bring:${tv.device}`] ?? (sofa.readable ? said.devices : null)} />
       </> : null}
 
-      {people.length ? <>
+      {people.length || said[`watching:${tv.device}`] ? <>
         <Small>{W.watching}</Small>
-        {watching ? <XStack gap={4} flexWrap="wrap">
+        {watching && people.length ? <XStack gap={4} flexWrap="wrap">
           {people.map((p) => {
             const on = watching.includes(p.id);
             return <Chip key={p.id} label={p.name} ink={ink} on={on} off={busy}
@@ -273,8 +292,10 @@ function Household({ people, ink, busy, said, onMember }: {
         {naming?.id === null ? box : <XStack><Chip label={W.addPerson} ink={ink} off={busy} onPress={() => setNaming({ id: null, name: "" })} /></XStack>}
         {KEYED && people.members.length ? <>
           <Small>{W.thisPhone}</Small>
-          <Choice<string | null> value={people.me} options={[...people.members.map((p): [string, string] => [p.id, p.name]), [null, W.nobody]]}
-                                 ink={ink} onPick={(id) => { if (id !== people.me) onMember({ op: "me", id }); }} />
+          <YStack opacity={busy ? 0.55 : 1}>
+            <Choice<string | null> value={people.me} options={[...people.members.map((p): [string, string] => [p.id, p.name]), [null, W.nobody]]}
+                                   ink={ink} onPick={(id) => { if (id !== people.me) onMember({ op: "me", id }); }} />
+          </YStack>
         </> : null}
       </> : null}
       <Said text={said} />

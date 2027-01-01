@@ -42,6 +42,7 @@ const REFUSALS: Record<string, string> = {
   "name": "A name needs a letter or a figure.", // DRAFT
   "not here": "That is not here any more. Refresh, and look again.", // DRAFT
   "tv": "That TV is not paired with this hub any more.", // DRAFT
+  "unknown member": "That person is not in the household any more. Refresh, and look again.", // DRAFT
 };
 
 /** the sentence for one of the hub's bare refusals; any other text comes back as it was */
@@ -76,6 +77,7 @@ export const DAEVO_WORDS = {
   pairElse: (address: string) => `If the TV does not find it, type ${address} instead.`, // DRAFT
   pairClosed: "The hub is not open to the home network yet. SETTINGS, PAIR A PHONE opens it.", // DRAFT
   pairMinutes: (m: number) => `The code lasts ${m} ${m === 1 ? "minute" : "minutes"}.`, // DRAFT
+  pairRanOut: "That code ran out. Ask for a new one.", // DRAFT
   pairAway: "A TV is paired at home.", // DRAFT
   pairNone: "No TV is paired yet.", // DRAFT
   household: "THE HOUSEHOLD", // DRAFT

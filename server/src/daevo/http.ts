@@ -74,7 +74,7 @@ export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerRespon
         if (!D.home) return no(403, "a TV is paired at home, on the home network or the tailnet");   // DRAFT
         send(res, 200, D.tvCode()); return true;
       }
-      if (D.tv) return no(403, "only a paired phone sees the household's TVs");   // DRAFT
+      if (D.tv) return no(403, "a TV does not see or forget the household's TVs");   // DRAFT
       if (method === "GET" && path === "/api/daevo/tvs") { send(res, 200, { tvs: tvs(D.store) }); return true; }
       if (method === "POST" && path === "/api/daevo/tvs/forget") {
         const device = (await c.body(req))?.device;

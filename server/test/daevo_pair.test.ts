@@ -57,9 +57,12 @@ const fromOutside = (p: string, key: string) => new Promise<number>((done, fail)
   request(hub + p, { headers: { authorization: `Bearer ${key}`, "x-forwarded-for": "203.0.113.9", host: "engine.daemons.codemusic.ca" } },
     (r) => { r.resume(); done(r.statusCode ?? 0); }).on("error", fail).end();
 });
-const postFromOutside = (p: string, key: string) => new Promise<number>((done, fail) => {
+const postFromOutside = (p: string, key: string) => new Promise<{ status: number; body: any }>((done, fail) => {
   request(hub + p, { method: "POST", headers: { authorization: `Bearer ${key}`, "x-forwarded-for": "203.0.113.9", host: "engine.daemons.codemusic.ca" } },
-    (r) => { r.resume(); done(r.statusCode ?? 0); }).on("error", fail).end();
+    (r) => {
+      let text = "";
+      r.setEncoding("utf8").on("data", (d) => { text += d; }).on("end", () => done({ status: r.statusCode ?? 0, body: JSON.parse(text || "{}") }));
+    }).on("error", fail).end();
 });
 const newCode = async () => (await call("POST", "/api/pair/code", PHONE)).body.code as string;
 const pairTv = async (device: string, name = "Den") => (await call("POST", "/api/pair", null, { code: await newCode(), name, only: "tv", device })).body.token as string;
@@ -176,6 +179,7 @@ describe("a TV's key on the hub", () => {
 });
 
 describe("a TV's code, asked for by a phone (C-870)", () => {
+  const AT_HOME = "a TV is paired at home, on the home network or the tailnet";
   const tvCode = async () => (await call("POST", "/api/daevo/tvs/code", PHONE)).body;
   it("answers a code, its minutes and the address", async () => {
     const b = await tvCode();
@@ -196,7 +200,22 @@ describe("a TV's code, asked for by a phone (C-870)", () => {
     expect((await call("POST", "/api/daevo/tvs/code", tvKey)).status).toBe(403);
     const relayed = await call("POST", "/api/daevo/tvs/code", PHONE, {}, { "x-companion-relay": relaySecret(store) });
     expect(relayed.status).toBe(403);
-    expect(relayed.body.code).toBeUndefined();
-    expect(await postFromOutside("/api/daevo/tvs/code", PHONE)).toBe(403);
+    expect(relayed.body).toEqual({ error: AT_HOME });
+    expect(await postFromOutside("/api/daevo/tvs/code", PHONE)).toEqual({ status: 403, body: { error: AT_HOME } });
+  });
+  it("is given to the hub's own machine, which may forget a TV too", async () => {
+    const r = await call("POST", "/api/daevo/tvs/code", null);
+    expect(r.status).toBe(200);
+    expect((await call("POST", "/api/pair", null, { code: r.body.code, name: "Den", only: "tv", device: "tv-872" })).status).toBe(200);
+    expect(isTv(store, "tv-872")).toBe(true);
+    expect((await call("POST", "/api/daevo/tvs/forget", null, { device: "tv-872" })).status).toBe(200);
+    expect(isTv(store, "tv-872")).toBe(false);
+  });
+  it("is refused to a body, and still pairs a TV", async () => {
+    const { code } = await tvCode();
+    const body = await call("POST", "/api/pair", null, { code, name: "Rex", only: "body", device: "pidog-870" });
+    expect(body.status).toBe(403);
+    expect(body.body.token).toBeUndefined();
+    expect((await call("POST", "/api/pair", null, { code, name: "Den", only: "tv", device: "tv-873" })).status).toBe(200);
   });
 });

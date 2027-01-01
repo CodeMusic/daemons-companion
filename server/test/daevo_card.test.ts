@@ -41,7 +41,7 @@ describe("C-870: the DAEVO card's decisions", () => {
     expect(movedLine("MOSSBACK", null)).toBeNull();
   });
   it("gives each of the hub's bare refusals a sentence, and leaves other words alone", () => {
-    for (const bare of ["full", "home", "taken", "name", "not here", "tv"]) {
+    for (const bare of ["full", "home", "taken", "name", "not here", "tv", "unknown member"]) {
       expect(refusalWords(bare)).not.toBe(bare);
       expect(refusalWords(bare)).toMatch(/[.]$/);
     }

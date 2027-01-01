@@ -5,7 +5,8 @@ export type Recorded = "guide" | "subtle" | "hermetic" | "eudaimon" | "unity" | 
   | "quick" | "manual" | "companion" | "social" | "tiiny" | "word" | "origin" | "watch" | "glass" | "cardputer" | "kodedot" | "retroid" | "site"
   | "embodied" | "lore" | "daemicom" | "familiars" | "talismans" | "shadow" | "streambook" | "sung";
 export const AUDIO = "https://raw.githubusercontent.com/CodeMusic/DAEMONS/main/docs/books/audio/";
-export const BOOKS: Record<Recorded, { file: string; title: string; reads: string; sealed?: boolean }> = {
+// draft: false is a book whose DRAFT is off in DAEMONS (tools/manual.py), so LISTEN does not mark it
+export const BOOKS: Record<Recorded, { file: string; title: string; reads: string; sealed?: boolean; draft?: false }> = {
   guide:    { file: "guide", title: "The Programmer's Guide to the Human Mind", reads: "Read aloud in reason's voice, even and unhurried." },   // DRAFT
   subtle:   { file: "the-subtle-layer", title: "The Subtle Layer", reads: "Read aloud in instinct's voice, warm and full." },                 // DRAFT
   hermetic: { file: "the-vault-audio", title: "The Hermetic Layer", reads: "Read aloud low and close, as the night would.", sealed: true },  // DRAFT
@@ -40,7 +41,7 @@ export const BOOKS: Record<Recorded, { file: string; title: string; reads: strin
   // C-474 (DAEMONS T-606): the book of shadows, in the Sorcerer's voice
   shadow:    { file: "the-spell-left-running", title: "The Spell Left Running", reads: "Read aloud by the Sorcerer, low and slow, as a spell is said." },   // DRAFT
   // the STREAM's textbook and the book of every daemon's song, each picked by the user from three samples, 2026-12-20
-  streambook: { file: "the-stream", title: "The Stream", reads: "Read aloud by a tutor, steady, as a lesson is given." },   // DRAFT
+  streambook: { file: "the-stream", title: "The Stream", reads: "Read aloud by a tutor, steady, as a lesson is given.", draft: false },
   sung:      { file: "sung-into-being", title: "Sung into Being", reads: "Read aloud by the keeper of the songs, and every daemon sings its own verse." },   // DRAFT
   // DAEMONS T-533: the whole book, sealed; its key is on its last page
   origin:    { file: "the-origin-audio", title: "The Origin of a Daemon", reads: "Read aloud in its teller's own voice, the whole before it branched.", sealed: true },  // DRAFT

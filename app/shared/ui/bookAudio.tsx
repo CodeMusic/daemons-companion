@@ -197,7 +197,7 @@ export function Listen({ which, warning }: { which: Recorded; warning?: string }
         </YStack>
       ) : null}
       <Text fontSize={13} lineHeight={19} color={l.faint} fontStyle={l.type.italic ? "italic" : "normal"}>
-        {busy ?? `${B.reads}${!mine && leftAt()[which] ? ` It goes on from ${clock(leftAt()[which]!)}.` : ""}${stale ? " A newer reading is out; LISTEN fetches it." : ""} DRAFT`}</Text>
+        {busy ?? `${B.reads}${!mine && leftAt()[which] ? ` It goes on from ${clock(leftAt()[which]!)}.` : ""}${stale ? " A newer reading is out; LISTEN fetches it." : ""}${B.draft === false ? "" : " DRAFT"}`}</Text>
       <XStack gap={10} flexWrap="wrap" alignItems="center">
         <ListenControl phase={busy ? "making" : playing ? "speaking" : null} onListen={play} onStop={pause}
                        ink={plain ? ink : l.paper} ring={plain ? undefined : l.ink} word={plain ? undefined : words} />

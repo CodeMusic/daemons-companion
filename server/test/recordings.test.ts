@@ -12,7 +12,7 @@ import origin from "../data/origin.json" with { type: "json" };
 
 // the app's own code, by path: the server's tsc does not read the app's (its own does)
 const at = (f: string) => import(new URL(`../../app/state/${f}.ts`, import.meta.url).href);
-const { BOOKS } = await at("recordings") as { BOOKS: Record<string, { file: string; title: string; sealed?: boolean }> };
+const { BOOKS } = await at("recordings") as { BOOKS: Record<string, { file: string; title: string; sealed?: boolean; draft?: false }> };
 const { unseal } = await at("sealed") as { unseal: (zip: Uint8Array, key: string) => Promise<Record<string, Uint8Array>> };
 const APP = join(import.meta.dirname, "..", "..", "app"), AUDIO = join(import.meta.dirname, "..", "..", "..", "DAEMONS", "docs", "books", "audio");
 const names = Object.keys(BOOKS).sort();
@@ -57,6 +57,12 @@ describe("LISTEN's recordings (C-277)", () => {
     };
     it("has each open one's chapters, in order, to its end", () => {
       for (const w of names.filter((x) => !BOOKS[x].sealed)) inOrder(JSON.parse(readFileSync(join(AUDIO, `${BOOKS[w].file}.chapters.json`), "utf8")), w);
+    });
+    it("marks DRAFT exactly the open ones whose recording says so (C-861)", () => {
+      for (const w of names.filter((x) => !BOOKS[x].sealed)) {
+        const m = JSON.parse(readFileSync(join(AUDIO, `${BOOKS[w].file}.chapters.json`), "utf8")) as { draft?: string };
+        expect(BOOKS[w].draft !== false, w).toBe(!!m.draft);
+      }
     });
     it.each(Object.keys(SEALED) as SealedBook[])("opens %s with its own book's key", async (w) => {
       const files = await unseal(new Uint8Array(readFileSync(join(AUDIO, `${BOOKS[w].file}.zip`))), keyOfBook(w, keyWords(w))!);

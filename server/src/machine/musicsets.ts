@@ -56,7 +56,7 @@ export function decideSwap(o: { loaded: SetName; night: boolean; nightLane: Lane
 }
 
 export type Turn = (() => void) & { as: SetName };
-type Waiter = { asked: number; go: (as: SetName) => void };
+type Waiter = { asked: number; stays?: boolean; go: (as: SetName) => void };
 
 /** one song at a time in each set's lane; the night lane only while the night set is loaded (the day lane also when
  *  nothing is known of the Tiiny: the music door then makes it on roverbyteseer) */
@@ -64,14 +64,17 @@ export class Lanes {
   private loaded: SetName | "swap" | null = null;   // "swap": changing over, no lane starts
   private busy: Record<SetName, boolean> = { day: false, night: false };
   private queue: Record<SetName, Waiter[]> = { day: [], night: [] };
+  private night = true;   // the night window is open; outside it no night piece starts, so the night set can go back
 
   setLoaded(s: SetName | "swap" | null) { this.loaded = s; this.next(); }
   loadedNow() { return this.loaded; }
+  setNight(open: boolean) { this.night = open; this.next(); }
   state(l: SetName): LaneState { return { waiting: this.queue[l].length, busy: this.busy[l] }; }
 
-  turn(l: SetName, asked = Date.now()): Promise<Turn> {
+  // stays: a night piece that is never made by day (C-849: ambient, grown for months ahead), only by a later night
+  turn(l: SetName, asked = Date.now(), o: { stays?: boolean } = {}): Promise<Turn> {
     return new Promise((ok) => {
-      this.queue[l].push({ asked, go: (as) => {
+      this.queue[l].push({ asked, stays: o.stays, go: (as) => {
         let done = false;
         const t = (() => { if (done) return; done = true; this.busy[as] = false; this.next(); }) as Turn;
         t.as = as;
@@ -83,15 +86,15 @@ export class Lanes {
 
   /** night waiters asked before `endedAt` (the night that has passed) are made by day instead; how many */
   demote(endedAt: number): number {
-    const late = this.queue.night.filter((w) => w.asked < endedAt);
+    const late = this.queue.night.filter((w) => w.asked < endedAt && !w.stays);
     if (!late.length) return 0;
-    this.queue.night = this.queue.night.filter((w) => w.asked >= endedAt);
+    this.queue.night = this.queue.night.filter((w) => !late.includes(w));
     this.queue.day.push(...late);
     this.next();
     return late.length;
   }
 
-  private open(l: SetName) { return this.loaded !== "swap" && (l === "night" ? this.loaded === "night" : this.loaded !== "night"); }
+  private open(l: SetName) { return this.loaded !== "swap" && (l === "night" ? this.loaded === "night" && this.night : this.loaded !== "night"); }
   private next() {
     for (const l of ["day", "night"] as SetName[]) {
       if (this.busy[l] || !this.open(l) || !this.queue[l].length) continue;

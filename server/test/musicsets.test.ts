@@ -99,6 +99,32 @@ describe("C-843: the lanes", () => {
     expect(r.as).toBe("day");
     r();
   });
+  it("a night piece that stays (ambient, C-849) waits for the next night instead", async () => {
+    const lanes = new Lanes();
+    lanes.setLoaded("day");
+    const t0 = at(14).getTime();
+    const song = lanes.turn("night", t0), amb = lanes.turn("night", t0, { stays: true });
+    expect(lanes.demote(t0 + 1)).toBe(1);            // the song only
+    (await song)();
+    expect(lanes.state("night")).toEqual({ waiting: 1, busy: false });
+    lanes.setLoaded("night");
+    expect((await amb).as).toBe("night");
+  });
+  it("starts no night piece once the window has closed, though the night set is still loaded", async () => {
+    const lanes = new Lanes();
+    lanes.setLoaded("night");
+    const first = await lanes.turn("night");
+    let second = false;
+    const n = lanes.turn("night", Date.now(), { stays: true }).then((r) => { second = true; return r; });
+    lanes.setNight(false);
+    first();                                          // the last piece of the night finishes after 06:00
+    await Promise.resolve();
+    expect(second).toBe(false);
+    expect(lanes.state("night")).toEqual({ waiting: 1, busy: false });   // so the hub turns back to day
+    lanes.setNight(true);
+    (await n)();
+    expect(second).toBe(true);
+  });
 });
 
 describe("C-843: a swap through the gate", () => {

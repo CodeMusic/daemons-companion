@@ -1711,6 +1711,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // when the night's work asks (one change at a time, told to the ledger)
   const checkSets = async () => {
     const now = new Date(), w = nightWindow(), night = inNight(now, w);
+    LANES.setNight(night);
     if (!night) LANES.demote(lastNightEnd(now, w));
     const t = tiinyIn((k) => store.getSetting(k));
     if (!t || SWAPPING) return;

@@ -40,4 +40,26 @@ describe("a twilight sleep piece", () => {
       expect(lanes.state("night").busy).toBe(false);
     } finally { vi.unstubAllGlobals(); }
   });
+  it("an ambient piece waits for the next night; a song made by day says so, and where", async () => {
+    const asked: any[] = [];
+    vi.stubGlobal("fetch", (async (u: string, o?: RequestInit) => {
+      if (u.endsWith("/v1/sleep/make")) { asked.push(JSON.parse(String(o?.body))); return new Response(JSON.stringify({ job: `j${asked.length}` })); }
+      if (u.includes("/v1/sleep/job/")) return new Response(JSON.stringify({ state: "done", seconds: 60, where: "the Tiiny" }));
+      return new Response("no", { status: 500 });   // the file: the piece stops there, its record already written
+    }) as unknown as typeof fetch);
+    try {
+      const dir = mkdtempSync(join(tmpdir(), "sleep-tw-")), door = () => ({ base: "http://door.test", key: "k" });
+      const lanes = new Lanes();
+      lanes.setLoaded("day");
+      const shelf = new SleepTracks(dir, door, async () => {}, 1, lanes);
+      const amb = shelf.ask({ ...sleepRecipe({ species: 7, types: ["FLOW"], care, month: 8 }), under: true }, who, false, "twilight");
+      const song = shelf.ask(sleepRecipe({ species: 8, types: ["FLOW"], care, month: 8 }), who, false, "twilight");
+      expect(lanes.demote(Date.now() + 1000)).toBe(1);           // the song, not the ambient piece
+      await vi.waitFor(() => expect(asked.length).toBe(1));
+      expect(asked[0].tiiny).toBeUndefined();
+      await vi.waitFor(() => expect(shelf.byId(song.id)).toMatchObject({ method: "sunlight", where: "the Tiiny" }));
+      expect(shelf.byId(amb.id)).toMatchObject({ state: "waiting", method: "twilight" });
+      expect(lanes.state("night").waiting).toBe(1);
+    } finally { vi.unstubAllGlobals(); }
+  });
 });

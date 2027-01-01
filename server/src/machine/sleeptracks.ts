@@ -32,6 +32,7 @@ export type SleepTrack = {
   by?: string; device?: string; title?: string; about?: string; cover?: "painting" | "ready" | "failed";
   types?: string[]; category?: string;
   under?: boolean;                                  // C-849: an ambient piece, its voice softened under the mix
+  where?: string;                                   // where the door made it (the Tiiny, its night model, roverbyteseer)
 };
 export const SLEEP_FILES = { "phone.m4a": "audio/mp4", "watch.wav": "audio/wav", "watch-adpcm.wav": "audio/wav" } as const;
 export type SleepFile = keyof typeof SLEEP_FILES;
@@ -138,8 +139,8 @@ export class SleepTracks {
   private twilight(t: SleepTrack, r: SleepRecipe, seed?: number) {
     Object.assign(t, { state: "waiting", method: "twilight", length: r.seconds, ...(seed != null ? { seed } : {}) });
     this.save();
-    this.lanes!.turn("night", Date.parse(t.asked) || Date.now()).then((turn) => {
-      t.state = "making";
+    this.lanes!.turn("night", Date.parse(t.asked) || Date.now(), { stays: !!t.under }).then((turn) => {
+      Object.assign(t, { state: "making", method: turn.as === "night" ? "twilight" : "sunlight" });   // made by day if the night passed
       this.save();
       const p = this.make(t, r, seed, turn).catch((e) => {
         Object.assign(t, { state: "failed", error: String((e as Error)?.message ?? e).slice(0, 160) });
@@ -175,7 +176,7 @@ export class SleepTracks {
     // converts it again without asking roverbyteseer, whose copy goes only once the hub's own files are made
     if (!existsSync(src)) {
       const until = Date.now() + WAIT_MS;
-      let st: { state: string; error?: string; seconds?: number } = { state: "queued" };
+      let st: { state: string; error?: string; seconds?: number; where?: string } = { state: "queued" };
       while (Date.now() < until) {
         await this.wait(this.pollMs);
         const q = await fetch(`${door.base}/v1/sleep/job/${job}`, { headers: h });
@@ -185,6 +186,7 @@ export class SleepTracks {
       }
       if (st.state !== "done") throw new Error(st.error ?? "the piece took too long");
       t.seconds = st.seconds ?? seconds ?? undefined;
+      if (st.where) t.where = st.where;
       const got = await fetch(`${door.base}/v1/sleep/file/${job}.flac`, { headers: h });
       if (!got.ok) throw new Error(`roverbyteseer kept no file (${got.status})`);
       mkdirSync(out, { recursive: true });

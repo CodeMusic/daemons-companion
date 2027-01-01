@@ -10,11 +10,16 @@
 //   /api/daevo/rate             POST {member, title, step, by?}
 //   /api/daevo/ratings?member=  their latest rating of each title
 //   /api/daevo/tvs              a paired phone's only: the TVs, and POST /api/daevo/tvs/forget {device}
+//   /api/daevo/library          the household's videos, and /api/daevo/library/<id> one of them
+//   /api/daevo/library/held?node=  what a node is held to have; POST library/offer {node, name, add?, gone?} and
+//                               library/forget {node}. These three are never a TV's
 //
 // Every word a person reads is DRAFT.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Ctx } from "../hoard/http.js";
+import { cleanNodeId, cleanNodeName } from "../shared/nodes.js";
 import type { Store } from "../shared/store.js";
+import type { Library } from "./library.js";
 import { PARTY_MOST, partyAdd, partyClear, partyLead, partyOf, partyRemove, partyShown } from "./party.js";
 import type { People } from "./people.js";
 import type { Taste } from "./taste.js";
@@ -22,7 +27,7 @@ import { forgetTv, isTv, tvs } from "./tvs.js";
 
 export const isDaevoApi = (path: string) => path.startsWith("/api/daevo/");
 export type Daevo = {
-  store: Store; taste: Taste; people: People;
+  store: Store; taste: Taste; people: People; library: Library;
   away: () => number[] | null;   // the personalities of the daemons away now; null: the save cannot be read
   tv: string | null;             // the device id of the TV whose key asks
 };
@@ -38,8 +43,8 @@ const PEOPLE_OPS = {
   },
   me: (D: Daevo, b: any, key: string | null) => { D.people.claim(key!, b.id); return { me: D.people.mine(key!) }; },
 };
-/** what each thing party.ts, taste.ts and people.ts throw answers */
-const REFUSALS: Record<string, number> = { "full": 409, "not here": 404, "step": 400, "unknown member": 400, "title": 400, "name": 400, "taken": 409 };
+/** what each thing party.ts, taste.ts, people.ts and library.ts throw answers */
+const REFUSALS: Record<string, number> = { "full": 409, "not here": 404, "step": 400, "unknown member": 400, "title": 400, "name": 400, "taken": 409, "offer": 400 };
 const refusal = (message: string) => Object.hasOwn(REFUSALS, message) ? REFUSALS[message] : 500;
 
 /** DAEVO's requests. true: answered */
@@ -65,6 +70,26 @@ export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerRespon
         D.store.together(() => { forgetTv(D.store, device); partyClear(D.store, device); D.taste.forget(device); });
         send(res, 200, { ok: true }); return true;
       }
+    }
+    const held = path === "/api/daevo/library/held";
+    if (held || path === "/api/daevo/library/offer" || path === "/api/daevo/library/forget") {
+      // past the gate above, a caller with no TV's key is a paired phone or the hub's own machine
+      if (D.tv) return no(403, "a TV only reads the library");   // DRAFT
+      if (method === "GET" && held) { send(res, 200, { held: D.library.held(cleanNodeId(url.searchParams.get("node"))) }); return true; }
+      if (method === "POST" && !held) {
+        const b = await c.body(req);
+        const node = cleanNodeId(b?.node);
+        send(res, 200, path.endsWith("/offer") ? D.library.offer(node, cleanNodeName(b?.name, node), b?.add ?? [], b?.gone ?? [])
+          : { forgotten: D.library.forget(node) });
+        return true;
+      }
+    }
+    if (method === "GET" && path === "/api/daevo/library") { send(res, 200, { videos: D.library.list() }); return true; }
+    const id = /^\/api\/daevo\/library\/([0-9a-f]{16})$/.exec(path)?.[1];
+    if (method === "GET" && id) {
+      const video = D.library.one(id);
+      if (!video) return no(404, "not here");
+      send(res, 200, { video }); return true;
     }
     if ((path === "/api/daevo/party" || path === "/api/daevo/watching") && !D.tv && !isTv(D.store, tv)) return no(400, "tv");
 

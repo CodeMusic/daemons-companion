@@ -1,0 +1,78 @@
+# DAEVO: the hub's side of the television
+
+*DRAFT, 2026-12-31 (C-860). Every word a person reads in it is a draft. This page says what the hub does today.*
+
+DAEVO is the television part of DAEMONS: the daemons you have brought out sit on the sofa with the household. The hub
+keeps what DAEVO remembers: which daemons are at each TV's party, who is watching, what each person thought of what they
+saw, and which videos the household's machines can offer.
+
+**Playing a video is not built yet.** No file is rewrapped or streamed. The library lists what there is and the exact
+facts of each file.
+
+## The routes
+
+All are under `/api/daevo/`, and the code is `server/src/daevo/`. The caller is a paired TV or a paired phone, each by
+its key, or the hub's own machine. A paired TV asks for itself; a phone or the hub names the TV it means with
+`?tv=<device id>`. A TV's key opens these routes and nothing else, and never from outside or through the relay.
+
+| Route | What it does | TV | Paired phone | The hub's machine |
+|---|---|---|---|---|
+| `GET party`; `POST party {op: add, remove or lead, personality}` | the TV's party; only a daemon that is out of the game can join | yes | yes | yes |
+| `GET members` | the household's people, who is watching the TV, and which one this phone is | yes | yes | yes |
+| `POST members {op: add, rename or remove}` | name the people | no | yes | yes |
+| `POST members {op: me, id}` | this phone says which person it is | no | yes | no |
+| `POST watching {members}` | who is watching the TV | yes | yes | yes |
+| `POST rate {member, title, step, by?}` | one person's rating of one title, a step from -3 to 3 | yes | yes | yes |
+| `GET ratings?member=` | that person's latest rating of each title | yes | yes | yes |
+| `GET tvs`; `POST tvs/forget {device}` | the paired TVs; forgetting one ends its key | no | yes | no |
+| `GET library`; `GET library/<id>` | the household's videos, or one of them | yes | yes | yes |
+| `GET library/held?node=` | what the hub holds from one machine | no | yes | yes |
+| `POST library/offer {node, name, add?, gone?}` | a machine says what it has | no | yes | yes |
+| `POST library/forget {node}` | drop every video of one machine | no | yes | yes |
+
+A machine that offers videos uses the key it paired with, which counts as a paired phone's here.
+
+## Pairing a TV
+
+A TV pairs like any other device, with a code the hub shows, and says that it is a TV:
+
+```
+POST /api/pair   {"code": "<the code>", "name": "<the TV's name>", "only": "tv", "device": "<the TV's own id>"}
+```
+
+The answer holds its key. Pairing the same TV again replaces the key.
+
+## Offering a folder of videos
+
+Any Mac that can be a node of THE MESH can offer a folder to DAEVO. It needs ffprobe, which comes with ffmpeg.
+
+```
+MESH_MEDIA_DIR="/the/full/path/to/the/videos" hub/mesh.sh install
+```
+
+`install` keeps the setting beside the node's key, so it holds after a restart; on a node already installed it adds the
+setting without pairing again. `MESH_MEDIA_EVERY_MIN` sets the minutes between scans (30 if unset, never under 5). To
+change either by hand, edit `mesh.env` in `~/Library/Application Support/daemons-mesh/` and run `hub/mesh.sh restart`.
+A path edited by hand keeps its quotes: a space in an unquoted path stops the whole node from starting.
+
+Offer the drive's own folder, not a folder that a drive is mounted inside. An unmounted drive inside an offered folder
+leaves an empty folder there, and its films would be let go. Two machines that offer folders need different names,
+because a node's id comes from the machine's name.
+
+The node looks at the folder 10 seconds after it starts, then again that many minutes after each scan ends. Its log
+(`hub/mesh.sh log`) says what each scan did, or why nothing was sent.
+
+- **Files are read where they lie.** Nothing is copied, moved, renamed or written in the folder, and no video is sent to
+  the hub. What is sent: each file's path inside the folder, its size and time, and its facts as ffprobe tells them.
+- A file is read once, and again only when its size or time changes. A file that could not be read is tried again at
+  each scan. A fact ffprobe does not tell is left empty, and an audio track's lossless mark can be yes, no, or not known.
+- Facts are kept until a file changes. After an update that corrects how facts are read, `library/forget` for a node
+  makes its films be read afresh.
+- Hidden files and links are passed over, and folders are followed eight deep.
+- **A folder that cannot be read, or holds no video at all, never empties the library**: an unplugged drive looks
+  like an empty folder.
+- No file is read while the node's memory is under pressure.
+
+To stop offering, take the `MESH_MEDIA_DIR` line out of `mesh.env` and restart. The hub keeps listing what that node had
+until it is told to drop it: `POST library/forget {node}`, where `node` is what the node's log gives in brackets as it
+starts. The same goes for a node that is renamed.

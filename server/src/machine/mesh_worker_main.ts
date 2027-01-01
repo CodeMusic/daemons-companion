@@ -8,6 +8,9 @@
 //   MESH_FACES_PY  (C-577) a python that can read faces -- insightface, and its model already on this machine. With it
 //                  the node also says "faces" and reads the faces in the household's pictures (facesrun.ts): its own
 //                  script, the job's own pictures, one file back. Unset, or not ready: it never takes such a job
+//   MESH_MEDIA_DIR (C-860) a folder of videos this machine offers to DAEVO, read where they lie (needs ffprobe).
+//                  Unset: it offers none
+//   MESH_MEDIA_EVERY_MIN  minutes between scans of that folder (default 30, never under 5)
 import { execFileSync } from "node:child_process";
 import { createReadStream, createWriteStream, mkdtempSync, rmSync, statSync } from "node:fs";
 import { cpus, hostname, loadavg, tmpdir } from "node:os";
@@ -16,6 +19,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { argvFor, keepSpeed, measureSpeed, nodeRuns, runFfmpeg, SPEED_EVERY_MS, type ProcJob } from "./procmesh.js";
 import { hasFaceReader, runFaces } from "./facesrun.js";
+import { FOUND_FFPROBE, everyMinutes, hubFor, keepScanning } from "../daevo/scan.js";
 import { FOUND_FFMPEG } from "./voice.js";
 
 const HUB = (process.env.MESH_HUB ?? "").replace(/\/+$/, ""), KEY = process.env.MESH_KEY ?? "";
@@ -26,6 +30,7 @@ const CORES = cpus().length, MOST = Math.max(1, Number(process.env.MESH_MOST) ||
 let { readings: SPEEDS, speed: SPEED } = keepSpeed([], measureSpeed());   // measured again while idle, the best kept
 let measured = Date.now();
 const FACES_PY = process.env.MESH_FACES_PY ?? "";
+const MEDIA = process.env.MESH_MEDIA_DIR ?? "";
 const CAPS = [...(FOUND_FFMPEG ? ["ffmpeg"] : []), ...(hasFaceReader(FACES_PY) ? ["faces"] : [])];
 const say = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
 const auth = { authorization: `Bearer ${KEY}` };
@@ -89,6 +94,9 @@ async function work(job: ProcJob) {
 }
 
 say(`mesh: ${NAME} (${ID}) -- ${CORES} cores, speed ${SPEED}, ${MOST} at once, caps ${CAPS.join(", ") || "none"}; the hub ${HUB}`);
+if (MEDIA)
+  void keepScanning({ dir: MEDIA, hub: hubFor({ hub: HUB, key: KEY, node: ID, name: NAME }), minutes: everyMinutes(process.env.MESH_MEDIA_EVERY_MIN),
+                      ffprobe: FOUND_FFPROBE, rest: () => underPressure().yes, log: say });
 for (;;) {
   try {
     const p = underPressure();

@@ -334,13 +334,20 @@ describe("the household's TVs", () => {
 
 describe("the library's routes", () => {
   it("takes a node's offer and answers the library to a TV", async () => {
-    const facts = { video: { codec: "hevc" } };
-    const offered = await call("POST", "/api/daevo/library/offer", PHONE, { node: "Den Mac!", name: "Den", add: [{ path: "The Long Tide (1999).mkv", size: 10, mtime: 5, facts }] });
+    const facts = { video: { codec: "hevc", width: 3840, height: 2160 }, audio: [], subs: [] };
+    const offered = await call("POST", "/api/daevo/library/offer", PHONE, { node: "Den Mac!", name: "Den", add: [{ path: "The Long Tide (1999).mkv", size: 10, mtime: 5, facts, version: 1 }] });
     expect(offered.body).toEqual({ kept: 1, refused: 0, gone: 0 });
-    expect((await call("GET", "/api/daevo/library/held?node=DenMac", PHONE)).body.held).toEqual([{ path: "The Long Tide (1999).mkv", size: 10, mtime: 5 }]);
+    expect((await call("GET", "/api/daevo/library/held?node=DenMac", PHONE)).body.held).toEqual([{ path: "The Long Tide (1999).mkv", size: 10, mtime: 5, version: 1 }]);
     const key = await pairTv("tv-library");
     const seen = await fromHome(() => call("GET", "/api/daevo/library", key));
+    expect(seen.body).toMatchObject({ total: 1, from: 0 });
     expect(seen.body.videos).toHaveLength(1);
+    for (const none of [undefined, "", "!!!", 7]) {
+      expect((await call("POST", "/api/daevo/library/offer", PHONE, { node: none, add: [] }))).toEqual({ status: 400, body: { error: "node" } });
+      expect((await call("POST", "/api/daevo/library/forget", PHONE, { node: none }))).toEqual({ status: 400, body: { error: "node" } });
+    }
+    expect((await call("GET", "/api/daevo/library/held", PHONE)).status).toBe(400);
+    expect((await call("GET", "/api/daevo/library/held?node=%20", PHONE)).status).toBe(400);
     expect((await fromHome(() => call("GET", `/api/daevo/library/${seen.body.videos[0].id}`, key))).body.video.title).toEqual({ kind: "film", name: "The Long Tide", year: 1999 });
     expect((await fromHome(() => call("GET", "/api/daevo/library/0000000000000000", key))).status).toBe(404);
     for (const [m, p, b] of [["GET", "/api/daevo/library/held?node=DenMac", undefined], ["POST", "/api/daevo/library/offer", { node: "x", add: [] }], ["POST", "/api/daevo/library/forget", { node: "DenMac" }]] as const)
@@ -349,10 +356,23 @@ describe("the library's routes", () => {
     expect((await call("POST", "/api/daevo/library/forget", PHONE, { node: "DenMac" })).body).toEqual({ forgotten: 1 });
   });
 
+  it("answers the library a part at a time, by title, with how many there are", async () => {
+    const facts = { video: { codec: "hevc", width: 1920, height: 1080 }, audio: [], subs: [] };
+    await call("POST", "/api/daevo/library/offer", PHONE, { node: "pages", add: ["c.mkv", "a.mkv", "b.mkv"].map((path) => ({ path, size: 1, mtime: 1, facts })) });
+    const part = async (q: string) => { const r = (await call("GET", `/api/daevo/library${q}`, PHONE)).body; return [r.videos.map((v: any) => v.path), r.total, r.from]; };
+    expect(await part("")).toEqual([["a.mkv", "b.mkv", "c.mkv"], 3, 0]);
+    expect(await part("?from=1&most=1")).toEqual([["b.mkv"], 3, 1]);
+    expect(await part("?from=2&most=900")).toEqual([["c.mkv"], 3, 2]);
+    expect(await part("?from=9")).toEqual([[], 3, 3]);
+    expect(await part("?from=-1&most=0")).toEqual([["a.mkv", "b.mkv", "c.mkv"], 3, 0]);
+    expect(await part("?from=x&most=1.5")).toEqual([["a.mkv", "b.mkv", "c.mkv"], 3, 0]);
+    await call("POST", "/api/daevo/library/forget", PHONE, { node: "pages" });
+  });
+
   it("is the hub's own machine's too, and nobody's without a key from elsewhere", async () => {
     expect((await call("POST", "/api/daevo/library/offer", null, { node: "attic", gone: ["a.mkv"] })).body).toEqual({ kept: 0, refused: 0, gone: 0 });
     expect((await call("GET", "/api/daevo/library/held?node=attic", null)).body).toEqual({ held: [] });
-    expect((await call("GET", "/api/daevo/library", null)).body).toEqual({ videos: [] });
+    expect((await call("GET", "/api/daevo/library", null)).body).toEqual({ videos: [], total: 0, from: 0 });
     expect((await fromHome(() => call("GET", "/api/daevo/library", null))).status).toBe(403);
     for (const p of ["/api/daevo/library/", "/api/daevo/library/nope", "/api/daevo/library/offer", "/api/daevo/library/0000000000000000/x"])
       expect((await call("GET", p, PHONE)).status).toBe(404);

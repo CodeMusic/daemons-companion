@@ -109,15 +109,15 @@ describe("a video's facts", () => {
     for (const codec of ["wavpack", "tta", "something_new", "dts"]) expect(of(codec)).toBeNull();
     expect(of("dts", "unknown")).toBeNull();
     for (const yes of ["truehd", "mlp", "flac", "alac", "pcm_s24le"]) expect(of(yes)).toBe(true);
-    for (const no of ["ac3", "eac3", "aac", "mp2", "mp3", "opus", "vorbis"]) expect(of(no)).toBe(false);
+    for (const no of ["ac3", "eac3", "aac", "mp2", "mp3", "opus", "vorbis", "pcm_alaw", "pcm_mulaw"]) expect(of(no)).toBe(false);
   });
 });
 
 describe("a video's title", () => {
   it.each([
-    ["Lanterns/Season 01/Lanterns - S01E02 - The Ferry.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, name: "The Ferry" }],
-    ["Lanterns/lanterns.s03e11.2160p.web.mkv", { kind: "episode", show: "lanterns", season: 3, episode: 11, name: "2160p web" }],
-    ["Lanterns/Season 02/S02E04.mkv", { kind: "episode", show: "Lanterns", season: 2, episode: 4, name: null }],
+    ["Lanterns/Season 01/Lanterns - S01E02 - The Ferry.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, through: null, name: "The Ferry" }],
+    ["Lanterns/lanterns.s03e11.2160p.web.mkv", { kind: "episode", show: "lanterns", season: 3, episode: 11, through: null, name: "2160p web" }],
+    ["Lanterns/Season 02/S02E04.mkv", { kind: "episode", show: "Lanterns", season: 2, episode: 4, through: null, name: null }],
     ["Films/The Long Tide (1999).mkv", { kind: "film", name: "The Long Tide", year: 1999 }],
     ["The.Long.Tide.1999.2160p.UHD.BluRay.REMUX.mkv", { kind: "film", name: "The Long Tide", year: 1999 }],
     ["Harbour_Lights_1080p_x265.mp4", { kind: "film", name: "Harbour Lights", year: null }],
@@ -127,7 +127,7 @@ describe("a video's title", () => {
     ["2001 Nights.mkv", { kind: "film", name: "2001 Nights", year: null }],
     ["1999.mkv", { kind: "film", name: "1999", year: null }],
     ["S01E02.mkv", { kind: "film", name: "S01E02", year: null }],
-    ["Lanterns/S01E02.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, name: null }],
+    ["Lanterns/S01E02.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, through: null, name: null }],
     ["The Film (Uncut) (1999).mkv", { kind: "film", name: "The Film (Uncut)", year: 1999 }],
     ["The Film [Uncut] - [1999].mkv", { kind: "film", name: "The Film [Uncut]", year: 1999 }],
     ["The Film (Uncut) 1080p.mkv", { kind: "film", name: "The Film (Uncut)", year: null }],
@@ -141,16 +141,31 @@ describe("a video's title", () => {
     ["Harbour Lights UHD.mkv", { kind: "film", name: "Harbour Lights", year: null }],
     ["Harbour Lights (UHD).mkv", { kind: "film", name: "Harbour Lights", year: null }],
     ["Harbour HDR Edition.mkv", { kind: "film", name: "Harbour HDR Edition", year: null }],
-    ["TV/Lanterns/S01E02.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, name: null }],
-    ["TV/Lanterns/Season 1/S01E02.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, name: null }],
-    ["Lanterns/series 2/S02E04.mkv", { kind: "episode", show: "Lanterns", season: 2, episode: 4, name: null }],
-    ["Lanterns/S2/S02E04.mkv", { kind: "episode", show: "Lanterns", season: 2, episode: 4, name: null }],
-    ["Lanterns/Specials/S00E01.mkv", { kind: "episode", show: "Lanterns", season: 0, episode: 1, name: null }],
+    ["TV/Lanterns/S01E02.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, through: null, name: null }],
+    ["TV/Lanterns/Season 1/S01E02.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, through: null, name: null }],
+    ["Lanterns/series 2/S02E04.mkv", { kind: "episode", show: "Lanterns", season: 2, episode: 4, through: null, name: null }],
+    ["Lanterns/S2/S02E04.mkv", { kind: "episode", show: "Lanterns", season: 2, episode: 4, through: null, name: null }],
+    ["Lanterns/Specials/S00E01.mkv", { kind: "episode", show: "Lanterns", season: 0, episode: 1, through: null, name: null }],
     ["Season 01/S01E02.mkv", { kind: "film", name: "S01E02", year: null }],
-    ["Lanterns [S01E02] The Ferry.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, name: "The Ferry" }],
-    ["Lanterns - (S01E02) - The Ferry.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, name: "The Ferry" }],
-    ["Lanterns/[S01E02].mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, name: null }],
-  ])("%s", (path, title) => { expect(titleOf(path)).toEqual(title); });
+    ["Lanterns [S01E02] The Ferry.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, through: null, name: "The Ferry" }],
+    ["Lanterns - (S01E02) - The Ferry.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, through: null, name: "The Ferry" }],
+    ["Lanterns/[S01E02].mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, through: null, name: null }],
+    ["Lanterns S01E01-E02 The Ferry.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 1, through: 2, name: "The Ferry" }],
+    ["Lanterns/S01E01E02.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 1, through: 2, name: null }],
+    ["Lanterns S01E02-E02.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 2, through: null, name: null }],
+    ["Lanterns S01E01-E02-E03.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 1, through: 3, name: null }],
+    ["Lanterns S01E01-02 The Ferry.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 1, through: 2, name: "The Ferry" }],
+    ["Lanterns S01E01-720p.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 1, through: null, name: "720p" }],
+    ["Extras/Season 1/S01E01.mkv", { kind: "episode", show: "Extras", season: 1, episode: 1, through: null, name: null }],
+    ["Remux (2020).mkv", { kind: "film", name: "Remux", year: 2020 }],
+    ["[1080p] Film (2010).mkv", { kind: "film", name: "[1080p] Film", year: 2010 }],
+    ["Lanterns/Season 01/Extras/S01E00.mkv", { kind: "episode", show: "Lanterns", season: 1, episode: 0, through: null, name: null }],
+    ["Harbour Lights 1080p 1999.mkv", { kind: "film", name: "Harbour Lights", year: 1999 }],
+    ["Harbour 2049.mkv", { kind: "film", name: "Harbour 2049", year: null }],
+    ["Harbour 2049 (2017).mkv", { kind: "film", name: "Harbour 2049", year: 2017 }],
+    ["Harbour (2028).mkv", { kind: "film", name: "Harbour", year: 2028 }],
+    ["Harbour (2029).mkv", { kind: "film", name: "Harbour (2029)", year: null }],
+  ])("%s", (path, title) => { expect(titleOf(path, 2027)).toEqual(title); });
   it("knows a video file by its ending", () => {
     for (const yes of ["a.mkv", "a.MP4", "a.m2ts", "a.webm"]) expect(VIDEO_FILE.test(yes)).toBe(true);
     for (const no of ["a.srt", "a.nfo", "a.mkv.part", "mkv"]) expect(VIDEO_FILE.test(no)).toBe(false);

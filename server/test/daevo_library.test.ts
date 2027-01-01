@@ -5,7 +5,7 @@ import { Store } from "../src/shared/db.js";
 
 const FACTS = { container: "matroska,webm", seconds: 60, bitRate: 1000, audio: [], subs: [],
   video: { codec: "hevc", profile: null, width: 3840, height: 2160, fps: 24, bitDepth: 10, chroma: "4:2:0", primaries: null, transfer: null, matrix: null, hdr: null, dolbyVision: null, mastering: null, light: null } };
-const item = (path: string, size = 10, mtime = 5) => ({ path, size, mtime, facts: FACTS });
+const item = (path: string, size = 10, mtime = 5) => ({ path, size, mtime, facts: FACTS, version: 3 });
 const fresh = () => {
   let at = 1000;
   const L = new Library(new Store(":memory:", { now: () => at }));
@@ -42,7 +42,7 @@ describe("DAEVO's library", () => {
     L.offer("den", "Den", [item("a.mkv", 20, 6)], []);
     expect(L.list()).toHaveLength(1);
     expect(L.list()[0]).toMatchObject({ id: first.id, size: 20, added: first.added, seen: first.added + 1000 });
-    expect(L.held("den")).toEqual([{ path: "a.mkv", size: 20, mtime: 6 }]);
+    expect(L.held("den")).toEqual([{ path: "a.mkv", size: 20, mtime: 6, version: 3 }]);
   });
   it("lets go of what a node says is gone, and of a whole node", () => {
     const { L } = fresh();
@@ -55,9 +55,27 @@ describe("DAEVO's library", () => {
     const { L } = fresh();
     const bad = [item("../up.mkv"), item("/abs.mkv"), item("a/./b.mkv"), item("nul\0.mkv"), item("notes.txt"), item("x".repeat(1021) + ".mkv"),
       { ...item("neg.mkv"), size: -1 }, { ...item("half.mkv"), mtime: 1.5 }, { ...item("huge.mkv"), size: 2 ** 60 }, { ...item("nofacts.mkv"), facts: {} },
+      { ...item("list.mkv"), facts: [] }, { ...item("nosize.mkv"), facts: { ...FACTS, video: { codec: "hevc" } } }, { ...item("zero.mkv"), facts: { ...FACTS, video: { ...FACTS.video, width: 0 } } },
+      { ...item("noaudio.mkv"), facts: { ...FACTS, audio: null } }, { ...item("badsub.mkv"), facts: { ...FACTS, subs: ["x"] } },
       { ...item("big.mkv"), facts: { ...FACTS, pad: "x".repeat(17000) } }, null, "text"];
     expect(L.offer("den", "Den", [...bad, item("good.mkv")], [])).toEqual({ kept: 1, refused: bad.length, gone: 0 });
     expect(L.list().map((v) => v.path)).toEqual(["good.mkv"]);
+  });
+  it("keeps the version the facts were read at, 0 when none is said, and the newer one when offered again", () => {
+    const { L } = fresh();
+    L.offer("den", "Den", [{ ...item("a.mkv"), version: undefined }, { ...item("b.mkv"), version: -1 }, item("c.mkv")], []);
+    expect(L.held("den").map((h) => h.version)).toEqual([0, 0, 3]);
+    L.offer("den", "Den", [{ ...item("a.mkv"), version: 4 }], []);
+    expect(L.held("den")[0].version).toBe(4);
+  });
+  it("gives a table made before there was a version the column, and its rows 0", () => {
+    const store = new Store(":memory:");
+    store.db.exec(`CREATE TABLE daevo_videos (id TEXT PRIMARY KEY, node TEXT NOT NULL, node_name TEXT NOT NULL, path TEXT NOT NULL,
+      size INTEGER NOT NULL, mtime INTEGER NOT NULL, facts TEXT NOT NULL, added INTEGER NOT NULL, seen INTEGER NOT NULL, UNIQUE(node, path));
+      INSERT INTO daevo_videos VALUES ('0000000000000001', 'den', 'Den', 'old.mkv', 1, 2, '${JSON.stringify(FACTS)}', 1, 1);`);
+    const L = new Library(store);
+    expect(L.held("den")).toEqual([{ path: "old.mkv", size: 1, mtime: 2, version: 0 }]);
+    expect(new Library(store).list()).toHaveLength(1);
   });
   it("refuses an offer that is not lists, or is too long", () => {
     const { L } = fresh();

@@ -35,6 +35,8 @@ In a **group**, RoverByte mostly listens, and answers when it is spoken to *(bui
 
 - `text Mom: dinner is at six` sends exactly those words.
 - `text Mom and ask how she is` writes a line, shows it to you, and sends it only when you say **yes**.
+- Or ask in any words: `Mom's here, can you send her something from you?` RoverByte writes it, shows it to you with **Send it?**, and your yes
+  sends it (C-862). `Wonderful, please` is a yes too. If you don't see **Send it?**, nothing is waiting to go.
 
 A send can be slow. RoverByte then looks in Messages for whether it went, tells you it is still checking, and follows up with the
 answer. It never sends a text twice by itself.

@@ -165,11 +165,11 @@ board's controls, pages, quirks and which ones run today:
 
 ## THE HOARD: the household's own storage
 
-A cloud of your own, kept on your own machines (DRAFT). The hub and any computer running
+A cloud of your own, kept on your own machines. The hub and any computer running
 [DAEMONS Server](https://github.com/CodeMusic/daemons-server) offer a drive or a folder -- as an **EXTEND**, which adds
-its room, or a **REPLICA**, which keeps a copy of everything -- and the app's PLACES holds what is in it: files put in
-from a phone or a computer, each shared with **only you**, **the household** or **a friend's link**, for always, a while,
-or until it is downloaded. A file comes from whichever machine would bring it soonest, and only its owner changes who
+its room, or a **REPLICA**, which keeps a copy of everything -- and the app's AETHER holds what is in it: files put in
+from a phone or a computer, into your own hoard or the household's, each of yours shared with **only you**, **the
+household**, **friends** or **a link**, for always, a while, or until it is downloaded. A file comes from whichever machine would bring it soonest, and only its owner changes who
 may read it. The house's own mind reads a text aloud, makes a picture speak, answers a file asked a question, and makes
 **MAGIC VIDEOS** -- one at a time, kept as CREATIONS. Nothing leaves the house's machines
 ([THE HOARD](https://github.com/CodeMusic/daemons-companion/wiki/The-HOARD), [docs/HOARD.md](docs/HOARD.md)).

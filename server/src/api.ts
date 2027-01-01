@@ -134,6 +134,7 @@ import { DAEVO_DOOR, addTv, isTv, tvOfKey } from "./daevo/tvs.js";     // C-860:
 import { daevoApi, isDaevoApi } from "./daevo/http.js";          // C-860: DAEVO's requests
 import { Taste } from "./daevo/taste.js";
 import { People as DaevoPeople } from "./daevo/people.js";
+import { Library } from "./daevo/library.js";
 import { FRIEND_HEADER, FriendSignIn, friendSiteApi, isAetherFriend } from "./aether/friendsite.js";   // C-613: a friend from outside, on THE AETHER's site
 import { pickSeer, seeImage } from "./machine/seeing.js";    // C-577: a picture shown to the house's own model
 import { musicPiece } from "./machine/musicdoor.js";         // C-604: one piece from the music door
@@ -1414,7 +1415,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const forgetHoard = () => { try { rmSync(dirname(hoardDir), { recursive: true, force: true }); } catch { /* gone already */ } };
   if (cfg.database === ":memory:") process.once("exit", forgetHoard);
   const HOARD = new Hoard(store, hoardDir);
-  const DAEVO = { store, taste: new Taste(store), people: new DaevoPeople(store) };   // C-860
+  const DAEVO = { store, taste: new Taste(store), people: new DaevoPeople(store), library: new Library(store) };   // C-860
   const SIGNIN = new SignIn(store, HOARD);   // C-648: its site's members and their passkeys
   const FRIENDS = new Friends(store);        // C-644: THE AETHER's FRIENDS -- a file shared with NAMED FRIENDS asks it who they are
   HOARD.friendsOf = (person) => FRIENDS.idsOf(person);

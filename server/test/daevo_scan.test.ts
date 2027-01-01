@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, utimesSync, wri
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import type { Held } from "../src/daevo/library.js";
+import { FACTS_MOST, type Held } from "../src/daevo/library.js";
 import { FOUND_FFPROBE, probe, scanOnce, walk } from "../src/daevo/scan.js";
 import { FOUND_FFMPEG } from "../src/machine/voice.js";
 
@@ -73,6 +73,60 @@ describe("the scan of an offered folder", () => {
     const { hub, calls } = hubOf(Array.from({ length: 501 }, (_, i) => ({ path: `old${i}.mkv`, size: 1, mtime: 1 })));
     await scanOnce({ dir: folder({ "a.mkv": "a" }), hub, probe: async () => FACTS });
     expect(calls.map((c) => c.gone.length).filter(Boolean)).toEqual([500, 1]);
+  });
+  it("lets nothing go from a sub-folder it cannot read", async () => {
+    const dir = folder({ "a.mkv": "a", "Locked/x.mkv": "x", "Show/e1.mkv": "e" }), locked = join(dir, "Locked");
+    const { hub, calls } = hubOf(["a.mkv", "Locked/x.mkv", "Locked/deeper/y.mkv", "Locked-2/z.mkv", "Show/deleted.mkv"].map((path) => ({ path, size: 1, mtime: 1_000_000 })));
+    if (process.getuid?.() === 0) return;   // root reads it anyway
+    const skipped: string[] = [];
+    chmodSync(locked, 0o000);
+    try {
+      walk(dir, skipped);
+      await scanOnce({ dir, hub, probe: async () => FACTS });
+    } finally { chmodSync(locked, 0o755); }
+    expect(skipped).toEqual(["Locked"]);
+    expect(calls.flatMap((c) => c.gone).sort()).toEqual(["Locked-2/z.mkv", "Show/deleted.mkv"]);
+    expect(calls.flatMap((c) => c.add).map((v) => v.path)).toEqual(["Show/e1.mkv"]);
+  });
+  it("lets nothing go that it can list but not look at", async () => {
+    const dir = folder({ "a.mkv": "a", "Shut/x.mkv": "x" }), shut = join(dir, "Shut");
+    const { hub, calls } = hubOf([{ path: "a.mkv", size: 1, mtime: 1_000_000 }, { path: "Shut/x.mkv", size: 1, mtime: 1_000_000 }]);
+    if (process.getuid?.() === 0) return;
+    chmodSync(shut, 0o444);
+    try { await scanOnce({ dir, hub, probe: async () => FACTS }); } finally { chmodSync(shut, 0o755); }
+    expect(calls).toEqual([]);
+  });
+  it("lets nothing go from a folder past the depth limit", async () => {
+    const deep = "1/2/3/4/5/6/7/8/9", dir = folder({ "a.mkv": "a", [`${deep}/out.mkv`]: "b" }), skipped: string[] = [];
+    const { hub, calls } = hubOf([{ path: "a.mkv", size: 1, mtime: 1_000_000 }, { path: `${deep}/out.mkv`, size: 1, mtime: 1_000_000 }, { path: "1/deleted.mkv", size: 1, mtime: 1 }]);
+    walk(dir, skipped);
+    await scanOnce({ dir, hub, probe: async () => FACTS });
+    expect(skipped).toEqual([deep]);
+    expect(calls.flatMap((c) => c.gone)).toEqual(["1/deleted.mkv"]);
+  });
+  it("offers each fifty as soon as it is read", async () => {
+    const dir = folder(Object.fromEntries(Array.from({ length: 120 }, (_, i) => [`${i}.mkv`, "x"])));
+    const { hub, calls } = hubOf([]), had: number[] = [];
+    await scanOnce({ dir, hub, probe: async () => { had.push(calls.flatMap((c) => c.add).length); return FACTS; } });
+    expect([had[49], had[50], had[100]]).toEqual([0, 50, 100]);
+  });
+  it("stops where an offer fails, and says so to its caller", async () => {
+    const dir = folder(Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`${i}.mkv`, "x"])));
+    const look = vi.fn(async () => FACTS);
+    const hub = { held: async () => [], offer: async () => { throw new Error("no hub"); } };
+    await expect(scanOnce({ dir, hub, probe: look })).rejects.toThrow("no hub");
+    expect(look).toHaveBeenCalledTimes(50);
+  });
+  it("does not offer facts too big for the hub, and counts the file as failed", async () => {
+    const dir = folder({ "big.mkv": "bb", "good.mkv": "g" }), lines: string[] = [];
+    const { hub, calls } = hubOf([{ path: "big.mkv", size: 1, mtime: 1 }]);
+    const big = { ...FACTS, container: "x".repeat(FACTS_MOST) };
+    const r = await scanOnce({ dir, hub, probe: async (f) => (f.endsWith("big.mkv") ? big : FACTS), log: (l) => lines.push(l) });
+    expect(r).toEqual({ seen: 2, added: 1, gone: 1, failed: 1, skipped: null });
+    expect(calls.flatMap((c) => c.add).map((v) => v.path)).toEqual(["good.mkv"]);
+    expect(calls.flatMap((c) => c.gone)).toEqual(["big.mkv"]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("big.mkv");
   });
   it("waits while the machine should rest", async () => {
     const dir = folder({ "a.mkv": "a" }), { hub } = hubOf([]);

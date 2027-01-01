@@ -34,4 +34,20 @@ describe("pairing codes (C-560)", () => {
     for (let i = 1; i <= 8; i++) p.start(i);
     expect(p.take(first, "x", 100)).toBe(false);
   });
+  it("a TV's code pairs only a TV, and a wrong kind of try does not spend it (C-870)", () => {
+    const p = new Pairing(), code = p.start(0, "tv");
+    expect(p.take(code, "10.0.0.5", 1000)).toBe(false);
+    expect(p.take(code, "10.0.0.5", 2000, "tv")).toBe(true);
+    expect(p.take(code, "10.0.0.5", 3000, "tv")).toBe(false);   // used once
+  });
+  it("counts a wrong kind of try as a wrong try (C-870)", () => {
+    const p = new Pairing(), code = p.start(0, "tv");
+    for (let i = 0; i < 5; i++) expect(p.take(code, "10.0.0.9", 1000 + i)).toBe(false);
+    expect(p.take(code, "10.0.0.9", 2000, "tv")).toBe(false);   // that address is paused
+    expect(p.take(code, "10.0.0.7", 3000, "tv")).toBe(true);    // another is not
+  });
+  it("a code of no kind still pairs a TV (C-870)", () => {
+    const p = new Pairing();
+    expect(p.take(p.start(0), "x", 1000, "tv")).toBe(true);
+  });
 });

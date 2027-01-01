@@ -24,7 +24,8 @@ its key, or the hub's own machine. A paired TV asks for itself; a phone or the h
 | `POST watching {members}` | who is watching the TV | yes | yes | yes |
 | `POST rate {member, title, step, by?}` | one person's rating of one title, a step from -3 to 3 | yes | yes | yes |
 | `GET ratings?member=` | that person's latest rating of each title | yes | yes | yes |
-| `GET tvs`; `POST tvs/forget {device}` | the paired TVs; forgetting one ends its key | no | yes | no |
+| `GET tvs`; `POST tvs/forget {device}` | the paired TVs; forgetting one ends its key | no | yes | yes |
+| `POST tvs/code` | a code that pairs a TV and nothing else; at home only (below) | no | yes | yes |
 | `GET library?from=&most=`; `GET library/<id>` | the household's videos by title, 200 at a time with their `total`; or one of them | yes | yes | yes |
 | `GET library/held?node=` | what the hub holds from one machine | no | yes | yes |
 | `POST library/offer {node, name, add?, gone?}` | a machine says what it has | no | yes | yes |
@@ -35,7 +36,8 @@ take a `node` answer 400 without one.
 
 ## Who is in the party
 
-`GET party` answers `{party: {lead, daemons}, most, shown}`. `shown` has one entry for each of `party.daemons`, in the
+`GET party` answers `{party: {lead, daemons}, most, shown, readable}`. `readable` is `false` when the hub cannot read the
+save. `shown` has one entry for each of `party.daemons`, in the
 same order: `{personality, name, species, art}`. `art` is a path on the hub, under `/art/`. The picture is
 fetched without a key: a request to `/art/` that carries a TV's key is refused. The path ends in `?p=<personality>`, so
 that a TV that caches by address does not draw one daemon for another. A daemon
@@ -51,6 +53,23 @@ POST /api/pair   {"code": "<the code>", "name": "<the TV's name>", "only": "tv",
 ```
 
 The answer holds its key. Pairing the same TV again replaces the key.
+
+A paired phone can show the code too: `POST /api/daevo/tvs/code` answers `{code, minutes, lan}`, as `POST /api/pair/code`
+does on the hub's own machine. That code pairs a TV and nothing else: sent without `"only": "tv"` it is refused as a
+wrong code, and stays good for a TV. It is answered on the home network and the tailnet only, never through the relay
+or from outside.
+
+## In the companion app
+
+PLACES has a DAEVO card, for a phone or a site that has a hub; a phone hosting alone does not show it. For each paired TV
+it shows the daemons on the sofa and lets you bring one, call one back, choose who leads, say who is watching, and forget
+the TV. A daemon brought from a device or from another TV's sofa leaves it, and the card says so. Below the TVs, Pair a
+TV shows a code and the address to type, at home only, and THE HOUSEHOLD names the people and says which one this phone
+is (the hub's own site, which has no phone's key, leaves that out).
+
+It asks the hub when PLACES opens, after each change and on Refresh. Only while a pairing code is showing does it ask
+again by itself, every four seconds, for the list of TVs. The card is `app/screens/places/Daevo.tsx`, and what it decides
+is `app/state/daevo.ts`. The card headed TV REMOTE, lower on PLACES, is the watch's remote and not part of DAEVO.
 
 ## Offering a folder of videos
 

@@ -1317,22 +1317,28 @@ const OWN_KEEP_MS = 48 * 3600000;
 // they pass, while every other device's codes still work. Eight live codes and five tries an address: 40 in a million.
 const PAIR_MS = 10 * 60 * 1000, PAIR_LIVE = 8, PAIR_MISSES = 5;
 export class Pairing {
-  private codes = new Map<string, number>();                     // code -> until
+  // C-870: `only: "tv"` is a code that pairs a TV and nothing else; null pairs anything
+  private codes = new Map<string, { until: number; only: "tv" | null }>();
   private misses = new Map<string, number[]>();                  // address -> when each wrong try came
-  start(now = Date.now()) {
-    for (const [c, until] of this.codes) if (now > until) this.codes.delete(c);
+  start(now = Date.now(), only: "tv" | null = null) {
+    for (const [c, k] of this.codes) if (now > k.until) this.codes.delete(c);
     let code: string;
     do code = String(randomInt(0, 1000000)).padStart(6, "0"); while (this.codes.has(code));
-    this.codes.set(code, now + PAIR_MS);
+    this.codes.set(code, { until: now + PAIR_MS, only });
     while (this.codes.size > PAIR_LIVE) this.codes.delete(this.codes.keys().next().value!);   // the oldest first
     return code;
   }
   // `who` is the asking address; this machine ("") is never paused -- it can show itself a code whenever it likes
-  take(code: unknown, who = "", now = Date.now()): boolean {
+  take(code: unknown, who = "", now = Date.now(), as: "tv" | null = null): boolean {
     const tries = who ? (this.misses.get(who) ?? []).filter((t) => now - t < PAIR_MS) : [];
     if (tries.length >= PAIR_MISSES) { this.misses.set(who, tries); return false; }
-    const c = String(code ?? ""), until = this.codes.get(c);
-    if (until === undefined || now > until) { if (who) this.misses.set(who, [...tries, now]); if (until !== undefined) this.codes.delete(c); return false; }
+    const c = String(code ?? ""), kept = this.codes.get(c);
+    const over = kept !== undefined && now > kept.until;
+    if (kept === undefined || over || (kept.only !== null && kept.only !== as)) {
+      if (who) this.misses.set(who, [...tries, now]);
+      if (over) this.codes.delete(c);                            // C-870: a wrong kind of try leaves the code live
+      return false;
+    }
     this.codes.delete(c);
     this.misses.delete(who);
     return true;
@@ -2697,6 +2703,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
     const before = kind === "feed" ? l.fed.today : kind === "water" ? l.watered.today : 0;
     return writtenLine(kind, l.mood, day, before);
   }
+  /** C-53: a new pairing code and where to type it; C-870: `only: "tv"` for one that pairs a TV alone */
+  const pairCode = (only: "tv" | null) => ({ code: pairing.start(Date.now(), only), minutes: PAIR_MS / 60000,
+    lan: { address: lanAddress(), name: bonjourName(), tailnet: tailnetName(), port: cfg.port, open: cfg.host === "0.0.0.0" } });
   const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
@@ -3025,8 +3034,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       if (isHoardEngine(path)) { await hoardEngine(HOARD, req, res, hoardCtx(), SIGNIN); return; }   // C-600: THE ENGINE ROOM's HOARD
       if (isHoardApi(path)) { await hoardApi(HOARD, req, res, hoardCtx(), MAKINGS, PEOPLE); return; }   // C-598: the household's files; C-605: its makings
-      if (isDaevoApi(path)) {                                           // C-860: DAEVO -- the TV's party and taste
-        await daevoApi({ ...DAEVO, tv, away: () => awayKnown(ecfg), who: daevoWho(ecfg, store) }, req, res, hoardCtx()); return;
+      // C-870: a browser's preflight is answered below, as every other route's is
+      if (isDaevoApi(path) && req.method !== "OPTIONS") {               // C-860: DAEVO -- the TV's party and taste
+        await daevoApi({ ...DAEVO, tv, away: () => awayKnown(ecfg), who: daevoWho(ecfg, store),
+          home: !outside && !relayed, tvCode: () => pairCode("tv") }, req, res, hoardCtx()); return;
       }
       if (isAetherApi(path)) {                                          // C-673: THE AETHER -- C-644 its FRIENDS
         await aetherApi({ friends: FRIENDS, store, keeper: (w) => HOARD.keeper(w) !== null, find: () => {   // C-642: FIND MY DAEMON's inputs
@@ -3077,8 +3088,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       // ---- C-53: pairing ----
       if (req.method === "POST" && path === "/api/pair/code") {         // this machine only (the door above)
-        const code = pairing.start();
-        return send(res, 200, { code, minutes: PAIR_MS / 60000, lan: { address: lanAddress(), name: bonjourName(), tailnet: tailnetName(), port: cfg.port, open: cfg.host === "0.0.0.0" } });
+        return send(res, 200, pairCode(null));
       }
       if (req.method === "POST" && path === "/api/pair") {
         const b = await body(req);
@@ -3088,7 +3098,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (b.only === "tv" && !validDeviceId(b.device)) return send(res, 400, { error: "a TV pairs with its device id" });   // DRAFT
         if (b.only === "tv" && !isTv(store, b.device) && (devices.list().some((d) => d.id === b.device) || Object.hasOwn(carrying(store), b.device) || store.isBody(b.device)))
           return send(res, 400, { error: "that id is another device's" });   // DRAFT
-        if (!pairing.take(b.code, isLoopback(req.socket.remoteAddress) ? "" : req.socket.remoteAddress ?? "?")) return send(res, 403, { error: "that code is not right, or has run out -- show a new one on the site" });
+        if (!pairing.take(b.code, isLoopback(req.socket.remoteAddress) ? "" : req.socket.remoteAddress ?? "?", Date.now(), b.only === "tv" ? "tv" : null)) return send(res, 403, { error: "that code is not right, or has run out -- show a new one on the site" });
         const token = randomBytes(24).toString("base64url");
         if (b.only === "think") return send(res, 200, { token, name: store.addThinker(token, name), away: null, tailnet: null });   // C-766
         if (b.only === "body") {                                        // C-571: the code was shown at home, so it may come back by the relay

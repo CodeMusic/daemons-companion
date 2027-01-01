@@ -10,7 +10,8 @@
 //   /api/daevo/rate             POST {member, title, step, by?}
 //   /api/daevo/ratings?member=  their latest rating of each title
 //   /api/daevo/tvs              a paired phone's only: the TVs, and POST /api/daevo/tvs/forget {device}
-//   /api/daevo/library          the household's videos, and /api/daevo/library/<id> one of them
+//   /api/daevo/library?from=&most=  the household's videos by title, 200 at a time, with their total;
+//                               /api/daevo/library/<id> one of them
 //   /api/daevo/library/held?node=  what a node is held to have; POST library/offer {node, name, add?, gone?} and
 //                               library/forget {node}. These three are never a TV's
 //
@@ -19,7 +20,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Ctx } from "../hoard/http.js";
 import { cleanNodeId, cleanNodeName } from "../shared/nodes.js";
 import type { Store } from "../shared/store.js";
-import type { Library } from "./library.js";
+import { LIST_MOST, type Library } from "./library.js";
 import { PARTY_MOST, partyAdd, partyClear, partyLead, partyOf, partyRemove, partyShown } from "./party.js";
 import type { People } from "./people.js";
 import type { Taste } from "./taste.js";
@@ -75,16 +76,30 @@ export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerRespon
     if (held || path === "/api/daevo/library/offer" || path === "/api/daevo/library/forget") {
       // past the gate above, a caller with no TV's key is a paired phone or the hub's own machine
       if (D.tv) return no(403, "a TV only reads the library");   // DRAFT
-      if (method === "GET" && held) { send(res, 200, { held: D.library.held(cleanNodeId(url.searchParams.get("node"))) }); return true; }
+      // cleanNodeId answers "node" for nothing at all, which would be one machine's id
+      const nodeOf = (raw: unknown) => (typeof raw === "string" && /[A-Za-z0-9._-]/.test(raw) ? cleanNodeId(raw) : "");
+      if (method === "GET" && held) {
+        const node = nodeOf(url.searchParams.get("node"));
+        if (!node) return no(400, "node");
+        send(res, 200, { held: D.library.held(node) }); return true;
+      }
       if (method === "POST" && !held) {
         const b = await c.body(req);
-        const node = cleanNodeId(b?.node);
+        const node = nodeOf(b?.node);
+        if (!node) return no(400, "node");
         send(res, 200, path.endsWith("/offer") ? D.library.offer(node, cleanNodeName(b?.name, node), b?.add ?? [], b?.gone ?? [])
           : { forgotten: D.library.forget(node) });
         return true;
       }
     }
-    if (method === "GET" && path === "/api/daevo/library") { send(res, 200, { videos: D.library.list() }); return true; }
+    if (method === "GET" && path === "/api/daevo/library") {
+      const count = (name: string, otherwise: number, most: number) => {
+        const n = Number(url.searchParams.get(name) ?? otherwise);
+        return Number.isSafeInteger(n) && n >= 0 ? Math.min(n, most) : otherwise;
+      };
+      const all = D.library.list(), from = count("from", 0, all.length), most = count("most", LIST_MOST, LIST_MOST) || LIST_MOST;
+      send(res, 200, { videos: all.slice(from, from + most), total: all.length, from }); return true;
+    }
     const id = /^\/api\/daevo\/library\/([0-9a-f]{16})$/.exec(path)?.[1];
     if (method === "GET" && id) {
       const video = D.library.one(id);

@@ -25,12 +25,13 @@ its key, or the hub's own machine. A paired TV asks for itself; a phone or the h
 | `POST rate {member, title, step, by?}` | one person's rating of one title, a step from -3 to 3 | yes | yes | yes |
 | `GET ratings?member=` | that person's latest rating of each title | yes | yes | yes |
 | `GET tvs`; `POST tvs/forget {device}` | the paired TVs; forgetting one ends its key | no | yes | no |
-| `GET library`; `GET library/<id>` | the household's videos, or one of them | yes | yes | yes |
+| `GET library?from=&most=`; `GET library/<id>` | the household's videos by title, 200 at a time with their `total`; or one of them | yes | yes | yes |
 | `GET library/held?node=` | what the hub holds from one machine | no | yes | yes |
 | `POST library/offer {node, name, add?, gone?}` | a machine says what it has | no | yes | yes |
 | `POST library/forget {node}` | drop every video of one machine | no | yes | yes |
 
-A machine that offers videos uses the key it paired with, which counts as a paired phone's here.
+A machine that offers videos uses the key it paired with, which counts as a paired phone's here. The three routes that
+take a `node` answer 400 without one.
 
 ## Pairing a TV
 
@@ -55,8 +56,10 @@ setting without pairing again. `MESH_MEDIA_EVERY_MIN` sets the minutes between s
 change either by hand, edit `mesh.env` in `~/Library/Application Support/daemons-mesh/` and run `hub/mesh.sh restart`.
 A path edited by hand keeps its quotes: a space in an unquoted path stops the whole node from starting.
 
-Offer the drive's own folder, not a folder that a drive is mounted inside. An unmounted drive inside an offered folder
-leaves an empty folder there, and its films would be let go. Two machines that offer folders need different names,
+Offer the drive's own folder, not a folder that a drive is mounted inside. When such a drive is unplugged and its
+folder goes with it, as macOS does under `/Volumes`, its films are let go. Only a folder that stays behind is
+protected: while a folder inside the offered one is there and has no video anywhere in it, none of the films the hub
+holds from it is let go, and the log says so; delete the folder itself to let them go. Two machines that offer folders need different names,
 because a node's id comes from the machine's name.
 
 The node looks at the folder 10 seconds after it starts, then again that many minutes after each scan ends. Its log
@@ -64,14 +67,20 @@ The node looks at the folder 10 seconds after it starts, then again that many mi
 
 - **Files are read where they lie.** Nothing is copied, moved, renamed or written in the folder, and no video is sent to
   the hub. What is sent: each file's path inside the folder, its size and time, and its facts as ffprobe tells them.
-- A file is read once, and again only when its size or time changes. A file that could not be read is tried again at
-  each scan. A fact ffprobe does not tell is left empty, and an audio track's lossless mark can be yes, no, or not known.
-- Facts are kept until a file changes. After an update that corrects how facts are read, `library/forget` for a node
-  makes its films be read afresh.
+- A file is read once, and again when its size or time changes. A file that could not be read is tried again at
+  each scan. A film is let go for being unreadable only when the file has changed and ffprobe itself says it is no
+  video; one that ffprobe could not be run on, or was stopped on, keeps what the hub holds. A fact ffprobe does not tell is left empty, and an audio track's lossless mark can be yes, no, or not known.
+- Facts are kept until a file changes, or until an update changes how facts are read: each film is then read again at
+  the next scan.
 - Hidden files and links are passed over, and folders are followed eight deep.
 - **A folder that cannot be read, or holds no video at all, never empties the library**: an unplugged drive looks
   like an empty folder.
 - No file is read while the node's memory is under pressure.
+- **A share that stops answering is left alone.** If the folder does not answer within 30 seconds, or reading one file
+  takes over two and a half minutes, the scan ends and nothing is let go. No later scan asks the folder anything until
+  that first question is answered. The node's other work goes on.
+- If the node runs as a background service and macOS has not let it read the drive, the log says the folder cannot be
+  read and nothing changes. This has not yet been tried on an external drive.
 
 To stop offering, take the `MESH_MEDIA_DIR` line out of `mesh.env` and restart. The hub keeps listing what that node had
 until it is told to drop it: `POST library/forget {node}`, where `node` is what the node's log gives in brackets as it

@@ -14,8 +14,12 @@ export type AudioFacts = { codec: string; profile: string | null; channels: numb
   language: string | null; title: string | null; lossless: boolean | null; first: boolean };
 export type SubFacts = { codec: string; language: string | null; title: string | null; text: boolean | null; forced: boolean; first: boolean };
 export type Facts = { container: string | null; seconds: number | null; bitRate: number | null; video: VideoFacts; audio: AudioFacts[]; subs: SubFacts[] };
+/** `through`: the last episode of a file that holds several in a row */
 export type Title = { kind: "film"; name: string; year: number | null }
-                  | { kind: "episode"; show: string; season: number; episode: number; name: string | null };
+                  | { kind: "episode"; show: string; season: number; episode: number; through: number | null; name: string | null };
+
+/** moves on when factsOf would read the same file differently: a worker reads again what the hub holds at another */
+export const FACTS_VERSION = 1;
 
 export const VIDEO_FILE = /\.(mkv|mp4|m4v|mov|ts|m2ts|avi|webm)$/i;
 
@@ -85,7 +89,10 @@ function hdrOf(transfer: string | null, dolby: boolean, framed: boolean, dynamic
 }
 
 /** null without a codec and a size: there is nothing true to put in their place */
-function videoOf(stream: Obj, frame: unknown): VideoFacts | null {
+const DOVI = "DOVI configuration record";
+
+/** `layers`: the file's other video streams; a two-track Dolby Vision file keeps its record on the second */
+function videoOf(stream: Obj, frame: unknown, layers: Obj[] = []): VideoFacts | null {
   const codec = text(stream.codec_name), width = positive(num(stream.width)), height = positive(num(stream.height));
   if (codec === null || width === null || height === null) return null;
   const frames = obj(frame).frames, first: unknown = Array.isArray(frames) ? frames[0] : null;
@@ -93,7 +100,8 @@ function videoOf(stream: Obj, frame: unknown): VideoFacts | null {
   const side = [...list(stream.side_data_list), ...list(obj(first).side_data_list)];
   const entry = (type: string) => side.find((e) => e.side_data_type === type) ?? {};
   const pixFmt = text(stream.pix_fmt), transfer = text(stream.color_transfer);
-  const dolbyVision = dolbyVisionOf(entry("DOVI configuration record"));
+  const layered = layers.flatMap((l) => list(l.side_data_list)).find((e) => e.side_data_type === DOVI) ?? {};
+  const dolbyVision = dolbyVisionOf(entry(DOVI)) ?? dolbyVisionOf(layered);
   const dynamic = side.some((e) => text(e.side_data_type)?.includes("SMPTE2094-40"));
   return {
     codec, profile: text(stream.profile), width, height, fps: positive(round3(fraction(stream.avg_frame_rate))),
@@ -113,13 +121,13 @@ function tagsOf(stream: Obj) {
 }
 
 const LOSSLESS = ["truehd", "mlp", "flac", "alac"];
-const LOSSY = ["aac", "ac3", "eac3", "mp2", "mp3", "opus", "vorbis"];
+const LOSSY = ["aac", "ac3", "eac3", "mp2", "mp3", "opus", "vorbis", "pcm_alaw", "pcm_mulaw"];
 
 /** null: a codec not named here, or DTS without the profile that would tell */
 function isLossless(codec: string, profile: string | null): boolean | null {
   if (codec === "dts") return profile === null ? null : profile.startsWith("DTS-HD MA");
-  if (LOSSLESS.includes(codec) || codec.startsWith("pcm_")) return true;
-  return LOSSY.includes(codec) ? false : null;
+  if (LOSSY.includes(codec)) return false;
+  return LOSSLESS.includes(codec) || codec.startsWith("pcm_") ? true : null;
 }
 
 /** a track with no codec name is left out */
@@ -144,8 +152,8 @@ function subOf(stream: Obj): SubFacts[] {
 export function factsOf(probe: unknown, frame?: unknown): Facts | null {
   const streams = list(obj(probe).streams), format = obj(obj(probe).format);
   const ofType = (type: string) => streams.filter((s) => s.codec_type === type);
-  const picture = ofType("video").find((s) => !flag(s, "attached_pic"));
-  const video = picture ? videoOf(picture, frame) : null;
+  const pictures = ofType("video").filter((s) => !flag(s, "attached_pic")), picture = pictures[0];
+  const video = picture ? videoOf(picture, frame, pictures.slice(1)) : null;
   if (!video) return null;
   return {
     container: text(format.format_name), seconds: positive(num(format.duration)), bitRate: positive(num(format.bit_rate)),
@@ -153,7 +161,8 @@ export function factsOf(probe: unknown, frame?: unknown): Facts | null {
   };
 }
 
-const EPISODE = /(?<![A-Za-z0-9])S(\d{1,2})E(\d{1,3})(?!\d)/i;
+// S01E02, and a run in one file: S01E01-E02, S01E01E02E03, S01E01-03
+const EPISODE = /(?<![A-Za-z0-9])S(\d{1,2})E(\d{1,3})((?:-?E\d{1,3}|-\d{1,3}(?![A-Za-z0-9]))*)(?!\d)/i;
 // standing alone: between spaces, brackets or the ends of the stem
 const YEAR = /(?<=^|[\s([{])(?:19|20)\d\d(?=$|[\s)\]}])/g;
 // these cut a name anywhere; `web`, `hdr` and `uhd` are words of real titles too, so they cut only before another or at the end
@@ -164,28 +173,34 @@ const RELEASE_WORD = new RegExp(
   `(?<=^|[\\s([{])(?:(?:${SURE_WORDS})${WORD_ENDS}` +
   `|(?:${UNSURE_WORDS})(?=$|[\\s()[\\]{}]+(?:$|(?:${SURE_WORDS}|${UNSURE_WORDS})${WORD_ENDS})))`, "i");
 const SEASON_FOLDER = /^(?:(?:season|series) \d+|s\d{1,2}|specials)$/i;
+// folders inside a show that are not its name, unless there is no other
+const EXTRAS_FOLDER = /^(?:extras|featurettes|bonus)$/i;
 
 const trimDashes = (s: string) => s.replace(/^[\s-]+|[\s-]+$/g, "");
 const trimOpening = (s: string) => s.replace(/[\s\-([{]+$/, "");
 const trimClosing = (s: string) => s.replace(/^[\s\-)\]}]+/, "");
 
-function filmOf(stem: string): Title {
-  const last = [...stem.matchAll(YEAR)].at(-1);
+function filmOf(stem: string, thisYear: number): Title {
+  const last = [...stem.matchAll(YEAR)].filter((y) => Number(y[0]) <= thisYear + 1).at(-1);   // a later one is part of a name
   const year = last && trimOpening(stem.slice(0, last.index)) ? last : undefined;   // a year only after a name
-  const end = year ? year.index : stem.match(RELEASE_WORD)?.index;
+  const found = stem.match(RELEASE_WORD)?.index;
+  const word = year && found !== undefined && !trimOpening(stem.slice(0, found)) ? undefined : found;   // a name before it, when there is a year
+  const end = year && word !== undefined ? Math.min(year.index, word) : year ? year.index : word;
   const name = end === undefined ? stem : trimOpening(stem.slice(0, end));
   return { kind: "film", name: name || stem, year: year ? Number(year[0]) : null };
 }
 
 /** `path` is relative to the offered folder, with `/` between parts */
-export function titleOf(path: string): Title {
+export function titleOf(path: string, thisYear = new Date().getFullYear()): Title {
   const parts = path.split("/");
   const stem = parts[parts.length - 1].replace(/\.[^.]*$/, "").replace(/[._]/g, " ").trim();
   const found = stem.match(EPISODE);
-  if (!found) return filmOf(stem);
-  const folder = parts.slice(0, -1).reverse().find((p) => p !== "" && !SEASON_FOLDER.test(p));
+  if (!found) return filmOf(stem, thisYear);
+  const folders = parts.slice(0, -1).reverse().filter((p) => p !== "" && !SEASON_FOLDER.test(p));
+  const folder = folders.find((p) => !EXTRAS_FOLDER.test(p)) ?? folders[0];
   const show = trimOpening(trimDashes(stem.slice(0, found.index))) || folder;
-  if (!show) return filmOf(stem);   // an episode needs a show
+  if (!show) return filmOf(stem, thisYear);   // an episode needs a show
   const name = trimDashes(trimClosing(stem.slice(found.index! + found[0].length))) || null;
-  return { kind: "episode", show, season: Number(found[1]), episode: Number(found[2]), name };
+  const more = found[3].match(/\d+/g), through = more ? Number(more[more.length - 1]) : null;
+  return { kind: "episode", show, season: Number(found[1]), episode: Number(found[2]), through: through !== null && through > Number(found[2]) ? through : null, name };
 }

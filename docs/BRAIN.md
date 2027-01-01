@@ -292,6 +292,7 @@ every one, locally (it is a few numbers kept per host and region).
 | **the hub** (daemons-hearth) | # | # (the truth) | # (the house's) | - | - | - | - | - | - | # (the store) | # (jobs) | # | home |
 | **the Tiiny** | # | - | - | # (9B) | # (9B, 35B) | # | # | + (OCR) | # | # (the night, embeddings) | - | # | home |
 | **roverbyteseer** (LiteLLM, n8n, ComfyUI, ACE-Step) | # | - | + (n8n) | + | # (through LiteLLM) | # | # (and imagine) | # (imagine) | # | + | - | # | home |
+| **the iM1ac** (an M1, 16 GB; DAEMONS Server, lending its Ollama; T-932) | # | - | - | + (its small models) | # (a 7B at most, lent) | - | - | - | - | - | # (ffmpeg jobs) | # | home |
 | **THE HANDS' Mac** | # | - | - | - | - | - | - | - | - | - | # (jobs, the playtester's presses) | # | home |
 | **the cloud** (OpenRouter, Jev) | - | - | - | # (Jev: game data only) | # | # | - | - | - | - | - | - | world |
 

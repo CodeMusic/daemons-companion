@@ -39,6 +39,15 @@ In a **group**, RoverByte mostly listens, and answers when it is spoken to *(bui
 A send can be slow. RoverByte then looks in Messages for whether it went, tells you it is still checking, and follows up with the
 answer. It never sends a text twice by itself.
 
+**When they answer**, RoverByte chooses whether to tell you (C-858): in its own words, with only a woof, or not at all. It really is
+RoverByte's choice, and there is no setting for it. You can ask:
+
+- `text Mom and ask how she is, and tell me what she says`, or later, `let me know if she answers`. RoverByte gives that weight, and still chooses.
+- `did Mom answer?` It may be coy, but it is meant never to say that nobody answered when somebody did. It can't see a thumbs-up.
+
+Only the answer counts: what they write within a day of your text, and for half an hour from the first of it. The rest of what somebody says
+to RoverByte stays between them, and so does anything they ask it not to tell.
+
 ## The Owner: the project's daemons
 
 For a household that works on DAEMONS itself with [EUDAIMONIA](https://github.com/CodeMusic/daemons-eudaimonia) (C-756, C-767).

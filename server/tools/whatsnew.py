@@ -30,7 +30,7 @@ FIRST = 930                                           # the first TestFlight bui
 # C-210 names most builds' commits in its own words; these it names another way
 KNOWN = {932: "a449dbc", 951: "0b6a659", 987: "1258a4f", 998: "3e65c32", 999: "ec81aac",
          1003: "4620546", 1004: "d62d227", 1005: "31fce68", 1006: "fbc57b8", 1007: "d64d4d5", 1008: "0de2d3a", 1009: "2a7de1e", 1010: "2be231a2", 1011: "2d75aef5", 1012: "8dab4ef9", 1013: "21ad596f", 1014: "3a54d375", 1015: "0d5fbf09",
-         1021: "213e09a3"}   # 998, 999: recorded in prose; 987: C-210 names a commit no longer in history (C-739);
+         1021: "213e09a3", 1022: "7f500b85"}   # 998, 999: recorded in prose; 987: C-210 names a commit no longer in history (C-739);
 # 1003 to 1006: recorded only in C-210's notes, which the mirror's row does not carry, so each later build dropped them
 # 1012 to 1015 are the numbers they were archived with; App Store Connect took each as one more (1015 is TestFlight's
 # 1016: the archive's Info.plist, Distributions.0.uploadedBuildNumber), so there is no 1016 here and 1017 is 1017

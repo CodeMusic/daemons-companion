@@ -101,3 +101,15 @@ describe("forgetting a TV", () => {
     expect(taste.watching("tv-2")).toEqual(["bo"]);
   });
 });
+
+describe("forgetting a person", () => {
+  it("takes a removed person out of every watching list and keeps their ratings", () => {
+    const store = new Store(":memory:"), T = new Taste(store), all = () => true;
+    T.setWatching("tv-1", ["a", "b"], all); T.setWatching("tv-2", ["b"], all);
+    T.rate("b", "A Film", 3, null, all);
+    T.forgetMember("b");
+    expect(T.watching("tv-1")).toEqual(["a"]);
+    expect(T.watching("tv-2")).toEqual([]);
+    expect(T.ratings("b")).toHaveLength(1);
+  });
+});

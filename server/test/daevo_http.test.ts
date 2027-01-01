@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { makeServer } from "../src/api.js";
 import { daevoApi, type Daevo } from "../src/daevo/http.js";
 import { partyOf } from "../src/daevo/party.js";
+import { People } from "../src/daevo/people.js";
 import { Taste } from "../src/daevo/taste.js";
 import { assign, carrying } from "../src/damagotchi/carry.js";
 import { Devices } from "../src/devices/devices.js";
@@ -28,8 +29,7 @@ writeFileSync(path, save);
 const store = new Store(":memory:");
 const server = makeServer({ ...DEFAULTS, database: ":memory:", savePath: path }, store);
 const PHONE = "daevo-http-phone-key-0123456789", TABLET = "daevo-http-tablet-key-012345678", OTHER = "daevo-http-other-key-0123456789";
-const ADA = Hoard.keyOf(PHONE), BEA = Hoard.keyOf(OTHER);
-let hub = "", tv = "";
+let hub = "", tv = "", ADA = "", BEA = "";
 
 async function call(method: string, p: string, key: string | null, b?: unknown) {
   const r = await fetch(hub + p, { method, headers: { ...(key ? { authorization: `Bearer ${key}` } : {}), "content-type": "application/json", connection: "close" },
@@ -51,10 +51,12 @@ beforeAll(async () => {
   store.addPhone(PHONE, "Ada's phone");
   store.addPhone(TABLET, "Ada's tablet");
   store.addPhone(OTHER, "Bea's phone");
-  new Hoard(store, scratch("daevo-hoard-")).setPerson(Hoard.keyOf(TABLET), ADA, "Ada");
+  new Hoard(store, scratch("daevo-hoard-")).setPerson(Hoard.keyOf(TABLET), Hoard.keyOf(PHONE), "Ada");
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
   hub = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   tv = await pairTv("tv-1");
+  ADA = (await call("POST", "/api/daevo/members", PHONE, { op: "add", name: "Ada" })).body.member.id;
+  BEA = (await call("POST", "/api/daevo/members", PHONE, { op: "add", name: "Bea" })).body.member.id;
 });
 afterAll(() => {
   server.close();
@@ -188,10 +190,10 @@ describe("the party's routes", () => {
 });
 
 describe("who is watching, and ratings", () => {
-  const PEOPLE = [{ key: ADA, name: "Ada" }, { key: BEA, name: "Bea's phone" }];
-
   it("GET members lists each person once, and who is watching", async () => {
-    expect(await call("GET", "/api/daevo/members", tv)).toEqual({ status: 200, body: { members: PEOPLE, watching: [] } });
+    const members = [{ id: ADA, name: "Ada" }, { id: BEA, name: "Bea" }];
+    expect(await call("GET", "/api/daevo/members", tv)).toEqual({ status: 200, body: { members, watching: [], me: null } });
+    expect((await call("GET", "/api/daevo/members", null)).body).toEqual({ members, watching: [], me: null });
   });
 
   it("POST watching says who is in front of the TV", async () => {
@@ -218,12 +220,12 @@ describe("who is watching, and ratings", () => {
   });
 
   it("answers as watching only members still known, and keeps what it was told", async () => {
-    const gone = "daevo-http-gone-key-01234567890", CY = Hoard.keyOf(gone);
-    store.addPhone(gone, "Cy's phone");
-    await call("POST", "/api/daevo/watching", tv, { members: [CY, ADA] });
-    store.forgetPhone("Cy's phone");
+    const cy = (await call("POST", "/api/daevo/members", PHONE, { op: "add", name: "Cy" })).body.member.id as string;
+    await call("POST", "/api/daevo/watching", tv, { members: [cy, ADA] });
+    new People(store).remove(cy);   // gone, with the watching list left as it was
     expect((await call("GET", "/api/daevo/members", tv)).body.watching).toEqual([ADA]);
-    expect(new Taste(store).watching("tv-1")).toEqual([CY, ADA]);
+    expect(new Taste(store).watching("tv-1")).toEqual([cy, ADA]);
+    expect(await call("POST", "/api/daevo/rate", tv, { member: cy, title: "Dune", step: 1 })).toEqual({ status: 400, body: { error: "unknown member" } });
     await call("POST", "/api/daevo/watching", tv, { members: [ADA] });
   });
 
@@ -242,6 +244,52 @@ describe("who is watching, and ratings", () => {
     await no({ member: [ADA] }, "unknown member");
     await no({ title: ["Dune"] }, "title");
     expect((await call("GET", `/api/daevo/ratings?member=${ADA}`, tv)).body).toEqual(before);
+  });
+});
+
+describe("the household's people", () => {
+  it("names people, and a phone says which it is", async () => {
+    const cy = (await call("POST", "/api/daevo/members", PHONE, { op: "add", name: "Cy" })).body.member;
+    expect((await call("POST", "/api/daevo/members", PHONE, { op: "add", name: " cy " })).status).toBe(409);
+    expect((await call("POST", "/api/daevo/members", PHONE, { op: "rename", id: cy.id, name: "Cyd" })).body.member).toEqual({ id: cy.id, name: "Cyd" });
+    expect((await call("POST", "/api/daevo/members", PHONE, { op: "me", id: cy.id })).body).toEqual({ me: cy.id });
+    expect((await call("GET", "/api/daevo/members", PHONE)).body.me).toBe(cy.id);
+    expect((await call("GET", "/api/daevo/members", OTHER)).body.me).toBeNull();
+    expect((await call("POST", "/api/daevo/members", PHONE, { op: "constructor" })).status).toBe(400);
+    // one person's devices say the same
+    expect((await call("GET", "/api/daevo/members", TABLET)).body.me).toBe(cy.id);
+    expect((await call("POST", "/api/daevo/members", TABLET, { op: "me", id: null })).body).toEqual({ me: null });
+    expect((await call("GET", "/api/daevo/members", PHONE)).body.me).toBeNull();
+  });
+
+  it("keeps a removed person's ratings, and no longer has them watching", async () => {
+    const dee = (await call("POST", "/api/daevo/members", PHONE, { op: "add", name: "Dee" })).body.member;
+    await call("POST", "/api/daevo/watching?tv=tv-1", PHONE, { members: [ADA, dee.id] });
+    await call("POST", "/api/daevo/rate", PHONE, { member: dee.id, title: "A Film", step: 2 });
+    expect((await call("POST", "/api/daevo/members", PHONE, { op: "remove", id: dee.id })).body).toEqual({ ok: true });
+    expect((await call("GET", "/api/daevo/members?tv=tv-1", PHONE)).body.watching).toEqual([ADA]);
+    expect(new Taste(store).watching("tv-1")).toEqual([ADA]);
+    expect((await call("POST", "/api/daevo/rate", PHONE, { member: dee.id, title: "A Film", step: 1 })).status).toBe(400);
+    expect((await call("GET", `/api/daevo/ratings?member=${dee.id}`, PHONE)).body.ratings).toHaveLength(1);
+    expect(await call("POST", "/api/daevo/members", PHONE, { op: "remove", id: dee.id })).toEqual({ status: 404, body: { error: "not here" } });
+  });
+
+  it("a paired key is not a person", async () => {
+    expect((await call("POST", "/api/daevo/rate", PHONE, { member: Hoard.keyOf(PHONE), title: "A Film", step: 1 })).status).toBe(400);
+  });
+
+  it("refuses a TV's key on every change to the people", async () => {
+    const key = await pairTv("tv-people");
+    for (const b of [{ op: "add", name: "Eve" }, { op: "rename", id: ADA, name: "Eve" }, { op: "remove", id: ADA }, { op: "me", id: ADA }])
+      expect((await fromHome(() => call("POST", "/api/daevo/members", key, b))).status).toBe(403);
+  });
+
+  it("lets the hub's own machine name people, but not say it is one", async () => {
+    const r = await call("POST", "/api/daevo/members", null, { op: "add", name: "Fay" });
+    expect(r.body.member.name).toBe("Fay");
+    expect((await call("POST", "/api/daevo/members", null, { op: "me", id: r.body.member.id })).status).toBe(403);
+    expect((await call("POST", "/api/daevo/members", null, { op: "remove", id: r.body.member.id })).body).toEqual({ ok: true });
+    expect(await call("POST", "/api/daevo/members", PHONE, { op: "add", name: " " })).toEqual({ status: 400, body: { error: "name" } });
   });
 });
 
@@ -281,7 +329,7 @@ describe("the rest", () => {
 
   it("answers 500 to an error named like something every object has", async () => {
     let status = 0;
-    const D = { members: () => { throw new Error("constructor"); }, tv: "tv-1" } as unknown as Daevo;
+    const D = { people: { list: () => { throw new Error("constructor"); } }, tv: "tv-1" } as unknown as Daevo;
     const c = { method: "GET", path: "/api/daevo/members", url: new URL("http://hub/api/daevo/members"), who: null, key: null,
       send: (_res: unknown, code: number) => { status = code; } } as unknown as Parameters<typeof daevoApi>[3];
     await daevoApi(D, {} as IncomingMessage, {} as ServerResponse, c);

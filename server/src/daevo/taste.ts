@@ -20,7 +20,7 @@ export class Taste {
       CREATE TABLE IF NOT EXISTS daevo_watching (tv TEXT NOT NULL, member TEXT NOT NULL, position INTEGER NOT NULL, PRIMARY KEY (tv, member));`);
   }
 
-  /** members' keys, in the order they were named */
+  /** members' ids, in the order they were named */
   watching(tv: string): string[] {
     const rows = this.store.db.prepare("SELECT member FROM daevo_watching WHERE tv = ? ORDER BY position").all(tv) as { member: string }[];
     return rows.map((r) => r.member);
@@ -39,6 +39,9 @@ export class Taste {
 
   /** the TV is gone; every rating stays, being the member's */
   forget(tv: string): void { this.store.db.prepare("DELETE FROM daevo_watching WHERE tv = ?").run(tv); }
+
+  /** the person is gone; out of every watching list, every rating stays */
+  forgetMember(id: string): void { this.store.db.prepare("DELETE FROM daevo_watching WHERE member = ?").run(id); }
 
   rate(member: string, title: string, step: number, by: number | null, known: (m: string) => boolean): Rating {
     if (!Number.isInteger(step) || step < -3 || step > 3) throw new Error("step");

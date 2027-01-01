@@ -3034,7 +3034,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       if (isHoardEngine(path)) { await hoardEngine(HOARD, req, res, hoardCtx(), SIGNIN); return; }   // C-600: THE ENGINE ROOM's HOARD
       if (isHoardApi(path)) { await hoardApi(HOARD, req, res, hoardCtx(), MAKINGS, PEOPLE); return; }   // C-598: the household's files; C-605: its makings
-      if (isDaevoApi(path)) {                                           // C-860: DAEVO -- the TV's party and taste
+      // C-870: a browser's preflight is answered below, as every other route's is
+      if (isDaevoApi(path) && req.method !== "OPTIONS") {               // C-860: DAEVO -- the TV's party and taste
         await daevoApi({ ...DAEVO, tv, away: () => awayKnown(ecfg), who: daevoWho(ecfg, store),
           home: !outside && !relayed, tvCode: () => pairCode("tv") }, req, res, hoardCtx()); return;
       }

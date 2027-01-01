@@ -487,4 +487,9 @@ describe("the rest", () => {
     expect(r.status).toBe(200);
     expect((await call("GET", "/api/devices", PHONE)).body.devices.map((d: any) => d.id)).not.toContain("tv-1");
   });
+  it("answers a browser's preflight, so the site on another origin can change the sofa (C-870)", async () => {
+    const r = await fetch(hub + "/api/daevo/party?tv=tv-1", { method: "OPTIONS", headers: { connection: "close" } });
+    expect(r.status).toBe(204);
+    expect(r.headers.get("access-control-allow-methods")).toContain("POST");
+  });
 });

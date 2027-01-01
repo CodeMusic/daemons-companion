@@ -205,6 +205,15 @@ export class Hoard {
     for (const k of Object.keys(all)) if (!paired.has(k)) { delete all[k]; changed = true; }
     if (changed) this.set("people", Object.keys(all).length ? JSON.stringify(all) : null);
   }
+  /** C-860: the household's people, one each however many keys: by the name a keeper gave them, else their first key's */
+  members(): { key: string; name: string }[] {
+    const people = this.people(), keys = this.keys();
+    return [...new Set(keys.map((k) => k.person))].map((person) => {
+      const theirs = keys.filter((k) => k.person === person);
+      const given = theirs.map((k) => people[k.key]?.name).find(Boolean);
+      return { key: person, name: given ?? (theirs.find((k) => k.key === person) ?? theirs[0]).name };
+    });
+  }
   /** every paired key, for THE ENGINE ROOM: its name, the person it is, and whether that person keeps THE HOARD */
   keys(): { key: string; name: string; person: string; keeper: boolean }[] {
     const people = this.people(), keepers = this.keepers();

@@ -11,6 +11,7 @@
 //   and a daemon either side eating -- and the other daemon's bond counts it too (core.careGiven).
 // DRAFT: every rule here is the companion lane's first reading of the user's words, to be seen and changed.
 import type { Store } from "../shared/store.js";
+import { isTv } from "../daevo/tvs.js";
 import { carriedFor, carrying } from "../damagotchi/carry.js";
 import { validDeviceId } from "./deviceid.js";
 
@@ -30,7 +31,7 @@ function keep(store: Store, all: Space[]) { store.setSetting(KEY, JSON.stringify
 
 // SWAP: what each device carries, exchanged. One carrying nothing takes the other's (a move); both empty is refused.
 export function swap<T extends Away>(store: Store, away: T[], a: string, b: string): Result<{ [device: string]: T | null }> {
-  if (!validDeviceId(a) || !validDeviceId(b)) return "name two devices";                          // DRAFT
+  if (!validDeviceId(a) || !validDeviceId(b) || isTv(store, a) || isTv(store, b)) return "name two devices";                          // DRAFT
   if (a === b) return "a device cannot swap with itself";                                          // DRAFT
   const da = carriedFor(store, away, a), db = carriedFor(store, away, b);
   if (!da && !db) return "neither device carries a daemon";                                        // DRAFT

@@ -66,7 +66,7 @@ import { wireFlags } from "./game/save/mailbox.js";
 import { denyOf, keepWireSettings, lineAsk, lineFor, runNight, wireQueue, wireSettings, type DayShapes } from "./game/wire.js";   // C-569: THE WIRE
 import { aim, DeviceHub, type Via } from "./devices/device.js";
 import { Devices, validDeviceId } from "./devices/devices.js";
-import { assign, carryView, setYours, yoursOf } from "./damagotchi/carry.js";
+import { assign, carrying, carryView, setYours, yoursOf } from "./damagotchi/carry.js";
 import { SharedNetworks } from "./devices/networks.js";
 import { SharedRemotes } from "./devices/remotes.js";
 import { hostname, networkInterfaces } from "node:os";
@@ -130,6 +130,9 @@ import { Makings, type Makers } from "./hoard/makings.js";
 import { People } from "./hoard/people.js";                 // C-577: the faces in THE HOARD's pictures   // C-605: THE HOARD's makings, one at a time
 import { Friends } from "./aether/friends.js";                // C-644: THE AETHER's FRIENDS, by invite code
 import { aetherApi, isAetherApi } from "./aether/http.js";     // C-673: THE AETHER's requests
+import { DAEVO_DOOR, addTv, isTv, tvOfKey } from "./daevo/tvs.js";     // C-860: a TV's own key
+import { daevoApi, isDaevoApi } from "./daevo/http.js";          // C-860: DAEVO's requests
+import { Taste } from "./daevo/taste.js";
 import { FRIEND_HEADER, FriendSignIn, friendSiteApi, isAetherFriend } from "./aether/friendsite.js";   // C-613: a friend from outside, on THE AETHER's site
 import { pickSeer, seeImage } from "./machine/seeing.js";    // C-577: a picture shown to the house's own model
 import { musicPiece } from "./machine/musicdoor.js";         // C-604: one piece from the music door
@@ -780,6 +783,10 @@ export const tradeLink = (store: Store): Link => {
 export const doStep = (cfg: Config, store: Store, id: number, from: "site" | "device", deviceId = "") =>
   core.doStep(hostOf(cfg), store, id, from, deviceId);
 const awayNow = (cfg: Config) => core.awayNow(hostOf(cfg));
+// C-860: the personalities away, or null when the save cannot be read
+function awayKnown(cfg: Config): number[] | null {
+  try { return core.awayKnown(hostOf(cfg))?.map((d) => d.personality) ?? null; } catch { return null; }
+}
 const carriedDaemon = (cfg: Config, store: Store, deviceId = "") => core.carriedDaemon(hostOf(cfg), store, deviceId);
 // C-469: the carried daemon's WORKING MEMORY (workingmemory.ts), its day's own things read again (the goal's next step, what
 // moved it most) -- or null with no daemon carried
@@ -1406,6 +1413,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const forgetHoard = () => { try { rmSync(dirname(hoardDir), { recursive: true, force: true }); } catch { /* gone already */ } };
   if (cfg.database === ":memory:") process.once("exit", forgetHoard);
   const HOARD = new Hoard(store, hoardDir);
+  const DAEVO = { store, taste: new Taste(store), members: () => HOARD.members() };   // C-860
   const SIGNIN = new SignIn(store, HOARD);   // C-648: its site's members and their passkeys
   const FRIENDS = new Friends(store);        // C-644: THE AETHER's FRIENDS -- a file shared with NAMED FRIENDS asks it who they are
   HOARD.friendsOf = (person) => FRIENDS.idsOf(person);
@@ -2766,8 +2774,12 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       const robot = !phone && !thinker && bearer ? store.bodyFor(bearer)?.id ?? null : null;
       if (robot && (outside || !BODY_DOOR.some((d) => d(req.method ?? "", path))))
         return send(res, 403, { error: "a body's key opens its daemon's SELF and a turn of talk, nothing else" });   // DRAFT
+      // C-860: a TV, known by its key; DAEVO's routes only, on the home network and the tailnet
+      const tv = !phone && !thinker && !robot && bearer ? tvOfKey(store, bearer)?.device ?? null : null;
+      if (tv && (outside || req.headers[RELAY_HEADER] !== undefined || !DAEVO_DOOR(path)))
+        return send(res, 403, { error: "a TV's key opens DAEVO, at home, and nothing else" });   // DRAFT
       // d-Suite 4.1: MANIFOLD's key (the site's): MANIFOLD's files on THE HOARD, at home or on the tailnet, and nothing else
-      const company = !phone && !thinker && !robot && bearer ? HOARD.companyFor(bearer) : null;
+      const company = !phone && !thinker && !robot && !tv && bearer ? HOARD.companyFor(bearer) : null;
       if (company && (outside || req.headers[RELAY_HEADER] !== undefined || !isHoardApi(path)))
         return send(res, 403, { error: "MANIFOLD's key opens MANIFOLD's files on THE HOARD, at home, and nothing else" });   // DRAFT
       const board = !phone && bearer ? devices.deviceFor(bearer) : null;  // C-82: a board's own key: its own door only
@@ -2849,13 +2861,15 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
                      : relayed ? "relay" : "wifi";
       // C-80: which device is asking -- its x-device header (a bridge passes on the board's), or ?device= for the phone's;
       // C-82: a board through the relay is known by its key, whatever it says
-      const deviceId = robot ?? board ?? String(req.headers["x-device"] ?? url.searchParams.get("device") ?? "");
+      const deviceId = robot ?? tv ?? board ?? String(req.headers["x-device"] ?? url.searchParams.get("device") ?? "");
       // Seen, and how: a bridge says ?via= on the requests that carry the link; another request from this machine is
       // the same bridge passing something on, and must not turn a cable into Wi-Fi.
       if (validDeviceId(deviceId) && (robot || path.startsWith("/api/device/") || path.startsWith("/api/ai/")) &&
           (asked || relayed || !isLoopback(req.socket.remoteAddress))) devices.seen(deviceId, via);
       // C-470: and USED -- it asked for something -- for YOUR daemon (carry.ts yoursOf), the device in your hand first
-      if (req.method === "POST" && validDeviceId(deviceId) && (asked || relayed || phone || !isLoopback(req.socket.remoteAddress)))
+      // C-860: not by pairing, nor DAEVO without a key that holds: a TV recorded so would be refused when it pairs
+      const unnamed = path === "/api/pair" || (path.startsWith("/api/daevo/") && !phone && !board);
+      if (req.method === "POST" && !tv && !unnamed && validDeviceId(deviceId) && (asked || relayed || phone || !isLoopback(req.socket.remoteAddress)))
         devices.used(deviceId);
       // the user, 2026-11-16: four rows read "This phone's widget". A widget's id is the paired phone's own (the app adds
       // it to every request it makes for itself, never one it carries for a board): kept beside the phone's name.
@@ -2888,7 +2902,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         const r = await homeRoute(store, KEYS, player, name, req.method === "GET" ? {} : b);   // and THE COMMONS through it
         return send(res, r?.error === "not found" ? 404 : r?.error ? 400 : 200, r);
       }
-      if (!isLoopback(req.socket.remoteAddress) && !phone && !thinker && !robot && !company && !(req.method === "POST" && path === "/api/pair") && !isHoardSignIn(path) &&
+      if (!isLoopback(req.socket.remoteAddress) && !phone && !thinker && !robot && !tv && !company && !(req.method === "POST" && path === "/api/pair") && !isHoardSignIn(path) &&
           !DEVICE_DOOR.some((d) => d(req.method ?? "", path)))   // C-648: and THE HOARD's sign-in, which a browser does before it has a key
         return send(res, 403, { error: "only the device's endpoints answer the network -- pair this phone first" });
       // C-212 (the review, 2026-10-28): what was said in a meeting, or to a voice note, is private -- through the device's
@@ -2993,6 +3007,9 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       }
       if (isHoardEngine(path)) { await hoardEngine(HOARD, req, res, hoardCtx(), SIGNIN); return; }   // C-600: THE ENGINE ROOM's HOARD
       if (isHoardApi(path)) { await hoardApi(HOARD, req, res, hoardCtx(), MAKINGS, PEOPLE); return; }   // C-598: the household's files; C-605: its makings
+      if (isDaevoApi(path)) {                                           // C-860: DAEVO -- the TV's party and taste
+        await daevoApi({ ...DAEVO, tv, away: () => awayKnown(ecfg) }, req, res, hoardCtx()); return;
+      }
       if (isAetherApi(path)) {                                          // C-673: THE AETHER -- C-644 its FRIENDS
         await aetherApi({ friends: FRIENDS, store, keeper: (w) => HOARD.keeper(w) !== null, find: () => {   // C-642: FIND MY DAEMON's inputs
           const away = awayNow(ecfg), { byDevice } = carryView(store, away);
@@ -3048,8 +3065,11 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (req.method === "POST" && path === "/api/pair") {
         const b = await body(req);
         const name = typeof b.name === "string" && b.name.trim() ? b.name.trim().slice(0, 40) : "a phone";
-        if (b.only !== undefined && b.only !== "think" && b.only !== "body") return send(res, 400, { error: "only: think or body, or leave it out" });   // DRAFT
+        if (b.only !== undefined && b.only !== "think" && b.only !== "body" && b.only !== "tv") return send(res, 400, { error: "only: think, body or tv, or leave it out" });   // DRAFT
         if (b.only === "body" && !validDeviceId(b.device)) return send(res, 400, { error: "a body pairs with its device id" });   // DRAFT
+        if (b.only === "tv" && !validDeviceId(b.device)) return send(res, 400, { error: "a TV pairs with its device id" });   // DRAFT
+        if (b.only === "tv" && !isTv(store, b.device) && (devices.list().some((d) => d.id === b.device) || Object.hasOwn(carrying(store), b.device) || store.isBody(b.device)))
+          return send(res, 400, { error: "that id is another device's" });   // DRAFT
         if (!pairing.take(b.code, isLoopback(req.socket.remoteAddress) ? "" : req.socket.remoteAddress ?? "?")) return send(res, 403, { error: "that code is not right, or has run out -- show a new one on the site" });
         const token = randomBytes(24).toString("base64url");
         if (b.only === "think") return send(res, 200, { token, name: store.addThinker(token, name), away: null, tailnet: null });   // C-766
@@ -3057,6 +3077,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           devices.seen(b.device, "wifi");                               // in YOUR DEVICES at once, to have a daemon put in it
           return send(res, 200, { token, name: store.addBody(token, b.device, name), device: b.device, away: store.getSetting("relay.url"), tailnet: null });
         }
+        if (b.only === "tv") { addTv(store, token, b.device, name); return send(res, 200, { token, name }); }   // C-860
         store.addPhone(token, name);
         return send(res, 200, { token, name, away: store.getSetting("relay.url"), tailnet: tailnetHome(cfg.port) });   // C-56: the way back from anywhere
       }
@@ -3401,7 +3422,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
       if (req.method === "POST" && path === "/api/devices/carry") {     // C-80: put this daemon in that device (null: none)
         const b = await body(req);
         const p = b.personality === null ? null : Number(b.personality);
-        if (!validDeviceId(b.id) || (p !== null && !awayNow(ecfg).some((d) => d.personality === p)))
+        if (!validDeviceId(b.id) || isTv(store, b.id) || (p !== null && !awayNow(ecfg).some((d) => d.personality === p)))
           return send(res, 400, { error: "carry {id, personality}: a device to host it, and a daemon that is away (SEND it in the game, then SYNC)" });
         assign(store, b.id, p);
         return send(res, 200, devicesView());

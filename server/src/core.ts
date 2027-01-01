@@ -394,11 +394,12 @@ export function pendingExp(store: Store, personality: number) {
 }
 // C-80: the daemon a device carries (carry.ts); with no device named, the first away, as before. A step ticked on a
 // device grows that device's daemon; one done in the app or on the site, the first away (LIMITED LEVELING: one each).
-export function awayNow(h: Host) {
+export function awayKnown(h: Host) {   // C-860: null when the save cannot be read, which is not "none away"
   const bytes = h.save.read();
-  if (!bytes) return [];
-  try { return readAway(bytes); } catch { return []; }   // C-103: the boxes' too
+  if (!bytes) return null;
+  try { return readAway(bytes); } catch { return null; }   // C-103: the boxes' too
 }
+export function awayNow(h: Host) { return awayKnown(h) ?? []; }
 export function carriedDaemon(h: Host, store: Store, deviceId = "") { return carriedFor(store, awayNow(h), deviceId); }
 export function growFromStep(h: Host, store: Store, stepId: number, deviceId = "") {
   const d = carriedDaemon(h, store, deviceId);

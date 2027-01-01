@@ -89,7 +89,10 @@ function hdrOf(transfer: string | null, dolby: boolean, framed: boolean, dynamic
 }
 
 /** null without a codec and a size: there is nothing true to put in their place */
-function videoOf(stream: Obj, frame: unknown): VideoFacts | null {
+const DOVI = "DOVI configuration record";
+
+/** `layers`: the file's other video streams; a two-track Dolby Vision file keeps its record on the second */
+function videoOf(stream: Obj, frame: unknown, layers: Obj[] = []): VideoFacts | null {
   const codec = text(stream.codec_name), width = positive(num(stream.width)), height = positive(num(stream.height));
   if (codec === null || width === null || height === null) return null;
   const frames = obj(frame).frames, first: unknown = Array.isArray(frames) ? frames[0] : null;
@@ -97,7 +100,8 @@ function videoOf(stream: Obj, frame: unknown): VideoFacts | null {
   const side = [...list(stream.side_data_list), ...list(obj(first).side_data_list)];
   const entry = (type: string) => side.find((e) => e.side_data_type === type) ?? {};
   const pixFmt = text(stream.pix_fmt), transfer = text(stream.color_transfer);
-  const dolbyVision = dolbyVisionOf(entry("DOVI configuration record"));
+  const layered = layers.flatMap((l) => list(l.side_data_list)).find((e) => e.side_data_type === DOVI) ?? {};
+  const dolbyVision = dolbyVisionOf(entry(DOVI)) ?? dolbyVisionOf(layered);
   const dynamic = side.some((e) => text(e.side_data_type)?.includes("SMPTE2094-40"));
   return {
     codec, profile: text(stream.profile), width, height, fps: positive(round3(fraction(stream.avg_frame_rate))),
@@ -148,8 +152,8 @@ function subOf(stream: Obj): SubFacts[] {
 export function factsOf(probe: unknown, frame?: unknown): Facts | null {
   const streams = list(obj(probe).streams), format = obj(obj(probe).format);
   const ofType = (type: string) => streams.filter((s) => s.codec_type === type);
-  const picture = ofType("video").find((s) => !flag(s, "attached_pic"));
-  const video = picture ? videoOf(picture, frame) : null;
+  const pictures = ofType("video").filter((s) => !flag(s, "attached_pic")), picture = pictures[0];
+  const video = picture ? videoOf(picture, frame, pictures.slice(1)) : null;
   if (!video) return null;
   return {
     container: text(format.format_name), seconds: positive(num(format.duration)), bitRate: positive(num(format.bit_rate)),

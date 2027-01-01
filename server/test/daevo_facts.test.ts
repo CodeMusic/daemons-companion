@@ -104,6 +104,13 @@ describe("a video's facts", () => {
     const dovi = { side_data_type: "DOVI configuration record", dv_profile: 5, dv_level: 6, dv_bl_signal_compatibility_id: 0 };
     expect(factsOf({ streams: [{ ...video, color_transfer: "smpte2084", side_data_list: [dovi] }] })!.video.hdr).toBe("dolby vision");
   });
+  it("finds a Dolby Vision record kept on a second video track, and not one on an attached picture", () => {
+    const dovi = { side_data_type: "DOVI configuration record", dv_profile: 7, dv_level: 4, dv_bl_signal_compatibility_id: 6 };
+    const base = { ...video, color_transfer: "smpte2084" }, layer = { ...video, side_data_list: [dovi] };
+    const two = factsOf({ streams: [base, layer] })!.video;
+    expect(two).toMatchObject({ hdr: "dolby vision", dolbyVision: { profile: 7, level: 4, compatibility: 6 } });
+    expect(factsOf({ streams: [base, { ...layer, disposition: { attached_pic: 1 } }] })!.video.dolbyVision).toBeNull();
+  });
   it("says neither lossless nor not of a track the rules do not name", () => {
     const of = (codec_name: string, profile?: string) => factsOf({ streams: [video, { codec_type: "audio", codec_name, profile }] })!.audio[0].lossless;
     for (const codec of ["wavpack", "tta", "something_new", "dts"]) expect(of(codec)).toBeNull();

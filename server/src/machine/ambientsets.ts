@@ -4,7 +4,7 @@
 import { SleepTracks, type SleepDoor, type SleepFile } from "./sleeptracks.js";
 import type { Lanes } from "./musicsets.js";
 import { AMBIENT_PARTS, ambientRecipe, setFor, setsAhead, type AmbientPart, type SetName } from "../psyche/ambient.js";
-import type { Edition } from "../psyche/seasons.js";
+import type { Edition, Season } from "../psyche/seasons.js";
 
 export type AmbientSet = SetName & { keyscale: string; today: boolean; pieces: { id: string; part: AmbientPart; seconds?: number }[] };
 const WHO = { species: 0, nickname: "THE HOUSE", said: "C-849" };
@@ -46,9 +46,9 @@ export class AmbientSets {
     }
     return null;
   }
-  // lets a month's pieces go, or one part of it (not one being made), so ensure grows them again; how many
-  regrow(month: number, part?: AmbientPart): number {
-    return this.shelf.list().filter((t) => new RegExp(`^amb-[a-z]+-m${month}-${part ? `${part}$` : ""}`).test(t.key))
+  // lets a month's pieces go, or one part, or one season's (not one being made), so ensure grows them again; how many
+  regrow(month: number, part?: AmbientPart, season?: Season): number {
+    return this.shelf.list().filter((t) => new RegExp(`^amb-${season ?? "[a-z]+"}-m${month}-${part ? `${part}$` : ""}`).test(t.key))
       .filter((t) => this.shelf.forget(t.id)).length;
   }
   making(): number { return this.shelf.list().filter((t) => t.state === "making" || t.state === "waiting").length; }

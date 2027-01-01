@@ -112,6 +112,7 @@ import { balanceOf, typeSide } from "./psyche/lean.js";   // C-486: a dream's si
 import { hemisphereOf } from "./psyche/months.js";   // C-386
 import { AmbientSets } from "./machine/ambientsets.js";
 import { AMBIENT_PARTS, type AmbientPart } from "./psyche/ambient.js";   // C-849
+import type { Season } from "./psyche/seasons.js";   // C-849
 import { SleepTracks, sleepDoor, SLEEP_FILES, type SleepTrack } from "./machine/sleeptracks.js";   // C-334
 import { SungVerses, singDoor, singerOf, sungParts, type Sung } from "./machine/sungverses.js";   // C-710
 import { chooseDrift, chosenDrift, driftFile, driftList, keepMadeDrift, madeDriftsIn } from "./machine/drifts.js";   // C-506; C-554 made ones
@@ -4216,12 +4217,13 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         return send(res, 200, { set: set && { ...set, pieces: set.pieces.map((p) => ({ ...p,
           files: Object.fromEntries(Object.keys(SLEEP_FILES).map((f) => [f, `/api/ambient/track/${p.id}/${f}`])) })) }, making: a.making() });
       }
-      // POST /api/ambient/regrow {month, part?}: that month's pieces (or one part) let go and grown again through twilight
+      // POST /api/ambient/regrow {month, part?, season?}: that month's pieces (or one part, or one season's) let go and grown again through twilight
       if (req.method === "POST" && path === "/api/ambient/regrow") {
-        const b = await body(req), m = Number(b.month), part = b.part as AmbientPart | undefined;
+        const b = await body(req), m = Number(b.month), part = b.part as AmbientPart | undefined, season = b.season as Season | undefined;
+        if (season !== undefined && !["winter", "spring", "summer", "autumn"].includes(season)) return send(res, 400, { error: "season is winter, spring, summer or autumn" });   // DRAFT
         if (!Number.isInteger(m) || m < 1 || m > 12) return send(res, 400, { error: "month is 1 to 12" });   // DRAFT
         if (part !== undefined && !AMBIENT_PARTS.includes(part)) return send(res, 400, { error: `part is one of ${AMBIENT_PARTS.join(", ")}` });   // DRAFT
-        const a = ambientSets(), forgot = a.regrow(m, part);
+        const a = ambientSets(), forgot = a.regrow(m, part, season);
         return send(res, 200, { forgot, asked: a.ensure(ecfg.edition) });
       }
       if (req.method === "GET" && path.startsWith("/api/ambient/track/")) {

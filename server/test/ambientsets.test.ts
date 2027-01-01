@@ -62,6 +62,19 @@ describe("ambient sets", () => {
     expect(sets.shelf.list().filter((t) => t.key.startsWith("amb-winter-m12-")).map((t) => t.key).sort())
       .toEqual(["amb-winter-m12-bed", "amb-winter-m12-hush"]);
   });
+  it("regrow can name the season, for a month two seasons share", () => {
+    const dir = mkdtempSync(join(tmpdir(), "amb-")), tracks: any[] = [];
+    for (const season of ["winter", "autumn"] as const)
+      for (const part of ["bed", "soundscape", "hush"] as const)
+        tracks.push({ id: `${season}${part}`.padEnd(32, "0").replace(/[^0-9a-f]/g, "a"), key: ambientRecipe(season, 12, part).key,
+                      species: 0, nickname: "", caption: "", bpm: 60, keyscale: "B major", said: "", state: "ready", asked: "2026-12-01T00:00:00Z" });
+    writeFileSync(join(dir, "tracks.json"), JSON.stringify(tracks));
+    const sets = new AmbientSets(dir, door, new Lanes());
+    expect(sets.regrow(12, "soundscape", "winter")).toBe(1);   // not autumn's
+    expect(sets.shelf.list().some((t) => t.key === "amb-autumn-m12-soundscape")).toBe(true);
+    expect(sets.regrow(12, undefined, "autumn")).toBe(3);
+    expect(sets.shelf.list().map((t) => t.key).sort()).toEqual(["amb-winter-m12-bed", "amb-winter-m12-hush"]);
+  });
   it("grow a whole year ahead, and keep all of it", () => {
     vi.stubGlobal("fetch", (async () => new Response(JSON.stringify({ job: "j" }))) as unknown as typeof fetch);
     const lanes = new Lanes(); lanes.setLoaded("day");

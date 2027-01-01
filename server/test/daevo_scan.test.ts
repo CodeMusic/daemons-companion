@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { FACTS_MOST, type Held } from "../src/daevo/library.js";
-import { FOUND_FFPROBE, probe, scanOnce, walk } from "../src/daevo/scan.js";
+import { FOUND_FFPROBE, everyMinutes, hubFor, keepScanning, probe, scanOnce, walk } from "../src/daevo/scan.js";
 import { FOUND_FFMPEG } from "../src/machine/voice.js";
 
 const made: string[] = [];
@@ -161,5 +161,75 @@ describe("the scan of an offered folder", () => {
     expect(f.container).toContain("matroska");
     writeFileSync(join(dir, "not.mkv"), "this is not a video");
     expect(await probe(join(dir, "not.mkv"))).toBeNull();
+  });
+});
+
+describe("the worker's scanning", () => {
+  it("reads the minutes between scans", () => {
+    expect([undefined, "", "abc", "2", "5", "45"].map(everyMinutes)).toEqual([30, 30, 30, 5, 5, 45]);
+    expect(["0", "-3", "Infinity"].map(everyMinutes)).toEqual([30, 30, 30]);
+    expect(everyMinutes("999999") * 60_000).toBeLessThan(2 ** 31);   // longer and a timer fires at once
+  });
+  it("asks the hub for what it holds and offers to it, as this node", async () => {
+    const asked: { url: string; method: string; auth: string; body: any }[] = [];
+    const fake = (async (url: any, init: any) => { asked.push({ url: String(url), method: init?.method ?? "GET", auth: init?.headers?.authorization, body: init?.body ? JSON.parse(init.body) : null });
+      return new Response(JSON.stringify({ held: [{ path: "a.mkv", size: 1, mtime: 2 }] }), { status: 200 }); }) as typeof fetch;
+    const hub = hubFor({ hub: "http://hub:4730", key: "k", node: "den mac", name: "Den", fetch: fake });
+    expect(await hub.held()).toEqual([{ path: "a.mkv", size: 1, mtime: 2 }]);
+    await hub.offer([{ path: "b.mkv" }], ["c.mkv"]);
+    expect(asked[0]).toMatchObject({ url: "http://hub:4730/api/daevo/library/held?node=den%20mac", method: "GET", auth: "Bearer k" });
+    expect(asked[1]).toMatchObject({ url: "http://hub:4730/api/daevo/library/offer", method: "POST", body: { node: "den mac", name: "Den", add: [{ path: "b.mkv" }], gone: ["c.mkv"] } });
+  });
+  it("throws when the hub refuses", async () => {
+    const hub = hubFor({ hub: "http://hub:4730", key: "k", node: "den", name: "Den", fetch: (async () => new Response("{}", { status: 403 })) as typeof fetch });
+    await expect(hub.held()).rejects.toThrow("403");
+    await expect(hub.offer([], ["a.mkv"])).rejects.toThrow("403");
+  });
+  it("is not made without a node id", () => {
+    for (const node of ["", undefined as any])
+      expect(() => hubFor({ hub: "http://hub:4730", key: "k", node, name: "Den" })).toThrow("node");
+  });
+  it("scans nothing without ffprobe, and says so once", async () => {
+    const lines: string[] = [], held = vi.fn(async () => []);
+    await keepScanning({ dir: folder({ "a.mkv": "a" }), hub: { held, offer: async () => {} }, minutes: 5, ffprobe: undefined, log: (l) => lines.push(l) });
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("ffprobe");
+    expect(held).not.toHaveBeenCalled();
+  });
+  it("scans after ten seconds, then at the interval, and goes on past a scan that throws", async () => {
+    const lines: string[] = [], dir = folder({ "a.mkv": "a" });
+    const held = vi.fn(async (): Promise<Held[]> => []).mockRejectedValueOnce(new Error("no hub"));
+    vi.useFakeTimers();
+    try {
+      void keepScanning({ dir, hub: { held, offer: async () => {} }, minutes: 5, ffprobe: "ffprobe", probe: async () => FACTS, log: (l) => lines.push(l) });
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(held).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(lines).toEqual([expect.stringContaining("no hub")]);
+      await vi.advanceTimersByTimeAsync(5 * 60_000 - 1);
+      expect(held).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(held).toHaveBeenCalledTimes(2);
+      expect(lines).toHaveLength(2);
+      expect(lines[1]).toContain("added 1");
+    } finally { vi.useRealTimers(); }
+  });
+  it("never has two scans at once", async () => {
+    const held = vi.fn(() => new Promise<Held[]>(() => {}));
+    vi.useFakeTimers();
+    try {
+      void keepScanning({ dir: folder({ "a.mkv": "a" }), hub: { held, offer: async () => {} }, minutes: 5, ffprobe: "ffprobe", log: () => {} });
+      await vi.advanceTimersByTimeAsync(60 * 60_000);
+      expect(held).toHaveBeenCalledTimes(1);
+    } finally { vi.useRealTimers(); }
+  });
+  it("says why a scan was skipped, in one line", async () => {
+    const lines: string[] = [];
+    vi.useFakeTimers();
+    try {
+      void keepScanning({ dir: "/no/such/folder/anywhere", hub: { held: async () => [], offer: async () => {} }, minutes: 5, ffprobe: "ffprobe", log: (l) => lines.push(l) });
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(lines).toEqual([expect.stringContaining("the folder cannot be read")]);
+    } finally { vi.useRealTimers(); }
   });
 });

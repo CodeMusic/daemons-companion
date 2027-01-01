@@ -10,6 +10,8 @@ import { FACTS_MOST, GONE_MOST, OFFER_MOST, PATH_MOST, type Held } from "./libra
 export const FOUND_FFPROBE = ["/opt/homebrew/bin/ffprobe", "/usr/local/bin/ffprobe", "/usr/bin/ffprobe"].find(existsSync);
 export const DEPTH_MOST = 8, PROBE_MS = 60_000;
 const REST_MS = 15_000, JSON_MOST = 16 * 1024 * 1024;
+const FIRST_MS = 10_000, HUB_MS = 60_000;
+const EVERY_MIN = 30, EVERY_LEAST = 5, EVERY_MOST = 35_791;   // a longer timer fires at once
 
 /** every video file under `dir`, paths relative to it with "/" between parts; null when `dir` cannot be read.
     `skipped` is given the paths inside it that could not be looked at. */
@@ -96,4 +98,42 @@ export async function scanOnce(o: { dir: string; hub: Hub; probe?: (file: string
   const gone = [...[...held.keys()].filter((p) => !seen.has(p) && !hidden(p)), ...unread];
   for (let i = 0; i < gone.length; i += GONE_MOST) await o.hub.offer([], gone.slice(i, i + GONE_MOST));
   return { seen: files.length, added, gone: gone.length, failed, skipped: null };
+}
+
+/** MESH_MEDIA_EVERY_MIN: the minutes between scans */
+export function everyMinutes(v: unknown): number {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.min(Math.max(n, EVERY_LEAST), EVERY_MOST) : EVERY_MIN;
+}
+
+/** the hub's library as one node asks it, with that node's paired key */
+export function hubFor(o: { hub: string; key: string; node: string; name: string; fetch?: typeof fetch }): Hub {
+  if (!o.node) throw new Error("daevo: a node id is needed");   // DRAFT
+  const ask = async (path: string, body?: unknown): Promise<any> => {
+    const auth = { authorization: `Bearer ${o.key}` };
+    const r = await (o.fetch ?? fetch)(`${o.hub}/api/daevo/library/${path}`, { signal: AbortSignal.timeout(HUB_MS),
+      ...(body === undefined ? { headers: auth } : { method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify(body) }) });
+    if (!r.ok) throw new Error(`the hub answered ${r.status} to library/${path.split("?")[0]}`);   // DRAFT
+    return r.json();
+  };
+  return {
+    held: async () => (await ask(`held?node=${encodeURIComponent(o.node)}`)).held,
+    offer: (add, gone) => ask("offer", { node: o.node, name: o.name, add, gone }),
+  };
+}
+
+/** a node's scans, one after another: the next is timed from the end of the last, and one that throws is tried again */
+export async function keepScanning(o: { dir: string; hub: Hub; minutes: number; ffprobe: string | undefined;
+  probe?: (file: string) => Promise<Facts | null>; rest?: () => boolean; log: (line: string) => void }): Promise<void> {
+  const { ffprobe } = o;
+  // unread files would be let go from the hub, so without ffprobe nothing is scanned
+  if (!ffprobe) return o.log("daevo: the films cannot be read without ffprobe, so nothing is scanned");   // DRAFT
+  const look = o.probe ?? ((file: string) => probe(file, ffprobe));
+  for (let wait = FIRST_MS; ; wait = o.minutes * 60_000) {
+    await new Promise((later) => setTimeout(later, wait));
+    try {
+      const r = await scanOnce({ dir: o.dir, hub: o.hub, probe: look, rest: o.rest, log: o.log });
+      if (!r.skipped) o.log(`daevo: ${r.seen} videos seen, added ${r.added}, gone ${r.gone}, unread ${r.failed}`);   // DRAFT
+    } catch (e) { o.log(`daevo: the scan stopped, ${(e as Error).message}`); }   // DRAFT
+  }
 }

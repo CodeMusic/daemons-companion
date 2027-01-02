@@ -79,7 +79,9 @@ refuses a restore from the site; the restore is then done from the command line 
 new database.
 
 What the hub reads back from the space is only what its own routes could have written, and a paired phone, being a member
-of the household, could still change or take back a rating by syncing, as it could already rate as anyone.
+of the household, could still change or take back a rating by syncing, as it could already rate as anyone. By syncing
+it could also add, rename, hide or remove a person, as it could already through the routes; where two people made apart
+claim one name or the last of the twelve places, the one made earlier is listed.
 
 ## In the companion app
 

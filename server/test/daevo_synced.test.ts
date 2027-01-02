@@ -76,6 +76,28 @@ describe("people a phone synced in", () => {
       expect(H.P.known(H.ada.id)).toBe(false);
     }
   });
+  it("made by a proposal taken are not read, and break nothing", () => {
+    const H = paired(), space = daevoSpace(H.px, false)!;
+    const asked = H.px.proposeMake(space, "person", { title: "Zed", person: pid(9), added: 5, gone: null });
+    H.px.accept(asked.proposal);
+    H.send();
+    expect(H.P.list()).toEqual([H.ada]);
+    expect(H.P.known(pid(9))).toBe(false);
+    expect(H.P.add("Bea").name).toBe("Bea");
+    expect(H.T.rate(H.ada.id, "hoard:1", 2, null, H.known).step).toBe(2);
+  });
+
+  it("do not take an id whose first item was spoiled after", () => {
+    const H = paired(), space = daevoSpace(H.px, false)!;
+    const adas = H.px.items(space, { kind: "person" })[0];
+    H.px.set(adas.id, "title", "  not a kept name  ");
+    H.later();
+    H.person("Den", H.ada.id);
+    H.send();
+    expect(H.P.known(H.ada.id)).toBe(false);
+    expect(H.P.list()).toEqual([]);
+  });
+
   it("are listed once a name, the earlier made", () => {
     const H = paired();
     H.later();

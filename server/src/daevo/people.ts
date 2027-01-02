@@ -23,9 +23,11 @@ function cleanName(name: unknown): string | null {
 /** items by when the engine says each was made. A phone whose clock is behind writes in the millisecond of the last event
  *  it saw, so within one millisecond this hub's own come first, by `added`, and the others in the engine's order. */
 function inOrderMade(px: Praxis, items: Item[]): Item[] {
-  return items.map((it) => {
-    const e = px.log(it.id).find((x) => x.op === "make")!, own = e.replica === px.replica;
-    return { it, hlc: e.hlc, away: own ? 0 : 1, added: own ? it.fields.added as number : 0 };
+  return items.flatMap((it) => {
+    const e = px.log(it.id).find((x) => x.op === "make");
+    if (!e) return [];                                       // made another way (a proposal taken): never by the routes
+    const own = e.replica === px.replica, added = Number.isFinite(it.fields.added) ? it.fields.added as number : 0;
+    return [{ it, hlc: e.hlc, away: own ? 0 : 1, added: own ? added : 0 }];
   }).sort((a, b) => a.it.made.localeCompare(b.it.made) || a.away - b.away || a.added - b.added || (a.hlc < b.hlc ? -1 : 1)).map((x) => x.it);
 }
 
@@ -84,12 +86,13 @@ export class People {
   private here(): Map<string, Item> {
     const px = this.store.life.px, space = daevoSpace(px, false), each = new Map<string, Item>();
     const all = (space ? px.items(space, { kind: "person" }) : []).filter((it) => typeof it.fields.person === "string" &&
-      PERSON.test(it.fields.person) && Number.isFinite(it.fields.added) && cleanName(it.title) === it.title);
+      PERSON.test(it.fields.person));
     const claimed = new Set<string>(), names = new Set<string>();
     for (const it of inOrderMade(px, all)) {
       const id = it.fields.person as string, name = it.title.toLowerCase();
       if (claimed.has(id)) continue;
-      claimed.add(id);                                       // the first made is the person, removed or not
+      claimed.add(id);                                       // the first made is the person, removed or spoiled or not
+      if (!Number.isFinite(it.fields.added) || cleanName(it.title) !== it.title) continue;
       if (typeof it.fields.gone === "number" || names.has(name) || each.size >= PEOPLE_MOST) continue;
       names.add(name); each.set(id, it);
     }

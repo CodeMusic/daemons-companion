@@ -1,6 +1,93 @@
 {
- "latest": 1022,
+ "latest": 1023,
  "builds": [
+  {
+   "build": 1023,
+   "commit": "b890f581",
+   "date": "2027-01-01",
+   "sections": [
+    {
+     "ticket": "C-860",
+     "title": "DAEVO: the TV experience, at home on Apple TV, in daemons-DAEVO (design first)",
+     "lines": [
+      "A key for a TV, which opens only DAEVO",
+      "The TV's party: up to six daemons, one leading, never also on a handheld",
+      "The party holds numbers as carry does; a TV is never assigned by the old way",
+      "Party and carry change together or not at all; swap refuses a TV",
+      "Who is watching a TV, and each member's ratings, every one kept",
+      "DAEVO's routes: the party, who is watching, ratings, and forgetting a TV",
+      "A daemon that came home leaves the party; only an away daemon joins",
+      "DAEVO's routes take each field only as its own type",
+      "A read never empties a party; small hardening from the branch review",
+      "A TV may say which device it is when it pairs",
+      "The family's named people",
+      "DAEVO's people are the ones the family named",
+      "Names are cleaned before they are kept; a phone's own key says who it is",
+      "A video's facts as ffprobe tells them, and its title from its path",
+      "A title's year and show, and a bit depth, only where the file says",
+      "A title states only what its path says",
+      "The library on the hub: what each node offers, by title",
+      "The scan of an offered folder: each video read once, where it lies",
+      "The scan lets nothing go that it could not look at, and offers as it reads",
+      "A mesh worker offers a folder of videos to DAEVO; the page that says how",
+      "A readout says only what was read; a drive lost mid-scan lets nothing go",
+      "The party says who each daemon is: its name, species and picture, for the TV to draw",
+      "A daemon's picture path names who it is, and what opens /art/ is said as it is"
+     ]
+    },
+    {
+     "ticket": "C-849",
+     "title": "Ambient sets grown through twilight: background music and soundscapes that change with the seasons and cultures",
+     "lines": [
+      "Regrow can name the season, for a month two seasons share",
+      "An ambient piece waits for the next night, no night piece starts once the window closes, and a piece says what made it"
+     ]
+    },
+    {
+     "ticket": "C-864",
+     "title": "DAEVO's library, before it is switched on for the household: an async walk, a facts version, the small edges",
+     "lines": [
+      "DAEVO's library before it is switched on: an async walk with a time limit, a facts version, a folder with no video lets nothing go, and the small edges",
+      "A Dolby Vision record kept on a second video track is read"
+     ]
+    },
+    {
+     "ticket": "C-615",
+     "title": "THE HOARD in the READMEs, the wiki and THE COMPANION's manual, once it has been seen on a phone",
+     "lines": [
+      "THE HOARD's docs, its words settled (the user, 2026-12-31: tried on a phone) — the wiki page caught up with the manual (your own hoard and the household's, DAEMONS, DELETED, earlier versions, friends, a time capsule, the gallery; Coming cut to what is still to build), the README's paragraph, docs/HOARD.md's header, and C-596's SET UP no longer draft"
+     ]
+    },
+    {
+     "ticket": "C-870",
+     "title": "The companion app has no screen for DAEVO: bringing a daemon to a TV, calling it back, and naming the people of the house",
+     "lines": [
+      "A TV's own pairing code, asked for at home",
+      "What the DAEVO card decides, as plain code",
+      "The DAEVO card on PLACES",
+      "The card hears a change the hub made, and the review's small things",
+      "DAEVO's routes let a browser's preflight through",
+      "A full household says so, and the final review's small things"
+     ],
+     "setup": {
+      "title": "DAEVO ON PLACES",
+      "steps": [
+       "Update your hub first, then the app.",
+       "Open PLACES and find the DAEVO card. It lists each TV paired with your household, the daemons on its sofa and who is watching.",
+       "To pair a TV, be at home, tap Pair a TV, and type the code it shows into DAEVO on the TV. The code pairs a TV and nothing else, and lasts ten minutes.",
+       "To bring a daemon to a TV, tap it under Bring one. Tap one on the sofa to make it the lead or call it back.",
+       "Under THE HOUSEHOLD, add the people who watch, and tap a name under Watching to say who is on the sofa."
+      ],
+      "needs": [
+       "the hub",
+       "an Apple TV running DAEVO, which is not out to testers yet"
+      ],
+      "where": "PLACES › DAEVO",
+      "draft": true
+     }
+    }
+   ]
+  },
   {
    "build": 1022,
    "commit": "7f500b85",

@@ -447,6 +447,22 @@
    "where": "GAME › GAMES",
    "wiki": "The-one-app",
    "draft": true
+  },
+  "C-870": {
+   "title": "DAEVO ON PLACES",
+   "steps": [
+    "Update your hub first, then the app.",
+    "Open PLACES and find the DAEVO card. It lists each TV paired with your household, the daemons on its sofa and who is watching.",
+    "To pair a TV, be at home, tap Pair a TV, and type the code it shows into DAEVO on the TV. The code pairs a TV and nothing else, and lasts ten minutes.",
+    "To bring a daemon to a TV, tap it under Bring one. Tap one on the sofa to make it the lead or call it back.",
+    "Under THE HOUSEHOLD, add the people who watch, and tap a name under Watching to say who is on the sofa."
+   ],
+   "needs": [
+    "the hub",
+    "an Apple TV running DAEVO, which is not out to testers yet"
+   ],
+   "where": "PLACES › DAEVO",
+   "draft": true
   }
  }
 }

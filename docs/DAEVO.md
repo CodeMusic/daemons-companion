@@ -59,6 +59,20 @@ does on the hub's own machine. That code pairs a TV and nothing else: sent witho
 wrong code, and stays good for a TV. It is answered on the home network and the tailnet only, never through the relay
 or from outside.
 
+## What the backup holds
+
+The household's people and every rating are kept in a space of their own on PRAXIS, so a hub whose backup is on keeps
+them at THE VAULT, sealed, and a hub restored with the recovery code has them again, each person with the same id. A
+person who was removed stays removed, and what they rated is still kept.
+
+Nothing else of DAEVO is in the backup, and no key is. After a restore:
+
+- each TV is paired again, and its sofa and who is watching start empty;
+- each phone is paired again and says again which person it is;
+- the library is empty until the machines that offer videos are paired again and have scanned.
+
+The space is also part of what a paired phone keeps in step with the hub. No page of the app lists it.
+
 ## In the companion app
 
 PLACES has a DAEVO card, for a phone or a site that has a hub; a phone hosting alone does not show it. For each paired TV

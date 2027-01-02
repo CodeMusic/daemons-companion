@@ -3,7 +3,7 @@
 
 export type Hdr = "sdr" | "hdr10" | "hdr10+" | "hlg" | "dolby vision";
 export type VideoFacts = {
-  codec: string; profile: string | null; width: number; height: number; fps: number | null;
+  codec: string; tag: string | null; profile: string | null; width: number; height: number; fps: number | null;
   bitDepth: number | null; chroma: "4:2:0" | "4:2:2" | "4:4:4" | null;
   primaries: string | null; transfer: string | null; matrix: string | null; hdr: Hdr | null;
   dolbyVision: { profile: number; level: number; compatibility: number } | null;
@@ -19,7 +19,7 @@ export type Title = { kind: "film"; name: string; year: number | null }
                   | { kind: "episode"; show: string; season: number; episode: number; through: number | null; name: string | null };
 
 /** moves on when factsOf would read the same file differently: a worker reads again what the hub holds at another */
-export const FACTS_VERSION = 1;
+export const FACTS_VERSION = 2;
 
 export const VIDEO_FILE = /\.(mkv|mp4|m4v|mov|ts|m2ts|avi|webm)$/i;
 
@@ -88,6 +88,12 @@ function hdrOf(transfer: string | null, dolby: boolean, framed: boolean, dynamic
   return transfer !== null && SDR.includes(transfer) ? "sdr" : null;
 }
 
+/** the file's own name for its codec, such as hvc1; ffprobe writes zeros for none */
+function tagOf(v: unknown): string | null {
+  const tag = text(v)?.toLowerCase() ?? null;
+  return tag === "[0][0][0][0]" ? null : tag;
+}
+
 /** null without a codec and a size: there is nothing true to put in their place */
 const DOVI = "DOVI configuration record";
 
@@ -104,7 +110,7 @@ function videoOf(stream: Obj, frame: unknown, layers: Obj[] = []): VideoFacts | 
   const dolbyVision = dolbyVisionOf(entry(DOVI)) ?? dolbyVisionOf(layered);
   const dynamic = side.some((e) => text(e.side_data_type)?.includes("SMPTE2094-40"));
   return {
-    codec, profile: text(stream.profile), width, height, fps: positive(round3(fraction(stream.avg_frame_rate))),
+    codec, tag: tagOf(stream.codec_tag_string), profile: text(stream.profile), width, height, fps: positive(round3(fraction(stream.avg_frame_rate))),
     bitDepth: depthOf(stream.bits_per_raw_sample, pixFmt), chroma: chromaOf(pixFmt),
     primaries: text(stream.color_primaries), transfer, matrix: text(stream.color_space),
     hdr: hdrOf(transfer, dolbyVision !== null, framed, dynamic), dolbyVision,

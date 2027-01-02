@@ -46,7 +46,7 @@ describe("THE NODES: one registry for THE MESH and THE HOARD (C-597)", () => {
     expect(nodes.get("abc")!.name).toBe("A");                            // what it had is kept
   });
   it("THE MESH's score is the shared one: power x reliability x free", () => {
-    const n: MeshNode = { id: "m", name: "m", caps: ["ffmpeg"], cores: 8, speed: 2, load: 0.5, seen: 0, holds: 1, history: [true, true, false] };
+    const n: MeshNode = { id: "m", name: "m", caps: ["ffmpeg"], cores: 8, speed: 2, load: 0.5, seen: 0, holds: 1, history: [true, true, false], media: null };
     expect(meshFree(n)).toBe(freeOf(0.5, 1));
     expect(meshScore(n)).toBe(scoreOf(meshPower(n), n, freeOf(0.5, 1)));
     expect(meshScore(n)).toBeCloseTo(16 * (3 / 5) * 0.25);

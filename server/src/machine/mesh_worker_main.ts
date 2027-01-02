@@ -1,16 +1,18 @@
 // BRAIN: none -- a MESH node that runs only ffmpeg, and its own face reader where it has one
 // C-360: a node of THE MESH (procmesh.ts) -- run on roverbyteseer and THE HANDS' Mac by hub/mesh.sh as a LaunchAgent.
-// It dials out to the hub (nothing new listens here), says what it can do, how much (cores x its measured speed) and how
-// busy it is now, takes the jobs the hub gives it, runs them -- only ffmpeg, only with the job's own files, in a folder
-// of its own -- and sends the outputs back. Settings, from the environment:
+// It dials out to the hub, and listens only when it offers a folder of videos (MESH_MEDIA_DIR): on one port, so that a TV
+// can play a film straight from here with the hub's ticket for it (C-874, ../daevo/serve.ts).
+// It says what it can do, how much (cores x its measured speed) and how busy it is now, takes the
+// jobs the hub gives it, runs them -- only ffmpeg, only with the job's own files, in a folder of its own -- and sends the outputs back. Settings, from the environment:
 //   MESH_HUB   the hub, http://<hub>:4730       MESH_KEY   a paired key (hub/mesh.sh install pairs one)
 //   MESH_NAME  how THE MIND AT WORK names it    MESH_MOST  jobs at once (default: a quarter of its cores, at least 1)
 //   MESH_FACES_PY  (C-577) a python that can read faces -- insightface, and its model already on this machine. With it
 //                  the node also says "faces" and reads the faces in the household's pictures (facesrun.ts): its own
 //                  script, the job's own pictures, one file back. Unset, or not ready: it never takes such a job
 //   MESH_MEDIA_DIR (C-860) a folder of videos this machine offers to DAEVO, read where they lie (needs ffprobe).
-//                  Unset: it offers none
+//                  Unset: it offers none, and listens on nothing
 //   MESH_MEDIA_EVERY_MIN  minutes between scans of that folder (default 30, never under 5)
+//   MESH_MEDIA_PORT  (C-874) the port its films are served on, 1024 to 65535 (default 4761)
 import { execFileSync } from "node:child_process";
 import { createReadStream, createWriteStream, mkdtempSync, rmSync, statSync } from "node:fs";
 import { cpus, hostname, loadavg, tmpdir } from "node:os";
@@ -20,6 +22,7 @@ import { pipeline } from "node:stream/promises";
 import { argvFor, keepSpeed, measureSpeed, nodeRuns, runFfmpeg, SPEED_EVERY_MS, type ProcJob } from "./procmesh.js";
 import { hasFaceReader, runFaces } from "./facesrun.js";
 import { FOUND_FFPROBE, everyMinutes, hubFor, keepScanning } from "../daevo/scan.js";
+import { addressesOf, askerFor, mediaPort, mediaServer } from "../daevo/serve.js";
 import { FOUND_FFMPEG } from "./voice.js";
 
 const HUB = (process.env.MESH_HUB ?? "").replace(/\/+$/, ""), KEY = process.env.MESH_KEY ?? "";
@@ -94,6 +97,10 @@ async function work(job: ProcJob) {
 }
 
 say(`mesh: ${NAME} (${ID}) -- ${CORES} cores, speed ${SPEED}, ${MOST} at once, caps ${CAPS.join(", ") || "none"}; the hub ${HUB}`);
+const MEDIA_PORT = mediaPort(process.env.MESH_MEDIA_PORT);
+const films = MEDIA ? mediaServer({ dir: MEDIA, ask: askerFor({ hub: HUB, key: KEY, node: ID }), log: say }) : null;
+films?.on("error", (e) => say(`daevo: no film can be played from here, ${e.message}`));   // DRAFT
+films?.listen(MEDIA_PORT, "0.0.0.0", () => say(`daevo: films are served on port ${MEDIA_PORT}`));   // DRAFT
 if (MEDIA)
   void keepScanning({ dir: MEDIA, hub: hubFor({ hub: HUB, key: KEY, node: ID, name: NAME }), minutes: everyMinutes(process.env.MESH_MEDIA_EVERY_MIN),
                       ffprobe: FOUND_FFPROBE, rest: () => underPressure().yes, log: say });
@@ -109,7 +116,8 @@ for (;;) {
     }
     if (holds < MOST) {
       const r = await post("/api/mesh/take", { id: ID, name: NAME, caps: CAPS, cores: CORES, speed: SPEED,
-                                                load: Math.round((loadavg()[0] / CORES) * 100) / 100, holds });
+                                                load: Math.round((loadavg()[0] / CORES) * 100) / 100, holds,
+                                                ...(films?.listening ? { media: { port: MEDIA_PORT, addresses: addressesOf() } } : {}) });
       if (r.job) { holds++; void work(r.job).finally(() => { holds--; }); continue; }
     }
   } catch (e) { say(`the hub: ${(e as Error).message}`); await new Promise((r) => setTimeout(r, 10000)); }

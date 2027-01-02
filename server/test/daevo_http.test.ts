@@ -437,6 +437,18 @@ describe("the library's routes", () => {
     expect((await call("POST", "/api/daevo/library/forget", PHONE, { node: "DenMac" })).body).toEqual({ forgotten: 1 });
   });
 
+  it("says of each video whether it plays, and why not", async () => {
+    const facts = { container: "mov,mp4,m4a,3gp,3g2,mj2", video: { codec: "h264", tag: "avc1", bitDepth: 8, chroma: "4:2:0", width: 1920, height: 1080 }, audio: [], subs: [] };
+    const add = [{ path: "a.mp4", size: 1, mtime: 1, facts }, { path: "b.mkv", size: 1, mtime: 1, facts: { ...facts, container: "matroska,webm" } }];
+    await call("POST", "/api/daevo/library/offer", PHONE, { node: "plays", add });
+    const [a, b] = (await call("GET", "/api/daevo/library", PHONE)).body.videos;
+    expect([a.path, a.plays, "why" in a]).toEqual(["a.mp4", true, false]);
+    expect([b.path, b.plays, b.why]).toEqual(["b.mkv", false, "container"]);
+    expect((await call("GET", `/api/daevo/library/${a.id}`, PHONE)).body.video).toEqual(a);
+    expect((await call("GET", `/api/daevo/library/${b.id}`, PHONE)).body.video).toEqual(b);
+    await call("POST", "/api/daevo/library/forget", PHONE, { node: "plays" });
+  });
+
   it("answers the library a part at a time, by title, with how many there are", async () => {
     const facts = { video: { codec: "hevc", width: 1920, height: 1080 }, audio: [], subs: [] };
     await call("POST", "/api/daevo/library/offer", PHONE, { node: "pages", add: ["c.mkv", "a.mkv", "b.mkv"].map((path) => ({ path, size: 1, mtime: 1, facts })) });

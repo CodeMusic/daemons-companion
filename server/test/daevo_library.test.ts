@@ -56,7 +56,7 @@ describe("DAEVO's library", () => {
     const bad = [item("../up.mkv"), item("/abs.mkv"), item("a/./b.mkv"), item("nul\0.mkv"), item("notes.txt"), item("x".repeat(1021) + ".mkv"),
       { ...item("neg.mkv"), size: -1 }, { ...item("half.mkv"), mtime: 1.5 }, { ...item("huge.mkv"), size: 2 ** 60 }, { ...item("nofacts.mkv"), facts: {} },
       { ...item("list.mkv"), facts: [] }, { ...item("nosize.mkv"), facts: { ...FACTS, video: { codec: "hevc" } } }, { ...item("zero.mkv"), facts: { ...FACTS, video: { ...FACTS.video, width: 0 } } },
-      { ...item("noaudio.mkv"), facts: { ...FACTS, audio: null } }, { ...item("badsub.mkv"), facts: { ...FACTS, subs: ["x"] } },
+      { ...item("container.mkv"), facts: { ...FACTS, container: 7 } }, { ...item("containers.mkv"), facts: { ...FACTS, container: ["mp4"] } }, { ...item("noaudio.mkv"), facts: { ...FACTS, audio: null } }, { ...item("badsub.mkv"), facts: { ...FACTS, subs: ["x"] } },
       { ...item("big.mkv"), facts: { ...FACTS, pad: "x".repeat(17000) } }, null, "text"];
     expect(L.offer("den", "Den", [...bad, item("good.mkv")], [])).toEqual({ kept: 1, refused: bad.length, gone: 0 });
     expect(L.list().map((v) => v.path)).toEqual(["good.mkv"]);

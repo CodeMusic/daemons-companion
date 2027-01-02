@@ -19,6 +19,8 @@ companion-backups/
 save-history/
 # C-431: PRAXIS's blobs beside the database -- a household's photos, voices and recordings, each under its SHA-256
 blobs/
+# C-855: crash reports beside the database -- one file a report, each able to hold what a person typed
+crashes/
 
 # the local cloud (seer/): its settings and keys, and what make.py writes from them
 seer/.seer

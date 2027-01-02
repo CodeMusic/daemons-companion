@@ -22,7 +22,7 @@ describe("a video's facts", () => {
   it("reads an HDR10 film as ffprobe tells it", () => {
     const f = factsOf(HDR10, FRAME)!;
     expect(f).toMatchObject({ container: "matroska,webm", seconds: 7200.5, bitRate: 62400000 });
-    expect(f.video).toEqual({ codec: "hevc", profile: "Main 10", width: 3840, height: 2160, fps: 23.976, bitDepth: 10, chroma: "4:2:0",
+    expect(f.video).toEqual({ codec: "hevc", tag: null, profile: "Main 10", width: 3840, height: 2160, fps: 23.976, bitDepth: 10, chroma: "4:2:0",
       primaries: "bt2020", transfer: "smpte2084", matrix: "bt2020nc", hdr: "hdr10", dolbyVision: null,
       mastering: { maxNits: 1000, minNits: 0.005 }, light: { maxCll: 1000, maxFall: 400 } });
     expect(f.audio).toEqual([
@@ -46,6 +46,11 @@ describe("a video's facts", () => {
     expect(f).toMatchObject({ container: null, seconds: null, bitRate: null, audio: [], subs: [] });
     expect(f.video).toMatchObject({ profile: null, fps: null, bitDepth: null, chroma: null, primaries: null, transfer: null, matrix: null, hdr: null, mastering: null, light: null });
     expect(factsOf({ streams: [{ codec_type: "video", codec_name: "h264", width: 1920, height: 1080, pix_fmt: "yuv420p" }] })!.video).toMatchObject({ bitDepth: 8, chroma: "4:2:0" });
+  });
+  it("reads the codec tag in lower case, and none for a tag of zeros", () => {
+    const tag = (codec_tag_string?: string) => factsOf({ streams: [{ codec_type: "video", codec_name: "hevc", width: 1920, height: 1080, codec_tag_string }] })!.video.tag;
+    expect([tag("hvc1"), tag("HEV1"), tag("dvh1")]).toEqual(["hvc1", "hev1", "dvh1"]);
+    for (const none of [undefined, "", "[0][0][0][0]"]) expect(tag(none)).toBeNull();
   });
   it("answers null for what is not a video", () => {
     for (const bad of [null, "text", 7, {}, { streams: "no" }, { streams: [{ codec_type: "audio", codec_name: "flac" }] },

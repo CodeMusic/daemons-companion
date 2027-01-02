@@ -13,7 +13,7 @@
 //   /api/daevo/tvs              never a TV's: the TVs, and POST /api/daevo/tvs/forget {device}
 //   /api/daevo/tvs/code         POST: a code that pairs a TV and nothing else (C-870); never a TV's, and at home only
 //   /api/daevo/library?from=&most=  the household's videos by title, 200 at a time, with their total;
-//                               /api/daevo/library/<id> one of them
+//                               /api/daevo/library/<id> one of them. Each says whether it plays on Apple TV, and why not
 //   /api/daevo/library/held?node=  what a node is held to have; POST library/offer {node, name, add?, gone?} and
 //                               library/forget {node}. These three are never a TV's
 //
@@ -22,9 +22,10 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Ctx } from "../hoard/http.js";
 import { cleanNodeId, cleanNodeName } from "../shared/nodes.js";
 import type { Store } from "../shared/store.js";
-import { LIST_MOST, type Library } from "./library.js";
+import { LIST_MOST, type Library, type Video } from "./library.js";
 import { PARTY_MOST, partyAdd, partyClear, partyLead, partyOf, partyRemove, partyShown } from "./party.js";
 import type { People } from "./people.js";
+import { playsOf } from "./plays.js";
 import type { Taste } from "./taste.js";
 import { forgetTv, isTv, tvs } from "./tvs.js";
 
@@ -39,6 +40,7 @@ export type Daevo = {
   tvCode: () => { code: string; minutes: number; lan: unknown };
 };
 
+const withPlays = (v: Video) => ({ ...v, ...playsOf(v.facts) });
 const OPS = { add: partyAdd, remove: partyRemove, lead: partyLead };
 /** each change to the people, and what it answers; `key` is the asking phone's own, which only `me` reads */
 const PEOPLE_OPS = {
@@ -109,13 +111,13 @@ export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerRespon
         return Number.isSafeInteger(n) && n >= 0 ? Math.min(n, most) : otherwise;
       };
       const all = D.library.list(), from = count("from", 0, all.length), most = count("most", LIST_MOST, LIST_MOST) || LIST_MOST;
-      send(res, 200, { videos: all.slice(from, from + most), total: all.length, from }); return true;
+      send(res, 200, { videos: all.slice(from, from + most).map(withPlays), total: all.length, from }); return true;
     }
     const id = /^\/api\/daevo\/library\/([0-9a-f]{16})$/.exec(path)?.[1];
     if (method === "GET" && id) {
       const video = D.library.one(id);
       if (!video) return no(404, "not here");
-      send(res, 200, { video }); return true;
+      send(res, 200, { video: withPlays(video) }); return true;
     }
     if ((path === "/api/daevo/party" || path === "/api/daevo/watching") && !D.tv && !isTv(D.store, tv)) return no(400, "tv");
 

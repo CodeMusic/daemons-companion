@@ -162,6 +162,7 @@ import { discoverModules, discoveryLoop, moduleUrl } from "./machine/discover.js
 import { LATE } from "./machine/module.js";
 import { devicePcmOf } from "./machine/wav.js";
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { checkCrash, CRASH_MOST, isHomeAddress, keepCrash } from "./shared/crashes.js";
 import * as X from "./commons/exchange.js";                               // C-218, C-219: THE EXCHANGE
 import { takeBlob } from "@daemons/praxis";
 import { blobsBeside, sha256 as sha256hex } from "./shared/blobstore.js";   // C-431: PRAXIS's blobs, by their SHA-256
@@ -1904,6 +1905,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   // Kept in <data>/social/<id>.png; the job itself only in memory (the site asks again, and a restart says so). No words of
   // the daemon's are written here: the site sent the scene. Every word DRAFT.
   const SOCIAL_DIR = join(dirname(cfg.database), "social");
+  const CRASH_DIR = join(besideDb(cfg), "crashes");   // C-855: one file a crash report, for crashtriage.py
   const SOCIAL_JOBS = new Map<string, { state: "painting" | "done" | "failed"; error?: string; at: number }>();
   const socialFile = (id: string) => join(SOCIAL_DIR, `${/^[0-9a-f]{16}$/.test(id) ? id : "-"}.png`);
   const socialPicture = (species: number, scene: string, self: boolean): string => {
@@ -2929,6 +2931,17 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
         if (name === "me") return send(res, 200, X.players(store).find((v) => v.id === player.id));
         const r = await homeRoute(store, KEYS, player, name, req.method === "GET" ? {} : b);   // and THE COMMONS through it
         return send(res, r?.error === "not found" ? 404 : r?.error ? 400 : 200, r);
+      }
+      // ---- C-855: a crash report, from the app at its next launch -- this machine, the home network or the tailnet only,
+      // never through the relay or a proxy. Kept as a file for crashtriage.py; never logged, never sent on.
+      if (path === "/api/crash") {
+        if (relayed || proxied || outside || !isHomeAddress(req.socket.remoteAddress))
+          return send(res, 403, { error: "a crash report is taken at home or on the tailnet only" });   // DRAFT
+        if (req.method !== "POST") return send(res, 405, { error: "a crash report is POSTed" });   // DRAFT
+        const c = checkCrash(await body(req, CRASH_MOST));
+        if (!c.ok) return send(res, 400, { error: c.error });
+        keepCrash(CRASH_DIR, c.crash);
+        return send(res, 201, { ok: true });
       }
       if (!isLoopback(req.socket.remoteAddress) && !phone && !thinker && !robot && !tv && !company && !(req.method === "POST" && path === "/api/pair") && !isHoardSignIn(path) &&
           !DEVICE_DOOR.some((d) => d(req.method ?? "", path)))   // C-648: and THE HOARD's sign-in, which a browser does before it has a key

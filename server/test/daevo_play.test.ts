@@ -1,12 +1,12 @@
 // C-874: a TV's ticket for one film, and a node asking whether it is good.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { request, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { makeServer } from "../src/api.js";
 import { daevoApi, type Daevo } from "../src/daevo/http.js";
 import { Library } from "../src/daevo/library.js";
 import { PlayTickets, TICKET, TICKETS_PER_TV, TICKET_MS, cleanMedia, isTailnet, urlsFor } from "../src/daevo/playtickets.js";
-import { addTv, forgetTv } from "../src/daevo/tvs.js";
+import { addTv, forgetTv, tvOfKey } from "../src/daevo/tvs.js";
 import { DEFAULTS } from "../src/shared/config.js";
 import { Store } from "../src/shared/db.js";
 
@@ -94,8 +94,8 @@ describe("over http", () => {
   const store = new Store(":memory:"), server = makeServer({ ...DEFAULTS, database: ":memory:" }, store);
   let hub = "", tv = "", film = "", mkv = "";
 
-  async function call(method: string, p: string, key: string | null, b?: unknown) {
-    const r = await fetch(hub + p, { method, headers: { ...(key ? { authorization: `Bearer ${key}` } : {}), "content-type": "application/json", connection: "close" },
+  async function call(method: string, p: string, key: string | null, b?: unknown, headers: Record<string, string> = {}) {
+    const r = await fetch(hub + p, { method, headers: { ...headers, ...(key ? { authorization: `Bearer ${key}` } : {}), "content-type": "application/json", connection: "close" },
       body: b === undefined ? undefined : JSON.stringify(b) });
     return { status: r.status, body: (await r.json().catch(() => ({}))) as any };
   }
@@ -146,6 +146,13 @@ describe("over http", () => {
     await take({ port: 4761, addresses: ["192.168.0.10"] });
     expect(await from("100.64.0.20", () => play(film))).toEqual({ status: 409, body: { error: "away" } });
   });
+  it("gives a TV that came through a proxy the tailnet address only, wherever the proxy is", async () => {
+    await take(MEDIA);
+    for (const address of ["127.0.0.1", "192.168.0.20"]) for (const by of ["192.168.0.20", "203.0.113.9", ""]) {
+      const { body } = await from(address, () => call("POST", "/api/daevo/play", tv, { id: film }, { "x-forwarded-for": by }));
+      expect(body.urls, `${address} ${by}`).toEqual([`http://100.64.0.10:4761/v/${body.ticket}`]);
+    }
+  });
   it("refuses a phone and the hub's own machine", async () => {
     await take(MEDIA);
     expect((await play(film, PHONE)).status).toBe(403);
@@ -193,12 +200,30 @@ describe("over http", () => {
   });
   it("makes no ticket for a TV forgotten while its request was being read", async () => {
     addTv(store, "a-key", "tv-3", "Den");
-    const answers: unknown[] = [], tickets = new PlayTickets();
-    const D = { store, library: new Library(store), tickets, media: () => MEDIA, tv: "tv-3" } as unknown as Daevo;
+    const key = "a-key", answers: unknown[] = [], tickets = new PlayTickets();
+    const D = { store, library: new Library(store), tickets, media: () => MEDIA, tv: "tv-3", paired: () => tvOfKey(store, key)?.device === "tv-3" } as unknown as Daevo;
     const c = { method: "POST", path: "/api/daevo/play", url: new URL("http://hub/api/daevo/play"), who: null, key: null, asker: "192.168.0.20",
       send: (_res: unknown, status: number) => { answers.push(status); },
       body: async () => { forgetTv(store, "tv-3"); return { id: film }; } } as unknown as Parameters<typeof daevoApi>[3];
     await daevoApi(D, {} as IncomingMessage, {} as ServerResponse, c);
     expect(answers).toEqual([403]);
+  });
+  it("makes no ticket for an old key whose TV was paired again while its request was being read", async () => {
+    await take(MEDIA);
+    const old = await pairTv("tv-5"), text = JSON.stringify({ id: film });
+    const arrived = new Promise<void>((done) => server.once("request", () => done()));
+    let end = () => {};
+    const answer = new Promise<{ status?: number; body: unknown }>((done, fail) => {
+      const r = request(`${hub}/api/daevo/play`, { method: "POST", agent: false,
+        headers: { authorization: `Bearer ${old}`, "content-type": "application/json", "content-length": text.length } }, (res) => {
+        let got = ""; res.on("data", (b) => { got += b; }).on("end", () => done({ status: res.statusCode, body: JSON.parse(got) }));
+      }).on("error", fail);
+      r.write(text.slice(0, 5)); end = () => r.end(text.slice(5));
+    });
+    await arrived;
+    const again = await pairTv("tv-5");
+    end();
+    expect(await answer).toEqual({ status: 403, body: { error: "this TV is not paired" } });
+    expect((await play(film, again)).status).toBe(200);
   });
 });

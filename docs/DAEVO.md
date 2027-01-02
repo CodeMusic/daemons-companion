@@ -48,22 +48,29 @@ play (`reason` says why) or when its machine has told the hub no port (`away`).
   TV, or pairing it again, ends its tickets.
 - **The URLs** are `http://<address>:<port>/v/<ticket>`, one for each address the machine last told the hub. A TV that
   reached the hub from a home (private IPv4) address is given the home addresses first, then the tailnet ones, and so is
-  one that reached it from the hub's own machine. Any other, over the tailnet or by IPv6, is given tailnet addresses only.
+  one that reached it from the hub's own machine. Any other, over the tailnet, by IPv6 or through a proxy (a request that
+  carries `x-forwarded-for`), is given tailnet addresses only.
+- **The key is looked at again** once the request has been read: if the TV was forgotten or paired again meanwhile, the
+  answer is a 403 and no ticket is made.
 
 The machine that offers the folder listens on one port, 4761 unless `MESH_MEDIA_PORT` says another. A machine that offers
-no folder listens on nothing. If the port is taken, its log says so and the scans go on, but no film plays from it.
+no folder listens on nothing. It listens on IPv4 only, as the addresses it gives are. If the port is
+taken, its log says so and the scans go on, but no film plays from it.
 
 - It answers `GET` and `HEAD` of `/v/<ticket>`, whole or a range, and nothing else. Anything else is a 404 with no body.
 - It asks the hub what a ticket opens, and asks again every ten minutes while the film plays, so a ticket the hub ends
-  stops within ten minutes. If the hub cannot be reached then, the film goes on until the ticket's own end. A refused
-  ticket is remembered for a minute. Unknown ones are asked about at most 30 times a minute; one over that is a 503, which
-  means busy, not refused.
+  stops within ten minutes. If the hub gives no answer then, the film goes on until the ticket's own end. Only the hub's
+  own 404, `{error: "no"}`, is a refusal, and it is remembered for a minute. While the hub cannot be reached, is too slow,
+  or answers anything else, a ticket not seen before is a 503, which means busy, not refused, and is asked about again the
+  next time. Unknown ones are asked about at most 30 times a minute; one over that is a 503 too.
 - It serves a file only when its name ends as a video's does, its real place is inside the offered folder, it is a plain
-  file, and its size is the one the hub holds.
+  file, and its size is the one the hub holds. It is sent as `video/quicktime` when its name ends in `.mov`, and as
+  `video/mp4` otherwise, since only those two kinds are ever given a ticket.
 - It answers 16 requests at once, over 64 connections at most; the next request is a 503. A connection that sends no
-  request is closed after ten seconds or a little more.
-- A player that takes nothing for 60 seconds, as one that is paused may, has its answer ended. It asks again, from where
-  it was, when it goes on.
+  request is closed after ten seconds or a little more, and one whose request is not all there after fifteen. Every refusal
+  closes its connection.
+- A player that takes nothing for 60 seconds, as one that is paused may, has its answer ended. In the simulator it asked
+  again, from where it was, when it went on; that has not been seen on a real Apple TV.
 - It asks the disk for two things at once at most. A read that gives nothing for 30 seconds ends its answer, and while the
   folder is not answering, films that are playing from it are ended too and a good ticket is a 503.
 - Its log says that a film was asked for, with the first six characters of the ticket and never the whole of it.
@@ -76,6 +83,8 @@ ticket. The ticket travels over plain http, as the TV's key does to the hub, so 
 - that Apple TV lets the app and its player open plain http to a tailnet address. If it does not, a TV in another house
   cannot play;
 - that HDR10 and Dolby Vision in an MP4 arrive as themselves;
+- how Apple's player takes the machine ending an answer nobody has read for 60 seconds, as when it is paused or its buffer
+  is full;
 - whether macOS asks, on the machine that holds the films, to allow incoming connections.
 
 ## Who is in the party

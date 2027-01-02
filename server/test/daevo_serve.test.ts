@@ -72,13 +72,13 @@ describe("what the node answers", () => {
   });
   it("names the type by the file's ending", async () => {
     const dir = folder(), opens: Record<string, Asked> = {};
-    for (const ext of ["m4v", "mov", "MP4"]) {
+    for (const ext of ["m4v", "mov", "MP4", "mkv"]) {   // the hub gives a ticket for what is an MP4 inside, whatever its name
       writeFileSync(join(dir, `a.${ext}`), ext);
       opens[ticketOf(ext)] = { path: `a.${ext}`, size: 3, until: 9e12 };
     }
     const s = await setUp({ dir, opens });
-    const types = []; for (const ext of ["m4v", "mov", "MP4"]) types.push((await s.get(`/v/${ticketOf(ext)}`)).headers["content-type"]);
-    expect(types).toEqual(["video/mp4", "video/quicktime", "video/mp4"]);
+    const types = []; for (const ext of ["m4v", "mov", "MP4", "mkv"]) types.push((await s.get(`/v/${ticketOf(ext)}`)).headers["content-type"]);
+    expect(types).toEqual(["video/mp4", "video/quicktime", "video/mp4", "video/mp4"]);
   });
 });
 
@@ -127,7 +127,7 @@ describe("what the hub is asked", () => {
     s.clock.now = until - 1; expect((await s.film()).status).toBe(200);
     s.clock.now = until; expect((await s.film()).status).toBe(404);
   });
-  it("remembers a refusal one minute, and a hub that did not answer not at all", async () => {
+  it("remembers a refusal one minute, and is busy, not refusing, while the hub gives no answer", async () => {
     const s = await setUp(), wrong = `/v/${ticketOf("wrong")}`;
     expect(await s.get(wrong)).toMatchObject(nothing);
     s.clock.now += MIN - 1; await s.get(wrong);
@@ -136,7 +136,7 @@ describe("what the hub is asked", () => {
     expect(s.asked.length).toBe(2);
     let down = true;
     const t = await setUp({ ask: async () => { if (down) throw new Error("away"); return { path: FILM, size: BODY.length, until: 9e12 }; } });
-    expect(await t.film()).toMatchObject(nothing);
+    expect(await t.film()).toMatchObject({ status: 503, body: Buffer.alloc(0) });
     down = false; expect((await t.film()).status).toBe(200);
   });
   it("is asked at most 30 times a minute by a thousand wrong tickets, and the film goes on", async () => {
@@ -281,9 +281,9 @@ describe("what it will not do at once", () => {
     await new Promise<void>((done) => { r.on("error", () => done()); r.on("end", () => done()); r.resume(); });
     expect(r.complete).toBe(false);
   });
-  it("holds 64 connections, and waits ten seconds for a request", async () => {
+  it("holds 64 connections, and waits ten seconds for a request's headers and fifteen for all of it", async () => {
     const server = mediaServer({ dir: folder(), ask: async () => null });
-    expect([server.maxConnections, server.headersTimeout, server.timeout]).toEqual([64, 10_000, 120_000]);
+    expect([server.maxConnections, server.headersTimeout, server.requestTimeout, server.timeout]).toEqual([64, 10_000, 15_000, 120_000]);
   });
   it("stops a long answer once the hub has ended its ticket", async () => {
     const o = big(), s = await setUp(o), r = await s.start(`/v/${GOOD}`);
@@ -319,6 +319,21 @@ describe("what it will not do at once", () => {
     const s = await setUp({ readMs: 20 });
     expect((await s.film()).status).toBe(503);
     await vi.waitFor(() => expect(late?.fd).toBe(-1));
+  });
+  it("closes the connection after a refusal, and not after a film", async () => {
+    let stalled = false;
+    const s = await setUp({ stalled: () => stalled });
+    const over = (path: string, range = "") => new Promise<string>((done) => {
+      const c = connect(s.port, "127.0.0.1", () => c.write(`GET ${path} HTTP/1.1\r\nhost: x\r\n${range}\r\n`));
+      let got = ""; c.on("data", (b) => { got += b.toString("latin1"); });
+      const timer = setTimeout(() => { got += "STILL OPEN"; c.destroy(); }, 500);
+      c.on("close", () => { clearTimeout(timer); done(got); });
+    });
+    const refused = [await over("/"), await over(`/v/${ticketOf("wrong")}`), await over(`/v/${GOOD}`, "range: bytes=9999-\r\n")];
+    expect(await over(`/v/${GOOD}`, "range: bytes=0-0\r\n")).toContain("STILL OPEN");
+    stalled = true; refused.push(await over(`/v/${GOOD}`));
+    expect(refused.map((r) => r.slice(9, 12))).toEqual(["404", "404", "416", "503"]);
+    for (const r of refused) { expect(r).toMatch(/^connection: close\r$/im); expect(r).not.toContain("STILL OPEN"); }
   });
   it("stays up when a caller goes away or talks nonsense", async () => {
     const s = await setUp();
@@ -374,9 +389,9 @@ describe("asking the hub", () => {
     expect(calls[0][0]).toBe("http://hub.test/api/mesh/ticket");
     expect(calls[0][1]).toMatchObject({ method: "POST", headers: { authorization: "Bearer k" }, body: JSON.stringify({ ticket: GOOD, node: "example-mac" }) });
   });
-  it("takes only 404 as a refusal, and never says the ticket", async () => {
+  it("takes only the hub's own 404 as a refusal, and never says the ticket", async () => {
     expect(await answering(404, { error: "no" }).ask(GOOD)).toBeNull();
-    for (const [status, body] of [[500, {}], [401, {}], [200, {}], [200, { path: FILM, size: "3", until: 5 }]] as const) {
+    for (const [status, body] of [[404, { error: "not found" }], [404, null], [500, { error: "no" }], [503, {}], [401, {}], [200, {}], [200, { path: FILM, size: "3", until: 5 }]] as const) {
       const e = await answering(status, body).ask(GOOD).then(() => null, (x: Error) => x);
       expect(e, String(status)).toBeInstanceOf(Error); expect(e!.message).not.toContain(GOOD);
     }

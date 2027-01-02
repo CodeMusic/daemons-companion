@@ -16,7 +16,7 @@ export const PORT = 4761;
 const GOOD_MS = 10 * 60_000, REFUSED_MS = 60_000, GOOD_MOST = 200, REFUSED_MOST = 1000;
 const ASKS_MOST = 30, ASKS_MS = 60_000, AT_ONCE = 16, CHUNK = 256 * 1024;
 const HUB_MS = 5000, ADDRESSES_MOST = 8;
-const DISK_AT_ONCE = 2, CONNECTIONS_MOST = 64, HEADERS_MS = 10_000;
+const DISK_AT_ONCE = 2, CONNECTIONS_MOST = 64, HEADERS_MS = 10_000, REQUEST_MS = 15_000;
 const WAIT_MS = 60_000, LOOKS = 12;   // how long an answer nobody reads is kept, and how often its ticket is looked at meanwhile
 
 /** MESH_MEDIA_PORT, or the default when it is not a port the hub would take */
@@ -35,12 +35,12 @@ export function addressesOf(interfaces = networkInterfaces(), host = hostname())
 
 export type Asked = { path: string; size: number; until: number } | null;
 
-/** the hub's word on a ticket, as one node asks it: null is a refusal, and a hub that gave no answer throws */
+/** the hub's word on a ticket, as one node asks it: null is its own refusal, and anything else that is no answer throws */
 export function askerFor(o: { hub: string; key: string; node: string; fetch?: typeof fetch }): (ticket: string) => Promise<Asked> {
   return async (ticket) => {
     const r = await (o.fetch ?? fetch)(`${o.hub}/api/mesh/ticket`, { method: "POST", signal: AbortSignal.timeout(HUB_MS),
       headers: { authorization: `Bearer ${o.key}`, "content-type": "application/json" }, body: JSON.stringify({ ticket, node: o.node }) });
-    if (r.status === 404) return null;
+    if (r.status === 404 && (await r.json().catch(() => null))?.error === "no") return null;
     if (!r.ok) throw new Error(`the hub answered ${r.status} about a ticket`);   // DRAFT
     const { path, size, until } = await r.json() as Record<string, unknown>;
     if (typeof path !== "string" || !Number.isSafeInteger(size) || !Number.isFinite(until)) throw new Error("the hub's answer about a ticket made no sense");   // DRAFT
@@ -50,24 +50,25 @@ export function askerFor(o: { hub: string; key: string; node: string; fetch?: ty
 
 type Opens = NonNullable<Asked>;
 
-/** what each ticket opens, as the hub last said; "busy" when too many unknown ones were asked about to ask now */
+/** what each ticket opens, as the hub last said; "busy" when an unknown one cannot be asked about now */
 function ticketsOf(o: { ask: (ticket: string) => Promise<Asked>; now: () => number; log?: (line: string) => void }) {
   // apart, so that wrong tickets cannot push out a film that is playing; each oldest first
   const good = new Map<string, { opens: Opens; again: number }>(), refused = new Map<string, number>();
-  const asking = new Map<string, Promise<Opens | null>>();
+  const asking = new Map<string, Promise<Opens | null | "busy">>();
   let asks: number[] = [];   // when unknown tickets were asked about
 
   const keep = <V>(map: Map<string, V>, most: number, ticket: string, v: V) => {
     map.delete(ticket); map.set(ticket, v);
     if (map.size > most) map.delete(map.keys().next().value!);
   };
-  async function askHub(ticket: string): Promise<Opens | null> {
+  async function askHub(ticket: string): Promise<Opens | null | "busy"> {
     const was = good.get(ticket);
     let opens: Asked;
     try { opens = await o.ask(ticket); }
-    catch {   // the hub was not reached: what it said before stands until the ticket's own end
-      if (was) was.again = o.now() + REFUSED_MS;
-      return was?.opens ?? null;
+    catch {   // the hub gave no answer: what it said before stands until the ticket's own end
+      if (!was) return "busy";
+      was.again = o.now() + REFUSED_MS;
+      return was.opens;
     }
     if (!opens) { good.delete(ticket); keep(refused, REFUSED_MOST, ticket, o.now() + REFUSED_MS); return null; }
     if (!was) o.log?.(`daevo: a film was asked for, ticket ${ticket.slice(0, 6)}`);   // DRAFT
@@ -75,7 +76,7 @@ function ticketsOf(o: { ask: (ticket: string) => Promise<Asked>; now: () => numb
     return opens;
   }
   return async (ticket: string): Promise<Opens | null | "busy"> => {
-    const now = o.now(), known = good.get(ticket), live = (x: Opens | null) => (x && x.until > o.now() ? x : null);
+    const now = o.now(), known = good.get(ticket), live = (x: Opens | null | "busy") => (x === "busy" || (x && x.until > o.now()) ? x : null);
     if (known && (known.again > now || known.opens.until <= now)) return live(known.opens);
     if ((refused.get(ticket) ?? 0) > now) return null;
     let answer = asking.get(ticket);
@@ -152,8 +153,9 @@ function rangeOf(header: string | undefined, size: number): { from: number; to: 
   return from < size ? { from, to: Math.min(to, size - 1) } : "past";
 }
 
-const typeOf = (path: string) => (/\.(mp4|m4v)$/i.test(path) ? "video/mp4" : /\.mov$/i.test(path) ? "video/quicktime" : "application/octet-stream");
-const empty = (res: ServerResponse, status: number, headers: Record<string, string> = {}) => { res.writeHead(status, { "content-length": "0", ...headers }).end(); };
+// only an MP4 or a MOV is ever given a ticket, whatever its name ends in
+const typeOf = (path: string) => (/\.mov$/i.test(path) ? "video/quicktime" : "video/mp4");
+const refuse = (res: ServerResponse, status: number, headers: Record<string, string> = {}) => { res.writeHead(status, { "content-length": "0", connection: "close", ...headers }).end(); };
 /** until it takes more: false when the caller went, `good` says no, or nothing was taken for `ms` */
 async function room(res: ServerResponse, socket: Socket, good: () => Promise<boolean>, ms: number): Promise<boolean> {
   for (let looked = 0; ; looked++) {
@@ -180,10 +182,10 @@ export function mediaServer(o: { dir: string; ask: (ticket: string) => Promise<A
   async function answer(ticket: string, film: Opens, range: string | undefined, head: boolean, res: ServerResponse, socket: Socket) {
     const good = async () => { const now = await opens(ticket); return now !== null && now !== "busy"; };
     const file = await openFilm(o.dir, film, disk);
-    if (!file) return empty(res, 404);
+    if (!file) return refuse(res, 404);
     try {
       const part = head ? null : rangeOf(range, film.size);
-      if (part === "past") return empty(res, 416, { "content-range": `bytes */${film.size}` });
+      if (part === "past") return refuse(res, 416, { "content-range": `bytes */${film.size}` });
       const { from, to } = part ?? { from: 0, to: film.size - 1 };
       res.writeHead(part ? 206 : 200, { "content-type": typeOf(film.path), "content-length": String(to - from + 1), "accept-ranges": "bytes",
         ...(part ? { "content-range": `bytes ${from}-${to}/${film.size}` } : {}) });
@@ -202,18 +204,18 @@ export function mediaServer(o: { dir: string; ask: (ticket: string) => Promise<A
     } finally { shut(disk, file); }
   }
 
-  const server = createServer({ headersTimeout: HEADERS_MS, connectionsCheckingInterval: HEADERS_MS / 2 }, async (req, res) => {
+  const server = createServer({ headersTimeout: HEADERS_MS, requestTimeout: REQUEST_MS, connectionsCheckingInterval: HEADERS_MS / 2 }, async (req, res) => {
     res.on("error", () => {});
     try {
       const ticket = req.url?.startsWith("/v/") ? req.url.slice(3) : "";
-      if ((req.method !== "GET" && req.method !== "HEAD") || !TICKET.test(ticket)) return empty(res, 404);
+      if ((req.method !== "GET" && req.method !== "HEAD") || !TICKET.test(ticket)) return refuse(res, 404);
       const film = await opens(ticket);
-      if (!film) return empty(res, 404);
-      if (film === "busy" || answering >= AT_ONCE || stalled()) return empty(res, 503);
+      if (!film) return refuse(res, 404);
+      if (film === "busy" || answering >= AT_ONCE || stalled()) return refuse(res, 503);
       answering++;
       try { await answer(ticket, film, req.headers.range, req.method === "HEAD", res, req.socket); }
       finally { answering--; }
-    } catch { if (res.headersSent) res.destroy(); else empty(res, 503); }
+    } catch { if (res.headersSent) res.destroy(); else refuse(res, 503); }
   });
   server.maxConnections = CONNECTIONS_MOST;
   server.timeout = 2 * wait;   // the last of an answer, already handed over, that nobody reads

@@ -40,6 +40,7 @@ export type Daevo = {
   // what a TV names and draws a daemon by; art is a path under /art/. Each is null when the hub does not know it
   who: (personality: number) => { name: string | null; species: number | null; art: string | null };
   tv: string | null;             // the device id of the TV whose key asks
+  paired: () => boolean;         // C-874: that key is still that TV's, asked again once a request has been read
   home: boolean;                 // C-870: neither through the relay nor from outside
   tvCode: () => { code: string; minutes: number; lan: unknown };
 };
@@ -127,8 +128,8 @@ export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerRespon
     if (method === "POST" && path === "/api/daevo/play") {
       if (!D.tv) return no(403, "only a TV plays a film");   // DRAFT
       const asked = (await c.body(req))?.id;
-      // forgotten while its request was being read
-      if (!isTv(D.store, D.tv)) return no(403, "this TV is not paired");   // DRAFT
+      // forgotten or paired again while its request was being read
+      if (!D.paired()) return no(403, "this TV is not paired");   // DRAFT
       const video = typeof asked === "string" ? D.library.one(asked) : null;
       if (!video) return no(404, "not here");   // DRAFT
       const can = playsOf(video.facts);

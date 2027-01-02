@@ -100,7 +100,7 @@ say(`mesh: ${NAME} (${ID}) -- ${CORES} cores, speed ${SPEED}, ${MOST} at once, c
 const MEDIA_PORT = mediaPort(process.env.MESH_MEDIA_PORT);
 const films = MEDIA ? mediaServer({ dir: MEDIA, ask: askerFor({ hub: HUB, key: KEY, node: ID }), log: say }) : null;
 films?.on("error", (e) => say(`daevo: no film can be played from here, ${e.message}`));   // DRAFT
-films?.listen(MEDIA_PORT, () => say(`daevo: films are served on port ${MEDIA_PORT}`));   // DRAFT
+films?.listen(MEDIA_PORT, "0.0.0.0", () => say(`daevo: films are served on port ${MEDIA_PORT}`));   // DRAFT
 if (MEDIA)
   void keepScanning({ dir: MEDIA, hub: hubFor({ hub: HUB, key: KEY, node: ID, name: NAME }), minutes: everyMinutes(process.env.MESH_MEDIA_EVERY_MIN),
                       ffprobe: FOUND_FFPROBE, rest: () => underPressure().yes, log: say });

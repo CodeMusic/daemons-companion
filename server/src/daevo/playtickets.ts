@@ -49,7 +49,7 @@ function reachable(a: unknown): a is string {
   if (typeof a !== "string") return false;
   if (isIPv4(a)) return isTailnet(a) || (isPrivate(a) && !a.startsWith("127."));
   // a URL reads some names as numbers: 134744072 is 8.8.8.8
-  return HOST.test(a) && URL.canParse(`http://${a}`) && new URL(`http://${a}`).hostname === a.toLowerCase();
+  return HOST.test(a) && a.toLowerCase() !== "localhost" && URL.canParse(`http://${a}`) && new URL(`http://${a}`).hostname === a.toLowerCase();
 }
 
 /** where a node says its films are served; null unless all of it is good */
@@ -60,8 +60,10 @@ export function cleanMedia(x: unknown): Media | null {
   return { port: port as number, addresses: [...addresses] };
 }
 
-/** a TV on the tailnet may be in another house, where a home address is someone else's machine: it is given none */
+// a TV anywhere but at home may be in another house, where a home address is someone else's machine: it is given none
+const atHome = (asker: string) => asker === "::1" || (isIPv4(asker) && isPrivate(asker));
+/** home addresses first for an asker at home or on the hub's own machine; any other gets the tailnet ones only */
 export function urlsFor(media: Media, asker: string, ticket: string): string[] {
   const tailnet = media.addresses.filter(isTailnet), home = media.addresses.filter((a) => !isTailnet(a));
-  return (isTailnet(asker) ? tailnet : [...home, ...tailnet]).map((a) => `http://${a}:${media.port}/v/${ticket}`);
+  return (atHome(asker) ? [...home, ...tailnet] : tailnet).map((a) => `http://${a}:${media.port}/v/${ticket}`);
 }

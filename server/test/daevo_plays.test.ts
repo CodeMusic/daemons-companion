@@ -35,5 +35,10 @@ describe("whether a video plays on Apple TV", () => {
   it("does not play 4:2:2", () => { expect(video({ chroma: "4:2:2" })).toEqual(no("video")); });
   it("has not read H.264 of unknown bit depth", () => { expect(video({ bitDepth: null })).toEqual(no("not read yet")); });
   it("has not read H.264 of unknown chroma", () => { expect(video({ chroma: null })).toEqual(no("not read yet")); });
+  it.each([["container", 7], ["container", ["mp4"]], ["container", {}], ["video", null], ["video", "h264"], ["video", { ...VIDEO, codec: 7 }], ["video", { ...VIDEO, bitDepth: "8" }],
+    ["video", { ...VIDEO, chroma: 420 }], ["video", { ...VIDEO, ...HEVC, tag: 7 }], ["audio", null], ["audio", "aac"], ["audio", [null]], ["audio", [{ codec: 7 }]]])("has not read a file whose %s is %j", (key, value) => {
+    expect(of({ [key]: value } as Partial<Facts>)).toEqual(no("not read yet"));
+  });
+  it("has not read facts that are no object", () => { for (const x of [7, "x", [], true]) expect(playsOf(x as unknown as Facts)).toEqual(no("not read yet")); });
   it("does not play VP9", () => { expect(video({ codec: "vp9", tag: null })).toEqual(no("video")); });
 });

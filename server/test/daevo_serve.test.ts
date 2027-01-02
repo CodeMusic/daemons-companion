@@ -86,7 +86,7 @@ describe("a range of a film", () => {
   it("is given at both ends and in the middle", async () => {
     const s = await setUp();
     for (const [range, from, to] of [["bytes=0-0", 0, 0], ["bytes=2999-2999", 2999, 2999], ["bytes=-5", 2995, 2999], ["bytes=2990-", 2990, 2999],
-                                     ["bytes=100-199", 100, 199], ["bytes=2990-9999", 2990, 2999], ["bytes=-9999", 0, 2999]] as const)
+                                     ["bytes=100-199", 100, 199], ["Bytes=0-0", 0, 0], ["bytes=2990-9999", 2990, 2999], ["bytes=-9999", 0, 2999]] as const)
       expect(await s.film(range), range).toMatchObject({ status: 206, body: BODY.subarray(from, to + 1),
         headers: { "content-range": `bytes ${from}-${to}/3000`, "content-length": String(to - from + 1), "accept-ranges": "bytes" } });
   });
@@ -142,8 +142,10 @@ describe("what the hub is asked", () => {
   it("is asked at most 30 times a minute by a thousand wrong tickets, and the film goes on", async () => {
     const s = await setUp();
     await s.film();
-    for (let i = 0; i < 1000; i += 50) await Promise.all(Array.from({ length: 50 }, async (_, k) => expect((await s.get(`/v/${ticketOf(i + k)}`)).status).toBe(404)));
+    const said: number[] = [];
+    for (let i = 0; i < 1000; i += 50) said.push(...await Promise.all(Array.from({ length: 50 }, async (_, k) => (await s.get(`/v/${ticketOf(i + k)}`)).status)));
     expect(s.asked.length).toBe(30);
+    expect([404, 503].map((n) => said.filter((x) => x === n).length)).toEqual([29, 971]);   // refused, and not asked; the film was the other ask
     expect(await s.film()).toMatchObject({ status: 200, body: BODY });
     for (let m = 1; m <= 45; m++) {   // past what either memory holds, and past the film's ten minutes
       s.clock.now += MIN; const before = s.asked.filter((t) => t !== GOOD).length;
@@ -163,6 +165,12 @@ describe("which file is served", () => {
     mkdirSync(`${dir}-beside`); writeFileSync(`${dir}-beside/x.mp4`, BODY);
     for (const path of ["../outside.mp4", "films/../../outside.mp4", "link.mp4", "up/outside.mp4", "../offered-beside/x.mp4", join(dir, "../outside.mp4")])
       expect(await only(dir, path), path).toMatchObject(nothing);
+  });
+  it("none whose path has the wrong shape, without opening anything", async () => {
+    const dir = folder();
+    vi.mocked(open).mockClear();
+    for (const path of ["../outside.mp4", "films/../films/Example (2001).mp4", join(dir, FILM), "a\0.mp4", "notes.txt", ""]) expect(await only(dir, path), path).toMatchObject(nothing);
+    expect(open).not.toHaveBeenCalled();
   });
   it("only a plain file that ends as a video does, at the size the hub holds", async () => {
     const dir = folder();
@@ -195,6 +203,87 @@ describe("what it will not do at once", () => {
     held[0].destroy();
     await vi.waitFor(async () => expect((await s.film("bytes=0-0")).status).toBe(206));
     for (const r of held) r.destroy();
+  });
+  /** `n` requests sent at once on one connection that reads nothing */
+  const piped = async (port: number, n: number) => {
+    const c = connect(port, "127.0.0.1"); c.on("error", () => {}); c.pause();
+    undo.push(() => { c.destroy(); });
+    await new Promise<void>((done) => { c.write(`GET /v/${GOOD} HTTP/1.1\r\nhost: x\r\n\r\n`.repeat(n), () => done()); });
+    return c;
+  };
+  const opened = () => {
+    const files: Awaited<ReturnType<typeof realOpen>>[] = [];
+    vi.mocked(open).mockImplementation(async (...a) => { const f = await realOpen(...a); files.push(f); return f; });
+    return files;
+  };
+  it("lets go of sixteen requests sent on one connection that then goes away", async () => {
+    const files = opened(), s = await setUp(big()), c = await piped(s.port, 16);
+    await vi.waitFor(async () => expect((await s.film("bytes=0-0")).status).toBe(503));
+    c.destroy();
+    await vi.waitFor(() => expect(files.map((f) => f.fd)).toEqual(Array(files.length).fill(-1)), 2000);
+    const held = await Promise.all(Array.from({ length: 16 }, () => s.start(`/v/${GOOD}`)));   // all sixteen are free
+    expect(held.map((r) => r.statusCode)).toEqual(Array(16).fill(200));
+    for (const r of held) r.destroy();
+  });
+  it("ends an answer nobody reads, and not one that is read slowly", async () => {
+    const files = opened(), s = await setUp({ ...big(), waitMs: 300 });
+    const idle = await s.start(`/v/${GOOD}`), slow = await s.start(`/v/${GOOD}`);
+    const reading = setInterval(() => { for (let i = 0; i < 64; i++) slow.read(); }, 20);
+    undo.push(() => { clearInterval(reading); slow.destroy(); });
+    slow.on("error", () => {});
+    await vi.waitFor(() => expect(files.map((f) => f.fd).filter((fd) => fd === -1).length).toBe(1), 3000);
+    expect(slow.destroyed).toBe(false);
+    idle.on("error", () => {}); idle.resume();
+    await new Promise<void>((done) => idle.on("close", () => done()));
+    expect(idle.complete).toBe(false);
+  });
+  it("ends an answer nobody reads as soon as its ticket is no good", async () => {
+    const files = opened(), s = await setUp({ ...big(), waitMs: 2000 }), r = await s.start(`/v/${GOOD}`);
+    r.on("error", () => {});
+    await new Promise((done) => setTimeout(done, 100));
+    expect(files[0].fd).not.toBe(-1);
+    (s.opens as Record<string, Asked>)[GOOD] = null; s.clock.now += 10 * MIN;
+    await vi.waitFor(() => expect(files[0].fd).toBe(-1), 1000);
+  });
+  it("asks the disk two things at once at most", async () => {
+    let now = 0, most = 0, calls = 0;
+    const counted = async <T>(call: () => Promise<T>) => { calls++; most = Math.max(most, ++now); try { await new Promise((done) => setTimeout(done, 5)); return await call(); } finally { now--; } };
+    vi.mocked(open).mockImplementation((...a) => counted(async () => {
+      const f = await realOpen(...a);
+      for (const name of ["read", "stat", "close"] as const) { const real = (f[name] as (...b: unknown[]) => Promise<unknown>).bind(f); (f as any)[name] = (...b: unknown[]) => counted(() => real(...b)); }
+      return f;
+    }));
+    const s = await setUp(), all = await Promise.all(Array.from({ length: 12 }, () => s.film()));
+    expect(all.every((r) => r.status === 200 && r.body.equals(BODY))).toBe(true);
+    await vi.waitFor(() => expect(calls).toBe(48));
+    expect(most).toBe(2);
+  });
+  it("turns away those waiting for a disk that is stuck on two others, and closes every file once it answers", async () => {
+    const files = opened(), free: (() => void)[] = [], made = vi.mocked(open).getMockImplementation()!;
+    let reads = 0;
+    vi.mocked(open).mockImplementation(async (...a) => {
+      const f = await made(...a), read = f.read.bind(f) as (...b: unknown[]) => Promise<unknown>;
+      f.read = (async (...b: unknown[]) => { reads++; await new Promise<void>((done) => free.push(done)); return read(...b); }) as unknown as typeof f.read;
+      return f;
+    });
+    const s = await setUp({ readMs: 300 });
+    const all = await Promise.all(Array.from({ length: 8 }, () => s.film().catch(() => null)));
+    expect(all.every((r) => !r || r.cut || r.status === 503)).toBe(true);
+    expect(reads).toBe(2);
+    for (const go of free) go();
+    await vi.waitFor(() => expect(files.map((f) => f.fd)).toEqual(Array(files.length).fill(-1)));
+    await vi.waitFor(() => expect(stillOut()).toBe(false));
+  });
+  it("stops a long answer when the folder is found not answering", async () => {
+    let stalled = false;
+    const s = await setUp({ ...big(), stalled: () => stalled }), r = await s.start(`/v/${GOOD}`);
+    stalled = true;
+    await new Promise<void>((done) => { r.on("error", () => done()); r.on("end", () => done()); r.resume(); });
+    expect(r.complete).toBe(false);
+  });
+  it("holds 64 connections, and waits ten seconds for a request", async () => {
+    const server = mediaServer({ dir: folder(), ask: async () => null });
+    expect([server.maxConnections, server.headersTimeout, server.timeout]).toEqual([64, 10_000, 120_000]);
   });
   it("stops a long answer once the hub has ended its ticket", async () => {
     const o = big(), s = await setUp(o), r = await s.start(`/v/${GOOD}`);

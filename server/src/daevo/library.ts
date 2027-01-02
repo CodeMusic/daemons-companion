@@ -20,13 +20,15 @@ const COLUMNS = `id, node, node_name AS "nodeName", path, size, facts, added, se
 const idOf = (node: string, path: string) => createHash("sha256").update(`${node}\0${path}`).digest("hex").slice(0, 16);
 const videoOf = (r: Row): Video => ({ ...r, title: titleOf(r.path), facts: JSON.parse(r.facts) as Facts });
 const whole = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) >= 0;
-const inside = (path: string) => !path.startsWith("/") && !path.includes("\0") && !path.split("/").some((p) => p === ".." || p === ".");
+/** a path that stays under the folder it is of */
+export const inside = (path: string) => !path.startsWith("/") && !path.includes("\0") && !path.split("/").some((p) => p === ".." || p === ".");
 
 /** an offered item as it is kept; null: refused */
 function itemOf(raw: unknown): Item | null {
   const { path, size: bytes, mtime, facts, version } = (raw ?? {}) as Record<string, any>;
   if (typeof path !== "string" || path.length > PATH_MOST || !VIDEO_FILE.test(path) || !inside(path)) return null;
   if (!whole(bytes) || !whole(mtime) || !isObj(facts) || !isObj(facts.video)) return null;
+  if (facts.container != null && typeof facts.container !== "string") return null;
   // what the readout cannot do without; the rest of the facts are the worker's to state
   if (typeof facts.video.codec !== "string" || !size(facts.video.width) || !size(facts.video.height)) return null;
   if (!Array.isArray(facts.audio) || !facts.audio.every(isObj) || !Array.isArray(facts.subs) || !facts.subs.every(isObj)) return null;

@@ -45,9 +45,10 @@ play (`reason` says why) or when its machine has told the hub no port (`away`).
 
 - **The ticket** is 32 random bytes and opens one file on one machine for 12 hours. The hub keeps only its hash, in
   memory: a hub that restarts ends every ticket, and the TV asks for another. A TV holds eight at most. Forgetting the
-  TV ends its tickets.
+  TV, or pairing it again, ends its tickets.
 - **The URLs** are `http://<address>:<port>/v/<ticket>`, one for each address the machine last told the hub. A TV that
-  reached the hub over the tailnet is given tailnet addresses only.
+  reached the hub from a home (private IPv4) address is given the home addresses first, then the tailnet ones, and so is
+  one that reached it from the hub's own machine. Any other, over the tailnet or by IPv6, is given tailnet addresses only.
 
 The machine that offers the folder listens on one port, 4761 unless `MESH_MEDIA_PORT` says another. A machine that offers
 no folder listens on nothing. If the port is taken, its log says so and the scans go on, but no film plays from it.
@@ -55,11 +56,16 @@ no folder listens on nothing. If the port is taken, its log says so and the scan
 - It answers `GET` and `HEAD` of `/v/<ticket>`, whole or a range, and nothing else. Anything else is a 404 with no body.
 - It asks the hub what a ticket opens, and asks again every ten minutes while the film plays, so a ticket the hub ends
   stops within ten minutes. If the hub cannot be reached then, the film goes on until the ticket's own end. A refused
-  ticket is remembered for a minute, and unknown ones are asked about at most 30 times a minute.
+  ticket is remembered for a minute. Unknown ones are asked about at most 30 times a minute; one over that is a 503, which
+  means busy, not refused.
 - It serves a file only when its name ends as a video's does, its real place is inside the offered folder, it is a plain
   file, and its size is the one the hub holds.
-- It answers 16 requests at once; the next is a 503. A read that gives nothing for 30 seconds ends its answer, and while
-  the folder is not answering every ticket is a 503.
+- It answers 16 requests at once, over 64 connections at most; the next request is a 503. A connection that sends no
+  request is closed after ten seconds or a little more.
+- A player that takes nothing for 60 seconds, as one that is paused may, has its answer ended. It asks again, from where
+  it was, when it goes on.
+- It asks the disk for two things at once at most. A read that gives nothing for 30 seconds ends its answer, and while the
+  folder is not answering, films that are playing from it are ended too and a good ticket is a 503.
 - Its log says that a film was asked for, with the first six characters of the ticket and never the whole of it.
 
 The port is open to whoever can reach the machine, on the home network and the tailnet, and gives nothing without a

@@ -66,7 +66,7 @@ describe("where a node says it can be reached", () => {
   });
   it("is refused whole for one bad address", () => {
     for (const bad of ["8.8.8.8", "127.0.0.1", "0.0.0.0", "172.15.0.1", "172.32.0.1", "100.63.0.1", "100.128.0.1", "192.168.0.256", "010.0.0.1", "example.com", "a.b.local",
-      "-den", "den-", "den/x", "den:80", "u@den", "192.168.0.10\n", "", " ", "fd00::1", "a".repeat(64), 7, null, ["den"],
+      "-den", "den-", "den/x", "den:80", "u@den", "192.168.0.10\n", "", " ", "fd00::1", "localhost", "LocalHost", "a".repeat(64), 7, null, ["den"],
       "134744072", "0x08080808"])   // both are 8.8.8.8 to whoever reads the URL
       expect(cleanMedia({ port: 4761, addresses: ["192.168.0.10", bad] }), String(bad)).toBeNull();
   });
@@ -79,10 +79,12 @@ describe("where a node says it can be reached", () => {
     expect(["100.64.0.0", "100.127.255.255"].every(isTailnet)).toBe(true);
     expect(["100.63.255.255", "100.128.0.0", "192.168.0.10", "den", "", "100.64.0"].some(isTailnet)).toBe(false);
   });
-  it("gives a TV on the tailnet the tailnet addresses only, and one at home its own first", () => {
+  it("gives home addresses, and first, only to a TV at home or the hub's own machine; any other gets the tailnet's", () => {
     const media = { port: 4761, addresses: ["100.64.0.10", "192.168.0.10", "den.local"] };
-    expect(urlsFor(media, "100.64.0.20", "T")).toEqual(["http://100.64.0.10:4761/v/T"]);
-    expect(urlsFor(media, "192.168.0.20", "T")).toEqual(["http://192.168.0.10:4761/v/T", "http://den.local:4761/v/T", "http://100.64.0.10:4761/v/T"]);
+    for (const home of ["192.168.0.20", "10.0.0.2", "172.16.0.2", "127.0.0.1", "::1"])
+      expect(urlsFor(media, home, "T"), home).toEqual(["http://192.168.0.10:4761/v/T", "http://den.local:4761/v/T", "http://100.64.0.10:4761/v/T"]);
+    for (const other of ["100.64.0.20", "8.8.8.8", "0.0.0.0", "fd00::2", "fe80::1", "", "?", "192.168.0.20x", "192.168.0.256"])
+      expect(urlsFor(media, other, "T"), other).toEqual(["http://100.64.0.10:4761/v/T"]);
     expect(urlsFor({ port: 4761, addresses: ["192.168.0.10", "den.local"] }, "100.64.0.20", "T")).toEqual([]);
   });
 });
@@ -180,6 +182,14 @@ describe("over http", () => {
     await call("POST", "/api/daevo/tvs/forget", PHONE, { device: "tv-2" });
     expect(await ask(ticket)).toEqual(NO);
     expect((await ask(kept)).status).toBe(200);
+  });
+  it("ends a TV's tickets when it is paired again, and no other TV's", async () => {
+    await take(MEDIA);
+    const key = await pairTv("tv-4"), { ticket } = (await play(film, key)).body, kept = (await play(film)).body.ticket;
+    const again = await pairTv("tv-4");
+    expect(await ask(ticket)).toEqual(NO);
+    expect((await ask(kept)).status).toBe(200);
+    expect((await ask((await play(film, again)).body.ticket)).status).toBe(200);
   });
   it("makes no ticket for a TV forgotten while its request was being read", async () => {
     addTv(store, "a-key", "tv-3", "Den");

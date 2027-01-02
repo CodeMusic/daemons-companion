@@ -3108,7 +3108,7 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           devices.seen(b.device, "wifi");                               // in YOUR DEVICES at once, to have a daemon put in it
           return send(res, 200, { token, name: store.addBody(token, b.device, name), device: b.device, away: store.getSetting("relay.url"), tailnet: null });
         }
-        if (b.only === "tv") { addTv(store, token, b.device, name); return send(res, 200, { token, name }); }   // C-860
+        if (b.only === "tv") { addTv(store, token, b.device, name); DAEVO.tickets.endTv(b.device); return send(res, 200, { token, name }); }   // C-860
         store.addPhone(token, name);
         return send(res, 200, { token, name, away: store.getSetting("relay.url"), tailnet: tailnetHome(cfg.port) });   // C-56: the way back from anywhere
       }

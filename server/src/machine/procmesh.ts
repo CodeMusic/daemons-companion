@@ -31,12 +31,14 @@ import { createHash, randomBytes } from "node:crypto";
 import { cpus, loadavg } from "node:os";
 import { existsSync, renameSync, rmSync } from "node:fs";
 import { FOUND_FFMPEG } from "./voice.js";
+import { cleanMedia, type Media } from "../daevo/playtickets.js";   // C-874
 // C-596: what a node is, when it is fresh, how reliable and how free -- kept once, with THE HOARD's (shared/nodes.ts)
 import { FRESH_MS, HISTORY, Nodes, freeOf, marked, reliability, scoreOf, type NetNode } from "../shared/nodes.js";
 
 export { FRESH_MS, HISTORY, reliability };
 export type Caps = string[];
 export type MeshNode = NetNode & { cores: number; speed: number; load: number;
+                                   media: Media | null;   // C-874: where it serves its films, as it last said
                                    far?: boolean;      // C-795: last heard from out of the house (the relay, the public door)
                                    reads?: number };   // C-543: how long a writing its model can be given, in characters, where it says
 export type ProcJob = {
@@ -119,16 +121,16 @@ export class ProcMesh {
     this.now = opts.now ?? Date.now;
     this.nodes = new Nodes<MeshNode>({ now: () => this.now() });
     this.self = { id: "hub", name: opts.name ?? "the hub", caps: ["ffmpeg"], cores: cpus().length, speed: opts.speed ?? measureSpeed(),
-                  load: 0, seen: this.now(), holds: 0, history: [], here: true };
+                  load: 0, seen: this.now(), holds: 0, history: [], here: true, media: null };
     this.nodes.set("hub", this.self);
   }
   private now: () => number;
 
   // a worker says it is here (each time it asks for work)
-  heard(n: { id: string; name?: string; caps?: unknown; cores?: unknown; speed?: unknown; load?: unknown; holds?: unknown; reads?: unknown }, far = false): MeshNode {
+  heard(n: { id: string; name?: string; caps?: unknown; cores?: unknown; speed?: unknown; load?: unknown; holds?: unknown; reads?: unknown; media?: unknown }, far = false): MeshNode {
     return this.nodes.hear(n, (was) => ({
       cores: Math.max(1, Math.min(128, Number(n.cores) || was?.cores || 1)), speed: Math.max(0.05, Math.min(100, Number(n.speed) || was?.speed || 1)),
-      load: Math.max(0, Math.min(4, Number(n.load) || 0)), ...(far ? { far } : {}),
+      load: Math.max(0, Math.min(4, Number(n.load) || 0)), media: cleanMedia(n.media), ...(far ? { far } : {}),
       ...(Number(n.reads) > 0 ? { reads: Math.min(READS_MOST, Math.floor(Number(n.reads))) } : {}) }));
   }
   // the nodes as THE MIND AT WORK shows them: fresh or not, their potential and their score now

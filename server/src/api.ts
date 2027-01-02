@@ -136,6 +136,7 @@ import { daevoApi, isDaevoApi, type Daevo } from "./daevo/http.js";          // 
 import { Taste } from "./daevo/taste.js";
 import { People as DaevoPeople } from "./daevo/people.js";
 import { Library } from "./daevo/library.js";
+import { PlayTickets } from "./daevo/playtickets.js";   // C-874
 import { FRIEND_HEADER, FriendSignIn, friendSiteApi, isAetherFriend } from "./aether/friendsite.js";   // C-613: a friend from outside, on THE AETHER's site
 import { pickSeer, seeImage } from "./machine/seeing.js";    // C-577: a picture shown to the house's own model
 import { musicPiece } from "./machine/musicdoor.js";         // C-604: one piece from the music door
@@ -1437,7 +1438,8 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
   const forgetHoard = () => { try { rmSync(dirname(hoardDir), { recursive: true, force: true }); } catch { /* gone already */ } };
   if (cfg.database === ":memory:") process.once("exit", forgetHoard);
   const HOARD = new Hoard(store, hoardDir);
-  const DAEVO = { store, taste: new Taste(store), people: new DaevoPeople(store), library: new Library(store) };   // C-860
+  const DAEVO = { store, taste: new Taste(store), people: new DaevoPeople(store), library: new Library(store),   // C-860
+    tickets: new PlayTickets(), media: (node: string) => MESH.nodes.get(node)?.media ?? null };   // C-874
   const SIGNIN = new SignIn(store, HOARD);   // C-648: its site's members and their passkeys
   const FRIENDS = new Friends(store);        // C-644: THE AETHER's FRIENDS -- a file shared with NAMED FRIENDS asks it who they are
   HOARD.friendsOf = (person) => FRIENDS.idsOf(person);
@@ -4105,6 +4107,10 @@ export function makeServer(cfg: Config, store = new Store(cfg.database), hub = n
           const node = b.node === "phone" && bearer ? `phone-${createHash("sha256").update(bearer).digest("hex").slice(0, 10)}` : String(b.node ?? "");
           if (MESH.thoughts.has(id)) return send(res, MESH.thought(id, node, b.ok === true, typeof b.text === "string" ? b.text.slice(0, 20000) : undefined, err, b.handedBack === true) ? 200 : 404, { ok: true });
           return send(res, MESH.done(id, node, b.ok === true, err, b.handedBack === true) ? 200 : 404, { ok: true });   // C-627
+        }
+        if (req.method === "POST" && path === "/api/mesh/ticket") {   // C-874: what a TV's ticket opens, for the node that holds it
+          const b = await body(req), opens = DAEVO.tickets.ask(b?.ticket, b?.node);
+          return opens ? send(res, 200, opens) : send(res, 404, { error: "no" });   // DRAFT
         }
         if (req.method === "POST" && path === "/api/mesh/offer") {   // C-627: could another node take this job over?
           const b = await body(req);

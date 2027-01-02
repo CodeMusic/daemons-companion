@@ -14,6 +14,8 @@
 //   /api/daevo/tvs/code         POST: a code that pairs a TV and nothing else (C-870); never a TV's, and at home only
 //   /api/daevo/library?from=&most=  the household's videos by title, 200 at a time, with their total;
 //                               /api/daevo/library/<id> one of them. Each says whether it plays on Apple TV, and why not
+//   /api/daevo/play             POST {id}, a TV's only (C-874): {ticket, urls, until}, a ticket for that film on its node;
+//                               404 not here, 409 cannot play (reason) or away
 //   /api/daevo/library/held?node=  what a node is held to have; POST library/offer {node, name, add?, gone?} and
 //                               library/forget {node}. These three are never a TV's
 //
@@ -26,12 +28,14 @@ import { LIST_MOST, type Library, type Video } from "./library.js";
 import { PARTY_MOST, partyAdd, partyClear, partyLead, partyOf, partyRemove, partyShown } from "./party.js";
 import type { People } from "./people.js";
 import { playsOf } from "./plays.js";
+import { urlsFor, type Media, type PlayTickets } from "./playtickets.js";
 import type { Taste } from "./taste.js";
 import { forgetTv, isTv, tvs } from "./tvs.js";
 
 export const isDaevoApi = (path: string) => path.startsWith("/api/daevo/");
 export type Daevo = {
-  store: Store; taste: Taste; people: People; library: Library;
+  store: Store; taste: Taste; people: People; library: Library; tickets: PlayTickets;
+  media: (node: string) => Media | null;   // C-874: where a node last said its films are served
   away: () => number[] | null;   // the personalities of the daemons away now; null: the save cannot be read
   // what a TV names and draws a daemon by; art is a path under /art/. Each is null when the hub does not know it
   who: (personality: number) => { name: string | null; species: number | null; art: string | null };
@@ -82,6 +86,7 @@ export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerRespon
         const device = (await c.body(req))?.device;
         if (typeof device !== "string" || !isTv(D.store, device)) return no(404, "not here");
         D.store.together(() => { forgetTv(D.store, device); partyClear(D.store, device); D.taste.forget(device); });
+        D.tickets.endTv(device);
         send(res, 200, { ok: true }); return true;
       }
     }
@@ -118,6 +123,20 @@ export async function daevoApi(D: Daevo, req: IncomingMessage, res: ServerRespon
       const video = D.library.one(id);
       if (!video) return no(404, "not here");
       send(res, 200, { video: withPlays(video) }); return true;
+    }
+    if (method === "POST" && path === "/api/daevo/play") {
+      if (!D.tv) return no(403, "only a TV plays a film");   // DRAFT
+      const asked = (await c.body(req))?.id;
+      // forgotten while its request was being read
+      if (!isTv(D.store, D.tv)) return no(403, "this TV is not paired");   // DRAFT
+      const video = typeof asked === "string" ? D.library.one(asked) : null;
+      if (!video) return no(404, "not here");   // DRAFT
+      const can = playsOf(video.facts);
+      if (!can.plays) { send(res, 409, { error: "cannot play", reason: can.why }); return true; }   // DRAFT
+      const media = D.media(video.node);
+      if (!media || !urlsFor(media, c.asker, "").length) return no(409, "away");   // DRAFT
+      const { ticket, until } = D.tickets.make(D.tv, video);
+      send(res, 200, { ticket, urls: urlsFor(media, c.asker, ticket), until }); return true;
     }
     if ((path === "/api/daevo/party" || path === "/api/daevo/watching") && !D.tv && !isTv(D.store, tv)) return no(400, "tv");
 

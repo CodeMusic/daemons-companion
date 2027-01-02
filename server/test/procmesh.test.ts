@@ -8,7 +8,7 @@ import { argvFor, free, keepSpeed, ProcMesh, reliability, safeArgs, score, SPEED
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 const dir = () => { const d = mkdtempSync(join(tmpdir(), "mesh-")); dirs.push(d); return d; };
-const node = (o: Partial<MeshNode>): MeshNode => ({ id: "n", name: "n", caps: ["ffmpeg"], cores: 1, speed: 1, load: 0, seen: Date.now(), holds: 0, history: [], ...o });
+const node = (o: Partial<MeshNode>): MeshNode => ({ id: "n", name: "n", caps: ["ffmpeg"], cores: 1, speed: 1, load: 0, seen: Date.now(), holds: 0, history: [], media: null, ...o });
 const tone = ["-f", "lavfi", "-i", "sine=frequency=440:duration=0.2", "-f", "wav", "@out:wav"];
 
 describe("the score", () => {
@@ -26,6 +26,24 @@ describe("the score", () => {
     expect(safeArgs(["-i", "@in:x", "http://evil/x"])).toBe(false);
     expect(safeArgs(["-i", "../../x"])).toBe(false);
     expect(argvFor(["-i", "@in:a", "@out:b"], { "in:a": "/t/a", "out:b": "/t/b" })).toEqual(["-i", "/t/a", "/t/b"]);
+  });
+});
+
+describe("where a node serves its films (C-874)", () => {
+  it("is what it said last, and nothing when it says nothing or says it wrong", () => {
+    const mesh = new ProcMesh(null, { speed: 1 }), media = { port: 4761, addresses: ["192.168.0.10"] };
+    const said = (more: object) => { mesh.heard({ id: "den", ...more }); return mesh.nodes.get("den")?.media; };
+    expect(said({ media })).toEqual(media);
+    expect(said({ media: { port: 4762, addresses: ["100.64.0.10"] } })).toEqual({ port: 4762, addresses: ["100.64.0.10"] });
+    expect(said({})).toBeNull();
+    said({ media });
+    expect(said({ media: { port: 4761, addresses: ["8.8.8.8"] } })).toBeNull();
+    expect(mesh.nodes.get("hub")?.media).toBeNull();
+  });
+  it("is not shown with the nodes", () => {
+    const mesh = new ProcMesh(null, { speed: 1 });
+    mesh.heard({ id: "den", media: { port: 4761, addresses: ["192.168.0.10"] } });
+    expect(JSON.stringify(mesh.view())).not.toContain("192.168.0.10");
   });
 });
 

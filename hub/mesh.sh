@@ -4,8 +4,9 @@
 # (today: ffmpeg -- sleep sounds' conversions and exports).
 #   hub/mesh.sh install     pair it with the hub, write the LaunchAgent, start it. The hub is MESH_HUB (default: .hub's
 #                           HUB host, else http://daemons-hearth:4730); the pairing code is MESH_CODE, or asked of the
-#                           hub by ssh to .hub's HUB. MESH_MEDIA_DIR (a folder of videos to offer to DAEVO) and
-#                           MESH_MEDIA_EVERY_MIN, when set for install, are kept beside the key
+#                           hub by ssh to .hub's HUB. MESH_MEDIA_DIR (a folder of videos to offer to DAEVO),
+#                           MESH_MEDIA_EVERY_MIN and MESH_MEDIA_PORT (where a TV plays them from, 4761 if
+#                           unset), when set for install, are kept beside the key
 #   hub/mesh.sh update      pull this checkout and restart it
 #   hub/mesh.sh restart | log [n] | uninstall | run (what the LaunchAgent runs)
 # Its key is kept in ~/Library/Application Support/daemons-mesh/mesh.env (mode 600), never in this repository.
@@ -31,6 +32,9 @@ case "${1:-}" in
     if [[ -n "${MESH_MEDIA_DIR:-}" && ( "$MESH_MEDIA_DIR" != /* || "$MESH_MEDIA_DIR" == *$'\n'* ) ]]; then
       echo "mesh: MESH_MEDIA_DIR must be a full path on one line" >&2; exit 2   # DRAFT
     fi
+    if [[ -n "${MESH_MEDIA_PORT:-}" && "$MESH_MEDIA_PORT" != <1024-65535> ]]; then
+      echo "mesh: MESH_MEDIA_PORT must be a number from 1024 to 65535" >&2; exit 2   # DRAFT
+    fi
     [[ -d "$HERE/server/node_modules" ]] || (cd "$HERE/server" && npm ci --no-audit --no-fund)
     mkdir -p "$DATA" "$(dirname "$PLIST")"; chmod 700 "$DATA"
     if [[ ! -f "$ENV" ]]; then
@@ -42,7 +46,7 @@ case "${1:-}" in
       umask 077; printf 'MESH_HUB=%s\nMESH_KEY=%s\nMESH_NAME="%s"\n' "$MESH_HUB" "$key" "$name" > "$ENV"
       echo "mesh: paired with $MESH_HUB as $name"
     fi
-    for v in MESH_MEDIA_DIR MESH_MEDIA_EVERY_MIN; do   # C-860: named again replaces it; unnamed, what was kept stays
+    for v in MESH_MEDIA_DIR MESH_MEDIA_EVERY_MIN MESH_MEDIA_PORT; do   # C-860: named again replaces it; unnamed, what was kept stays
       [[ -n "${(P)v:-}" ]] || continue
       was=$(umask); umask 077; rm -f "$ENV.new"; rc=0   # the file holds the key
       grep -v "^$v=" "$ENV" > "$ENV.new" || rc=$?
@@ -73,5 +77,5 @@ PL
   uninstall)
     launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
     rm -f "$PLIST"; echo "mesh: stopped and removed (its key: forget THE MESH in THE ENGINE ROOM's KEYS)" ;;
-  *) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

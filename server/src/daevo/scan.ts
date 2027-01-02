@@ -19,13 +19,13 @@ export const DISK_MS = 30_000, LOOK_MS = 2 * PROBE_MS + DISK_MS;
 export class Late extends Error { constructor() { super("the folder did not answer"); } }   // DRAFT
 let out = 0;
 export const stillOut = () => out > 0;
-function timely<T>(call: Promise<T>): Promise<T> {
+export function timely<T>(call: Promise<T>, ms = DISK_MS): Promise<T> {
   return new Promise<T>((done, fail) => {
     const timer = setTimeout(() => {
       out++;
       void call.catch(() => {}).finally(() => { out--; });
       fail(new Late());
-    }, DISK_MS);
+    }, ms);
     call.then((v) => { clearTimeout(timer); done(v); }, (e) => { clearTimeout(timer); fail(e); });
   });
 }

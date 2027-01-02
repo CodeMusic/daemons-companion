@@ -33,16 +33,20 @@ export function moveOldTables(store: Store): void {
   const people = has("daevo_people"), ratings = has("daevo_ratings");
   if (!people && !ratings) return;
   const count = (kind: string) => { const s = daevoSpace(px, false); return s ? px.items(s, { kind }).length : 0; };
-  store.together(() => {
-    const move = <R>(kind: string, rows: R[], keep: (px: Praxis, row: R) => void) => {
-      const before = count(kind);
-      for (const row of rows) keep(px, row);
-      if (count(kind) !== before + rows.length) throw new Error(`DAEVO: ${rows.length} ${kind} rows did not all move`);
-    };
-    if (people) move("person", store.db.prepare("SELECT id, name, added, gone FROM daevo_people ORDER BY added, rowid").all() as
-      Parameters<typeof keepPerson>[1][], keepPerson);
-    if (ratings) move("rating", store.db.prepare(`SELECT member, title, step, at, asked_by AS "by" FROM daevo_ratings ORDER BY at, id`).all() as
-      Parameters<typeof keepRating>[1][], keepRating);
-    store.db.exec("DROP TABLE IF EXISTS daevo_people; DROP TABLE IF EXISTS daevo_ratings;");
-  });
+  try {
+    store.together(() => {
+      const move = <R>(kind: string, rows: R[], keep: (px: Praxis, row: R) => void) => {
+        const before = count(kind);
+        for (const row of rows) keep(px, row);
+        if (count(kind) !== before + rows.length) throw new Error(`DAEVO: ${rows.length} ${kind} rows did not all move`);
+      };
+      if (people) move("person", store.db.prepare("SELECT id, name, added, gone FROM daevo_people ORDER BY added, rowid").all() as
+        Parameters<typeof keepPerson>[1][], keepPerson);
+      if (ratings) move("rating", store.db.prepare(`SELECT member, title, step, at, asked_by AS "by" FROM daevo_ratings ORDER BY at, id`).all() as
+        Parameters<typeof keepRating>[1][], keepRating);
+      store.db.exec("DROP TABLE IF EXISTS daevo_people; DROP TABLE IF EXISTS daevo_ratings;");
+    });
+  } catch (e) {
+    throw new Error(`DAEVO: its people and ratings could not be moved, and nothing was changed: ${(e as Error)?.message ?? e}`, { cause: e });   // DRAFT
+  }
 }

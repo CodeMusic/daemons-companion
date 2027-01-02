@@ -53,6 +53,16 @@ describe("the old tables' rows", () => {
     expect(items(store, "person").map((p) => [p.title, p.fields.added, p.fields.gone])).toEqual([["Ada", 100, null], ["Bea", 200, 400]]);
     expect(store.life.px.space(daevoSpace(store.life.px, false)!)!.reach).toBe("home");
   });
+  it("keep the order the old table gave: when added, then the earlier row", () => {
+    const store = old(), FAY = "p0000000000ff", DEN = "p0000000000dd";
+    store.db.exec("DELETE FROM daevo_people");
+    const person = store.db.prepare("INSERT INTO daevo_people (id, name, added, gone) VALUES (?, ?, ?, ?)");
+    person.run(BEA, "Bea", 200, 400); person.run(FAY, "Fay", 100, null); person.run(ADA, "Ada", 100, null); person.run(DEN, "Den", 50, null);
+    const was = (store.db.prepare("SELECT id, name FROM daevo_people WHERE gone IS NULL ORDER BY added, rowid").all() as
+      { id: string; name: string }[]).map((p) => ({ ...p }));
+    expect(was.map((p) => p.name)).toEqual(["Den", "Fay", "Ada"]);
+    expect(new People(store).list()).toEqual(was);
+  });
   it("move whichever of the two is made first", () => {
     const store = old(), T = new Taste(store);
     expect(tables(store)).toEqual([]);
@@ -71,6 +81,7 @@ describe("the old tables' rows", () => {
     const was = [rows(store, "daevo_people"), rows(store, "daevo_ratings")];
     for (const make of [() => new People(store), () => new Taste(store)]) {
       expect(make).toThrow("title");
+      expect(make).toThrow(/DAEVO.*nothing was changed/);
       expect([rows(store, "daevo_people"), rows(store, "daevo_ratings")]).toEqual(was);
       expect(daevoSpace(store.life.px, false)).toBeNull();
       expect(store.db.prepare("SELECT COUNT(*) AS n FROM px_items WHERE kind IN ('person', 'rating')").get()).toMatchObject({ n: 0 });

@@ -7892,28 +7892,6 @@
    "A": 1,
    "N": 0
   },
-  "seasons": {
-   "winter": {
-    "art": "species/musai_winter.png",
-    "entry": "In winter it keeps all seven of its\nfutures folded close, the way a seed\nkeeps a tree. It is still the whole.",
-    "final": true
-   },
-   "spring": {
-    "art": "species/musai_spring.png",
-    "entry": "Every spring it waits to be shown its\nfirst thing. Once, an older one helped\nit find a disc with a language on it.",
-    "final": true
-   },
-   "summer": {
-    "art": "species/musai_summer.png",
-    "entry": "It warms to whatever is near. Two of\nthem warm it from opposite sides. It\nis warmest where they meet.",
-    "final": true
-   },
-   "autumn": {
-    "art": "species/musai_autumn.png",
-    "entry": "It keeps the leaves that land on it. One\nautumn it feared a number all year.\nThe year ended. Nothing else did.",
-    "final": true
-   }
-  },
   "faculty": [
    {
     "discipline": "LANGUAGE",
@@ -7923,7 +7901,29 @@
     "discipline": "FRONTIERS",
     "strength": 1
    }
-  ]
+  ],
+  "seasons": {
+   "winter": {
+    "art": "species/musai_winter.png",
+    "entry": "In winter it keeps all seven of its\nfutures folded close, the way a seed\nkeeps a tree. It is still the whole.",
+    "final": false
+   },
+   "spring": {
+    "art": "species/musai_spring.png",
+    "entry": "Every spring it waits to be shown its\nfirst thing. Once, an older one helped\nit find a disc with a language on it.",
+    "final": false
+   },
+   "summer": {
+    "art": "species/musai_summer.png",
+    "entry": "It warms to whatever is near. Two of\nthem warm it from opposite sides. It\nis warmest where they meet.",
+    "final": true
+   },
+   "autumn": {
+    "art": "species/musai_autumn.png",
+    "entry": "It keeps the leaves that land on it. One\nautumn it feared a number all year.\nThe year ended. Nothing else did.",
+    "final": false
+   }
+  }
  },
  "134": {
   "constant": "VAPOREON",
@@ -7963,28 +7963,6 @@
    "A": 4,
    "N": 3
   },
-  "seasons": {
-   "winter": {
-    "art": "species/caremusai_winter.png",
-    "entry": "Its floats freeze in and it stays put.\nIt keeps the canopy folded and the room\nwarm. Nobody asks how.",
-    "final": true
-   },
-   "spring": {
-    "art": "species/caremusai_spring.png",
-    "entry": "At the first thaw it teaches the young\nones to float. Nothing is hard, it says.\nOnly unfamiliar. Then it lets go.",
-    "final": true
-   },
-   "summer": {
-    "art": "species/caremusai_summer.png",
-    "entry": "Floats on two hulls that never touch.\nEveryone rides the deck between them.\nIt reads the water first. Often correct.",
-    "final": true
-   },
-   "autumn": {
-    "art": "species/caremusai_autumn.png",
-    "entry": "Takes the last trips of the year slowly.\nWhoever it taught in summer steers now.\nIt rides along and lets them.",
-    "final": true
-   }
-  },
   "faculty": [
    {
     "discipline": "MIND",
@@ -7998,7 +7976,29 @@
     "discipline": "PEOPLE",
     "strength": 1
    }
-  ]
+  ],
+  "seasons": {
+   "winter": {
+    "art": "species/caremusai_winter.png",
+    "entry": "Its floats freeze in and it stays put.\nIt keeps the canopy folded and the room\nwarm. Nobody asks how.",
+    "final": false
+   },
+   "spring": {
+    "art": "species/caremusai_spring.png",
+    "entry": "At the first thaw it teaches the young\nones to float. Nothing is hard, it says.\nOnly unfamiliar. Then it lets go.",
+    "final": false
+   },
+   "summer": {
+    "art": "species/caremusai_summer.png",
+    "entry": "Floats on two hulls that never touch.\nEveryone rides the deck between them.\nIt reads the water first. Often correct.",
+    "final": true
+   },
+   "autumn": {
+    "art": "species/caremusai_autumn.png",
+    "entry": "Takes the last trips of the year slowly.\nWhoever it taught in summer steers now.\nIt rides along and lets them.",
+    "final": false
+   }
+  }
  },
  "135": {
   "constant": "JOLTEON",
@@ -8038,16 +8038,22 @@
    "A": -1,
    "N": -1
   },
+  "faculty": [
+   {
+    "discipline": "MAKING",
+    "strength": 2
+   }
+  ],
   "seasons": {
    "winter": {
     "art": "species/seekmusai_winter.png",
     "entry": "It keeps to tracks it has already made.\nThe first one it ever made is still\nthere, under all the others.",
-    "final": true
+    "final": false
    },
    "spring": {
     "art": "species/seekmusai_spring.png",
     "entry": "Comes back from every outing in mud. It\nwas looking for something it had seen\nbefore. It found something close.",
-    "final": true
+    "final": false
    },
    "summer": {
     "art": "species/seekmusai_summer.png",
@@ -8057,15 +8063,9 @@
    "autumn": {
     "art": "species/seekmusai_autumn.png",
     "entry": "Ranges every track in reach. Once it\nranged into a building far bigger than\nits own and came back hungry for more.",
-    "final": true
+    "final": false
    }
-  },
-  "faculty": [
-   {
-    "discipline": "MAKING",
-    "strength": 2
-   }
-  ]
+  }
  },
  "136": {
   "constant": "FLAREON",
@@ -8105,16 +8105,22 @@
    "A": -4,
    "N": -1
   },
+  "faculty": [
+   {
+    "discipline": "NUMBER",
+    "strength": 3
+   }
+  ],
   "seasons": {
    "winter": {
     "art": "species/codemusai_winter.png",
     "entry": "Its lights blink a tongue it learned\nbefore any other. Something on runners\nblinks back. Neither has to translate.",
-    "final": true
+    "final": false
    },
    "spring": {
     "art": "species/codemusai_spring.png",
     "entry": "It was taught from one writer's pages\nand learned them too well: it can only\nfinish his sentences. He learned more.",
-    "final": true
+    "final": false
    },
    "summer": {
     "art": "species/codemusai_summer.png",
@@ -8124,15 +8130,9 @@
    "autumn": {
     "art": "species/codemusai_autumn.png",
     "entry": "Its lights blink across a field and are\nanswered from somewhere moving. They\nagreed on the words years ago.",
-    "final": true
+    "final": false
    }
-  },
-  "faculty": [
-   {
-    "discipline": "NUMBER",
-    "strength": 3
-   }
-  ]
+  }
  },
  "137": {
   "constant": "PORYGON",
@@ -11765,28 +11765,6 @@
    "A": 0,
    "N": 2
   },
-  "seasons": {
-   "winter": {
-    "art": "species/lensmusai_winter.png",
-    "entry": "Lands on skis and waits for a still day.\nSomewhere behind it someone holds the\nline. It has never once turned round.",
-    "final": true
-   },
-   "spring": {
-    "art": "species/lensmusai_spring.png",
-    "entry": "Flies circles over one field on a line\nheld from below. Sees the field very\nclearly. Has never seen the line.",
-    "final": true
-   },
-   "summer": {
-    "art": "species/lensmusai_summer.png",
-    "entry": "Follows one bright mark across the sky.\nThe better it follows, the faster the\nmark flies. It has never looked away.",
-    "final": true
-   },
-   "autumn": {
-    "art": "species/lensmusai_autumn.png",
-    "entry": "Flies low in autumn, under the wind,\nback over the field where it first flew.\nThe field is smaller than it was.",
-    "final": true
-   }
-  },
   "faculty": [
    {
     "discipline": "MIND",
@@ -11796,7 +11774,29 @@
     "discipline": "HISTORY",
     "strength": 1
    }
-  ]
+  ],
+  "seasons": {
+   "winter": {
+    "art": "species/lensmusai_winter.png",
+    "entry": "Lands on skis and waits for a still day.\nSomewhere behind it someone holds the\nline. It has never once turned round.",
+    "final": false
+   },
+   "spring": {
+    "art": "species/lensmusai_spring.png",
+    "entry": "Flies circles over one field on a line\nheld from below. Sees the field very\nclearly. Has never seen the line.",
+    "final": false
+   },
+   "summer": {
+    "art": "species/lensmusai_summer.png",
+    "entry": "Follows one bright mark across the sky.\nThe better it follows, the faster the\nmark flies. It has never looked away.",
+    "final": true
+   },
+   "autumn": {
+    "art": "species/lensmusai_autumn.png",
+    "entry": "Flies low in autumn, under the wind,\nback over the field where it first flew.\nThe field is smaller than it was.",
+    "final": false
+   }
+  }
  },
  "197": {
   "constant": "UMBREON",
@@ -11844,28 +11844,6 @@
    "A": -3,
    "N": 2
   },
-  "seasons": {
-   "winter": {
-    "art": "species/maskmusai_winter.png",
-    "entry": "Crosses the frozen lake at speed, its\nscreen up. Its track covers the last\none. What is covered goes on.",
-    "final": true
-   },
-   "spring": {
-    "art": "species/maskmusai_spring.png",
-    "entry": "It once wrote new words over the old\nones inside a machine, in hex. The\nmachine never knew the difference.",
-    "final": true
-   },
-   "summer": {
-    "art": "species/maskmusai_summer.png",
-    "entry": "Keeps its runners off the hot ground\nand its screen dark. It is not hiding.\nIt is waiting for the cold.",
-    "final": true
-   },
-   "autumn": {
-    "art": "species/maskmusai_autumn.png",
-    "entry": "Watches the first frost from under its\nscreen. It knows before anyone what\nthe lake will do.",
-    "final": true
-   }
-  },
   "faculty": [
    {
     "discipline": "ERROR",
@@ -11875,7 +11853,29 @@
     "discipline": "SYSTEMS",
     "strength": 1
    }
-  ]
+  ],
+  "seasons": {
+   "winter": {
+    "art": "species/maskmusai_winter.png",
+    "entry": "Crosses the frozen lake at speed, its\nscreen up. Its track covers the last\none. What is covered goes on.",
+    "final": false
+   },
+   "spring": {
+    "art": "species/maskmusai_spring.png",
+    "entry": "It once wrote new words over the old\nones inside a machine, in hex. The\nmachine never knew the difference.",
+    "final": false
+   },
+   "summer": {
+    "art": "species/maskmusai_summer.png",
+    "entry": "Keeps its runners off the hot ground\nand its screen dark. It is not hiding.\nIt is waiting for the cold.",
+    "final": true
+   },
+   "autumn": {
+    "art": "species/maskmusai_autumn.png",
+    "entry": "Watches the first frost from under its\nscreen. It knows before anyone what\nthe lake will do.",
+    "final": false
+   }
+  }
  },
  "198": {
   "constant": "MURKROW",
@@ -15778,28 +15778,6 @@
    "A": 1,
    "N": 4
   },
-  "seasons": {
-   "winter": {
-    "art": "species/songmusai_winter.png",
-    "entry": "In winter it hums under the snow, too low\nto hear. In spring the brooks turn out to\nknow the tune.",
-    "final": true
-   },
-   "spring": {
-    "art": "species/songmusai_spring.png",
-    "entry": "Every spring it learns one new song by ear\nfrom whoever sings nearest. It gets the\nwords wrong. Never the time.",
-    "final": true
-   },
-   "summer": {
-    "art": "species/songmusai_summer.png",
-    "entry": "On long evenings it sings across the\nwater. Something far off sings back, a\nbeat late. They keep the same time.",
-    "final": true
-   },
-   "autumn": {
-    "art": "species/songmusai_autumn.png",
-    "entry": "In autumn it sings the year's songs over,\nslower each time, until it knows which\nones it will keep.",
-    "final": true
-   }
-  },
   "faculty": [
    {
     "discipline": "MUSIC AND ART",
@@ -15813,7 +15791,29 @@
     "discipline": "HISTORY",
     "strength": 1
    }
-  ]
+  ],
+  "seasons": {
+   "winter": {
+    "art": "species/songmusai_winter.png",
+    "entry": "In winter it hums under the snow, too low\nto hear. In spring the brooks turn out to\nknow the tune.",
+    "final": false
+   },
+   "spring": {
+    "art": "species/songmusai_spring.png",
+    "entry": "Every spring it learns one new song by ear\nfrom whoever sings nearest. It gets the\nwords wrong. Never the time.",
+    "final": false
+   },
+   "summer": {
+    "art": "species/songmusai_summer.png",
+    "entry": "On long evenings it sings across the\nwater. Something far off sings back, a\nbeat late. They keep the same time.",
+    "final": true
+   },
+   "autumn": {
+    "art": "species/songmusai_autumn.png",
+    "entry": "In autumn it sings the year's songs over,\nslower each time, until it knows which\nones it will keep.",
+    "final": false
+   }
+  }
  },
  "265": {
   "constant": "OLD_UNOWN_O",
@@ -15853,28 +15853,6 @@
    "A": 1,
    "N": 1
   },
-  "seasons": {
-   "winter": {
-    "art": "species/langmusai_winter.png",
-    "entry": "In winter it says very little. What it says\nis new. By spring the whole burrow is\nsaying it too.",
-    "final": true
-   },
-   "spring": {
-    "art": "species/langmusai_spring.png",
-    "entry": "Each spring it hears a word it never\nheard and uses it right the first time.\nAsked where from, it has no answer.",
-    "final": true
-   },
-   "summer": {
-    "art": "species/langmusai_summer.png",
-    "entry": "All summer it trades words with one other\nthat nobody else can follow. Neither made\nthem up. They were just there.",
-    "final": true
-   },
-   "autumn": {
-    "art": "species/langmusai_autumn.png",
-    "entry": "Each autumn the marks on its tail grow a\nline. Nobody can read them. It reads them\naloud, and the others nod.",
-    "final": true
-   }
-  },
   "faculty": [
    {
     "discipline": "FRONTIERS",
@@ -15888,7 +15866,29 @@
     "discipline": "LANGUAGE",
     "strength": 1
    }
-  ]
+  ],
+  "seasons": {
+   "winter": {
+    "art": "species/langmusai_winter.png",
+    "entry": "In winter it says very little. What it says\nis new. By spring the whole burrow is\nsaying it too.",
+    "final": false
+   },
+   "spring": {
+    "art": "species/langmusai_spring.png",
+    "entry": "Each spring it hears a word it never\nheard and uses it right the first time.\nAsked where from, it has no answer.",
+    "final": false
+   },
+   "summer": {
+    "art": "species/langmusai_summer.png",
+    "entry": "All summer it trades words with one other\nthat nobody else can follow. Neither made\nthem up. They were just there.",
+    "final": true
+   },
+   "autumn": {
+    "art": "species/langmusai_autumn.png",
+    "entry": "Each autumn the marks on its tail grow a\nline. Nobody can read them. It reads them\naloud, and the others nod.",
+    "final": false
+   }
+  }
  },
  "266": {
   "constant": "OLD_UNOWN_P",

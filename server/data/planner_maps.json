@@ -4544,7 +4544,7 @@
   },
   "PokemonLeague_AgathasRoom": {
    "id": "MAP_POKEMON_LEAGUE_AGATHAS_ROOM",
-   "place": "DAEMON LEAGUE",
+   "place": "REVIEW BOARD",
    "section": "MAPSEC_POKEMON_LEAGUE",
    "type": "indoor",
    "width": 13,
@@ -4558,7 +4558,7 @@
   },
   "PokemonLeague_BrunosRoom": {
    "id": "MAP_POKEMON_LEAGUE_BRUNOS_ROOM",
-   "place": "DAEMON LEAGUE",
+   "place": "REVIEW BOARD",
    "section": "MAPSEC_POKEMON_LEAGUE",
    "type": "indoor",
    "width": 13,
@@ -4572,7 +4572,7 @@
   },
   "PokemonLeague_ChampionsRoom": {
    "id": "MAP_POKEMON_LEAGUE_CHAMPIONS_ROOM",
-   "place": "DAEMON LEAGUE",
+   "place": "REVIEW BOARD",
    "section": "MAPSEC_POKEMON_LEAGUE",
    "type": "indoor",
    "width": 13,
@@ -4586,7 +4586,7 @@
   },
   "PokemonLeague_HallOfFame": {
    "id": "MAP_POKEMON_LEAGUE_HALL_OF_FAME",
-   "place": "DAEMON LEAGUE",
+   "place": "REVIEW BOARD",
    "section": "MAPSEC_POKEMON_LEAGUE",
    "type": "indoor",
    "width": 11,
@@ -4599,7 +4599,7 @@
   },
   "PokemonLeague_LancesRoom": {
    "id": "MAP_POKEMON_LEAGUE_LANCES_ROOM",
-   "place": "DAEMON LEAGUE",
+   "place": "REVIEW BOARD",
    "section": "MAPSEC_POKEMON_LEAGUE",
    "type": "indoor",
    "width": 28,
@@ -4613,7 +4613,7 @@
   },
   "PokemonLeague_LoreleisRoom": {
    "id": "MAP_POKEMON_LEAGUE_LORELEIS_ROOM",
-   "place": "DAEMON LEAGUE",
+   "place": "REVIEW BOARD",
    "section": "MAPSEC_POKEMON_LEAGUE",
    "type": "indoor",
    "width": 13,

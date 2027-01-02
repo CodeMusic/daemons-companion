@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NAME_MOST, PEOPLE_MOST, People } from "../src/daevo/people.js";
+import { daevoSpace } from "../src/daevo/space.js";
 import { Store } from "../src/shared/db.js";
 
 const fresh = () => new People(new Store(":memory:"));
@@ -48,7 +49,8 @@ describe("DAEVO's people", () => {
   it("removes a person without reusing them, and frees the name", () => {
     const store = new Store(":memory:"), P = new People(store), ada = P.add("Ada");
     P.remove(ada.id);
-    expect(store.db.prepare("SELECT name, gone IS NOT NULL AS gone FROM daevo_people WHERE id = ?").get(ada.id)).toMatchObject({ name: "Ada", gone: 1 });
+    const px = store.life.px, kept = px.items(daevoSpace(px, false)!, { kind: "person" }).filter((it) => it.fields.person === ada.id);
+    expect(kept).toMatchObject([{ title: "Ada", fields: { gone: expect.any(Number) } }]);
     expect(() => P.claim("k0123456789ab", ada.id)).toThrow("not here");
     expect(P.list()).toEqual([]);
     expect(P.known(ada.id)).toBe(false);

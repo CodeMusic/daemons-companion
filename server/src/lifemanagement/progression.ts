@@ -38,7 +38,7 @@ export function levelOf(xp: number): { level: number; into: number; need: number
 export const RANKS = ["WANDERER", "SEEKER", "PATHFINDER", "WAYFARER", "TRAILBLAZER", "VOYAGER", "KEEPER OF THE WAY", "SAGE"];   // DRAFT
 export const rankOf = (level: number) => RANKS[Math.min(RANKS.length - 1, Math.floor((level - 1) / 3))];
 
-const NOT_SIDE = new Set(["life", "journals", WORKING_MEMORY.name]);   // the main quests, the journals' own index, the daemon's mind
+const NOT_SIDE = new Set(["life", "journals", "daevo", WORKING_MEMORY.name]);   // the main quests, the journals' own index, DAEVO's people and ratings, the daemon's mind
 const LOG_MOST = 15;
 const hlcMs = (hlc: string) => parseHlc(String(hlc ?? ""))?.ms ?? 0;
 const iso = (ms: number) => (ms ? new Date(ms).toISOString() : "");

@@ -1,4 +1,7 @@
 // C-863: DAEVO's people and ratings on PRAXIS -- the two old tables' rows moved once, and a space read as it is found.
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { People } from "../src/daevo/people.js";
 import { DAEVO_FORM, daevoSpace } from "../src/daevo/space.js";
@@ -14,8 +17,8 @@ const RATINGS: Row[] = [
 ];
 
 /** a hub as it was before: Ada, and Bea who was removed */
-function old(ratings = RATINGS) {
-  const store = new Store(":memory:", { now: () => 5000 });
+function old(ratings = RATINGS, path = ":memory:") {
+  const store = new Store(path, { now: () => 5000 });
   store.db.exec(`
     CREATE TABLE daevo_people (id TEXT PRIMARY KEY, name TEXT NOT NULL, added INTEGER NOT NULL, gone INTEGER);
     CREATE TABLE daevo_ratings (id INTEGER PRIMARY KEY, member TEXT NOT NULL, title TEXT NOT NULL, step INTEGER NOT NULL,
@@ -89,6 +92,36 @@ describe("the old tables' rows", () => {
     store.db.exec("DELETE FROM daevo_ratings WHERE at = 900");
     expect(new People(store).list()).toEqual([{ id: ADA, name: "Ada" }]);
     expect(items(store, "rating")).toHaveLength(RATINGS.length);
+  });
+  it("move on a database file and stay moved, or stay whole when the move fails, each time it is opened again", () => {
+    const dir = mkdtempSync(join(tmpdir(), "c863-move-"));
+    const shut = (s: Store) => (s.db as unknown as { close(): void }).close();
+    const opened = <R>(name: string, look: (s: Store) => R): R => {
+      const s = new Store(join(dir, name), { now: () => 5000 });
+      try { return look(s); } finally { shut(s); }
+    };
+    try {
+      const answers = (s: Store) => {
+        const P = new People(s), T = new Taste(s);
+        return { list: P.list(), known: [ADA, BEA].map((id) => P.known(id)), ratings: [ADA, BEA].map((id) => T.ratings(id)),
+          history: [ADA, BEA].map((id) => T.history(id, "hoard:1")), tables: tables(s), people: items(s, "person").length, rated: items(s, "rating").length };
+      };
+      const store = old(RATINGS, join(dir, "good.sqlite")), was = answers(store);
+      shut(store);
+      expect(was).toMatchObject({ list: [{ id: ADA, name: "Ada" }], known: [true, false], tables: [], people: 2, rated: RATINGS.length });
+      expect(was.history[0]).toEqual([RATINGS[0], RATINGS[3], RATINGS[4]].map(rating));
+      for (let i = 0; i < 2; i++) expect(opened("good.sqlite", answers)).toEqual(was);
+
+      const bad = old([...RATINGS, [ADA, "x".repeat(500), 1, 900, null]], join(dir, "bad.sqlite"));
+      const whole = [rows(bad, "daevo_people"), rows(bad, "daevo_ratings")];
+      expect(() => new People(bad)).toThrow(/nothing was changed/);
+      shut(bad);
+      for (let i = 0; i < 2; i++) opened("bad.sqlite", (s) => {
+        expect([rows(s, "daevo_people"), rows(s, "daevo_ratings")]).toEqual(whole);
+        expect(daevoSpace(s.life.px, false)).toBeNull();
+        expect(() => new Taste(s)).toThrow(/nothing was changed/);
+      });
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
   it("leave who is watching and which phone is whose as they were", () => {
     const store = old();

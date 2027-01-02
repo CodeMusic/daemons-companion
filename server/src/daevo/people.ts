@@ -4,12 +4,30 @@
 // A re-paired phone has a new key, so its `me` is null until it says again; the person and every rating stay.
 // C-863: the people are items in DAEVO's space (space.ts); which phone is whose hangs on its key, and stays in a table.
 import { randomBytes } from "node:crypto";
-import type { Item } from "@daemons/praxis";
+import type { Item, Praxis } from "@daemons/praxis";
 import type { Store } from "../shared/store.js";
 import { daevoSpace, keepPerson, moveOldTables } from "./space.js";
 
 export const PEOPLE_MOST = 12, NAME_MOST = 40;
 export type Person = { id: string; name: string };
+const PERSON = /^p[0-9a-f]{12}$/;
+
+/** a name as it is kept; null when it is none */
+function cleanName(name: unknown): string | null {
+  const kept = typeof name === "string" ? name.normalize("NFC").replace(/\p{White_Space}+/gu, " ").trim() : "";
+  // a joiner inside a name is kept (emoji use it); a name of nothing but unseen characters is none
+  const unseen = /^[\p{Cf}\p{Default_Ignorable_Code_Point}\p{White_Space}]*$/u.test(kept);
+  return unseen || /\p{Cc}/u.test(kept) || kept.length > NAME_MOST ? null : kept;
+}
+
+/** items by when the engine says each was made. A phone whose clock is behind writes in the millisecond of the last event
+ *  it saw, so within one millisecond this hub's own come first, by `added`, and the others in the engine's order. */
+function inOrderMade(px: Praxis, items: Item[]): Item[] {
+  return items.map((it) => {
+    const e = px.log(it.id).find((x) => x.op === "make")!, own = e.replica === px.replica;
+    return { it, hlc: e.hlc, away: own ? 0 : 1, added: own ? it.fields.added as number : 0 };
+  }).sort((a, b) => a.it.made.localeCompare(b.it.made) || a.away - b.away || a.added - b.added || (a.hlc < b.hlc ? -1 : 1)).map((x) => x.it);
+}
 
 export class People {
   private store: Store;
@@ -20,7 +38,7 @@ export class People {
     moveOldTables(store);
   }
 
-  /** those not removed, in the order they were added */
+  /** those not removed, in the order they were added; never more than PEOPLE_MOST, and no name twice */
   list(): Person[] {
     return [...this.here()].map(([id, it]) => ({ id, name: it.title }));
   }
@@ -61,15 +79,20 @@ export class People {
     return row && this.known(row.id) ? row.id : null;
   }
 
-  /** the items of those not removed, by person id, in the order added. Two items may come to claim one id (a restore, a
-   *  sync): the earlier is the person. */
+  /** the items of those not removed, by person id, in the order made: what list() shows and known() knows. A paired phone
+   *  can sync any item in, so only what add, rename and remove could have left is read, and the rest stays unread. */
   private here(): Map<string, Item> {
     const px = this.store.life.px, space = daevoSpace(px, false), each = new Map<string, Item>();
-    const added = (it: Item) => Number(it.fields.added ?? 0);
-    const all = space ? px.items(space, { kind: "person" }).filter((it) => typeof it.fields.person === "string") : [];
-    all.sort((a, b) => added(a) - added(b) || a.made.localeCompare(b.made));
-    for (const it of all) if (!each.has(it.fields.person as string)) each.set(it.fields.person as string, it);
-    for (const [id, it] of each) if (typeof it.fields.gone === "number") each.delete(id);
+    const all = (space ? px.items(space, { kind: "person" }) : []).filter((it) => typeof it.fields.person === "string" &&
+      PERSON.test(it.fields.person) && Number.isFinite(it.fields.added) && cleanName(it.title) === it.title);
+    const claimed = new Set<string>(), names = new Set<string>();
+    for (const it of inOrderMade(px, all)) {
+      const id = it.fields.person as string, name = it.title.toLowerCase();
+      if (claimed.has(id)) continue;
+      claimed.add(id);                                       // the first made is the person, removed or not
+      if (typeof it.fields.gone === "number" || names.has(name) || each.size >= PEOPLE_MOST) continue;
+      names.add(name); each.set(id, it);
+    }
     return each;
   }
 
@@ -81,10 +104,8 @@ export class People {
 
   /** the name as it is kept, if nobody but `self` has it */
   private free(name: unknown, self?: string): string {
-    const kept = typeof name === "string" ? name.normalize("NFC").replace(/\p{White_Space}+/gu, " ").trim() : "";
-    // a joiner inside a name is kept (emoji use it); a name of nothing but unseen characters is none
-    const unseen = /^[\p{Cf}\p{Default_Ignorable_Code_Point}\p{White_Space}]*$/u.test(kept);
-    if (unseen || /\p{Cc}/u.test(kept) || kept.length > NAME_MOST) throw new Error("name");
+    const kept = cleanName(name);
+    if (kept === null) throw new Error("name");
     if (this.list().some((p) => p.id !== self && p.name.toLowerCase() === kept.toLowerCase())) throw new Error("taken");
     return kept;
   }

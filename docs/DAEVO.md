@@ -71,7 +71,15 @@ Nothing else of DAEVO is in the backup, and no key is. After a restore:
 - each phone is paired again and says again which person it is;
 - the library is empty until the machines that offer videos are paired again and have scanned.
 
-The space is also part of what a paired phone keeps in step with the hub. No page of the app lists it.
+The space is also part of what a paired phone keeps in step with the hub, and that includes the people who were removed
+and their ratings. No page of the app lists it.
+
+A new hub on which a person has already been named is no longer fresh, even if that person is removed again, so it
+refuses a restore from the site; the restore is then done from the command line (`server/src/restore_main.ts`), into a
+new database.
+
+What the hub reads back from the space is only what its own routes could have written, and a paired phone, being a member
+of the household, could still change or take back a rating by syncing, as it could already rate as anyone.
 
 ## In the companion app
 
